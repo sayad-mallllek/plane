@@ -1,14 +1,15 @@
 /**
- * Captura TODAS as telas do sistema para o manual.
+ * Captures ALL the system screens for the manual.
  *
- * Três superfícies num script só, porque para o usuário elas são um produto:
- *   1. o app (chamados, visitas, atendimento, análises);
- *   2. as configurações do espaço de trabalho;
- *   3. o god-mode (/god-mode), painel da instância.
+ * Three surfaces in one script, because to the user they are one product:
+ *   1. the app (tickets, visits, support, analytics);
+ *   2. the workspace settings;
+ *   3. god-mode (/god-mode), the instance panel.
  *
- * Também varre o texto visível procurando inglês e registra erros de JS,
- * respostas 5xx e rotas que caem no 404 — a passagem de capturas é a forma mais
- * barata de achar tela quebrada.
+ * It also sweeps the visible text looking for English (a leftover from when the
+ * UI was Portuguese; now it flags almost everything) and records JS errors,
+ * 5xx responses and routes that fall to the 404: a capture run is the cheapest
+ * way to find a broken screen.
  */
 import { chromium } from "playwright";
 import { writeFileSync } from "fs";
@@ -24,7 +25,7 @@ const capturas = [];
 const ingles = new Map();
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1680, height: 1050 }, locale: "pt-BR" });
+const ctx = await browser.newContext({ viewport: { width: 1680, height: 1050 }, locale: "en-US" });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => problemas.push({ tipo: "js", url: page.url(), msg: String(e).slice(0, 150) }));
 page.on("response", (r) => {
@@ -32,11 +33,11 @@ page.on("response", (r) => {
 });
 
 /**
- * Varre todo texto visível procurando inglês.
+ * Sweeps all visible text looking for English.
  *
- * O critério é linguístico — palavra funcional inglesa numa frase sem acento —
- * e não uma lista fixa de termos, que foi o que deixou passar "All work items"
- * bem no cabeçalho da listagem.
+ * The criterion is linguistic (an English function word in a phrase without
+ * accents) and not a fixed list of terms, which is what let "All work items"
+ * slip through right in the listing header.
  */
 const varrerIngles = async (tela) => {
   const achados = await page
@@ -84,23 +85,23 @@ const ir = async (caminho, nome, descricao, espera) => {
     await page.goto(`${BASE}${caminho}`, { waitUntil: "domcontentloaded", timeout: 45000 });
     await shot(nome, descricao, espera);
     const corpo = await page.evaluate(() => document.body.innerText.slice(0, 400));
-    if (/ERRO\s*404|não foi encontrada/i.test(corpo)) problemas.push({ tipo: "rota404", url: caminho, msg: nome });
+    if (/ERROR\s*404|404|page not found|could not be found/i.test(corpo)) problemas.push({ tipo: "rota404", url: caminho, msg: nome });
   } catch (e) {
     problemas.push({ tipo: "nav", url: caminho, msg: String(e).slice(0, 120) });
     console.log(`  ⚠️  ${caminho}`);
   }
 };
 
-/** Os filtros ficam salvos por usuário: sem limpar, a captura sai filtrada. */
+/** Filters are saved per user: without clearing them, the capture comes out filtered. */
 async function limparFiltros(p) {
-  for (const nome of [/^limpar todos os filtros$/i, /^limpar tudo$/i]) {
+  for (const nome of [/^clear all filters$/i, /^clear all$/i]) {
     const botao = p.getByRole("button", { name: nome }).first();
     if (await botao.count()) {
       await botao.click().catch(() => {});
       await p.waitForTimeout(3000);
     }
   }
-  for (const rot of [/^meus chamados$/i, /^abertos por mim$/i]) {
+  for (const rot of [/^my work items$/i, /^opened by me$/i]) {
     const b = p.getByRole("button", { name: rot }).first();
     if ((await b.count()) && (await b.getAttribute("aria-pressed")) === "true") {
       await b.click();
@@ -109,7 +110,7 @@ async function limparFiltros(p) {
   }
 }
 
-/** O layout também fica salvo: sem fixar, herda o da rodada anterior. */
+/** The layout is also saved: without pinning it, it inherits the one from the previous run. */
 async function usarLayout(p, chave) {
   const botao = p.locator(`button[data-layout="${chave}"]`).first();
   if (await botao.count()) {
@@ -118,60 +119,60 @@ async function usarLayout(p, chave) {
   }
 }
 
-// ── 1. Entrada ──────────────────────────────────────────────────────────────
-console.log("\n── entrada ──");
+// ── 1. Sign-in ──────────────────────────────────────────────────────────────
+console.log("\n── sign-in ──");
 await page.goto(`${BASE}/`, { waitUntil: "networkidle", timeout: 60000 });
-await shot("01-login", "Tela de entrada: informe o e-mail corporativo");
+await shot("01-login", "Sign-in screen: enter the corporate e-mail");
 await page.fill('input[type="email"]', EMAIL);
 await page.keyboard.press("Enter");
-await shot("02-login-senha", "Segundo passo: a senha da conta", 2500);
+await shot("02-login-senha", "Second step: the account password", 2500);
 await page.fill('input[type="password"]', SENHA);
 await page.keyboard.press("Enter");
-await shot("03-inicio", "Página inicial: indicadores do dia e a sua fila", 10000);
+await shot("03-inicio", "Home page: today's indicators and your queue", 10000);
 
-// ── 2. Navegação do espaço de trabalho ──────────────────────────────────────
-console.log("\n── espaço de trabalho ──");
-await ir(`/${WS}/projects/`, "04-projetos", "Lista de sistemas (cada sistema é um projeto)");
-await ir(`/${WS}/workspace-views/all-issues/`, "05-visoes-globais", "Visão global: chamados de todos os sistemas", 7000);
-await ir(`/${WS}/global-intake/`, "06-solicitacoes", "Solicitações aguardando triagem");
-await ir(`/${WS}/visits/`, "07-visitas", "Visitas técnicas");
-await ir(`/${WS}/analytics/overview/`, "08-analytics", "Análises: visão geral do espaço de trabalho", 8000);
-await ir(`/${WS}/analytics/work-items/`, "08b-analytics-chamados", "Análises: aba de chamados", 8000);
-await ir(`/${WS}/notifications/`, "09-notificacoes", "Central de notificações");
-await ir(`/${WS}/drafts/`, "10-rascunhos", "Rascunhos");
-await ir(`/${WS}/stickies/`, "11-notas", "Notas rápidas");
-await ir(`/${WS}/reports/`, "13-relatorios", "Relatórios gerenciais");
-await ir(`/${WS}/plugins/`, "14-plugins", "Loja de plugins");
-await ir(`/${WS}/developers/widgets`, "15-widgets-dev", "Widgets: documentação para desenvolvedores");
-await ir(`/${WS}/projects/archives`, "16-projetos-arquivados", "Sistemas arquivados");
+// ── 2. Workspace navigation ──────────────────────────────────────
+console.log("\n── workspace ──");
+await ir(`/${WS}/projects/`, "04-projetos", "List of systems (each system is a project)");
+await ir(`/${WS}/workspace-views/all-issues/`, "05-visoes-globais", "Global view: tickets from all systems", 7000);
+await ir(`/${WS}/global-intake/`, "06-solicitacoes", "Requests awaiting triage");
+await ir(`/${WS}/visits/`, "07-visitas", "Technical visits");
+await ir(`/${WS}/analytics/overview/`, "08-analytics", "Analytics: workspace overview", 8000);
+await ir(`/${WS}/analytics/work-items/`, "08b-analytics-chamados", "Analytics: tickets tab", 8000);
+await ir(`/${WS}/notifications/`, "09-notificacoes", "Notification center");
+await ir(`/${WS}/drafts/`, "10-rascunhos", "Drafts");
+await ir(`/${WS}/stickies/`, "11-notas", "Stickies");
+await ir(`/${WS}/reports/`, "13-relatorios", "Management reports");
+await ir(`/${WS}/plugins/`, "14-plugins", "Plugin store");
+await ir(`/${WS}/developers/widgets`, "15-widgets-dev", "Widgets: documentation for developers");
+await ir(`/${WS}/projects/archives`, "16-projetos-arquivados", "Archived systems");
 
-// ── 3. Atendimento (chat) ───────────────────────────────────────────────────
-console.log("\n── atendimento ──");
-await ir(`/${WS}/chat/`, "12-atendimento", "Atendimento: filas de conversa", 9000);
-// Abre a primeira conversa para mostrar o painel de mensagens. O item da lista
-// não é botão nem link: é uma div clicável identificada pelo protocolo (#...).
+// ── 3. Support (chat) ───────────────────────────────────────────────────
+console.log("\n── support ──");
+await ir(`/${WS}/chat/`, "12-atendimento", "Support: conversation queues", 9000);
+// Opens the first conversation to show the message panel. The list item is
+// neither a button nor a link: it is a clickable div identified by the protocol (#...).
 try {
   const conversa = page.locator("div").filter({ hasText: /^#\d{8}-\d{4}$/ }).first();
   const alvo = (await conversa.count()) ? conversa : page.getByText(/#20\d{6}-\d{4}/).first();
   if (await alvo.count()) {
     await alvo.click();
-    await shot("12b-atendimento-conversa", "Atendimento: conversa aberta, com histórico e caixa de resposta", 6000);
+    await shot("12b-atendimento-conversa", "Support: open conversation, with history and reply box", 6000);
   } else {
-    problemas.push({ tipo: "ui", url: "chat", msg: "nenhuma conversa para abrir" });
+    problemas.push({ tipo: "ui", url: "chat", msg: "no conversation to open" });
   }
 } catch (e) {
-  problemas.push({ tipo: "ui", url: "chat", msg: `abrir conversa: ${String(e).slice(0, 100)}` });
+  problemas.push({ tipo: "ui", url: "chat", msg: `open conversation: ${String(e).slice(0, 100)}` });
 }
 
-// ── 4. Dentro de um sistema ─────────────────────────────────────────────────
-console.log("\n── sistema ──");
+// ── 4. Inside a system ─────────────────────────────────────────────────
+console.log("\n── system ──");
 const proj = await page.evaluate(async () => {
   const r = await fetch("/api/workspaces/quality/projects/", { credentials: "include" });
   const j = await r.json();
   const p = (Array.isArray(j) ? j : []).find((x) => x.name?.includes("Contabil")) ?? j[0];
   return p ? { id: p.id, name: p.name } : null;
 });
-console.log("  projeto:", proj?.name);
+console.log("  project:", proj?.name);
 
 if (proj) {
   const raiz = `/${WS}/projects/${proj.id}`;
@@ -179,25 +180,25 @@ if (proj) {
   await page.waitForTimeout(7000);
   await limparFiltros(page);
   await usarLayout(page, "list");
-  await ir(`${raiz}/issues`, "20-chamados-lista", `Chamados do sistema ${proj.name}, em lista`, 6000);
+  await ir(`${raiz}/issues`, "20-chamados-lista", `Tickets of the ${proj.name} system, as a list`, 6000);
 
-  // Barra de filtros e modelos por setor.
+  // Filter bar and templates by department.
   try {
-    const funil = page.locator('button:has(svg.lucide-list-filter), button[aria-label*="filtro" i]').first();
+    const funil = page.locator('button:has(svg.lucide-list-filter), button[aria-label*="filter" i]').first();
     if (await funil.count()) {
       await funil.click();
-      await shot("21-filtros", "Barra de filtros: escolha o campo, o operador e o valor", 1800);
+      await shot("21-filtros", "Filter bar: choose the field, the operator and the value", 1800);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(800);
     }
-    const modelos = page.getByRole("button", { name: /modelo/i }).first();
+    const modelos = page.getByRole("button", { name: /templates/i }).first();
     if (await modelos.count()) {
       await modelos.click();
-      await shot("22-filtros-modelos", "Modelos de filtro prontos por setor", 1500);
-      const opcao = page.getByText(/^Triagem$/).first();
+      await shot("22-filtros-modelos", "Ready-made filter templates by department", 1500);
+      const opcao = page.getByText(/^Triage$/).first();
       if (await opcao.count()) {
         await opcao.click();
-        await shot("23-filtro-aplicado", "Modelo aplicado: apenas chamados em Triagem", 4000);
+        await shot("23-filtro-aplicado", "Template applied: only tickets in Triage", 4000);
       }
     }
     await limparFiltros(page);
@@ -205,8 +206,8 @@ if (proj) {
     problemas.push({ tipo: "ui", url: "filtros", msg: String(e).slice(0, 120) });
   }
 
-  // Atalhos de pessoa.
-  const meus = page.getByRole("button", { name: /^meus chamados$/i }).first();
+  // Person shortcuts.
+  const meus = page.getByRole("button", { name: /^my work items$/i }).first();
   if (await meus.count()) {
     await meus.click();
     await page.mouse.move(800, 600);
@@ -214,7 +215,7 @@ if (proj) {
     await meus.click();
     await page.waitForTimeout(2500);
   }
-  const abertos = page.getByRole("button", { name: /^abertos por mim$/i }).first();
+  const abertos = page.getByRole("button", { name: /^opened by me$/i }).first();
   if (await abertos.count()) {
     await abertos.click();
     await page.mouse.move(800, 600);
@@ -223,140 +224,140 @@ if (proj) {
     await page.waitForTimeout(2500);
   }
 
-  await ir(`${raiz}/cycles`, "25-ciclos", "Ciclos do sistema");
-  await ir(`${raiz}/modules`, "26-modulos", "Módulos do sistema");
-  await ir(`${raiz}/intake`, "27-triagem-projeto", "Solicitações do sistema");
-  await ir(`${raiz}/pages`, "30-paginas", "Páginas do sistema");
-  await ir(`${raiz}/views`, "30b-visualizacoes", "Visualizações salvas do sistema");
-  await ir(`${raiz}/archives/issues`, "30c-arquivados", "Chamados arquivados");
+  await ir(`${raiz}/cycles`, "25-ciclos", "System cycles");
+  await ir(`${raiz}/modules`, "26-modulos", "System modules");
+  await ir(`${raiz}/intake`, "27-triagem-projeto", "System requests");
+  await ir(`${raiz}/pages`, "30-paginas", "System pages");
+  await ir(`${raiz}/views`, "30b-visualizacoes", "Saved views of the system");
+  await ir(`${raiz}/archives/issues`, "30c-arquivados", "Archived tickets");
 
-  // Detalhe de um chamado aberto (tem responsável, descrição e conversa).
+  // Detail of an open ticket (it has an assignee, a description and a conversation).
   const issue = await page.evaluate(async (pid) => {
     const r = await fetch(`/api/workspaces/quality/projects/${pid}/issues/?cursor=20:0:0`, { credentials: "include" });
     const j = await r.json();
     return (j.results ?? []).find((i) => i.description_html && i.description_html !== "<p></p>")?.id ?? j.results?.[0]?.id;
   }, proj.id);
   if (issue) {
-    await ir(`${raiz}/issues/${issue}`, "34-chamado-detalhe", "Detalhe do chamado: propriedades, descrição e conversa", 7000);
+    await ir(`${raiz}/issues/${issue}`, "34-chamado-detalhe", "Ticket detail: properties, description and conversation", 7000);
   }
 
-  // Configurações do sistema.
-  console.log("\n── configurações do sistema ──");
+  // System settings.
+  console.log("\n── system settings ──");
   for (const [rota, nome, desc] of [
-    ["", "31-config-projeto", "Configurações gerais do sistema"],
-    ["/members", "33-config-membros-projeto", "Membros do sistema e seus papéis"],
-    ["/states", "32-config-etapas", "Etapas do fluxo de trabalho"],
-    ["/labels", "32b-config-etiquetas", "Etiquetas do sistema"],
-    ["/estimates", "32c-config-estimativas", "Estimativas"],
-    ["/automations", "32d-config-automacoes", "Automações"],
-    ["/features/cycles", "32e-config-funcionalidades", "Funcionalidades ligadas no sistema"],
+    ["", "31-config-projeto", "General system settings"],
+    ["/members", "33-config-membros-projeto", "System members and their roles"],
+    ["/states", "32-config-etapas", "Workflow states"],
+    ["/labels", "32b-config-etiquetas", "System labels"],
+    ["/estimates", "32c-config-estimativas", "Estimates"],
+    ["/automations", "32d-config-automacoes", "Automations"],
+    ["/features/cycles", "32e-config-funcionalidades", "Features enabled in the system"],
   ])
     await ir(`/${WS}/settings/projects/${proj.id}${rota}`, nome, desc);
 }
 
-// ── 5. Configurações do espaço de trabalho ──────────────────────────────────
-console.log("\n── configurações do espaço de trabalho ──");
+// ── 5. Workspace settings ──────────────────────────────────
+console.log("\n── workspace settings ──");
 for (const [rota, nome, desc] of [
-  ["settings/", "40-config-geral", "Configurações gerais do espaço de trabalho"],
-  ["settings/members/", "41-config-membros", "Membros e papéis"],
-  ["settings/roles/", "42-config-funcoes", "Funções: permissões por assunto e transições de etapa"],
-  ["settings/entities/", "43-config-entidades", "Entidades (clientes atendidos)"],
-  ["settings/auditoria/", "44-config-auditoria", "Trilha de auditoria (LGPD)"],
-  ["settings/print/", "45-config-impressao", "Impressão: logo, cabeçalho e rodapé"],
-  ["settings/chat/", "46-config-chat", "Atendimento: conexão com o WhatsApp e filas"],
-  ["settings/sla/", "47-config-sla", "SLA: prazo por etiqueta e ajuste por prioridade"],
-  ["settings/storage/", "48-config-armazenamento", "Armazenamento dos anexos"],
-  ["settings/exports/", "49-config-exportacoes", "Exportações"],
+  ["settings/", "40-config-geral", "General workspace settings"],
+  ["settings/members/", "41-config-membros", "Members and roles"],
+  ["settings/roles/", "42-config-funcoes", "Roles: permissions by subject and state transitions"],
+  ["settings/entities/", "43-config-entidades", "Entities (served clients)"],
+  ["settings/auditoria/", "44-config-auditoria", "Audit trail (LGPD)"],
+  ["settings/print/", "45-config-impressao", "Printing: logo, header and footer"],
+  ["settings/chat/", "46-config-chat", "Support: WhatsApp connection and queues"],
+  ["settings/sla/", "47-config-sla", "SLA: due date per label and adjustment by priority"],
+  ["settings/storage/", "48-config-armazenamento", "Attachment storage"],
+  ["settings/exports/", "49-config-exportacoes", "Exports"],
   ["settings/webhooks/", "50-config-webhooks", "Webhooks"],
-  ["settings/ai/", "50b-config-ia", "Provedores de IA"],
-  ["settings/integrations-custom/", "50c-config-integracoes", "Integrações customizadas"],
-  ["settings/projects/", "50d-config-sistemas", "Sistemas do espaço de trabalho"],
+  ["settings/ai/", "50b-config-ia", "AI providers"],
+  ["settings/integrations-custom/", "50c-config-integracoes", "Custom integrations"],
+  ["settings/projects/", "50d-config-sistemas", "Workspace systems"],
 ])
   await ir(`/${WS}/${rota}`, nome, desc);
 
-// ── 5b. Painel e configuração do atendimento ────────────────────────────────
-// As abas (Mensagens, Menu, Filas, Fluxos, Horários, WhatsApp) NÃO ficam em
-// /settings/chat — essa tela só liga o plugin e guarda as URLs. O painel de
-// verdade abre pela engrenagem dentro da própria tela de Atendimento.
-console.log("\n── configuração do atendimento ──");
+// ── 5b. Support dashboard and configuration ────────────────────────────────
+// The tabs (Messages, Menu, Queues, Flows, Hours, WhatsApp) are NOT in
+// /settings/chat: that screen only switches the plugin on and stores the URLs. The
+// real panel opens from the "More actions" menu inside the Support screen itself.
+console.log("\n── support configuration ──");
 await page.goto(`${BASE}/${WS}/chat/`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(9000);
 
-const painel = page.locator('button[title="Dashboard de atendimento"]').first();
+const painel = page.getByText("Service dashboard", { exact: true }).first();
 if (await painel.count()) {
   await painel.click();
-  await shot("12c-atendimento-painel", "Atendimento: painel com os números do dia", 6000);
-  const voltar = page.getByRole("button", { name: /^voltar$/i }).first();
+  await shot("12c-atendimento-painel", "Support: dashboard with today's numbers", 6000);
+  const voltar = page.getByRole("button", { name: /^back$/i }).first();
   if (await voltar.count()) await voltar.click();
   await page.waitForTimeout(2500);
 }
 
-const engrenagem = page.locator('button[title="Configurações do chat"]').first();
+const engrenagem = page.getByText("Chat settings", { exact: true }).first();
 if (await engrenagem.count()) {
   await engrenagem.click();
   await page.waitForTimeout(3500);
   for (const [rotulo, nome, desc] of [
-    ["Mensagens", "46a-chat-mensagens", "Atendimento: textos automáticos do bot"],
-    ["Menu", "46b-chat-menu", "Atendimento: opções do menu e a fila de cada uma"],
-    ["Filas", "46c-chat-filas", "Atendimento: filas e seus atendentes"],
-    ["Fluxos", "46d-chat-fluxos", "Atendimento: fluxos de conversa"],
-    ["Horários", "46e-chat-horarios", "Atendimento: horário de funcionamento"],
-    ["WhatsApp (Z-API)", "46f-chat-whatsapp", "Atendimento: conexão com o WhatsApp"],
+    ["Messages", "46a-chat-mensagens", "Support: automatic bot texts"],
+    ["Menu", "46b-chat-menu", "Support: menu options and the queue of each one"],
+    ["Queues", "46c-chat-filas", "Support: queues and their agents"],
+    ["Flows", "46d-chat-fluxos", "Support: conversation flows"],
+    ["Hours", "46e-chat-horarios", "Support: business hours"],
+    ["WhatsApp (Z-API)", "46f-chat-whatsapp", "Support: WhatsApp connection"],
   ]) {
     const aba = page.getByRole("button", { name: rotulo, exact: true }).first();
     if (await aba.count()) {
       await aba.click();
       await shot(nome, desc, 2500);
     } else {
-      problemas.push({ tipo: "ui", url: "chat/config", msg: `aba ${rotulo} não encontrada` });
+      problemas.push({ tipo: "ui", url: "chat/config", msg: `tab ${rotulo} not found` });
     }
   }
 } else {
-  problemas.push({ tipo: "ui", url: "chat", msg: "engrenagem de configuração não encontrada" });
+  problemas.push({ tipo: "ui", url: "chat", msg: "settings menu item not found" });
 }
 
-// ── 5c. Modais e editor de texto ────────────────────────────────────────────
-console.log("\n── modais e editor ──");
+// ── 5c. Modals and text editor ────────────────────────────────────────────
+console.log("\n── modals and editor ──");
 if (proj) {
   await page.goto(`${BASE}/${WS}/projects/${proj.id}/issues`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(6000);
 
-  const novoChamado = page.getByRole("button", { name: /adicionar chamado/i }).first();
+  const novoChamado = page.getByRole("button", { name: /add work item/i }).first();
   if (await novoChamado.count()) {
     await novoChamado.click();
-    await shot("70-modal-novo-chamado", "Modal de novo chamado", 3500);
+    await shot("70-modal-novo-chamado", "New ticket modal", 3500);
 
-    // O editor de descrição concentra os recursos de formatação e anexo.
+    // The description editor concentrates the formatting and attachment features.
     const editor = page.locator("[contenteditable='true']").first();
     if (await editor.count()) {
       await editor.click();
-      await editor.type("Passo a passo para reproduzir:");
+      await editor.type("Steps to reproduce:");
       await page.keyboard.press("Enter");
-      await shot("71-editor-texto", "Editor de descrição: barra de formatação", 2000);
+      await shot("71-editor-texto", "Description editor: formatting toolbar", 2000);
     }
     await page.keyboard.press("Escape");
     await page.waitForTimeout(1200);
-    // O sistema pergunta se quer salvar como rascunho ao fechar com conteúdo.
-    const descartar = page.getByRole("button", { name: /descartar/i }).first();
+    // The system asks whether to save as a draft when closing with content.
+    const descartar = page.getByRole("button", { name: /discard/i }).first();
     if (await descartar.count()) await descartar.click();
     await page.waitForTimeout(1500);
   }
 
   await page.goto(`${BASE}/${WS}/projects/${proj.id}/intake`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(6000);
-  const novaSolicitacao = page.getByRole("button", { name: /adicionar chamado|nova solicita/i }).first();
+  const novaSolicitacao = page.getByRole("button", { name: /add work item|new request/i }).first();
   if (await novaSolicitacao.count()) {
     await novaSolicitacao.click();
-    await shot("72-modal-nova-solicitacao", "Modal de nova solicitação", 3500);
+    await shot("72-modal-nova-solicitacao", "New request modal", 3500);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(1000);
-    const descartar2 = page.getByRole("button", { name: /descartar/i }).first();
+    const descartar2 = page.getByRole("button", { name: /discard/i }).first();
     if (await descartar2.count()) await descartar2.click();
   }
 }
 
-// ── 5d. Visita técnica ──────────────────────────────────────────────────────
-console.log("\n── visitas ──");
+// ── 5d. Technical visit ──────────────────────────────────────────────────────
+console.log("\n── visits ──");
 await page.goto(`${BASE}/${WS}/visits/`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(6000);
 const visita = await page.evaluate(async () => {
@@ -365,35 +366,35 @@ const visita = await page.evaluate(async () => {
   const lista = Array.isArray(j) ? j : (j?.results ?? []);
   return lista[0]?.id ?? null;
 });
-if (visita) await ir(`/${WS}/visits/${visita}`, "07b-visita-detalhe", "Detalhe de uma visita técnica", 6000);
-const novaVisita = page.getByRole("button", { name: /nova visita|adicionar visita/i }).first();
+if (visita) await ir(`/${WS}/visits/${visita}`, "07b-visita-detalhe", "Technical visit detail", 6000);
+const novaVisita = page.getByRole("button", { name: /new visit|add visit/i }).first();
 if (await novaVisita.count()) {
   await page.goto(`${BASE}/${WS}/visits/`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(5000);
-  await page.getByRole("button", { name: /nova visita|adicionar visita/i }).first().click();
-  await shot("07c-visita-nova", "Formulário de nova visita técnica", 3500);
+  await page.getByRole("button", { name: /new visit|add visit/i }).first().click();
+  await shot("07c-visita-nova", "New technical visit form", 3500);
   await page.keyboard.press("Escape");
 }
 
-// ── 6. Perfil ───────────────────────────────────────────────────────────────
-console.log("\n── perfil ──");
+// ── 6. Profile ───────────────────────────────────────────────────────────────
+console.log("\n── profile ──");
 for (const [rota, nome, desc] of [
-  ["general", "51-perfil", "Perfil: nome, avatar e fuso horário"],
-  ["security", "51b-perfil-seguranca", "Perfil: senha e segurança"],
-  ["notifications", "51c-perfil-notificacoes", "Perfil: preferências de notificação"],
-  ["preferences", "51d-perfil-preferencias", "Perfil: tema e idioma"],
-  ["api-tokens", "51e-perfil-tokens", "Perfil: tokens de API"],
+  ["general", "51-perfil", "Profile: name, avatar and time zone"],
+  ["security", "51b-perfil-seguranca", "Profile: password and security"],
+  ["notifications", "51c-perfil-notificacoes", "Profile: notification preferences"],
+  ["preferences", "51d-perfil-preferencias", "Profile: theme and language"],
+  ["api-tokens", "51e-perfil-tokens", "Profile: API tokens"],
 ])
   await ir(`/settings/profile/${rota}/`, nome, desc);
 
 // ── 7. God-mode ─────────────────────────────────────────────────────────────
-// O painel da instância tem login PRÓPRIO (o cookie do app não vale lá) e é
-// servido em /god-mode/. Se abrir em branco, o build do admin foi feito sem
-// VITE_ADMIN_BASE_PATH e os assets estão sendo pedidos na raiz.
+// The instance panel has its OWN login (the app cookie is not valid there) and is
+// served at /god-mode/. If it opens blank, the admin build was made without
+// VITE_ADMIN_BASE_PATH and the assets are being requested from the root.
 console.log("\n── god-mode ──");
-await ir("/god-mode/", "59-god-login", "God-mode: entrada do painel da instância", 5000);
-// O formulário só aparece quando não há sessão de administrador ativa; com a
-// sessão do app já aberta o painel entra direto.
+await ir("/god-mode/", "59-god-login", "God-mode: instance panel sign-in", 5000);
+// The form only appears when there is no active administrator session; with the
+// app session already open the panel loads directly.
 const campoEmail = page.locator('input[name="email"], input[type="email"]').first();
 if (await campoEmail.count()) {
   await campoEmail.fill(EMAIL);
@@ -402,19 +403,19 @@ if (await campoEmail.count()) {
   await page.waitForTimeout(7000);
 }
 for (const [rota, nome, desc] of [
-  ["general", "60-god-geral", "God-mode: identificação e telemetria da instância"],
-  ["workspace", "61-god-workspaces", "God-mode: espaços de trabalho da instância"],
-  ["email", "62-god-email", "God-mode: servidor de e-mail (SMTP)"],
-  ["authentication", "63-god-autenticacao", "God-mode: formas de entrar no sistema"],
-  ["ai", "64-god-ia", "God-mode: chave da IA"],
-  ["image", "65-god-imagens", "God-mode: banco de imagens de capa"],
+  ["general", "60-god-geral", "God-mode: instance identification and telemetry"],
+  ["workspace", "61-god-workspaces", "God-mode: instance workspaces"],
+  ["email", "62-god-email", "God-mode: e-mail server (SMTP)"],
+  ["authentication", "63-god-autenticacao", "God-mode: ways to sign in to the system"],
+  ["ai", "64-god-ia", "God-mode: AI key"],
+  ["image", "65-god-imagens", "God-mode: cover image library"],
 ])
   await ir(`/god-mode/${rota}/`, nome, desc, 5000);
 
-// ── Resultado ───────────────────────────────────────────────────────────────
+// ── Result ───────────────────────────────────────────────────────────────
 const problemasIngles = [...ingles.entries()].map(([frase, telas]) => ({ frase, telas }));
 writeFileSync(`${OUT}/../capturas.json`, JSON.stringify({ capturas, problemas, ingles: problemasIngles }, null, 2));
-console.log(`\n${capturas.length} capturas, ${problemas.length} eventos, ${problemasIngles.length} frases suspeitas`);
+console.log(`\n${capturas.length} captures, ${problemas.length} events, ${problemasIngles.length} suspicious phrases`);
 const vistos = new Set();
 problemas.forEach((p) => {
   const k = p.tipo + p.msg.slice(0, 50);

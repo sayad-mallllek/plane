@@ -48,7 +48,7 @@ function ProfileActivityPage() {
       <div className="flex h-full w-full flex-col overflow-hidden py-5">
         <div className="flex items-center justify-between gap-2 px-5 md:px-9">
           <h3 className="text-16 font-medium">{t("profile.stats.recent_activity.title")}</h3>
-          {/* Baixar a própria atividade: todo membro do espaço. */}
+          {/* Download your own activity: every workspace member. */}
           <DownloadActivityButton />
         </div>
         <div className="vertical-scrollbar flex scrollbar-md h-full flex-col overflow-y-auto px-5 md:px-9">

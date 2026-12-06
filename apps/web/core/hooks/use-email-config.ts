@@ -10,7 +10,7 @@ import emailConfigService, { type TEmailConfig } from "@/services/email-config.s
 
 export const EMAIL_CONFIG_KEY = (workspaceSlug: string) => `EMAIL_CONFIG_${workspaceSlug}`;
 
-/** Configuração SMTP da instância, vista pela tela de configurações. */
+/** SMTP configuration of the instance, as seen by the settings screen. */
 export const useEmailConfig = (workspaceSlug: string | undefined, enabled = true) => {
   const key = workspaceSlug && enabled ? EMAIL_CONFIG_KEY(workspaceSlug) : null;
   const { data, error, isLoading, isValidating, mutate } = useSWR<TEmailConfig>(

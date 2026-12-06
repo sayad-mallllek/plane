@@ -1,6 +1,6 @@
 /**
- * Chamados com os marcos por etapa já calculados: base dos relatórios
- * analítico por usuário, devolvidos, sintético semanal e balanço.
+ * Tickets with the per-stage milestones already computed: basis of the reports
+ * analytics per user, returned, weekly summary and balance.
  */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
@@ -48,7 +48,7 @@ export async function findChamadosComMarcos(
   });
 }
 
-/** Quem aparece como "por" nos marcos, para resolver os nomes de uma vez. */
+/** Who appears as "by" in the milestones, to resolve the names at once. */
 export const readAutoresDosMarcos = (m: Marcos) => [
   m.finalizadoTiPor,
   m.homologadoPor,

@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Modal de solicitação avulsa (sem conversa), controlado por quem o monta:
- * `isOpen`/`onClose`. Envia pela rota padrão (`POST .../inbox-issues/`) e
- * lista TODOS os sistemas do espaço (`GET /sistemas-para-solicitacao/`): o
- * Atendimento abre pedido para qualquer sistema, como pela conversa do chat.
+ * Standalone request modal (no conversation), controlled by whoever mounts it:
+ * `isOpen`/`onClose`. Submits through the default route (`POST .../inbox-issues/`) and
+ * lists ALL the workspace systems (`GET /sistemas-para-solicitacao/`): the
+ * service desk opens requests for any system, as from the chat conversation.
  */
 import { useState } from "react";
 // plane imports
@@ -32,7 +32,7 @@ type Props = {
   workspaceSlug: string;
   isOpen: boolean;
   onClose: () => void;
-  /** Sistema já escolhido pela tela de onde veio (triagem de um sistema, quadro). */
+  /** System already chosen by the screen it came from (a system triage, board). */
   projectIdInicial?: string | null;
 };
 
@@ -57,7 +57,7 @@ export function ModalDeSolicitacaoAvulsa({ workspaceSlug, isOpen, onClose, proje
     try {
       const criada = await inboxIssueService.create(workspaceSlug, projectId, dados);
       await bindArquivosDaSolicitacao(workspaceSlug, projectId, criada.issue.id, assetIds);
-      // O modal fica aberto com o número: o atendimento copia e passa ao cliente.
+      // The modal stays open with the number: the agent copies it and gives it to the customer.
       const aberta = criada.issue as SolicitacaoAberta;
       setConfirmacao(buildConfirmacaoDaSolicitacao(aberta, dados.priority === "urgent"));
     } catch (e) {
@@ -65,8 +65,8 @@ export function ModalDeSolicitacaoAvulsa({ workspaceSlug, isOpen, onClose, proje
       setErros(recusa?.errors ?? []);
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Solicitação não aberta",
-        message: recusa?.detail ?? "Tente de novo.",
+        title: "Request not opened",
+        message: recusa?.detail ?? "Try again.",
       });
     } finally {
       setEnviando(false);
@@ -78,8 +78,8 @@ export function ModalDeSolicitacaoAvulsa({ workspaceSlug, isOpen, onClose, proje
   return (
     <ModalDeSolicitacao
       workspaceSlug={workspaceSlug}
-      titulo="Nova solicitação"
-      rotuloDoEnvio="Abrir solicitação"
+      titulo="New request"
+      rotuloDoEnvio="Open request"
       projetos={projetos}
       inicial={{ projectId }}
       erros={erros}

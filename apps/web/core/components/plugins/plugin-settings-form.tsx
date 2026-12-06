@@ -57,7 +57,7 @@ export const PluginSettingsForm: React.FC<{ pluginId: string }> = ({ pluginId })
       setSchema(Array.isArray(s) ? s : []);
       setValues((v ?? {}) as Record<string, unknown>);
     } catch (e: any) {
-      setError(e?.detail ?? "Não foi possível carregar a configuração (o plugin precisa estar ativo).");
+      setError(e?.detail ?? "Could not load the configuration (the plugin must be active).");
     } finally {
       setLoading(false);
     }
@@ -73,23 +73,23 @@ export const PluginSettingsForm: React.FC<{ pluginId: string }> = ({ pluginId })
     setSaving(true);
     try {
       await gw(pluginId, "/config", { method: "PUT", body: JSON.stringify({ scope: "instance", values }) });
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Configuração salva" });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Configuration saved" });
       void load();
     } catch (e: any) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: e?.detail ?? "Falha ao salvar." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: e?.detail ?? "Failed to save." });
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <p className="text-sm text-neutral-500">Carregando configuração…</p>;
+  if (loading) return <p className="text-sm text-neutral-500">Loading configuration…</p>;
   if (error) return <p className="text-sm text-amber-600">{error}</p>;
   if (!schema || schema.length === 0)
-    return <p className="text-sm text-neutral-500">Este plugin não declara configurações.</p>;
+    return <p className="text-sm text-neutral-500">This plugin does not declare any settings.</p>;
 
   // Group fields by `group`.
   const groups = schema.reduce<Record<string, ConfigField[]>>((acc, f) => {
-    const g = f.group ?? "Geral";
+    const g = f.group ?? "General";
     (acc[g] ??= []).push(f);
     return acc;
   }, {});
@@ -110,7 +110,7 @@ export const PluginSettingsForm: React.FC<{ pluginId: string }> = ({ pluginId })
           disabled={saving}
           className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {saving ? "Salvando…" : "Salvar configuração"}
+          {saving ? "Saving…" : "Save configuration"}
         </button>
       </div>
     </div>
@@ -164,7 +164,7 @@ const Field: React.FC<{ field: ConfigField; value: unknown; onChange: (v: unknow
             <div key={i} className="flex gap-2">
               <input
                 className={inputCls}
-                placeholder="Chave (ex: X-Sistema)"
+                placeholder="Key (e.g. X-System)"
                 value={row.key}
                 onChange={(e) => update(rows.map((r, j) => (j === i ? { ...r, key: e.target.value } : r)))}
               />
@@ -186,7 +186,7 @@ const Field: React.FC<{ field: ConfigField; value: unknown; onChange: (v: unknow
             onClick={() => update([...rows, { key: "", value: "" }])}
             className="rounded-md border border-dashed border-neutral-300 px-3 py-1 text-xs text-neutral-500 hover:bg-neutral-50 dark:border-neutral-700"
           >
-            + Adicionar header
+            + Add header
           </button>
         </div>
         {field.description && <p className="mt-1 text-xs text-neutral-400">{field.description}</p>}
@@ -202,7 +202,7 @@ const Field: React.FC<{ field: ConfigField; value: unknown; onChange: (v: unknow
         className={inputCls}
         type={isSecret ? "password" : field.type === "number" ? "number" : "text"}
         value={isSecret ? (value === "***" ? "" : String(value ?? "")) : String(value ?? "")}
-        placeholder={isSecret && value === "***" ? "•••• (preenchido — deixe vazio para manter)" : undefined}
+        placeholder={isSecret && value === "***" ? "•••• (filled in — leave empty to keep)" : undefined}
         onChange={(e) => onChange(field.type === "number" ? Number(e.target.value) : e.target.value)}
       />
       {field.description && <p className="mt-1 text-xs text-neutral-400">{field.description}</p>}

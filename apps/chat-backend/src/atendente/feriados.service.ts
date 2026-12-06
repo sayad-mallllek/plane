@@ -1,6 +1,6 @@
 /**
- * Calendário de feriados da aba Horários, gravado em `chat_bot_config.holidays`.
- * Quem pergunta "está aberto?" é `isWithinBusinessHours` (src/presence.ts).
+ * Holiday calendar of the Hours tab, stored in `chat_bot_config.holidays`.
+ * Who asks "is it open?" is `isWithinBusinessHours` (src/presence.ts).
  */
 
 import prisma from "@db";
@@ -12,7 +12,7 @@ export async function readFeriados(slug: string) {
   return { results: readFeriadosGravados(cfg?.holidays) };
 }
 
-/** A lista é SUBSTITUÍDA inteira. */
+/** The list is REPLACED entirely. */
 export async function saveFeriados(slug: string, body: unknown) {
   const feriados = requireValid(parseFeriados(body));
   await prisma.botConfig.upsert({

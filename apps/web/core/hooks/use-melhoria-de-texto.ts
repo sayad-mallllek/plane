@@ -1,17 +1,17 @@
 /**
- * A proposta da IA para o texto que está no editor — Parte 3 do contrato em
+ * The AI proposal for the text in the editor — Part 3 of the contract in
  * `.claude/CONTRATO_IA_REQUISITOS.md`.
  *
- * Como a análise ao salvar, esta consulta é uma **ação**: nasce do clique em
- * "Melhorar com IA". Daí `useSWRMutation` (`trigger`/`isMutating`/`reset`) em
- * vez de `useSWR` — a mesma biblioteca do resto do app, o lado dela que existe
- * para mutação disparada por gente.
+ * Like the analysis on save, this query is an **action**: it comes from clicking
+ * "Improve with AI". Hence `useSWRMutation` (`trigger`/`isMutating`/`reset`) instead
+ * of `useSWR` — the same library as the rest of the app, the side of it that exists
+ * for mutation triggered by people.
  *
- * Diferença de propósito em relação aos irmãos `useSugestaoDeRequisito` e
- * `useAnaliseDeChamado`: ali a IA falha calada, porque escrever chamado não pode
- * depender dela. Aqui alguém clicou e está esperando — a falha **sobe**, e quem
- * chamou a transforma em recado. Silêncio, neste caso, seria o defeito que a
- * Parte 3 veio corrigir.
+ * Difference of purpose compared to the siblings `useSugestaoDeRequisito` and
+ * `useAnaliseDeChamado`: there the AI fails silent, because writing a ticket cannot
+ * depend on it. Here someone clicked and is waiting — the failure **bubbles up**, and whoever
+ * called turns it into a message. Silence, in this case, would be the defect that
+ * Part 3 came to fix.
  */
 import { useCallback, useMemo } from "react";
 import useSWRMutation from "swr/mutation";
@@ -26,7 +26,7 @@ export const MELHORIA_DE_TEXTO_KEY = (workspaceSlug: string, campo: string, alvo
 
 type TParametros = {
   workspaceSlug: string | undefined;
-  /** O que a tela sabe do chamado; o servidor completa pelo banco. */
+  /** What the screen knows about the ticket; the server fills in from the database. */
   contexto?: TContextoDaMelhoria;
   alvo?: TAlvoDaMelhoria;
 };
@@ -48,7 +48,7 @@ export const useMelhoriaDeTexto = (params: TParametros) => {
     aiService.improveText(workspaceSlug ?? "", arg, contexto, alvo)
   );
 
-  /** Rejeita quando o provedor falha: quem clicou merece saber. */
+  /** Rejects when the provider fails: whoever clicked deserves to know. */
   const pedir = useCallback(
     async (html: string): Promise<TMelhoriaDeTexto | undefined> => {
       if (!chave) return undefined;
@@ -60,7 +60,7 @@ export const useMelhoriaDeTexto = (params: TParametros) => {
   return useMemo(
     () => ({
       melhoria: data ?? null,
-      /** Botão em "Melhorando…" enquanto a IA responde. */
+      /** Button in "Melhorando…" while the AI responds. */
       melhorando: isMutating,
       pedir,
       descartar,

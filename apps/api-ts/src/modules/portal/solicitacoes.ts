@@ -1,15 +1,15 @@
 /**
- * As solicitações abertas pelo cliente no portal.
+ * The requests the customer opened in the portal.
  *
- * Abrir uma solicitação aqui é o MESMO caminho do `POST /inbox-issues/` do
- * produto: nasce na triagem, entra na caixa de entrada do projeto e a equipe
- * decide. O que muda é só a origem — `source: "portal"` — e o fato de não haver
- * usuário do Plane por trás: `createdById` fica nulo, e quem abriu está em
+ * Opening a request here is the SAME path as the product's `POST /inbox-issues/`:
+ * it starts in triage, enters the project inbox and the team
+ * decides. The only differences are the origin (`source: "portal"`) and the fact that there is no
+ * Plane user behind it: `createdById` stays null, and whoever opened it is in
  * `portal_requests`.
  *
- * O cliente lê exclusivamente o que ele mesmo abriu. Não há filtro por projeto
- * nem por entidade nesta leitura de propósito: o vínculo com a conta é a única
- * chave, e é o que impede uma solicitação de vazar para o cliente errado.
+ * The customer reads only what they opened themselves. There is deliberately no filter by project
+ * or by entity in this read: the link to the account is the only
+ * key, and it is what keeps a request from leaking to the wrong customer.
  */
 
 import prisma from "@db";
@@ -29,7 +29,7 @@ import { serializarResposta } from "@modules/portal/resposta";
 import { situacaoDaSolicitacao } from "@modules/portal/situacao";
 import { limparTextoDoCliente, textoSemMarcacao } from "@modules/portal/texto-rico";
 
-/** De onde veio, para a equipe distinguir da abertura feita pelo time. */
+/** Where it came from, so the team can tell it apart from one opened by the team. */
 const ORIGEM = "portal";
 
 const LIMITE = { titulo: 250 } as const;
@@ -41,8 +41,8 @@ export const SOLICITACAO_INCLUDE = {
       state: { select: { name: true, group: true, color: true, isTriage: true } },
       project: { select: { name: true, identifier: true } },
       intakeIssues: { where: { deletedAt: null }, select: { status: true }, orderBy: { createdAt: "desc" }, take: 1 },
-      // A conversa com o cliente: o que ele escreveu e as respostas da equipe.
-      // Ver @modules/portal/conversa.
+      // The conversation with the customer: what they wrote and the team's replies.
+      // See @modules/portal/conversa.
       comments: CONVERSA_INCLUDE,
       portalEvaluations: AVALIACAO_VIGENTE_INCLUDE,
       // Os arquivos que o cliente anexou. Ver @modules/portal/anexos.
@@ -61,7 +61,7 @@ function texto(valor: unknown, limite: number): string {
     .slice(0, limite);
 }
 
-/** O chamado como o cliente o vê: sem responsável, sem etiqueta, sem histórico interno. */
+/** The ticket as the customer sees it: no assignee, no label, no internal history. */
 export function serializar(pedido: any) {
   const chamado = pedido.issue;
   const intakeStatus = chamado.intakeIssues[0]?.status ?? -2;
@@ -88,10 +88,10 @@ export function serializar(pedido: any) {
 export type NovaSolicitacao = { titulo: unknown; descricao_html: unknown };
 
 /**
- * Abre a solicitação na triagem do sistema escolhido.
+ * Opens the request in the chosen system's triage.
  *
- * `sistema` já vem conferido por `sistemaLiberado`: o acesso é decidido antes,
- * e aqui nada mais pergunta se pode.
+ * `sistema` already comes checked by `sistemaLiberado`: access is decided earlier,
+ * and nothing here asks whether it is allowed.
  */
 export async function abrirSolicitacao(
   conta: ContaDoPortal,
@@ -100,7 +100,7 @@ export async function abrirSolicitacao(
   headers?: Record<string, string | undefined>
 ) {
   const titulo = texto(dados.titulo, LIMITE.titulo);
-  // O texto vem de um editor no navegador do CLIENTE: só entra depois de limpo.
+  // The text comes from an editor in the CUSTOMER's browser: it only goes in after being sanitized.
   const descricaoHtml = limparTextoDoCliente(dados.descricao_html);
   const triagem = await findTriageState(sistema.id);
 
@@ -115,7 +115,7 @@ export async function abrirSolicitacao(
         descriptionHtml: descricaoHtml,
         descriptionStripped: textoSemMarcacao(descricaoHtml),
         startDate: buildInicioDaSolicitacao(),
-        // Ninguém do time abriu isto: quem abriu está em `portal_requests`.
+        // Nobody on the team opened this: whoever opened it is in `portal_requests`.
         createdById: null,
         entityId: conta.entityId,
       },
@@ -127,7 +127,7 @@ export async function abrirSolicitacao(
         issueId: chamado.id,
         workspaceId: sistema.workspaceId,
         projectId: sistema.id,
-        // Nasce com o Atendimento, que encaminha para a triagem ou encerra ali.
+        // Starts with Service, which forwards it to triage or closes it there.
         status: STATUS_NO_ATENDIMENTO,
         source: ORIGEM,
       },
@@ -165,7 +165,7 @@ export async function abrirSolicitacao(
   return serializar(pedido);
 }
 
-/** Tudo que a conta abriu, da mais recente para a mais antiga. */
+/** Everything the account opened, from newest to oldest. */
 export async function solicitacoesDaConta(conta: ContaDoPortal) {
   const pedidos = await prisma.portalRequest.findMany({
     where: { accountId: conta.id, issue: { deletedAt: null } },
@@ -177,11 +177,11 @@ export async function solicitacoesDaConta(conta: ContaDoPortal) {
 }
 
 /**
- * O chamado por trás da solicitação, quando ela é mesmo daquela conta.
+ * The ticket behind the request, when it really belongs to that account.
  *
- * É a checagem de dono usada por quem precisa gravar alguma coisa no chamado
- * (anexo, por exemplo) e não do texto que o cliente lê. `null` também aqui
- * quando não é dela: dizer "403" seria confirmar que a solicitação existe.
+ * It is the ownership check used by whoever needs to write something to the ticket
+ * (an attachment, for example) rather than the text the customer reads. `null` here too
+ * when it is not theirs: saying "403" would confirm that the request exists.
  */
 export async function chamadoDaConta(
   conta: ContaDoPortal,
@@ -196,7 +196,7 @@ export async function chamadoDaConta(
   return { issueId: pedido.issue.id, projectId: pedido.issue.projectId, workspaceId: pedido.issue.workspaceId };
 }
 
-/** Uma solicitação da conta. `null` quando não é dela — e não 403, que confirmaria a existência. */
+/** A request of the account. `null` when it is not theirs, and not 403, which would confirm it exists. */
 export async function solicitacaoDaConta(conta: ContaDoPortal, issueId: string) {
   if (!isUuid(issueId)) return null;
   const pedido = await prisma.portalRequest.findFirst({

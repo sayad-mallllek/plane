@@ -43,7 +43,7 @@ const defaultValues: Partial<IModule> = {
 export function ModuleForm(props: Props) {
   const { handleFormSubmit, handleClose, status, projectId, setActiveProject, data, isMobile = false } = props;
   // store hooks
-  // Só os sistemas em que a pessoa participa e pode `module.manage` (a mesma ação da rota).
+  // Only the systems the person is in and can `module.manage` (the same action as the route).
   const { canDoInProject } = useUserPermissions();
   // form info
   const {

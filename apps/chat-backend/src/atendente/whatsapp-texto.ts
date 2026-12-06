@@ -1,14 +1,14 @@
 /**
- * O texto que vai ao WhatsApp para uma mensagem já gravada. O WhatsApp não tem
- * rótulo de remetente, então o nome do atendente vai em negrito no começo, a
- * menos que ele tenha pedido para enviar sem o nome. O corpo depende do tipo
- * (strategy map): tipo novo, uma linha.
+ * The text that goes to WhatsApp for an already stored message. WhatsApp has no
+ * sender label, so the agent name goes in bold at the start, unless
+ * they asked to send without the name. The body depends on the type
+ * (strategy map): new type, one line.
  */
 
 import { TIPO_CHAVE } from "@/atendente/chave";
 
 const CORPO_POR_TIPO: Record<string, (texto: string) => string> = {
-  [TIPO_CHAVE]: (chave) => `Chave de acesso remoto: *${chave}*`,
+  [TIPO_CHAVE]: (chave) => `Remote access key: *${chave}*`,
 };
 
 const asIs = (texto: string) => texto;

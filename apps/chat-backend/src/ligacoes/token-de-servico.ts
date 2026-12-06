@@ -1,9 +1,9 @@
 /**
- * Token de serviço que o FreePBX usa para registrar ligações.
+ * Service token that FreePBX uses to register calls.
  *
- * O banco guarda só o hash (SHA-256) e os quatro últimos caracteres, para a
- * tela mostrar qual token está valendo. O token em si aparece UMA vez, na
- * geração: perdeu, gera outro.
+ * The database keeps only the hash (SHA-256) and the last four characters, so the
+ * screen shows which token is in effect. The token itself appears ONCE, at
+ * generation: lost, generate another.
  */
 
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
@@ -16,7 +16,7 @@ export const hashServiceToken = (token: string): string => createHash("sha256").
 
 export const lastFour = (token: string): string => token.slice(-4);
 
-/** Compara pelo hash em tempo constante: o token nunca é comparado em claro. */
+/** Compares by hash in constant time: the token is never compared in clear. */
 export function isSameToken(token: string, hash: string | null | undefined): boolean {
   if (!hash) return false;
   const recebido = Buffer.from(hashServiceToken(token), "hex");

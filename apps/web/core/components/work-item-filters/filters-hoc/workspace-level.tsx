@@ -70,12 +70,12 @@ export const WorkspaceLevelWorkItemFiltersHOC = observer(function WorkspaceLevel
   // component re-renders once states/labels finish loading.
   const workspaceLabels = getWorkspaceLabels(workspaceSlug);
   // Cross-project view: states and labels are project-scoped, so the same name
-  // (e.g. "Triagem", "Pendências") repeats once per project. Deduplicate by name so
+  // (e.g. "Triage", "Pending items") repeats once per project. Deduplicate by name so
   // each appears a single time; the backend expands the selected id to every
   // same-named state/label across the workspace when filtering.
   const workspaceStateIds = useMemo(() => dedupeIdsByName(workspaceStates), [workspaceStates]);
   const workspaceLabelIds = useMemo(() => dedupeIdsByName(workspaceLabels), [workspaceLabels]);
-  // Salvar o filtro como visão do espaço (ou atualizá-la): view.create.
+  // Save the filter as a workspace view (or update it): view.create.
   const canSaveView = can("view.create");
   const viewDetails = entityId ? getViewDetailsById(entityId) : null;
   const isDefaultView = typeof entityId === "string" && DEFAULT_GLOBAL_VIEWS_LIST.some((view) => view.key === entityId);
@@ -148,8 +148,8 @@ export const WorkspaceLevelWorkItemFiltersHOC = observer(function WorkspaceLevel
       if (!viewDetails) {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Não encontramos a visualização",
-          message: "A visualização que você está tentando atualizar não existe.",
+          title: "We could not find the view",
+          message: "The view you are trying to update does not exist.",
         });
 
         return;
@@ -167,15 +167,15 @@ export const WorkspaceLevelWorkItemFiltersHOC = observer(function WorkspaceLevel
         .then(() => {
           setToast({
             type: TOAST_TYPE.SUCCESS,
-            title: "Sucesso!",
-            message: "Sua visualização foi atualizada com sucesso.",
+            title: "Success!",
+            message: "Your view was updated successfully.",
           });
         })
         .catch(() => {
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
-            message: "Não foi possível atualizar sua visualização. Tente novamente.",
+            title: "Error!",
+            message: "Could not update your view. Try again.",
           });
         });
     },

@@ -26,11 +26,11 @@ type Props = {
 const integrationDetails: { [key: string]: any } = {
   github: {
     logo: GithubLogo,
-    description: "Selecione o repositório do GitHub para ativar a sincronização.",
+    description: "Select the GitHub repository to enable syncing.",
   },
   slack: {
     logo: SlackLogo,
-    description: "Receba atualizações regulares e controle quais notificações deseja receber.",
+    description: "Get regular updates and control which notifications you want to receive.",
   },
 };
 
@@ -68,16 +68,16 @@ export function IntegrationCard({ integration }: Props) {
 
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Sucesso!",
-          message: `Repositório ${login}/${name} sincronizado com o projeto com sucesso.`,
+          title: "Success!",
+          message: `Repository ${login}/${name} synced with the project successfully.`,
         });
       })
       .catch((err) => {
         console.error(err);
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: "Não foi possível sincronizar o repositório com o projeto. Tente novamente.",
+          title: "Error!",
+          message: "Could not sync the repository with the project. Please try again.",
         });
       });
   };

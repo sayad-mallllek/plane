@@ -1,23 +1,23 @@
 /**
- * Histórico do conteúdo das páginas (sistema e wiki).
+ * History of page content (system and wiki).
  *
- * O conteúdo chega quase sempre pelo servidor `live`, que grava
- * `/description/` a cada pausa de digitação. Antes, a versão só nascia no
- * PATCH da página (título), então o histórico de uma página editada a várias
- * mãos ficava vazio. Agora, antes de o HTML novo entrar, o ANTERIOR vira uma
- * linha em `page_versions` com quem alterou.
+ * Content almost always arrives through the `live` server, which writes
+ * `/description/` at every typing pause. Before, a version was only born on the
+ * page PATCH (title), so the history of a page edited by several
+ * hands stayed empty. Now, before the new HTML goes in, the PREVIOUS one becomes a
+ * row in `page_versions` with who changed it.
  *
- * Mesma regra de sessão do corpo do chamado (`@utils/versoes-da-descricao`):
- * gravações seguidas do mesmo autor dentro da janela são UMA edição; autor
- * diferente sempre abre versão nova. O histórico é podado para as mais recentes.
+ * Same session rule as the ticket body (`@utils/versoes-da-descricao`):
+ * consecutive writes by the same author within the window are ONE edit; a different
+ * author always opens a new version. The history is pruned to the most recent.
  */
 import prisma from "@db";
 import { isMesmaSessao } from "@utils/versoes-da-descricao";
 
-/** Quantas versões cada página guarda; as mais antigas são podadas. */
+/** How many versions each page keeps; the oldest are pruned. */
 export const VERSOES_DA_PAGINA_MANTIDAS = 20;
 
-/** Conteúdo vazio do editor: não vale uma versão. */
+/** Empty editor content: not worth a version. */
 const CONTEUDO_VAZIO = new Set(["", "<p></p>"]);
 
 export type PaginaAntesDaGravacao = {
@@ -28,7 +28,7 @@ export type PaginaAntesDaGravacao = {
   descriptionJson: unknown;
 };
 
-/** `true` quando vale guardar o conteúdo anterior antes de gravar `htmlNovo`. */
+/** `true` when it is worth keeping the previous content before writing `htmlNovo`. */
 export function isConteudoAlterado(antes: PaginaAntesDaGravacao, htmlNovo: string | undefined): boolean {
   if (htmlNovo === undefined) return false;
   const anterior = antes.descriptionHtml ?? "";
@@ -48,9 +48,9 @@ async function prunePageVersions(pageId: string): Promise<void> {
 }
 
 /**
- * Guarda o conteúdo anterior da página, se for alteração de fato e não for a
- * mesma sessão do mesmo autor. O histórico é acessório: uma falha aqui não
- * derruba a gravação do usuário.
+ * Stores the page's previous content, if it is a real change and not the
+ * same session of the same author. The history is auxiliary: a failure here does not
+ * take down the user's write.
  */
 export async function savePageVersion(params: {
   antes: PaginaAntesDaGravacao;

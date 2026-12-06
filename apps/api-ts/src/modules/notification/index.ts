@@ -5,12 +5,12 @@ import { paginate } from "@utils/pagination";
 import { getWorkspaceOrFail, requireWorkspaceMember } from "@utils/workspace";
 
 /**
- * Serializa a notificação no contrato que o frontend consome.
+ * Serializes the notification into the contract the frontend consumes.
  *
- * A listagem devolvia o objeto CRU do Prisma, em camelCase. A tela lê
- * `created_at`, `triggered_by_details`, `entity_identifier`… — nenhum campo
- * batia, então a caixa de entrada aparecia vazia mesmo com o contador
- * marcando 8 não lidas.
+ * The listing used to return the RAW Prisma object, in camelCase. The screen reads
+ * `created_at`, `triggered_by_details`, `entity_identifier`… — no field
+ * matched, so the inbox showed up empty even with the counter
+ * showing 8 unread.
  */
 function serializeNotification(n: any, chamado?: any) {
   const autor = n.actor;
@@ -19,10 +19,10 @@ function serializeNotification(n: any, chamado?: any) {
     id: n.id,
     title: n.title,
     /**
-     * O card lê `data.issue_activity.field` SEM optional chaining depois de
-     * `data?`. Se `data` existe mas `issue_activity` não, a tela inteira quebra
-     * com TypeError — foi o que aconteceu ao servir o formato próprio
-     * `{type, from, to}`. Aqui ele é traduzido para a forma que a tela espera.
+     * The card reads `data.issue_activity.field` WITHOUT optional chaining after
+     * `data?`. If `data` exists but `issue_activity` does not, the whole screen breaks
+     * with a TypeError — which is what happened when serving the own format
+     * `{type, from, to}`. Here it is translated into the shape the screen expects.
      */
     data: {
       issue: chamado
@@ -30,7 +30,7 @@ function serializeNotification(n: any, chamado?: any) {
             id: chamado.id,
             name: chamado.name,
             identifier: chamado.project?.identifier ?? "",
-            // A sigla da importação ("RECUR1") não diz qual é o sistema.
+            // The import acronym ("RECUR1") does not say which system it is.
             project_name: chamado.project?.name ?? "",
             sequence_id: chamado.sequenceId,
             state_name: chamado.state?.name ?? "",
@@ -69,8 +69,8 @@ function serializeNotification(n: any, chamado?: any) {
           is_bot: false,
         }
       : undefined,
-    // `is_read`/`is_archived` seguem no contrato: além do teste, há consumidores
-    // que decidem por eles em vez de olhar as datas.
+    // `is_read`/`is_archived` remain in the contract: besides the test, there are consumers
+    // that decide by them instead of looking at the dates.
     is_read: n.isRead,
     is_archived: n.isArchived,
     read_at: n.readAt ?? undefined,
@@ -121,8 +121,8 @@ export const notificationModule = new Elysia({ prefix: "/workspaces/:slug/users/
         }),
       count: () => prisma.notification.count({ where }),
       cursor: query.cursor as string | undefined,
-      // O chamado vem numa consulta só, fora do include: Notification não tem
-      // relação declarada com Issue no schema.
+      // The ticket comes in a single query, outside the include: Notification has no
+      // declared relation to Issue in the schema.
       transform: async (items) => {
         const ids = [...new Set(items.map((n: any) => n.issueId).filter(Boolean))] as string[];
         const chamados = ids.length
@@ -144,12 +144,12 @@ export const notificationModule = new Elysia({ prefix: "/workspaces/:slug/users/
   })
 
   /**
-   * Contadores do sino.
+   * Bell counters.
    *
-   * Devolvia `{count}`, mas o frontend lê `total_unread_notifications_count` e
+   * It used to return `{count}`, but the frontend reads `total_unread_notifications_count` and
    * `mention_unread_notifications_count` (packages/types, TUnreadNotificationsCount):
-   * o contador chegava `undefined` e o sino ficava sempre apagado, por mais
-   * notificações não lidas que houvesse.
+   * the counter arrived `undefined` and the bell stayed always off, no matter how many
+   * unread notifications there were.
    */
   .get("/unread/", async ({ params: { slug }, user }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -160,18 +160,18 @@ export const notificationModule = new Elysia({ prefix: "/workspaces/:slug/users/
       prisma.notification.count({ where: { ...base, triggered: "mention" } }),
     ]);
     return {
-      count: total, // mantido para quem já consumia a forma antiga
+      count: total, // kept for whoever already consumed the old shape
       total_unread_notifications_count: total,
       mention_unread_notifications_count: mencoes,
     };
   })
 
   /**
-   * Ler / marcar como não lida / arquivar / desarquivar.
+   * Read / mark as unread / archive / unarchive.
    *
-   * O frontend chama estes quatro caminhos (POST e DELETE em `/read/` e
-   * `/archive/`) desde sempre; a migração só trouxe o PATCH consolidado, então
-   * marcar uma notificação como lida devolvia 404 e ela nunca saía da lista.
+   * The frontend has always called these four paths (POST and DELETE on `/read/` and
+   * `/archive/`); the migration only brought the consolidated PATCH, so
+   * marking a notification as read returned 404 and it never left the list.
    */
   .post("/:notification_id/read/", async ({ params: { slug, notification_id }, user, set }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -182,7 +182,7 @@ export const notificationModule = new Elysia({ prefix: "/workspaces/:slug/users/
     });
     if (!count) {
       set.status = 404;
-      return { detail: "Notificação não encontrada." };
+      return { detail: "Notification not found." };
     }
     return prisma.notification.findUnique({ where: { id: notification_id } });
   })
@@ -207,7 +207,7 @@ export const notificationModule = new Elysia({ prefix: "/workspaces/:slug/users/
     });
     if (!count) {
       set.status = 404;
-      return { detail: "Notificação não encontrada." };
+      return { detail: "Notification not found." };
     }
     return prisma.notification.findUnique({ where: { id: notification_id } });
   })
@@ -231,7 +231,7 @@ export const notificationModule = new Elysia({ prefix: "/workspaces/:slug/users/
     });
     if (!notif) {
       set.status = 404;
-      return { detail: "Notificação não encontrada." };
+      return { detail: "Notification not found." };
     }
     return notif;
   })
@@ -252,7 +252,7 @@ export const notificationModule = new Elysia({ prefix: "/workspaces/:slug/users/
     const notif = await prisma.notification.findFirst({ where: { id: notification_id, receiverId: user.id } });
     if (!notif) {
       set.status = 404;
-      return { detail: "Notificação não encontrada." };
+      return { detail: "Notification not found." };
     }
 
     const b = body as any;

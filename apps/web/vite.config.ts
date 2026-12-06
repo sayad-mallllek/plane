@@ -16,10 +16,10 @@ const viteEnv = Object.keys(process.env)
   }, {});
 
 /**
- * O SDK de widgets não está no npm: a instância serve o tarball e o projeto de
- * exemplo em /sdk/. O build do SDK gera os arquivos em dist/publico/ (veja
- * packages/widget-sdk/scripts/empacotar.ts); aqui eles vão para public/sdk/, que
- * o Vite copia para build/client/sdk/ e serve em desenvolvimento.
+ * The widgets SDK is not on npm: the instance serves the tarball and the sample
+ * project at /sdk/. The SDK build generates the files in dist/publico/ (see
+ * packages/widget-sdk/scripts/empacotar.ts); here they go to public/sdk/, which
+ * Vite copies to build/client/sdk/ and serves in development.
  */
 const copySdkDosWidgets = (): Plugin => {
   let isBuild = false;
@@ -32,8 +32,8 @@ const copySdkDosWidgets = (): Plugin => {
       const origem = path.resolve(__dirname, "node_modules/@mateusseiboth/widgets-aviao/dist/publico");
       const destino = path.resolve(__dirname, "public/sdk");
       if (!existsSync(path.join(origem, "widgets-aviao.tgz"))) {
-        const aviso = "SDK de widgets sem empacotar: rode o build de @mateusseiboth/widgets-aviao antes do web.";
-        // No build a página de desenvolvedores apontaria para arquivos que não existem.
+        const aviso = "Widget SDK not packaged: run the @mateusseiboth/widgets-aviao build before the web app.";
+        // In the build, the developers page would point to files that do not exist.
         if (isBuild) this.error(aviso);
         this.warn(aviso);
         return;
@@ -45,10 +45,10 @@ const copySdkDosWidgets = (): Plugin => {
 };
 
 /**
- * Demonstração local (branch demo/chat-visual): `DEMO_BACKEND=https://...` faz o
- * servidor de desenvolvimento repassar a API e o chat para esse endereço, com o
- * mesmo caminho que o nginx da instância usa. Abra por `http://chat-demo.localhost:<porta>`:
- * em `localhost` puro o web liga o WebSocket direto na porta 8002.
+ * Local demo (branch demo/chat-visual): `DEMO_BACKEND=https://...` makes the
+ * development server forward the API and chat to that address, with the
+ * same path the instance's nginx uses. Open via `http://chat-demo.localhost:<port>`:
+ * on plain `localhost` the web connects the WebSocket directly to port 8002.
  */
 const DEMO_BACKEND = process.env.DEMO_BACKEND ?? "";
 const buildProxyDaDemo = (): Record<string, ProxyOptions> | undefined => {
@@ -64,13 +64,13 @@ const buildProxyDaDemo = (): Record<string, ProxyOptions> | undefined => {
         req.setHeader("referer", `${DEMO_BACKEND}/`);
       }),
   };
-  // Stack local: o chat roda à parte (DEMO_CHAT_BACKEND) e sem o prefixo do nginx.
+  // Local stack: the chat runs separately (DEMO_CHAT_BACKEND) and without the nginx prefix.
   const chat = process.env.DEMO_CHAT_BACKEND;
   const chatLocal = chat && {
     "/chat-api": { ...repasse, target: chat, rewrite: (p: string) => p.replace(/^\/chat-api/, "") },
     "/chat-ws": { ...repasse, target: chat, ws: true, rewrite: (p: string) => p.replace(/^\/chat-ws/, "/ws") },
   };
-  // Na instância o nginx reescreve /api/* para /api/v1/*; a stack local não tem nginx.
+  // On the instance nginx rewrites /api/* to /api/v1/*; the local stack has no nginx.
   const api: ProxyOptions = chat
     ? { ...repasse, rewrite: (p: string) => p.replace(/^\/api\/(?!v1\/)/, "/api/v1/") }
     : repasse;

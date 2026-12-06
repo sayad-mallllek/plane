@@ -1,8 +1,8 @@
 /**
- * Chave de tradução do nome de um item da barra lateral. A maioria usa a do
- * catálogo (`labelTranslationKey`); os itens desta tabela mudam de nome pela
- * matriz de ações de quem está vendo. Vale na barra, no menu Mais e na tela de
- * personalizar a navegação.
+ * Translation key for the name of a sidebar item. Most use the one from the
+ * catalog (`labelTranslationKey`); the items in this table change name based on the
+ * action matrix of whoever is viewing. It applies in the sidebar, the More menu and the
+ * navigation customization screen.
  */
 import type { IWorkspaceSidebarNavigationItem } from "@plane/constants";
 import { readRotuloDaTriagem } from "@/components/inbox/global/rotulo-da-triagem";

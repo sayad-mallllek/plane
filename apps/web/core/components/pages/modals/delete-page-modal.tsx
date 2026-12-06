@@ -52,8 +52,8 @@ export const DeletePageModal = observer(function DeletePageModal(props: TConfirm
         handleClose();
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Sucesso!",
-          message: "Página excluída com sucesso.",
+          title: "Success!",
+          message: "Page deleted successfully.",
         });
 
         if (routePageId) {
@@ -63,8 +63,8 @@ export const DeletePageModal = observer(function DeletePageModal(props: TConfirm
       .catch(() => {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: "Não foi possível excluir a página. Tente novamente.",
+          title: "Error!",
+          message: "Could not delete the page. Please try again.",
         });
       });
 
@@ -79,12 +79,12 @@ export const DeletePageModal = observer(function DeletePageModal(props: TConfirm
       handleSubmit={handleDelete}
       isSubmitting={isDeleting}
       isOpen={isOpen}
-      title="Excluir página"
+      title="Delete page"
       content={
         <>
-          Tem certeza de que deseja excluir a página{" "}
-          <span className="font-medium break-words break-all text-primary">{getPageName(name)}</span>? A página será
-          excluída definitivamente. Esta ação não pode ser desfeita.
+          Are you sure you want to delete the page{" "}
+          <span className="font-medium break-words break-all text-primary">{getPageName(name)}</span>? The page will be
+          permanently deleted. This action cannot be undone.
         </>
       }
     />

@@ -1,16 +1,16 @@
 /**
- * Imagem ou arquivo (vídeo, PDF) colado, solto ou escolhido no modal de solicitação: sobe como arquivo do sistema
- * escolhido, igual ao modal de chamado; o vínculo com o chamado vem depois de
- * criado.
+ * Image or file (video, PDF) pasted, dropped or chosen in the request modal: uploaded as a file of the chosen
+ * system, same as the ticket modal; the link to the ticket comes after it is
+ * created.
  *
- * O sistema é lido NA HORA do upload (`readProjectId`), nunca capturado: o
- * editor guarda as funções da primeira renderização, quando o sistema ainda
- * está vazio, e o upload falhava em silêncio mesmo com o sistema escolhido.
+ * The system is read AT UPLOAD TIME (`readProjectId`), never captured: the
+ * editor keeps the functions from the first render, when the system was still
+ * empty, and the upload failed silently even with a system chosen.
  */
 import { EFileAssetType } from "@plane/types";
 import type { IEditorAssetStore } from "@/store/editor/asset.store";
 
-export const ESCOLHA_O_SISTEMA_ANTES = "Escolha o sistema antes de anexar imagem ou arquivo.";
+export const ESCOLHA_O_SISTEMA_ANTES = "Choose the system before attaching an image or file.";
 
 type TDependencias = {
   workspaceSlug: string;
@@ -18,7 +18,7 @@ type TDependencias = {
   upload: IEditorAssetStore["uploadEditorAsset"];
   duplicate: IEditorAssetStore["duplicateEditorAsset"];
   keepAsset: (assetId: string) => void;
-  /** Mostra o aviso na tela: o editor engole o erro do upload. */
+  /** Shows the notice on screen: the editor swallows the upload error. */
   onSemSistema: (mensagem: string) => void;
 };
 

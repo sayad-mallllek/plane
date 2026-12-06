@@ -31,8 +31,8 @@ import { IssueDetailsSidebar } from "./sidebar";
 
 export type TIssueOperations = {
   fetch: (workspaceSlug: string, projectId: string, issueId: string, loader?: boolean) => Promise<void>;
-  // `onFieldError` recebe a recusa de cada campo (`errors: [{ path, message }]`),
-  // para a tela mostrar a mensagem junto do campo além do aviso.
+  // `onFieldError` receives the refusal of each field (`errors: [{ path, message }]`),
+  // so the screen shows the message next to the field in addition to the notice.
   update: (
     workspaceSlug: string,
     projectId: string,
@@ -237,7 +237,7 @@ export const IssueDetailRoot = observer(function IssueDetailRoot(props: TIssueDe
 
   // issue details
   const issue = getIssueById(issueId);
-  // Editar o chamado: issue.edit.all ou issue.edit.own, participando do sistema.
+  // Edit the ticket: issue.edit.all or issue.edit.own, taking part in the system.
   const isEditable = isIssueEditAllowed((action) => canInProject(action, projectId));
 
   return (

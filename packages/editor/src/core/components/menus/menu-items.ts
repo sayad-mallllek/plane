@@ -122,7 +122,7 @@ export const BoldItem = (editor: Editor): EditorMenuItem<"bold"> => ({
 
 export const ItalicItem = (editor: Editor): EditorMenuItem<"italic"> => ({
   key: "italic",
-  name: "Itálico",
+  name: "Italic",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.ITALIC),
   command: () => toggleItalic(editor),
   icon: ItalicIcon,
@@ -146,7 +146,7 @@ export const StrikeThroughItem = (editor: Editor): EditorMenuItem<"strikethrough
 
 export const BulletListItem = (editor: Editor): EditorMenuItem<"bulleted-list"> => ({
   key: "bulleted-list",
-  name: "Lista com marcadores",
+  name: "Bulleted list",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.BULLET_LIST),
   command: () => toggleBulletList(editor),
   icon: ListIcon,
@@ -162,7 +162,7 @@ export const NumberedListItem = (editor: Editor): EditorMenuItem<"numbered-list"
 
 export const TodoListItem = (editor: Editor): EditorMenuItem<"to-do-list"> => ({
   key: "to-do-list",
-  name: "Lista de tarefas",
+  name: "To-do list",
   isActive: () => editor.isActive(CORE_EXTENSIONS.TASK_ITEM),
   command: () => toggleTaskList(editor),
   icon: CheckSquare,
@@ -170,7 +170,7 @@ export const TodoListItem = (editor: Editor): EditorMenuItem<"to-do-list"> => ({
 
 export const QuoteItem = (editor: Editor): EditorMenuItem<"quote"> => ({
   key: "quote",
-  name: "Citação",
+  name: "Quote",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.BLOCKQUOTE),
   command: () => toggleBlockquote(editor),
   icon: TextQuote,
@@ -178,7 +178,7 @@ export const QuoteItem = (editor: Editor): EditorMenuItem<"quote"> => ({
 
 export const CodeItem = (editor: Editor): EditorMenuItem<"code"> => ({
   key: "code",
-  name: "Código",
+  name: "Code",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.CODE_INLINE) || editor?.isActive(CORE_EXTENSIONS.CODE_BLOCK),
   command: () => toggleCodeBlock(editor),
   icon: CodeIcon,
@@ -200,7 +200,7 @@ export const ImageItem = (editor: Editor): EditorMenuItem<"image"> => ({
   icon: ImageIcon,
 });
 
-/** Anexo: qualquer arquivo (vídeo com player); abre o seletor de arquivo. */
+/** Attachment: any file (video with a player); opens the file picker. */
 export const AttachmentItem = (editor: Editor): EditorMenuItem<"attachment"> => ({
   key: "attachment",
   name: "Arquivo",
@@ -246,7 +246,7 @@ export const TextColorItem = (editor: Editor): EditorMenuItem<"text-color"> => (
 
 export const BackgroundColorItem = (editor: Editor): EditorMenuItem<"background-color"> => ({
   key: "background-color",
-  name: "Cor de fundo",
+  name: "Background color",
   isActive: (props) => editor.isActive(CORE_EXTENSIONS.CUSTOM_COLOR, { backgroundColor: props?.color }),
   command: (props) => {
     if (!props) return;
@@ -257,7 +257,7 @@ export const BackgroundColorItem = (editor: Editor): EditorMenuItem<"background-
 
 export const TextAlignItem = (editor: Editor): EditorMenuItem<"text-align"> => ({
   key: "text-align",
-  name: "Alinhamento do texto",
+  name: "Text alignment",
   isActive: (props) => editor.isActive({ textAlign: props?.alignment }),
   command: (props) => {
     if (!props) return;

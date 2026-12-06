@@ -1,7 +1,7 @@
 /**
- * O que a tela mostra depois de abrir a solicitação: o número que o atendimento
- * copia e passa ao cliente (o anual, N-AAAA, como no legado) e o do sistema.
- * Antes o aviso era um toast pequeno, sem número, igual para cliente parado.
+ * What the screen shows after opening the request: the number the service agent
+ * copies and gives to the customer (the annual one, N-YYYY, as in the legacy system) and the system one.
+ * Before, the notice was a small toast, without a number, the same for a blocked customer.
  */
 
 import { formatNumeroNoSistema } from "@/helpers/numero-no-sistema.helper";
@@ -18,9 +18,9 @@ export type ConfirmacaoDaSolicitacao = {
   aviso: string;
 };
 
-const AVISO_NORMAL = "Ela está na triagem do sistema.";
+const AVISO_NORMAL = "It is in the system's triage.";
 const AVISO_CLIENTE_PARADO =
-  "Cliente parado. O Setor de Qualidade foi comunicado sobre a situação, com prioridade urgente.";
+  "Customer blocked. The Quality Department has been notified of the situation, with urgent priority.";
 
 export const buildConfirmacaoDaSolicitacao = (
   aberta: SolicitacaoAberta,

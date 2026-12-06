@@ -44,16 +44,16 @@ export const DeleteEstimateModal = observer(function DeleteEstimateModal(props: 
       setButtonLoader(false);
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Estimativa excluída",
-        message: "A estimativa foi removida do seu projeto.",
+        title: "Estimate deleted",
+        message: "The estimate was removed from your project.",
       });
       handleClose();
     } catch (_error) {
       setButtonLoader(false);
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Falha ao criar estimativa",
-        message: "Não foi possível excluir a estimativa, tente novamente.",
+        title: "Failed to delete estimate",
+        message: "Could not delete the estimate, please try again.",
       });
     }
   };
@@ -63,24 +63,24 @@ export const DeleteEstimateModal = observer(function DeleteEstimateModal(props: 
       <div className="relative space-y-6 py-5">
         {/* heading */}
         <div className="relative flex items-center justify-between gap-2 px-5">
-          <div className="text-18 font-medium text-primary">Excluir sistema de estimativa</div>
+          <div className="text-18 font-medium text-primary">Delete estimate system</div>
         </div>
 
         {/* estimate steps */}
         <div className="px-5">
           <div className="text-14 text-secondary">
-            Excluindo a estimativa <span className="font-bold text-primary">{estimate?.name}</span>
-            &nbsp;o sistema vai removê-la de todos os chamados definitivamente. Esta ação não pode ser desfeita. Se
-            você usar estimativas de novo, será preciso atualizar todos os chamados.
+            Deleting the estimate <span className="font-bold text-primary">{estimate?.name}</span>
+            &nbsp;will permanently remove it from all tickets. This action cannot be undone. If
+            you use estimates again, all tickets will need to be updated.
           </div>
         </div>
 
         <div className="relative flex items-center justify-end gap-3 border-t border-subtle px-5 pt-5">
           <Button variant="secondary" size="lg" onClick={handleClose} disabled={buttonLoader}>
-            Cancelar
+            Cancel
           </Button>
           <Button variant="error-fill" size="lg" onClick={handleDeleteEstimate} disabled={buttonLoader}>
-            {buttonLoader ? "Excluindo" : "Excluir estimativa"}
+            {buttonLoader ? "Deleting" : "Delete estimate"}
           </Button>
         </div>
       </div>

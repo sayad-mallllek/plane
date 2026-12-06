@@ -54,8 +54,8 @@ export const WorkspaceHomeView = observer(function WorkspaceHomeView() {
       )}
       <HomePeekOverviewsRoot />
       {slug && <GerenciarWidgets workspaceSlug={slug} />}
-      {/* Fundo cinza no claro, cartões brancos por cima; no escuro o fundo é o
-          surface-1 e os cartões sobem para o layer-1. */}
+      {/* Gray background in light mode, white cards on top; in dark mode the background is
+          surface-1 and the cards step up to layer-1. */}
       <ContentWrapper className="scrollbar-hide bg-surface-2 px-page-x dark:bg-surface-1">
         <div className="mx-auto flex w-full max-w-360 flex-col gap-5 pt-2 pb-10">
           <div className="flex flex-wrap items-start justify-between gap-3">

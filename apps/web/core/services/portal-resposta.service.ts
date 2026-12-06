@@ -4,16 +4,16 @@
  * See the LICENSE file for details.
  */
 
-// Resposta a quem abriu uma solicitação, quando o chamado dela é concluído.
-// Vale para QUALQUER origem — portal, atendimento ou aberta por dentro: em todas
-// há alguém do outro lado esperando retorno. O backend é quem sabe quais
-// chamados nasceram de solicitação e quais ainda estão sem resposta — ver
+// Reply to whoever opened a request, when their ticket is concluded.
+// Applies to ANY origin — portal, service or opened internally: in all of them
+// someone on the other side is waiting for a reply. The backend knows which
+// tickets were born from a request and which are still without a reply — see
 // apps/api-ts/src/modules/portal/resposta.ts.
 
 import { API_BASE_URL } from "@plane/constants";
 import { APIService } from "@/services/api.service";
 
-/** Um chamado concluído, nascido de uma solicitação, ainda sem resposta. */
+/** A concluded ticket, born from a request, still without a reply. */
 export type TRespostaPendente = {
   issue_id: string;
   project_id: string;
@@ -21,9 +21,9 @@ export type TRespostaPendente = {
   titulo: string;
   sistema: string;
   estado: string;
-  /** Nome de quem espera: a conta do portal ou quem abriu a solicitação. */
+  /** Name of whoever is waiting: the portal account or whoever opened the request. */
   cliente: string;
-  /** "portal" muda o que a janela promete — ver `resposta-ao-cliente-modal`. */
+  /** "portal" changes what the window promises — see `resposta-ao-cliente-modal`. */
   origem: string;
   concluido_em: string | null;
 };
@@ -33,7 +33,7 @@ export class PortalRespostaService extends APIService {
     super(API_BASE_URL);
   }
 
-  /** O que este usuário precisa responder. */
+  /** What this user needs to reply. */
   async pendentes(workspaceSlug: string): Promise<TRespostaPendente[]> {
     return this.get(`/api/workspaces/${workspaceSlug}/portal-answers/pending/`)
       .then((res) => res?.data?.results ?? [])
@@ -41,8 +41,8 @@ export class PortalRespostaService extends APIService {
   }
 
   /**
-   * Envia a resposta, escrita no editor rico: o portal mostra na conta do cliente,
-   * as demais avisam quem abriu. O servidor limpa o HTML pela lista de permissão.
+   * Sends the reply, written in the rich editor: the portal shows it in the customer's account,
+   * the others notify whoever opened it. The server sanitizes the HTML through the allow list.
    */
   async responder(workspaceSlug: string, issueId: string, respostaHtml: string): Promise<void> {
     return this.post(`/api/workspaces/${workspaceSlug}/portal-answers/${issueId}/`, { resposta_html: respostaHtml })
@@ -52,7 +52,7 @@ export class PortalRespostaService extends APIService {
       });
   }
 
-  /** Conclui sem responder — decisão explícita, gravada com autor e hora. */
+  /** Concludes without replying — an explicit decision, recorded with author and time. */
   async pular(workspaceSlug: string, issueId: string, motivo?: string): Promise<void> {
     return this.post(`/api/workspaces/${workspaceSlug}/portal-answers/${issueId}/`, { pular: true, motivo })
       .then(() => undefined)

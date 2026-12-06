@@ -1,11 +1,11 @@
 /**
- * Uma opção da tela de IA de requisitos: nome, o que ela faz em português
+ * One option on the requirements AI screen: name, what it does in plain
  * claro e o controle correspondente.
  *
- * Opção que não vale agora fica **visível e apagada**, com o motivo escrito.
- * Sumir com o controle esconde a existência do recurso; deixá-lo clicável sem
- * efeito faz a pessoa acreditar que configurou algo. O meio-termo é mostrar,
- * apagar e dizer por quê.
+ * An option that does not apply now stays **visible and dimmed**, with the reason written out.
+ * Removing the control hides the feature's existence; leaving it clickable with
+ * no effect makes the user believe they configured something. The middle ground is to show it,
+ * dim it and say why.
  */
 import type { ReactNode } from "react";
 import { cn } from "@plane/utils";
@@ -13,9 +13,9 @@ import { cn } from "@plane/utils";
 type Props = {
   titulo: string;
   explicacao: ReactNode;
-  /** Quando presente, a linha aparece apagada e este é o motivo exibido. */
+  /** When present, the row is dimmed and this is the reason shown. */
   motivoDesabilitado?: string;
-  /** Controles largos (select, campo de texto) ficam abaixo do texto. */
+  /** Wide controls (select, text field) go below the text. */
   controleAbaixo?: boolean;
   children: ReactNode;
 };

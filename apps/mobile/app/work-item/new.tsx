@@ -14,11 +14,11 @@ import { displayName, shortDate } from "@/utils/format";
 
 const PRIORITIES: Priority[] = ["urgent", "high", "medium", "low", "none"];
 const PRIORITY_LABELS: Record<Priority, string> = {
-  urgent: "Urgente",
-  high: "Alta",
-  medium: "Média",
-  low: "Baixa",
-  none: "Nenhuma",
+  urgent: "Urgent",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  none: "None",
 };
 
 type SheetKind = null | "priority" | "state" | "entity" | "assignees" | "labels" | "startDate" | "targetDate";
@@ -87,7 +87,7 @@ export default function NewWorkItemScreen() {
     } catch {
       // Network failure while "online": fall back to the outbox.
       await enqueue({ kind: "work-item", slug, projectId, label: name.trim(), body });
-      Alert.alert("Salvo offline", "O work item será sincronizado quando a conexão voltar.");
+      Alert.alert("Saved offline", "The work item will be synced when the connection returns.");
       router.back();
     } finally {
       setSaving(false);
@@ -107,20 +107,20 @@ export default function NewWorkItemScreen() {
   return (
     <Screen scroll>
       <View style={{ gap: spacing.xs }}>
-        <Text variant="caption">Título</Text>
-        <Input value={name} onChangeText={setName} placeholder="Resumo do chamado" />
+        <Text variant="caption">Title</Text>
+        <Input value={name} onChangeText={setName} placeholder="Ticket summary" />
       </View>
 
       <Card style={{ padding: 0, overflow: "hidden" }}>
-        <RichTextEditor value={descriptionHtml} onChange={setDescriptionHtml} placeholder="Descreva o chamado…" minHeight={220} />
+        <RichTextEditor value={descriptionHtml} onChange={setDescriptionHtml} placeholder="Describe the ticket…" minHeight={220} />
       </Card>
 
       <Row gap={spacing.md} style={{ flexWrap: "wrap" }}>
-        <FieldButton label="Prioridade" value={PRIORITY_LABELS[priority]} onPress={() => setSheet("priority")} />
-        <FieldButton label="Status" value={selectedState?.name ?? "Padrão"} onPress={() => setSheet("state")} />
-        <FieldButton label="Entidade" value={selectedEntity?.name ?? "—"} onPress={() => setSheet("entity")} />
+        <FieldButton label="Priority" value={PRIORITY_LABELS[priority]} onPress={() => setSheet("priority")} />
+        <FieldButton label="Status" value={selectedState?.name ?? "Default"} onPress={() => setSheet("state")} />
+        <FieldButton label="Entity" value={selectedEntity?.name ?? "—"} onPress={() => setSheet("entity")} />
         <FieldButton
-          label="Responsáveis"
+          label="Assignees"
           value={assigneeNames.length ? assigneeNames.join(", ") : "—"}
           onPress={() => setSheet("assignees")}
         />
@@ -130,24 +130,24 @@ export default function NewWorkItemScreen() {
           onPress={() => setSheet("labels")}
         />
         <FieldButton
-          label="Início"
+          label="Start"
           value={startDate ? shortDate(startDate.toISOString()) : "—"}
           onPress={() => setSheet("startDate")}
         />
         <FieldButton
-          label="Prazo"
+          label="Due date"
           value={targetDate ? shortDate(targetDate.toISOString()) : "—"}
           onPress={() => setSheet("targetDate")}
         />
       </Row>
 
-      {!online ? <Text variant="tertiary" color={colors.pending}>Offline — será sincronizado depois.</Text> : null}
+      {!online ? <Text variant="tertiary" color={colors.pending}>Offline — will be synced later.</Text> : null}
 
-      <Button title="Criar work item" onPress={submit} loading={saving} disabled={!name.trim()} />
+      <Button title="Create work item" onPress={submit} loading={saving} disabled={!name.trim()} />
 
       <OptionSheet
         visible={sheet === "priority"}
-        title="Prioridade"
+        title="Priority"
         selected={priority}
         onSelect={(v) => setPriority(v as Priority)}
         onClose={() => setSheet(null)}
@@ -155,7 +155,7 @@ export default function NewWorkItemScreen() {
       />
       <OptionSheet
         visible={sheet === "state"}
-        title="Status inicial"
+        title="Initial status"
         selected={stateId}
         onSelect={(v) => setStateId(String(v))}
         onClose={() => setSheet(null)}
@@ -167,7 +167,7 @@ export default function NewWorkItemScreen() {
       />
       <OptionSheet
         visible={sheet === "entity"}
-        title="Entidade"
+        title="Entity"
         selected={entityId}
         onSelect={(v) => setEntityId(String(v))}
         onClose={() => setSheet(null)}
@@ -179,7 +179,7 @@ export default function NewWorkItemScreen() {
       />
       <MultiOptionSheet
         visible={sheet === "assignees"}
-        title="Responsáveis"
+        title="Assignees"
         selected={assigneeIds}
         onToggle={(v) => setAssigneeIds((prev) => toggle(prev, String(v)))}
         onClose={() => setSheet(null)}
@@ -199,14 +199,14 @@ export default function NewWorkItemScreen() {
       />
       <DateSheet
         visible={sheet === "startDate"}
-        title="Data de início"
+        title="Start date"
         value={startDate}
         onSelect={setStartDate}
         onClose={() => setSheet(null)}
       />
       <DateSheet
         visible={sheet === "targetDate"}
-        title="Prazo"
+        title="Due date"
         value={targetDate}
         onSelect={setTargetDate}
         onClose={() => setSheet(null)}

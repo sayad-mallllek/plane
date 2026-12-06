@@ -1,30 +1,30 @@
 /**
- * Configuração da IA de requisitos **por espaço de trabalho**.
+ * Requirements AI configuration **per workspace**.
  *
- * Não confundir com `config.ts`: lá ficam o endereço, o formato e a credencial
- * do provedor — coisas do processo, que o navegador nunca vê. Aqui fica o que
- * cada espaço de trabalho decide sobre o recurso: se o texto fantasma aparece,
- * se a análise roda ao salvar, se ela roda também nos comentários, e o que a
- * tela faz com a nota.
+ * Not to be confused with `config.ts`: that is where the address, format and credential
+ * of the provider live — process-level things the browser never sees. Here lives what
+ * each workspace decides about the feature: whether the ghost text appears,
+ * whether the analysis runs on save, whether it also runs on comments, and what the
+ * screen does with the score.
  *
- * Mora em `WorkspaceSetting` (tabela chave/valor que já existe), chave
- * `ia_requisitos`. **Sem migração** — o modelo já serve.
+ * Lives in `WorkspaceSetting` (an existing key/value table), key
+ * `ia_requisitos`. **No migration** — the model already fits.
  *
- * Este arquivo é PURO de propósito: nada de Prisma. Quem lê e grava é a rota
- * (`index.ts`), e o seeder importa os padrões daqui sem abrir uma segunda
- * conexão com o banco — o mesmo arranjo de `utils/permissions.ts`.
+ * This file is PURE on purpose: no Prisma. The route (`index.ts`) reads and writes,
+ * and the seeder imports the defaults from here without opening a second
+ * database connection — the same arrangement as `utils/permissions.ts`.
  */
 
 export const CHAVE_CONFIG_IA = "ia_requisitos";
 
 /**
- * O que a tela faz com a nota:
- *  - `avisar` — mostra a análise e deixa salvar assim mesmo. É o padrão.
- *  - `exigir` — abaixo de `minimo_aceitacao` o salvar fica bloqueado, com o que
- *    falta na tela. Existe porque o dono pediu; nunca deve ser o padrão de quem
- *    instala o Avião. Mesmo aqui, **sem nota não bloqueia**: a IA fora do ar não
- *    pode impedir ninguém de trabalhar.
- *  - `silencioso` — analisa e guarda, sem interromper.
+ * What the screen does with the score:
+ *  - `avisar` — shows the analysis and lets the user save anyway. It is the default.
+ *  - `exigir` — below `minimo_aceitacao` saving is blocked, with what
+ *    is missing shown on screen. It exists because the owner asked; it must never be the default for whoever
+ *    installs Avião. Even here, **no score means no blocking**: the AI being down must not
+ *    stop anyone from working.
+ *  - `silencioso` — analyzes and stores, without interrupting.
  */
 export type ModoDeAnalise = "avisar" | "exigir" | "silencioso";
 
@@ -36,16 +36,16 @@ export type ConfigIaDoEspaco = {
   minimo_aceitacao: number;
   mostrar_indicador: boolean;
   /**
-   * O botão "Melhorar com IA" pode cair na IA de requisitos quando o espaço não
-   * tem provedor próprio configurado (`AiProvider`). Desligar aqui devolve o
-   * botão ao comportamento antigo: sem provedor próprio, ele avisa que não há
-   * provedor. A tela de configuração ainda não tem esse interruptor — ele existe
-   * para quem precisar desligar a saída de texto pela API.
+   * The "Improve with AI" button can fall back to the requirements AI when the workspace has no
+   * provider of its own configured (`AiProvider`). Turning it off here returns the
+   * button to the old behavior: without its own provider, it says there is no
+   * provider. The settings screen does not have this switch yet — it exists
+   * for whoever needs to turn off text output through the API.
    */
   melhoria_ativa: boolean;
 };
 
-/** Os padrões do contrato, valendo para todo espaço que nunca ajustou nada. */
+/** The contract defaults, applying to every workspace that never adjusted anything. */
 export const CONFIG_IA_PADRAO: ConfigIaDoEspaco = {
   fantasma_ativo: true,
   analise_ativa: true,
@@ -67,9 +67,9 @@ function modo(valor: unknown, padrao: ModoDeAnalise): ModoDeAnalise {
 }
 
 /**
- * O tipo é conferido antes da conversão: `Number(null)`, `Number("")` e
- * `Number([])` valem 0, e mandar `null` no PATCH viraria "mínimo zero" em vez de
- * "não mexi nisso".
+ * The type is checked before conversion: `Number(null)`, `Number("")` and
+ * `Number([])` are 0, and sending `null` in the PATCH would become "minimum zero" instead of
+ * "I did not touch this".
  */
 function percentual(valor: unknown, padrao: number): number {
   if (typeof valor !== "number" && typeof valor !== "string") return padrao;
@@ -80,12 +80,12 @@ function percentual(valor: unknown, padrao: number): number {
 }
 
 /**
- * O que está gravado, lido como objeto.
+ * What is stored, read as an object.
  *
- * A coluna é `Json`, mas nada garante que o conteúdo seja o nosso objeto: pode
- * ter sido gravado como texto, como lista, como `null`, ou por uma versão
- * anterior com outra forma. **Nada disso pode derrubar a rota** — o que não der
- * para aproveitar vira `{}` e cai nos padrões.
+ * The column is `Json`, but nothing guarantees the content is our object: it may
+ * have been stored as text, as a list, as `null`, or by an earlier version
+ * with another shape. **None of this may bring the route down** — whatever cannot
+ * be used becomes `{}` and falls back to the defaults.
  */
 function comoObjeto(valor: unknown): Record<string, unknown> {
   const bruto = typeof valor === "string" ? tentarLerJson(valor) : valor;
@@ -97,12 +97,12 @@ function tentarLerJson(texto: string): unknown {
   try {
     return JSON.parse(texto);
   } catch {
-    console.warn("[ia-requisitos] configuração do espaço de trabalho ilegível; usando os padrões.");
+    console.warn("[ia-requisitos] workspace configuration unreadable; using the defaults.");
     return null;
   }
 }
 
-/** Aplica os padrões campo a campo: chave ausente ou de tipo errado não contamina o resto. */
+/** Applies the defaults field by field: a missing or wrong-typed key does not contaminate the rest. */
 export function sanitizarConfigIa(valor: unknown): ConfigIaDoEspaco {
   const g = comoObjeto(valor);
   return {
@@ -117,8 +117,8 @@ export function sanitizarConfigIa(valor: unknown): ConfigIaDoEspaco {
 }
 
 /**
- * Escrita parcial: o que o corpo não trouxer continua como está. Assim a tela
- * pode mandar só o interruptor que a pessoa mexeu, sem reenviar o resto.
+ * Partial write: whatever the body does not bring stays as it is. This way the screen
+ * can send only the switch the person touched, without resending the rest.
  */
 export function mesclarConfigIa(gravado: unknown, corpo: unknown): ConfigIaDoEspaco {
   const atual = sanitizarConfigIa(gravado);

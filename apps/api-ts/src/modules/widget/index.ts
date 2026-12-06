@@ -25,11 +25,11 @@ function auditLog(action: string, userId: string, widgetId?: string, meta?: Reco
 function requireInstanceAdmin(user: { isInstanceAdmin: boolean; isSuperuser: boolean }, set: any) {
   if (!user.isInstanceAdmin && !user.isSuperuser) {
     set.status = 403;
-    throw Object.assign(new Error("Apenas administradores da instância podem gerenciar widgets."), { status: 403 });
+    throw Object.assign(new Error("Only instance administrators can manage widgets."), { status: 403 });
   }
 }
 
-/** Limite de envios por minuto por pessoa, valendo para o global e para o "meu". */
+/** Upload limit per minute per person, applying to the global and to "mine". */
 const isEnvioLiberado = (userId: string, request: Request) =>
   checkRateLimit(
     `widget-upload:${userId}:${request.headers.get("x-forwarded-for") ?? userId}`,
@@ -37,20 +37,20 @@ const isEnvioLiberado = (userId: string, request: Request) =>
     60_000
   );
 
-/** O `.zip` do campo multipart `file`, ou null quando não veio. */
+/** The `.zip` from the multipart field `file`, or null when it did not come. */
 async function readZipDoCorpo(body: unknown): Promise<Buffer | null> {
   const file: Blob | null = (body as any)?.file ?? null;
   if (!file) return null;
   return Buffer.from(await file.arrayBuffer());
 }
 
-const ENVIO_LIMITADO = { detail: "Muitas solicitações de envio. Aguarde antes de tentar novamente." };
-const SEM_ARQUIVO = { detail: "O campo multipart 'file' (widget.zip) é obrigatório." };
+const ENVIO_LIMITADO = { detail: "Too many upload requests. Wait before trying again." };
+const SEM_ARQUIVO = { detail: "The multipart field 'file' (widget.zip) is required." };
 
 export const widgetModule = new Elysia({ prefix: "/widgets" })
   .use(authPlugin)
 
-  // ── Upload global (multipart ZIP): admin da instância, superusuário ou TI ────
+  // ── Global upload (multipart ZIP): instance admin, superuser or IT ────
   .post("/", async ({ body, user, set, request }) => {
     await requireUploader(user, set);
     if (!isEnvioLiberado(user.id, request)) {
@@ -68,7 +68,7 @@ export const widgetModule = new Elysia({ prefix: "/widgets" })
     return widget;
   })
 
-  // ── Meus widgets: qualquer membro ativo; aparecem só na home de quem enviou ──
+  // ── My widgets: any active member; they appear only on the uploader's home ──
   .post("/mine/", async ({ body, user, set, request }) => {
     await widgets.requireMembroAtivo(user);
     if (!isEnvioLiberado(user.id, request)) {
@@ -95,10 +95,10 @@ export const widgetModule = new Elysia({ prefix: "/widgets" })
     return null;
   })
 
-  // ── Listagem: home (globais + os meus), ?scope=global ou ?scope=users (admin) ─
+  // ── Listing: home (global + mine), ?scope=global or ?scope=users (admin) ─
   .get("/", ({ query, user }) => widgets.listByEscopo(query as any, user))
 
-  // ── Tornar global um widget de usuário (mesma regra do uploader) ─────────────
+  // ── Make a user widget global (same rule as the uploader) ─────────────
   .post("/:id/make-global/", async ({ params: { id }, user }) => {
     const widget = await widgets.makeGlobal(id, user);
     auditLog("widget.make_global", user.id, id, { name: widget.name, version: widget.version });
@@ -135,7 +135,7 @@ export const widgetModule = new Elysia({ prefix: "/widgets" })
     return serializeWidget(await widgetDao.update(id, { status: "INACTIVE" }));
   })
 
-  // ── Soft delete (tela de administração) ──────────────────────────────────────
+  // ── Soft delete (admin screen) ──────────────────────────────
   .delete("/:id", async ({ params: { id }, user, set }) => {
     await widgets.removeComoAdmin(id, user);
     auditLog("widget.delete", user.id, id);
@@ -148,7 +148,7 @@ export const widgetModule = new Elysia({ prefix: "/widgets" })
     const widget = await widgets.findVisivel((params as any).id as string, user);
     if (widget.status !== "ACTIVE") {
       set.status = 403;
-      return { detail: "O widget não está ativo." };
+      return { detail: "The widget is not active." };
     }
 
     let buffer: Buffer;
@@ -156,13 +156,13 @@ export const widgetModule = new Elysia({ prefix: "/widgets" })
       buffer = await widgetStorage.get(widget.storageKey);
     } catch {
       set.status = 404;
-      return { detail: "Arquivo não encontrado." };
+      return { detail: "File not found." };
     }
 
     return new Response(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/javascript",
-        // O pacote de um widget privado não pode ficar em cache compartilhado.
+        // The bundle of a private widget must not sit in a shared cache.
         "Cache-Control": widget.ownerUserId ? "private, max-age=3600" : "public, max-age=3600",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'",

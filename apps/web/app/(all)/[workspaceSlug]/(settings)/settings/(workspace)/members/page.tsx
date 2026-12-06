@@ -52,7 +52,7 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
   // derived values
   const canInvite = can("workspace.invite");
   const canManageMembers = can("workspace.members");
-  // A tela serve a quem convida ou a quem cuida dos membros (o mesmo item do menu).
+  // The screen serves whoever invites or manages members (the same menu item).
   const canViewMembersSettings = canInvite || canManageMembers;
 
   const handleWorkspaceInvite = async (data: IWorkspaceBulkInviteFormData) => {
@@ -63,7 +63,7 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
 
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Sucesso!",
+        title: "Success!",
         message: t("workspace_settings.settings.members.invitations_sent_successfully"),
       });
     } catch (error: unknown) {
@@ -74,7 +74,7 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
       }
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
+        title: "Error!",
         message: `${message ?? t("something_went_wrong_please_try_again")}`,
       });
 
@@ -143,7 +143,7 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
             <MembersActivityButton workspaceSlug={workspaceSlug} />
             {canManageMembers && (
               <Button variant="secondary" size="lg" onClick={() => setCreateModal(true)}>
-                Criar usuário
+                Create user
               </Button>
             )}
             {canInvite && (

@@ -42,7 +42,7 @@ export const NoProjectsEmptyState = observer(function NoProjectsEmptyState() {
   const { t } = useTranslation();
   // derived values
   const canCreateProject = can("project.create");
-  // Os atalhos levam a convidar membros e às configurações do espaço.
+  // The shortcuts lead to inviting members and to the workspace settings.
   const canInviteMembers = can("workspace.invite");
   const canConfigureWorkspace = can("workspace.settings");
 

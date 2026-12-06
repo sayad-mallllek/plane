@@ -1,7 +1,7 @@
 /**
- * Service das preferências da grade de widgets da home: lê o que a pessoa
- * guardou naquele espaço (migrando o formato antigo) e salva a grade inteira.
- * A rota só resolve o espaço e a sessão. Dependência injetada para o teste.
+ * Service for the home widget grid preferences: reads what the person
+ * saved in that workspace (migrating the old format) and saves the whole grid.
+ * The route only resolves the workspace and session. Dependency injected for tests.
  */
 import type { EscopoDaPessoa } from "@modules/home/painel.dao";
 import type { WidgetsDao } from "@modules/home/widgets.dao";
@@ -12,7 +12,7 @@ export const createWidgetsService = ({ dao }: { dao: WidgetsDao }) => ({
     return { widgets: readPreferenciasSalvas(await dao.readDisplayFilters(escopo)) };
   },
 
-  /** Substitui a grade inteira: a tela sempre manda a lista completa. */
+  /** Replaces the whole grid: the screen always sends the full list. */
   async save(escopo: EscopoDaPessoa, corpo: unknown) {
     const widgets = parsePreferencias(corpo);
     const existente = await dao.readDisplayFilters(escopo);

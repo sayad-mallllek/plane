@@ -1,6 +1,6 @@
 /**
- * DAO da denúncia interna: só acesso a dados. A ordem da lista é pelo dia e
- * pelo id (v4, aleatório): nada que revele a ordem de gravação dentro do dia.
+ * Internal report DAO: data access only. The list is ordered by day and
+ * by id (v4, random): nothing that reveals the write order within the day.
  */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";

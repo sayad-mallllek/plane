@@ -1,6 +1,6 @@
 /**
- * DAO do pós-atendimento: só acesso a dados. Os `where` vêm prontos de
- * `pos-atendimento.query.ts`; regra (concluído, conflito, verificação) vive no service.
+ * After-service follow-up DAO: data access only. The `where` clauses come ready from
+ * `pos-atendimento.query.ts`; rules (completed, conflict, verification) live in the service.
  */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
@@ -8,7 +8,7 @@ import type { Prisma } from "@prisma/client";
 const SELECT_PESSOA = { id: true, displayName: true, firstName: true, lastName: true } as const;
 const SELECT_REFERENCIA = { id: true, name: true } as const;
 
-/** O chamado como a fila e o relatório mostram. */
+/** The ticket as the queue and the report show it. */
 export const SELECT_ISSUE_ITEM = {
   id: true,
   name: true,
@@ -24,7 +24,7 @@ export const SELECT_ISSUE_ITEM = {
   assignees: { where: { deletedAt: null }, select: { assignee: { select: SELECT_PESSOA } } },
 } as const satisfies Prisma.IssueSelect;
 
-/** A visita como a fila e o relatório mostram. */
+/** The visit as the queue and the report show it. */
 export const SELECT_VISIT_ITEM = {
   id: true,
   visitNumber: true,
@@ -75,7 +75,7 @@ export type PosRelatorioRow = Prisma.PosAtendimentoGetPayload<{ select: typeof S
 export type PosComAlvoRow = Prisma.PosAtendimentoGetPayload<{ include: typeof INCLUDE_ITEM_DO_RELATORIO }>;
 
 export const posAtendimentoDao = {
-  /** Chamado do espaço, num dos sistemas da pessoa. */
+  /** A workspace ticket, in one of the person's systems. */
   findIssueAlvo: (workspaceId: string, issueId: string, projectIds: string[]): Promise<IssueComPosRow | null> =>
     prisma.issue.findFirst({
       where: { id: issueId, workspaceId, deletedAt: null, projectId: { in: projectIds } },

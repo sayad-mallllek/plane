@@ -20,8 +20,8 @@ type Props = {
 };
 
 const ROTULO_DO_MODO: Record<ModoDaGaveta, string> = {
-  lateral: "Abrir em tela cheia",
-  "tela-cheia": "Voltar para a lateral",
+  lateral: "Open full screen",
+  "tela-cheia": "Back to the side panel",
 };
 
 const ICONE_DO_MODO: Record<ModoDaGaveta, typeof Maximize2> = {
@@ -30,16 +30,16 @@ const ICONE_DO_MODO: Record<ModoDaGaveta, typeof Maximize2> = {
 };
 
 /**
- * A solicitação aberta por cima da lista global, sem trocar de tela. Reaproveita
- * o modo embutido das notificações (`isNotificationEmbed`): aceitar, recusar e
- * os demais botões não redirecionam, e a seta do cabeçalho fecha a gaveta.
+ * The request opened on top of the global list, without switching screens. Reuses
+ * the embedded mode of notifications (`isNotificationEmbed`): accept, decline and
+ * the other buttons do not redirect, and the header arrow closes the drawer.
  */
 export const GavetaDaSolicitacao = observer(function GavetaDaSolicitacao(props: Props) {
   const { workspaceSlug, solicitacao, onClose } = props;
   const [modo, setModo] = useState<ModoDaGaveta>("lateral");
   const { fetchUserProjectInfo } = useUserPermissions();
 
-  // As ações do cabeçalho dependem da função da pessoa no sistema da solicitação.
+  // The header actions depend on the person's role in the request's system.
   const { isLoading } = useSWR(`PROJECT_MEMBER_PERMISSION_INFO_${workspaceSlug}_${solicitacao.projectId}`, () =>
     fetchUserProjectInfo(workspaceSlug, solicitacao.projectId)
   );

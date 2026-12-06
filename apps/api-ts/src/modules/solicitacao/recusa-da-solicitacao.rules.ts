@@ -1,7 +1,7 @@
 /**
- * Regras da decisão da triagem, sem banco: o que é decidir (só quem tem
- * `intake.review`), o motivo obrigatório da recusa e o comentário que leva o
- * motivo para quem abriu.
+ * Triage decision rules, no database: what counts as deciding (only whoever has
+ * `intake.review`), the mandatory refusal reason and the comment that carries the
+ * reason to whoever opened the request.
  */
 import {
   buildComentarioComMotivo,
@@ -15,7 +15,7 @@ export const STATUS_RECUSADA = -1;
 /** Aceitar (1), recusar (-1), adiar (0) e marcar duplicada (2) decidem o destino do pedido. */
 const STATUS_DE_DECISAO = new Set([-1, 0, 1, 2]);
 
-export const MENSAGEM_SEM_MOTIVO = `Escreva o motivo da recusa com pelo menos ${MINIMO_DO_MOTIVO} caracteres.`;
+export const MENSAGEM_SEM_MOTIVO = `Write the refusal reason in at least ${MINIMO_DO_MOTIVO} characters.`;
 
 type CorpoDaTriagem = {
   status?: unknown;
@@ -25,16 +25,16 @@ type CorpoDaTriagem = {
   motivo_html?: unknown;
 };
 
-/** O corpo decide a solicitação? Adiar e marcar duplicada também chegam pelos próprios campos. */
+/** Does the body decide the request? Snoozing and marking as duplicate also arrive through their own fields. */
 export const isDecisaoDaTriagem = (corpo: CorpoDaTriagem): boolean =>
   STATUS_DE_DECISAO.has(Number(corpo.status)) || corpo.duplicate_to !== undefined || corpo.snoozed_till !== undefined;
 
 export const isRecusa = (corpo: CorpoDaTriagem): boolean => Number(corpo.status) === STATUS_RECUSADA;
 
-/** O motivo da recusa (texto rico ou puro); curto demais volta para o campo que veio. */
+/** The refusal reason (rich or plain text); too short is returned on the field it came in. */
 export const readMotivoDaRecusa = (corpo: CorpoDaTriagem): MotivoEscrito =>
   readMotivoEscrito(corpo, MENSAGEM_SEM_MOTIVO);
 
-/** O comentário que fica no chamado: quem abriu lê o motivo na própria solicitação. */
+/** The comment left on the ticket: whoever opened it reads the reason on the request itself. */
 export const buildComentarioDaRecusa = (motivo: MotivoEscrito): MotivoEscrito =>
-  buildComentarioComMotivo("Solicitação recusada.", motivo);
+  buildComentarioComMotivo("Request refused.", motivo);

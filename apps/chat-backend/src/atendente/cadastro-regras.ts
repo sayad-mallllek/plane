@@ -1,8 +1,8 @@
 /**
- * Entidade, sistema e responsável definidos DURANTE o atendimento (antes só no
- * encerramento). Legado: `popChatAt_defineentsis*.php` e
- * `popChatAt_defineresp.php`. Aqui só a leitura do corpo: campo ausente não
- * muda, vazio ou nulo limpa, id inválido volta no campo.
+ * Entity, system and requester set DURING the conversation (before, only at
+ * closing). Legacy: `popChatAt_defineentsis*.php` and
+ * `popChatAt_defineresp.php`. Here only the body reading: absent field does not
+ * change, empty or null clears, invalid id comes back on the field.
  */
 
 import { asCorpo, erro, finish, isBlank, isUuid, type CampoComErro, type Resultado } from "@/ligacoes/payload";
@@ -14,9 +14,9 @@ export type MudancaDoCadastro = {
 };
 
 const CAMPOS: Array<[campo: string, chave: keyof MudancaDoCadastro, mensagem: string]> = [
-  ["entity_id", "entityId", "Entidade inválida."],
-  ["project_id", "projectId", "Sistema inválido."],
-  ["entity_contact_id", "entityContactId", "Responsável inválido."],
+  ["entity_id", "entityId", "Invalid entity."],
+  ["project_id", "projectId", "Invalid system."],
+  ["entity_contact_id", "entityContactId", "Invalid requester."],
 ];
 
 export function parseCadastro(body: unknown): Resultado<MudancaDoCadastro> {

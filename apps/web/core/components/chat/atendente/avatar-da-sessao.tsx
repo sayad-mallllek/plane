@@ -14,7 +14,7 @@ const TAMANHO_DO_AVATAR = {
 
 type Props = { name?: string | null; phone?: string | null; size?: keyof typeof TAMANHO_DO_AVATAR };
 
-/** Inicial do cliente (ou do atendente) num círculo de cor fixa por nome. */
+/** Initial of the customer (or agent) in a circle of a fixed color per name. */
 export function SessionAvatar({ name, phone, size = "md" }: Props) {
   const texto = name || phone || "?";
   const label = (texto[0] ?? "?").toUpperCase();

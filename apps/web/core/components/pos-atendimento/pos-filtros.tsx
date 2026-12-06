@@ -1,6 +1,6 @@
 /**
- * Filtros da fila e do relatório: origem, sistema, entidade, período e (só na
- * fila) responsável.
+ * Filters for the queue and the report: source, system, entity, period and (only in the
+ * queue) assignee.
  */
 import { observer } from "mobx-react";
 import { cn } from "@plane/utils";
@@ -15,7 +15,7 @@ type Props = {
   workspaceSlug: string;
   filtros: TPosFiltros;
   onChange: (parcial: Partial<TPosFiltros>) => void;
-  /** O relatório não filtra por responsável. */
+  /** The report does not filter by assignee. */
   hasResponsavel?: boolean;
 };
 
@@ -74,7 +74,7 @@ export const PosFiltros = observer(function PosFiltros(props: Props) {
       </div>
       {hasResponsavel && (
         <div className="w-48">
-          <span className="mb-1 block text-11 text-secondary">Responsável</span>
+          <span className="mb-1 block text-11 text-secondary">Assignee</span>
           <MemberDropdown
             value={filtros.responsavel_id}
             onChange={(id) => onChange({ responsavel_id: id })}
@@ -100,7 +100,7 @@ export const PosFiltros = observer(function PosFiltros(props: Props) {
       </div>
       <div>
         <label htmlFor="pos-ate" className="mb-1 block text-11 text-secondary">
-          Até
+          Until
         </label>
         <input
           id="pos-ate"

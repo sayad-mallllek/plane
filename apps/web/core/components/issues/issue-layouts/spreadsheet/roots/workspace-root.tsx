@@ -55,7 +55,7 @@ export const WorkspaceSpreadsheetRoot = observer(function WorkspaceSpreadsheetRo
   // Derived values
   const issueFilters = globalViewId ? filters?.[globalViewId.toString()] : undefined;
 
-  // Editar o chamado na visão do espaço: issue.edit.all ou issue.edit.own, no sistema DELE.
+  // Edit the ticket in the workspace view: issue.edit.all or issue.edit.own, in ITS system.
   const canEditProperties = useCallback(
     (projectId: string | undefined) => {
       if (!projectId) return false;

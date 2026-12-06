@@ -66,8 +66,8 @@ export const UserImageUploadModal = observer(function UserImageUploadModal(props
     } catch (error) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: error?.toString() ?? "Algo deu errado. Tente novamente.",
+        title: "Error!",
+        message: error?.toString() ?? "Something went wrong. Please try again.",
       });
       throw new Error("Error in uploading file.");
     } finally {
@@ -96,7 +96,7 @@ export const UserImageUploadModal = observer(function UserImageUploadModal(props
   return (
     <ModalCore isOpen={isOpen} handleClose={handleClose} position={EModalPosition.CENTER} width={EModalWidth.XL}>
       <div className="space-y-5 px-5 py-8 sm:p-6">
-        <h3 className="text-16 leading-6 font-medium text-primary">Enviar imagem</h3>
+        <h3 className="text-16 leading-6 font-medium text-primary">Upload image</h3>
         <div className="space-y-3">
           <div className="flex items-center justify-center gap-3">
             <div
@@ -125,7 +125,7 @@ export const UserImageUploadModal = observer(function UserImageUploadModal(props
                 <div>
                   <UserCirclePropertyIcon className="mx-auto h-16 w-16 text-secondary" />
                   <span className="mt-2 block text-13 font-medium text-secondary">
-                    {isDragActive ? "Solte a imagem aqui para enviar" : "Drag & drop image here"}
+                    {isDragActive ? "Drop the image here to upload" : "Drag & drop image here"}
                   </span>
                 </div>
               )}
@@ -137,7 +137,7 @@ export const UserImageUploadModal = observer(function UserImageUploadModal(props
             <p className="text-13 text-danger-primary">
               {fileRejections[0].errors[0].code === "file-too-large"
                 ? "The image size cannot exceed 5 MB."
-                : "Envie um arquivo em formato válido."}
+                : "Upload a file in a valid format."}
             </p>
           )}
         </div>
@@ -148,7 +148,7 @@ export const UserImageUploadModal = observer(function UserImageUploadModal(props
           </Button>
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="lg" onClick={handleClose}>
-              Cancelar
+              Cancel
             </Button>
             <Button variant="primary" size="lg" onClick={handleSubmit} disabled={!image} loading={isImageUploading}>
               {isImageUploading ? "Uploading" : "Upload & Save"}

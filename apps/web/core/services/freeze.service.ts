@@ -8,7 +8,7 @@ import { API_BASE_URL } from "@plane/constants";
 import type { TFreezeEvent, TFrozenMember } from "@plane/types";
 import { APIService } from "@/services/api.service";
 
-/** Alvo do congelamento: entidade (cliente) ou membro (usuário). */
+/** Freeze target: entity (customer) or member (user). */
 export type TFreezeSubject = "entity" | "member";
 
 const SUBJECT_PATHS: Record<TFreezeSubject, string> = {

@@ -1,6 +1,6 @@
 /**
- * Regras puras da ouvidoria: catálogo de tipos, validação do registro que o
- * robô envia e os filtros da tela. Nada aqui toca o banco.
+ * Pure ombudsman rules: type catalog, validation of the record the
+ * bot sends and the screen filters. Nothing here touches the database.
  */
 import type { Prisma } from "@prisma/client";
 import type { FieldErrorItem } from "@utils/field-error";
@@ -9,8 +9,8 @@ export const OUVIDORIA_KIND = { SUGESTAO: "sugestao", RECLAMACAO: "reclamacao" }
 export type OuvidoriaKind = (typeof OUVIDORIA_KIND)[keyof typeof OUVIDORIA_KIND];
 
 export const OUVIDORIA_KIND_LABEL: Record<OuvidoriaKind, string> = {
-  sugestao: "Sugestão",
-  reclamacao: "Reclamação",
+  sugestao: "Suggestion",
+  reclamacao: "Complaint",
 };
 
 export const isOuvidoriaKind = (valor: unknown): valor is OuvidoriaKind =>
@@ -39,8 +39,8 @@ const optionalText = (valor: unknown, max: number) => text(valor).slice(0, max) 
 type Check = [path: string, isInvalid: (body: Record<string, unknown>) => boolean, message: string];
 
 const CHECKS: Check[] = [
-  ["kind", (b) => !isOuvidoriaKind(b.kind), "Escolha sugestão ou reclamação."],
-  ["cnpj", (b) => onlyDigitos(b.cnpj).length !== 14, "Informe o CNPJ com 14 números."],
+  ["kind", (b) => !isOuvidoriaKind(b.kind), "Choose suggestion or complaint."],
+  ["cnpj", (b) => onlyDigitos(b.cnpj).length !== 14, "Enter the CNPJ with 14 digits."],
   ["name", (b) => !text(b.name), "Informe o nome."],
   ["message", (b) => !text(b.message), "Escreva a mensagem."],
 ];
@@ -65,7 +65,7 @@ export function validateOuvidoriaInput(body: Record<string, unknown>): {
   };
 }
 
-/** "true"/"false" da query → filtro de lida; qualquer outra coisa não filtra. */
+/** "true"/"false" from the query → read filter; anything else does not filter. */
 const FILTRO_DE_LIDA: Record<string, Prisma.OuvidoriaWhereInput> = {
   true: { readAt: { not: null } },
   false: { readAt: null },

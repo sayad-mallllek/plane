@@ -4,23 +4,23 @@
  * See the LICENSE file for details.
  */
 
-// Links úteis do espaço (portal, chat do cliente, trabalhe conosco, painéis de
-// TV, integrações). Contrato em apps/api-ts/src/modules/links-uteis e
+// Useful links of the workspace (portal, customer chat, work with us, TV
+// panels, integrations). Contract in apps/api-ts/src/modules/links-uteis and
 // `.claude/links-uteis.md`.
 //
-// A API devolve CAMINHO relativo: o endereço completo é montado na tela, com a
-// origem em que ela está aberta (ver components/links-uteis/helpers.ts).
+// The API returns a relative PATH: the full address is built on the screen, with the
+// origin it is open on (see components/links-uteis/helpers.ts).
 
 import { API_BASE_URL } from "@plane/constants";
 import { APIService } from "@/services/api.service";
 
-/** Trecho que a pessoa preenche ou escolhe antes de copiar o link. */
+/** Fragment the person fills in or picks before copying the link. */
 export type TCampoDoLink = {
   rotulo: string;
   exemplo: string;
   prefixo: string;
   sufixo: string;
-  /** Vazio = campo livre. */
+  /** Empty = free field. */
   opcoes: { valor: string; rotulo: string }[];
 };
 

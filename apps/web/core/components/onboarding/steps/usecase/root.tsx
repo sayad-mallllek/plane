@@ -56,14 +56,14 @@ export const UseCaseSetupStep = observer(function UseCaseSetupStep({ handleStepC
       ]);
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Sucesso",
-        message: "Configuração do perfil concluída!",
+        title: "Success",
+        message: "Profile setup complete!",
       });
     } catch {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
-        message: "Falha na configuração do perfil. Tente novamente!",
+        title: "Error",
+        message: "Failed to set up the profile. Please try again!",
       });
     }
   };
@@ -86,18 +86,18 @@ export const UseCaseSetupStep = observer(function UseCaseSetupStep({ handleStepC
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-10">
       {/* Header */}
-      <CommonOnboardingHeader title="What brings you to Avião?" description="Conte-nos seus objetivos e o tamanho da equipe." />
+      <CommonOnboardingHeader title="What brings you to Avião?" description="Tell us about your goals and team size." />
 
       {/* Use Case Selection */}
       <div className="flex flex-col gap-3">
-        <p className="text-body-sm-semibold text-placeholder">Selecione um ou mais</p>
+        <p className="text-body-sm-semibold text-placeholder">Select one or more</p>
 
         <Controller
           control={control}
           name="use_case"
           rules={{
-            required: "Selecione pelo menos uma opção",
-            validate: (value) => (value && value.length > 0) || "Selecione pelo menos uma opção",
+            required: "Select at least one option",
+            validate: (value) => (value && value.length > 0) || "Select at least one option",
           }}
           render={({ field: { value, onChange } }) => (
             <div className="flex flex-col gap-3">
@@ -151,10 +151,10 @@ export const UseCaseSetupStep = observer(function UseCaseSetupStep({ handleStepC
       {/* Action Buttons */}
       <div className="space-y-3">
         <Button variant="primary" type="submit" className="w-full" size="xl" disabled={isButtonDisabled}>
-          Continuar
+          Continue
         </Button>
         <Button variant="ghost" onClick={handleSkip} className="w-full" size="xl">
-          Pular
+          Skip
         </Button>
       </div>
     </form>

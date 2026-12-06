@@ -1,28 +1,28 @@
 /**
- * Log consolidado de chamados (`relatorioLogChamados*.php` do SAC): o histórico
- * de todos os chamados num lugar só, juntando as atividades (`issue_activities`)
- * e os comentários. Puro.
+ * Consolidated ticket log (`relatorioLogChamados*.php` of the service desk): the history
+ * of all tickets in one place, merging the activities (`issue_activities`)
+ * and the comments. Pure.
  */
 
-/** Rótulo em português de cada campo da trilha de atividades. */
+/** English label for each field of the activity trail. */
 const ROTULO_DO_CAMPO: Record<string, string> = {
-  issue: "Criou o chamado",
-  state: "Mudou a etapa",
-  priority: "Mudou a prioridade",
-  assignees: "Mudou os responsáveis",
-  labels: "Mudou as etiquetas",
-  name: "Mudou o título",
-  description: "Mudou a descrição",
-  target_date: "Mudou o prazo",
-  start_date: "Mudou a data de início",
-  parent: "Mudou o chamado pai",
-  estimate_point: "Mudou a estimativa",
-  intake_replica: "Replicou a solicitação",
-  comment: "Comentou",
+  issue: "Created the ticket",
+  state: "Changed the stage",
+  priority: "Changed the priority",
+  assignees: "Changed the assignees",
+  labels: "Changed the labels",
+  name: "Changed the title",
+  description: "Changed the description",
+  target_date: "Changed the due date",
+  start_date: "Changed the start date",
+  parent: "Changed the parent ticket",
+  estimate_point: "Changed the estimate",
+  intake_replica: "Replicated the request",
+  comment: "Commented",
 };
 
 export function describeAtividade({ field }: { verb: string; field: string | null }): string {
-  return ROTULO_DO_CAMPO[field ?? ""] ?? `Alterou ${field ?? "o chamado"}`;
+  return ROTULO_DO_CAMPO[field ?? ""] ?? `Changed ${field ?? "the ticket"}`;
 }
 
 export function mergeLogDeChamados<T extends { em: Date }>(atividades: T[], comentarios: T[]): T[] {

@@ -1,10 +1,10 @@
 /**
- * Cliente dos provedores de IA cadastrados pelo espaço de trabalho (`AiProvider`).
+ * Client for the AI providers registered by the workspace (`AiProvider`).
  *
- * Estava dentro de `ai/index.ts`; saiu para cá quando o "Melhorar com IA" passou
- * a ter dois caminhos possíveis (provedor cadastrado ou IA de requisitos) e os
- * dois precisaram do mesmo cliente. **O comportamento é o mesmo de antes** —
- * este arquivo é um recorte, não uma reescrita.
+ * It used to live inside `ai/index.ts`; it moved here when "Improve with AI" gained
+ * two possible paths (registered provider or requirements AI) and both
+ * needed the same client. **Behavior is the same as before** —
+ * this file is a cut, not a rewrite.
  */
 
 export type ChatRole = "system" | "user" | "assistant";
@@ -53,7 +53,7 @@ export async function chatComplete(
 
   if (provider.providerType === "custom") {
     const url = provider.baseUrl;
-    if (!url) throw new Error("URL do provedor personalizado não configurada.");
+    if (!url) throw new Error("Custom provider URL is not configured.");
     const headers: Record<string, string> = {"Content-Type": "application/json"};
     if (provider.apiKey) headers["Authorization"] = `Bearer ${provider.apiKey}`;
     const res = await fetch(url, {
@@ -120,13 +120,13 @@ export function getDefaultModel(type: string): string {
 }
 
 /**
- * Host do provedor, para a trilha de auditoria: diz PARA ONDE o texto foi, sem
- * caminho e sem credencial.
+ * Provider host, for the audit trail: says WHERE the text went, without
+ * path and without credentials.
  */
 export function hostDoProvedor(provider: any): string {
   try {
     return new URL(provider.baseUrl || getDefaultBaseUrl(provider.providerType)).host;
   } catch {
-    return provider.providerType ?? "desconhecido";
+    return provider.providerType ?? "unknown";
   }
 }

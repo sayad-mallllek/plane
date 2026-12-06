@@ -1,10 +1,10 @@
 /**
- * Página da wiki do espaço de trabalho: a mesma `BasePage` das páginas de
- * sistema, falando com a árvore do espaço (sem projeto no caminho).
+ * Workspace wiki page: the same `BasePage` as system
+ * pages, talking to the workspace tree (no project in the path).
  *
- * As permissões vêm da matriz de ações (`wiki.view`, `wiki.edit`,
- * `page.manage.all`), lidas do store da wiki. A API é quem barra: aqui é só o
- * que mostrar.
+ * Permissions come from the action matrix (`wiki.view`, `wiki.edit`,
+ * `page.manage.all`), read from the wiki store. The API is what blocks: here it is only
+ * what to show.
  */
 import { computed, makeObservable } from "mobx";
 import { computedFn } from "mobx-utils";
@@ -82,7 +82,7 @@ export class WorkspacePage extends BasePage implements TWorkspacePage {
     return this.access === EPageAccess.PUBLIC;
   }
 
-  /** Dono, ou quem trava/arquiva/exclui páginas de outros (`page.manage.all`). */
+  /** Owner, or whoever locks/archives/deletes other people's pages (`page.manage.all`). */
   private get canManage() {
     return this.isCurrentUserOwner || this.wiki.canCurrentUserManageAllPages;
   }
@@ -119,7 +119,7 @@ export class WorkspacePage extends BasePage implements TWorkspacePage {
     return this.wiki.canCurrentUserViewWiki;
   }
 
-  /** "Mover para outro sistema" não vale na wiki: a árvore tem o próprio "Mover para". */
+  /** "Move to another system" does not apply in the wiki: the tree has its own "Move to". */
   get canCurrentUserMovePage() {
     return false;
   }

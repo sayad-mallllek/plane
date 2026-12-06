@@ -8,12 +8,12 @@ import { createFieldError } from "@utils/field-error";
 import { requireWorkspaceAction } from "@utils/permission-checks";
 import { EProjectAction } from "@utils/permissions";
 
-// Ler é de todo mundo: o menu Contatos é visível para o espaço inteiro.
-// Escrever pede INTAKE_CREATE — a permissão de quem abre chamado. Ela cobre
-// Atendimento, Qualidade, TI, Gestor e Administrador (é quem cadastra ao
-// encerrar um atendimento ou em cima de uma visita técnica) e deixa de fora o
-// Visualizador. Contato é dado pessoal de terceiro; a trilha LGPD logo abaixo
-// só serve para alguma coisa se houver a quem responsabilizar.
+// Reading is open to everyone: the Contacts menu is visible to the whole workspace.
+// Writing requires INTAKE_CREATE — the permission of whoever opens a ticket. It covers
+// Service, Quality, IT, Manager and Administrator (who register contacts when
+// closing a service or on top of a technical visit) and leaves out the
+// Viewer. A contact is a third party's personal data; the LGPD trail right below
+// is only useful if there is someone to hold accountable.
 const requireEscrita = (workspaceId: string, userId: string) =>
   requireWorkspaceAction(workspaceId, userId, EProjectAction.INTAKE_CREATE);
 
@@ -30,7 +30,7 @@ function iso(valor: any) {
   return valor instanceof Date ? valor.toISOString() : String(valor);
 }
 
-/** `birth_date` é só a data no banco (`@db.Date`); devolver o instante inteiro confundiria o cliente. */
+/** `birth_date` is just the date in the database (`@db.Date`); returning the whole instant would confuse the client. */
 function isoData(valor: any) {
   return iso(valor)?.slice(0, 10) ?? null;
 }
@@ -40,9 +40,9 @@ function onlyDigitos(valor: string) {
 }
 
 /**
- * O chat casa a conversa do WhatsApp por este campo, então ele precisa do DDI.
- * Número brasileiro chega sem o 55 (10 dígitos no fixo, 11 no celular) e é aqui
- * que ele é acrescentado — o cliente nunca envia `phone_digits`.
+ * The chat matches the WhatsApp conversation by this field, so it needs the country code.
+ * A Brazilian number arrives without the 55 (10 digits for landline, 11 for mobile) and this is where
+ * it is added — the client never sends `phone_digits`.
  */
 export function derivePhoneDigits(phone: unknown): string | null {
   const digitos = onlyDigitos(typeof phone === "string" ? phone : "");
@@ -51,23 +51,23 @@ export function derivePhoneDigits(phone: unknown): string | null {
   return digitos;
 }
 
-/** Parte nacional do número: sem o 55, quando o que sobra ainda faz sentido. */
+/** National part of the number: without the 55, when what remains still makes sense. */
 function withoutDdi(digitos: string) {
   const cortado = digitos.startsWith("55") ? digitos.slice(2) : digitos;
   return cortado.length === 10 || cortado.length === 11 ? cortado : digitos;
 }
 
 /**
- * O telefone é a chave que o chat usa para reconhecer quem chegou pelo
- * WhatsApp: guardar lixo aqui faz o cliente virar um desconhecido a cada
- * conversa. O SAC aceitava texto livre e recebeu de tudo — a partir daqui,
- * não. Vale para todo mundo que escreve (tela, chat, mobile, script), não só
- * para o formulário. Vazio continua válido: o campo é opcional.
+ * The phone is the key the chat uses to recognize who arrived through
+ * WhatsApp: storing garbage here makes the client look like a stranger in every
+ * conversation. The service desk accepted free text and received everything — from here on,
+ * no. It applies to everyone who writes (screen, chat, mobile, script), not just
+ * the form. Empty remains valid: the field is optional.
  *
- * As duas regras finas (nono dígito, DDD sem zero) só valem para número NOVO.
- * A base importada tem 77 celulares sem o 9 e 76 com DDD zerado; aplicá-las ao
- * que já está gravado impediria de abrir um contato antigo só para corrigir o
- * nome. Número que não mudou passa; número que mudou entra na regra atual.
+ * The two fine rules (ninth digit, area code without a zero) only apply to NEW numbers.
+ * The imported base has 77 mobile numbers without the 9 and 76 with a zeroed area code; applying them to
+ * what is already stored would prevent opening an old contact just to fix the
+ * name. A number that did not change passes; a number that changed falls under the current rule.
  */
 function throwPhoneError(message: string): never {
   throw createFieldError("phone", message);
@@ -78,21 +78,21 @@ function requireTelefoneValido(phone: unknown, anterior?: string | null) {
   const bruto = onlyDigitos(typeof phone === "string" ? phone : "");
   if (!bruto) return;
   const nacional = withoutDdi(bruto);
-  // Tamanho vale sempre: é o que impede a digitação sem fim.
-  if (nacional.length !== 10 && nacional.length !== 11) throwPhoneError("Telefone deve ter 10 ou 11 dígitos, com DDD.");
+  // Length always applies: it is what prevents endless typing.
+  if (nacional.length !== 10 && nacional.length !== 11) throwPhoneError("Phone must have 10 or 11 digits, including the area code.");
 
   const inalterado = anterior !== undefined && withoutDdi(onlyDigitos(anterior ?? "")) === nacional;
   if (inalterado) return;
   if (nacional.length === 11 && nacional[2] !== "9")
-    throwPhoneError("Celular com 11 dígitos precisa começar com 9 depois do DDD.");
-  if (nacional[0] === "0") throwPhoneError("DDD inválido.");
+    throwPhoneError("An 11-digit mobile number must start with 9 after the area code.");
+  if (nacional[0] === "0") throwPhoneError("Invalid area code.");
 }
 
 function normalizeUuid(valor: unknown): string | null {
   if (typeof valor !== "string") return null;
   const limpo = valor.trim();
   if (!limpo) return null;
-  if (!UUID_RE.test(limpo)) throw { status: 400, message: "Identificador inválido." };
+  if (!UUID_RE.test(limpo)) throw { status: 400, message: "Invalid identifier." };
   return limpo;
 }
 
@@ -114,7 +114,7 @@ export function entityContactDto(c: any) {
     is_active: c.isActive,
     receive_messages: c.receiveMessages,
     notes: c.notes ?? null,
-    // Sistemas (projetos) de que a pessoa cuida no cliente.
+    // Systems (projects) the person looks after at the client.
     project_ids: (c.projects ?? []).map((v: any) => v.project.id),
     projects: (c.projects ?? []).map((v: any) => v.project),
     legacy_id: c.legacyId ?? null,
@@ -138,14 +138,14 @@ function entityContactTypeDto(t: any) {
   };
 }
 
-// Campos com conteúdo pessoal: a trilha registra QUE mudaram, nunca o valor —
-// gravar o telefone antigo no log criaria uma segunda cópia do dado.
+// Fields with personal content: the trail records THAT they changed, never the value —
+// writing the old phone to the log would create a second copy of the data.
 const CAMPOS_SENSIVEIS = new Set(["email", "phone", "phoneDigits", "birthDate", "photo", "notes"]);
 const CAMPOS_AUDITADOS = ["name", "entityId", "typeId", "userId", "isActive", "receiveMessages", ...CAMPOS_SENSIVEIS];
 
 /**
- * Trilha LGPD do responsável. `changes` leva apenas identificadores e sinalizadores;
- * os campos pessoais entram como nome de campo em `metadata.campos_pessoais_alterados`.
+ * LGPD trail of the contact. `changes` carries only identifiers and flags;
+ * personal fields enter as a field name in `metadata.campos_pessoais_alterados`.
  */
 function auditAlteracao(before: any, after: any) {
   const alterados = CAMPOS_AUDITADOS.filter((campo) => {
@@ -179,7 +179,7 @@ const CAMPOS_UUID: Record<string, string> = {
   user_id: "userId",
 };
 
-/** Só transporta o que o corpo trouxe: no PATCH, campo ausente é campo intocado. */
+/** Only carries what the body brought: in PATCH, an absent field is an untouched field. */
 function dadosDoCorpo(b: any, telefoneAnterior?: string | null) {
   const data: any = {};
   for (const [entrada, coluna] of Object.entries(CAMPOS_SIMPLES)) {
@@ -198,20 +198,20 @@ function dadosDoCorpo(b: any, telefoneAnterior?: string | null) {
 }
 
 /**
- * Lista de sistemas do corpo: `undefined` quando o campo não veio (no PATCH,
- * mantém a lista atual). Todos precisam ser projetos vivos deste espaço.
+ * List of systems from the body: `undefined` when the field did not come (in PATCH,
+ * keeps the current list). All must be live projects of this workspace.
  */
 async function readProjectIds(workspaceId: string, value: unknown): Promise<string[] | undefined> {
   if (value === undefined) return undefined;
-  if (!Array.isArray(value)) throw createFieldError("project_ids", "Selecione os sistemas.");
+  if (!Array.isArray(value)) throw createFieldError("project_ids", "Select the systems.");
   const ids = [...new Set(value.map((v) => String(v ?? "").trim()).filter(Boolean))];
   const invalid = ids.some((id) => !UUID_RE.test(id));
   const found = invalid ? 0 : await prisma.project.count({ where: { id: { in: ids }, workspaceId, deletedAt: null } });
-  if (found !== ids.length) throw createFieldError("project_ids", "Sistema inválido.");
+  if (found !== ids.length) throw createFieldError("project_ids", "Invalid system.");
   return ids;
 }
 
-/** Troca a lista inteira de sistemas do contato. */
+/** Replaces the whole list of systems of the contact. */
 function replaceContactProjects(tx: any, workspaceId: string, contactId: string, projectIds: string[]) {
   return [
     tx.entityContactProject.deleteMany({ where: { contactId, projectId: { notIn: projectIds } } }),
@@ -222,21 +222,21 @@ function replaceContactProjects(tx: any, workspaceId: string, contactId: string,
   ];
 }
 
-/** Entidade e tipo precisam ser do mesmo espaço de trabalho — a FK sozinha não sabe disso. */
+/** Entity and type must belong to the same workspace — the FK alone does not know that. */
 async function validateReferencias(workspaceId: string, data: any) {
   if (data.entityId) {
     const entidade = await prisma.entity.findFirst({
       where: { id: data.entityId, workspaceId, deletedAt: null },
       select: { id: true },
     });
-    if (!entidade) throw { status: 400, message: "Entidade inválida." };
+    if (!entidade) throw { status: 400, message: "Invalid entity." };
   }
   if (data.typeId) {
     const tipo = await prisma.entityContactType.findFirst({
       where: { id: data.typeId, workspaceId },
       select: { id: true },
     });
-    if (!tipo) throw { status: 400, message: "Tipo de responsável inválido." };
+    if (!tipo) throw { status: 400, message: "Invalid contact type." };
   }
 }
 
@@ -250,8 +250,8 @@ function filtrosDeContato(workspaceId: string, q: any) {
 
   const busca = typeof q.search === "string" ? q.search.trim() : "";
   if (busca) {
-    // Telefone é procurado por dígitos: quem digita "(67) 99999-0000" precisa
-    // achar o registro guardado como "5567999990000".
+    // Phone is searched by digits: whoever types "(67) 99999-0000" must
+    // find the record stored as "5567999990000".
     const digitos = onlyDigitos(busca);
     where.OR = [
       { name: { contains: busca, mode: "insensitive" } },
@@ -263,8 +263,8 @@ function filtrosDeContato(workspaceId: string, q: any) {
 }
 
 /**
- * Sem `per_page`/`cursor` a listagem responde array puro — é o que as telas de
- * seleção consomem; com um deles, o envelope paginado dos demais módulos.
+ * Without `per_page`/`cursor` the listing answers a plain array — it is what the
+ * selection screens consume; with either one, the paginated envelope of the other modules.
  */
 async function listContatos(where: any, q: any) {
   const include = INCLUDE_CONTATO;
@@ -282,14 +282,14 @@ async function listContatos(where: any, q: any) {
   });
 }
 
-/** A listagem responde array puro ou envelope; a trilha registra o total nos dois casos. */
+/** The listing answers a plain array or envelope; the trail records the total in both cases. */
 function totalDaListagem(resposta: unknown) {
   return Array.isArray(resposta) ? resposta.length : ((resposta as any)?.total_count ?? 0);
 }
 
 const FILTROS_REGISTRADOS = ["entity_id", "type_id", "is_active", "has_phone", "project_id", "search"];
 
-/** Só os filtros conhecidos entram na trilha — o resto da query não interessa. */
+/** Only the known filters enter the trail — the rest of the query does not matter. */
 function filtrosDaConsulta(query: any) {
   const usados: Record<string, unknown> = {};
   for (const filtro of FILTROS_REGISTRADOS) {
@@ -301,8 +301,8 @@ function filtrosDaConsulta(query: any) {
 type DuplicateMatch = "phone" | "email";
 
 /**
- * Contatos do espaço com o mesmo telefone ou e-mail. É um aviso, não uma
- * trava: duas pessoas podem dividir o telefone da recepção da prefeitura.
+ * Contacts of the workspace with the same phone or email. It is a warning, not a
+ * lock: two people can share the city hall reception phone.
  */
 async function findDuplicateContacts(workspaceId: string, q: any) {
   const phoneDigits = derivePhoneDigits(q.phone);
@@ -332,13 +332,13 @@ async function findDuplicateContacts(workspaceId: string, q: any) {
 export const entityContactModule = new Elysia({ prefix: "/workspaces/:slug" })
   .use(authPlugin)
 
-  // Responsáveis ──────────────────────────────────────────────────────────────
+  // Contacts ────────────────────────────────────────────────────────────────
 
   .get("/entity-contacts/", async ({ params: { slug }, user, query, headers }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);
     const resposta = await listContatos(filtrosDeContato(ws.id, query), query);
-    // LGPD: consultar uma lista de dados pessoais também é tratamento.
+    // LGPD: querying a list of personal data is also processing.
     recordAudit({
       workspaceId: ws.id,
       entity: AUDIT_ENTITIES.ENTITY_CONTACT,
@@ -357,7 +357,7 @@ export const entityContactModule = new Elysia({ prefix: "/workspaces/:slug" })
     const b = body as any;
     if (!b?.name || !String(b.name).trim()) {
       set.status = 400;
-      return { detail: "O nome é obrigatório." };
+      return { detail: "Name is required." };
     }
     const data = dadosDoCorpo(b);
     await validateReferencias(ws.id, data);
@@ -394,7 +394,7 @@ export const entityContactModule = new Elysia({ prefix: "/workspaces/:slug" })
     });
     if (!contato) {
       set.status = 404;
-      return { detail: "Não encontrado." };
+      return { detail: "Not found." };
     }
     recordAudit({
       workspaceId: ws.id,
@@ -414,14 +414,14 @@ export const entityContactModule = new Elysia({ prefix: "/workspaces/:slug" })
     const b = body as any;
     if (b?.name !== undefined && !String(b.name ?? "").trim()) {
       set.status = 400;
-      return { detail: "O nome é obrigatório." };
+      return { detail: "Name is required." };
     }
     const antes = await prisma.entityContact.findFirst({
       where: { id: contact_id, workspaceId: ws.id, deletedAt: null },
     });
     if (!antes) {
       set.status = 404;
-      return { detail: "Não encontrado." };
+      return { detail: "Not found." };
     }
     const data = dadosDoCorpo(b, antes.phone);
     if (data.name !== undefined) data.name = String(data.name).trim();
@@ -456,7 +456,7 @@ export const entityContactModule = new Elysia({ prefix: "/workspaces/:slug" })
     });
     if (!contato) {
       set.status = 404;
-      return { detail: "Não encontrado." };
+      return { detail: "Not found." };
     }
     await prisma.entityContact.update({ where: { id: contact_id }, data: { deletedAt: new Date() } });
     recordAudit({
@@ -472,13 +472,13 @@ export const entityContactModule = new Elysia({ prefix: "/workspaces/:slug" })
     return null;
   })
 
-  // Aviso de repetido ─────────────────────────────────────────────────────────
+  // Duplicate warning ───────────────────────────────────────────────────────
 
   .get("/entity-contacts/duplicates/", async ({ params: { slug }, user, query, headers }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);
     const duplicates = await findDuplicateContacts(ws.id, query);
-    // LGPD: a consulta devolve nome de terceiros, então também entra na trilha.
+    // LGPD: the query returns third-party names, so it also enters the trail.
     recordAudit({
       workspaceId: ws.id,
       entity: AUDIT_ENTITIES.ENTITY_CONTACT,
@@ -491,7 +491,7 @@ export const entityContactModule = new Elysia({ prefix: "/workspaces/:slug" })
     return duplicates;
   })
 
-  // Atalho a partir da entidade ───────────────────────────────────────────────
+  // Shortcut from the entity ────────────────────────────────────────────────
 
   .get("/entities/:entity_id/contacts/", async ({ params: { slug, entity_id }, user, query, headers }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -509,7 +509,7 @@ export const entityContactModule = new Elysia({ prefix: "/workspaces/:slug" })
     return resposta;
   })
 
-  // Tipos de responsável ──────────────────────────────────────────────────────
+  // Contact types ───────────────────────────────────────────────────────────
 
   .get("/entity-contact-types/", async ({ params: { slug }, user, query, headers }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -548,7 +548,7 @@ export const entityContactModule = new Elysia({ prefix: "/workspaces/:slug" })
     const nome = String(b?.name ?? "").trim();
     if (!nome) {
       set.status = 400;
-      return { detail: "O nome é obrigatório." };
+      return { detail: "Name is required." };
     }
     const duplicado = await prisma.entityContactType.findFirst({
       where: { workspaceId: ws.id, name: nome },
@@ -556,7 +556,7 @@ export const entityContactModule = new Elysia({ prefix: "/workspaces/:slug" })
     });
     if (duplicado) {
       set.status = 409;
-      return { detail: "Já existe um tipo com este nome.", id: duplicado.id };
+      return { detail: "A type with this name already exists.", id: duplicado.id };
     }
     const tipo = await prisma.entityContactType.create({
       data: {
@@ -588,14 +588,14 @@ export const entityContactModule = new Elysia({ prefix: "/workspaces/:slug" })
     const tipo = await prisma.entityContactType.findFirst({ where: { id: type_id, workspaceId: ws.id } });
     if (!tipo) {
       set.status = 404;
-      return { detail: "Não encontrado." };
+      return { detail: "Not found." };
     }
     const data: any = {};
     if (b.name !== undefined) {
       const nome = String(b.name ?? "").trim();
       if (!nome) {
         set.status = 400;
-        return { detail: "O nome é obrigatório." };
+        return { detail: "Name is required." };
       }
       data.name = nome;
     }
@@ -624,10 +624,10 @@ export const entityContactModule = new Elysia({ prefix: "/workspaces/:slug" })
     });
     if (!tipo) {
       set.status = 404;
-      return { detail: "Não encontrado." };
+      return { detail: "Not found." };
     }
-    // O tipo não tem exclusão lógica no modelo; os responsáveis que apontavam
-    // para ele ficam com `type_id` nulo (FK com SetNull) em vez de sumir.
+    // A type has no soft delete in the model; the contacts that pointed
+    // to it end up with a null `type_id` (FK with SetNull) instead of disappearing.
     await prisma.entityContactType.delete({ where: { id: type_id } });
     recordAudit({
       workspaceId: ws.id,

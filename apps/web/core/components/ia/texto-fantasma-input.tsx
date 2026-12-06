@@ -1,16 +1,16 @@
 /**
- * Texto fantasma para campos de uma linha — `<input>` e `<textarea>`. O editor
- * de descrição resolve isso com decoração do ProseMirror, mas um campo comum
- * não tem onde pendurar nada.
+ * Ghost text for single-line fields — `<input>` and `<textarea>`. The description
+ * editor solves this with ProseMirror decoration, but an ordinary field
+ * has nowhere to hang anything.
  *
- * A técnica é uma cópia invisível do que já foi digitado, desenhada por cima do
- * campo com a mesma tipografia e o mesmo espaçamento; a sugestão vem logo
- * depois dela, em cinza, e por isso cai exatamente à frente do cursor.
+ * The technique is an invisible copy of what has already been typed, drawn on top of the
+ * field with the same typography and the same spacing; the suggestion comes right
+ * after it, in gray, and so lands exactly in front of the cursor.
  *
- * Duas situações em que ele se cala em vez de mentir sobre a posição: cursor
- * fora do fim do texto, e `textarea` que já passou de uma linha. E se o texto
- * passar da largura visível, o `overflow-hidden` engole a sugestão — some em
- * silêncio, que é o comportamento certo.
+ * Two situations in which it goes quiet instead of lying about the position: cursor
+ * outside the end of the text, and a `textarea` that has already gone past one line. And if the text
+ * exceeds the visible width, the `overflow-hidden` swallows the suggestion — it vanishes
+ * silently, which is the right behavior.
  */
 import { useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode, SyntheticEvent } from "react";
@@ -25,17 +25,17 @@ type TTextoFantasmaInputProps = {
   valor: string;
   sugestao: string;
   /**
-   * Classe de espaço à direita do fantasma. O campo pode ter enfeites em cima
-   * dele — o contador "37/255" do título, um botão — e o texto sugerido passava
-   * POR BAIXO deles, embolando tudo. Cada tela reserva o que os seus enfeites
-   * ocupam; sem reserva, o fantasma usa a largura inteira.
+   * Right-side spacing class of the ghost. The field may have decorations on top of
+   * it — the "37/255" counter of the title, a button — and the suggested text used to go
+   * UNDER them, tangling everything. Each screen reserves what its decorations
+   * take up; without a reservation, the ghost uses the full width.
    */
   reservaDireita?: string;
-  /** Consulta em andamento: mostra um girador discreto no canto do campo. */
+  /** Query in progress: shows a discreet spinner in the corner of the field. */
   consultando?: boolean;
-  /** Onde o girador fica, quando o canto direito já está ocupado. */
+  /** Where the spinner sits, when the right corner is already occupied. */
   classNameIndicador?: string;
-  /** Espelhe as classes de espaçamento, borda e tipografia do campo embrulhado. */
+  /** Mirror the spacing, border and typography classes of the wrapped field. */
   classNameCampo?: string;
   children: ReactNode;
   onAceitar: (texto: string) => void;
@@ -46,8 +46,8 @@ const ehCampoDeTexto = (alvo: EventTarget | null): alvo is TCampoDeTexto =>
   typeof (alvo as TCampoDeTexto | null)?.selectionStart === "number";
 
 /**
- * Um `textarea` de uma linha se comporta como `input`. Quebrou linha, não há
- * onde desenhar a continuação sem errar a posição.
+ * A single-line `textarea` behaves like an `input`. If it broke a line, there is
+ * nowhere to draw the continuation without getting the position wrong.
  */
 const cabeEmUmaLinha = (campo: TCampoDeTexto) => {
   if (campo.tagName !== "TEXTAREA") return true;
@@ -64,10 +64,10 @@ export const TextoFantasmaInput = (props: TTextoFantasmaInputProps) => {
     props;
   const [cabe, setCabe] = useState(true);
 
-  // A sugestão fica na tela enquanto a próxima está a caminho — apagá-la a cada
-  // tecla fazia o fantasma piscar. Para continuar CERTA nesse intervalo, ela
-  // encolhe pelo que foi digitado: quem escreve a primeira letra do que estava
-  // sugerido vê a sugestão encurtar, não sumir.
+  // The suggestion stays on screen while the next one is on its way — erasing it on every
+  // key made the ghost blink. To stay RIGHT in that interval, it
+  // shrinks by what was typed: whoever types the first letter of what was
+  // suggested sees the suggestion shorten, not vanish.
   const valorNaSugestao = useRef(valor);
   const sugestaoAnterior = useRef(sugestao);
   if (sugestaoAnterior.current !== sugestao) {
@@ -95,7 +95,7 @@ export const TextoFantasmaInput = (props: TTextoFantasmaInputProps) => {
       return;
     }
     if (evento.key === "Escape") {
-      // sem isto o Esc fecharia o modal em vez de descartar a sugestão
+      // without this, Esc would close the modal instead of dismissing the suggestion
       evento.preventDefault();
       evento.stopPropagation();
       onDescartar();
@@ -104,8 +104,8 @@ export const TextoFantasmaInput = (props: TTextoFantasmaInputProps) => {
 
   return (
     <div
-      // a interação é toda do campo embrulhado; este contêiner só escuta o que
-      // sobe dele para posicionar o fantasma e tratar Tab/Esc
+      // the interaction belongs entirely to the wrapped field; this container only listens to what
+      // bubbles up from it to position the ghost and handle Tab/Esc
       role="presentation"
       className="relative"
       onKeyDown={aoTeclar}

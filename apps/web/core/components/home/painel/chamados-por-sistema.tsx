@@ -15,8 +15,8 @@ import { CartaoDoPainel, EsqueletoDoCartao, VazioDoCartao } from "./cartao";
 import { SeletorDePeriodo } from "./seletor-de-periodo";
 
 /**
- * Barras horizontais em HTML: uma série só (cor 1 do tema), valor na ponta da
- * barra e a lista inteira legível sem passar o mouse.
+ * Horizontal bars in HTML: a single series (theme color 1), value at the tip of the
+ * bar and the whole list readable without hovering.
  */
 function BarrasDosSistemas({ sistemas }: { sistemas: TSistemaDoPainel[] }) {
   const maior = Math.max(...sistemas.map((s) => s.total), 1);
@@ -31,7 +31,7 @@ function BarrasDosSistemas({ sistemas }: { sistemas: TSistemaDoPainel[] }) {
             <span className="shrink-0 font-semibold text-primary tabular-nums">{sistema.total}</span>
           </div>
           <div aria-hidden className="h-2 w-full rounded-r bg-layer-1 dark:bg-layer-2">
-            {/* Largura é dado, não estilo: não há classe que a represente. */}
+            {/* Width is data, not style: there is no class that represents it. */}
             <div
               className="h-full rounded-r bg-chart-series-1"
               style={{ width: `${Math.max((sistema.total / maior) * 100, 2)}%` }}
@@ -49,15 +49,15 @@ export function ChamadosPorSistema({ workspaceSlug }: { workspaceSlug: string })
 
   const conteudo = () => {
     if (isLoading || !data) return <EsqueletoDoCartao linhas={4} />;
-    if (!data.sistemas.length) return <VazioDoCartao icone={BarChart3} titulo="Nenhum chamado aberto no período" />;
+    if (!data.sistemas.length) return <VazioDoCartao icone={BarChart3} titulo="No tickets opened in the period" />;
     return <BarrasDosSistemas sistemas={data.sistemas} />;
   };
 
   return (
     <CartaoDoPainel
-      titulo="Chamados por sistema"
-      subtitulo="Abertos no período"
-      acao={<SeletorDePeriodo valor={periodo} onChange={setPeriodo} rotulo="Período dos sistemas" />}
+      titulo="Tickets by system"
+      subtitulo="Opened in the period"
+      acao={<SeletorDePeriodo valor={periodo} onChange={setPeriodo} rotulo="Systems period" />}
       isAtualizando={isFetching && !isLoading}
     >
       {conteudo()}

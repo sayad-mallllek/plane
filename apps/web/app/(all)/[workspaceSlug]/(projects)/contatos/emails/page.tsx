@@ -52,29 +52,29 @@ function ListaDeEmailsPage() {
   const onCopiar = async () => {
     try {
       await navigator.clipboard.writeText(texto);
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Copiado", message: `${data?.total ?? 0} e-mails copiados.` });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Copied", message: `${data?.total ?? 0} emails copied.` });
     } catch {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
-        message: "Não foi possível copiar. Selecione a lista e copie.",
+        title: "Error",
+        message: "Could not copy. Select the list and copy it.",
       });
     }
   };
 
-  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Lista de e-mails` : "Lista de e-mails";
+  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Email list` : "Email list";
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       <PageHead title={pageTitle} />
       <CabecalhoDaPagina
         icone={<Mail className="h-5 w-5 text-secondary" />}
-        titulo="Lista de e-mails dos responsáveis"
+        titulo="Contacts email list"
       />
 
       {!isLoadingPermissoes && !canExportContatos && (
         <div className="p-6">
-          <AvisoDaPagina>Você não tem permissão para gerar a lista de e-mails.</AvisoDaPagina>
+          <AvisoDaPagina>You do not have permission to generate the email list.</AvisoDaPagina>
         </div>
       )}
 
@@ -85,18 +85,18 @@ function ListaDeEmailsPage() {
               value={filtros.entityId}
               onChange={(valor) => setFiltros((f) => ({ ...f, entityId: valor }))}
               opcoes={entidades}
-              opcaoVazia={{ value: "", label: "Todas as entidades" }}
-              placeholder="Entidade"
+              opcaoVazia={{ value: "", label: "All entities" }}
+              placeholder="Entity"
               searchable
-              searchPlaceholder="Buscar entidade"
+              searchPlaceholder="Search entity"
               className="w-64"
             />
             <SelectPesquisavel
               value={filtros.entityType}
               onChange={(valor) => setFiltros((f) => ({ ...f, entityType: valor }))}
               opcoes={TIPOS}
-              opcaoVazia={{ value: "", label: "Todos os tipos de entidade" }}
-              placeholder="Tipo de entidade"
+              opcaoVazia={{ value: "", label: "All entity types" }}
+              placeholder="Entity type"
               className="w-56"
             />
             <label className="flex items-center gap-1.5 text-13">
@@ -105,12 +105,12 @@ function ListaDeEmailsPage() {
                 checked={filtros.isWithMembers}
                 onChange={(e) => setFiltros((f) => ({ ...f, isWithMembers: e.target.checked }))}
               />
-              Incluir usuários internos
+              Include internal users
             </label>
           </div>
 
           <fieldset className="rounded-lg border border-subtle p-3">
-            <legend className="px-1 text-12 text-secondary">Sistemas (nenhum marcado = todos)</legend>
+            <legend className="px-1 text-12 text-secondary">Systems (none checked = all)</legend>
             <div className="flex max-h-40 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">
               {sistemas.map((s) => (
                 <label key={s.id} className="flex items-center gap-1.5 text-13">
@@ -127,16 +127,16 @@ function ListaDeEmailsPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className={botaoPrimario} onClick={() => setGerada({ ...filtros })}>
-              Gerar lista
+              Generate list
             </button>
             <button type="button" className={botaoSecundario} onClick={() => void onCopiar()} disabled={!texto}>
               <Copy className="h-3.5 w-3.5" />
-              Copiar lista
+              Copy list
             </button>
             {csvUrl && (
               <a href={csvUrl} className={botaoSecundario}>
                 <Download className="h-3.5 w-3.5" />
-                Exportar CSV
+                Export CSV
               </a>
             )}
             <button
@@ -147,15 +147,15 @@ function ListaDeEmailsPage() {
                 setGerada(null);
               }}
             >
-              Limpar
+              Clear
             </button>
           </div>
 
           <p className="text-12 text-secondary">
-            Só entram responsáveis ativos que aceitam receber mensagens. Coloque os e-mails em cópia oculta (CCO).
+            Only active contacts who accept messages are included. Put the emails in BCC.
           </p>
 
-          {error && <AvisoDaPagina>Não foi possível gerar a lista. Tente de novo em instantes.</AvisoDaPagina>}
+          {error && <AvisoDaPagina>Could not generate the list. Try again shortly.</AvisoDaPagina>}
           {isLoading && <div className="h-24 animate-pulse rounded-lg border border-subtle bg-surface-2" />}
           {data && (
             <div className="space-y-1">
@@ -164,7 +164,7 @@ function ListaDeEmailsPage() {
               </p>
               <textarea
                 readOnly
-                aria-label="Lista de e-mails"
+                aria-label="Email list"
                 value={texto}
                 rows={8}
                 className="w-full rounded border border-subtle bg-surface-2 p-3 text-13"

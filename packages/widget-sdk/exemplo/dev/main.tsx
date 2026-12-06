@@ -1,6 +1,6 @@
 /**
- * Só para `npm run dev`: inicializa o SDK como a home faz e monta o widget,
- * com um seletor para ver o widget em cada tamanho de cartão.
+ * Only for `npm run dev`: initializes the SDK as the home page does and mounts the widget,
+ * with a selector to see the widget at each card size.
  */
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -17,7 +17,7 @@ function Bancada() {
   return (
     <main style={{ fontFamily: "system-ui, sans-serif", padding: 24 }}>
       <label>
-        Tamanho do cartão{" "}
+        Card size{" "}
         <select value={size} onChange={(e) => setSize(e.target.value as WidgetSize)}>
           {TAMANHOS.map((t) => (
             <option key={t}>{t}</option>

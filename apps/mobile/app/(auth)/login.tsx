@@ -22,7 +22,7 @@ export default function LoginScreen() {
       await signIn(server, email.trim(), password);
     } catch (e) {
       console.error("[login] sign-in failed", e);
-      setError(e instanceof ApiError ? e.detail : "Não foi possível entrar. Tente novamente.");
+      setError(e instanceof ApiError ? e.detail : "Could not sign in. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -33,19 +33,19 @@ export default function LoginScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, gap: spacing.xl, justifyContent: "center" }}>
         <View style={{ alignItems: "center", gap: spacing.sm, marginBottom: spacing.lg }}>
           <Logo size="lg" />
-          <Text variant="secondary">Gestão de chamados e visitas técnicas</Text>
+          <Text variant="secondary">Ticket and technical visit management</Text>
         </View>
 
         <View style={{ gap: spacing.md }}>
           <View style={{ gap: spacing.xs }}>
-            <Text variant="caption">Servidor</Text>
+            <Text variant="caption">Server</Text>
             <Input
               value={server}
               onChangeText={setServer}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
-              placeholder="https://aviao.suaempresa.com"
+              placeholder="https://aviao.yourcompany.com"
             />
           </View>
           <View style={{ gap: spacing.xs }}>
@@ -56,17 +56,17 @@ export default function LoginScreen() {
               autoCapitalize="none"
               keyboardType="email-address"
               autoComplete="email"
-              placeholder="voce@empresa.com"
+              placeholder="you@company.com"
             />
           </View>
           <View style={{ gap: spacing.xs }}>
-            <Text variant="caption">Senha</Text>
+            <Text variant="caption">Password</Text>
             <Input value={password} onChangeText={setPassword} secureTextEntry placeholder="••••••••" />
           </View>
 
           {error ? <Text color={colors.danger}>{error}</Text> : null}
 
-          <Button title="Entrar" onPress={onSubmit} loading={loading} disabled={!server.trim() || !email || !password} />
+          <Button title="Sign in" onPress={onSubmit} loading={loading} disabled={!server.trim() || !email || !password} />
         </View>
       </KeyboardAvoidingView>
     </Screen>

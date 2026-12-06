@@ -49,7 +49,7 @@ export const Stickies = observer(function Stickies(props: TProps) {
             className="my-auto flex gap-1 text-13 font-medium text-accent-primary"
             disabled={creatingSticky}
           >
-            <PlusIcon className="my-auto size-4" /> <span>Adicionar nota</span>
+            <PlusIcon className="my-auto size-4" /> <span>Add note</span>
             {creatingSticky && (
               <div className="ml-2 flex items-center justify-center">
                 <div

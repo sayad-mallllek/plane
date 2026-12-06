@@ -1,14 +1,14 @@
 /**
- * Espelha no Plane quem ainda é cliente, lendo a intranet legada de produção.
+ * Mirrors in Plane who is still a client, reading the production legacy intranet.
  *
  *   LEGACY_INTRANET_DB_URL=mysql://... bun run scripts/sync-situacao-entidades.ts
- *   DRY_RUN=1 ...   só mostra o que faria
+ *   DRY_RUN=1 ...   only shows what it would do
  *
- * Regra em `situacao-da-entidade-legado.ts`: "descongelado" com status 1 fica
- * ativa; o resto fica inativa e congelada, com o motivo da sincronização em
- * `frozen_reason`. O descongelamento automático só mexe em quem foi congelado
- * por esta rotina: congelamento feito à mão no Plane não é desfeito daqui.
- * Idempotente: rodar de novo não muda nada se a intranet não mudou.
+ * Rule in `situacao-da-entidade-legado.ts`: "descongelado" with status 1 stays
+ * active; the rest becomes inactive and frozen, with the sync reason in
+ * `frozen_reason`. The automatic unfreeze only touches whoever was frozen
+ * by this routine: a freeze done by hand in Plane is not undone from here.
+ * Idempotent: running again changes nothing if the intranet did not change.
  */
 import mysql from "mysql2/promise";
 import prisma from "@db";
@@ -37,7 +37,7 @@ async function readIntranet(url: string): Promise<LinhaDaIntranet[]> {
 
 async function main() {
   const url = process.env.LEGACY_INTRANET_DB_URL?.trim();
-  if (!url) throw new Error("Defina LEGACY_INTRANET_DB_URL (MySQL da intranet legada, só leitura).");
+  if (!url) throw new Error("Set LEGACY_INTRANET_DB_URL (MySQL of the legacy intranet, read-only).");
 
   const intranet = new Map(readSituacaoPorCodigo(await readIntranet(url)));
   const entidades = await prisma.entity.findMany({
@@ -77,7 +77,7 @@ async function main() {
   console.log(JSON.stringify({ entidadesNoPlane: entidades.length, ...contagem }));
 }
 
-/** Código SAC válido é inteiro positivo; 0 ou nulo é "não tem". */
+/** A valid service desk code is a positive integer; 0 or null means "none". */
 const readCodigoSac = (valor: unknown): number | null => {
   const codigo = Number(valor);
   return Number.isInteger(codigo) && codigo > 0 ? codigo : null;

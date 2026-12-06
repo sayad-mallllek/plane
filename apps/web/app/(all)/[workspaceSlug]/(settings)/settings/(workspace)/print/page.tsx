@@ -77,7 +77,7 @@ function PrintSettingsPage() {
     event.target.value = "";
     if (!file || !workspaceSlug || !currentWorkspace) return;
     if (file.size > MAX_FILE_SIZE) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "A imagem excede o tamanho máximo permitido." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "The image exceeds the maximum allowed size." });
       return;
     }
 
@@ -89,9 +89,9 @@ function PrintSettingsPage() {
         file
       );
       await persist({ logo_asset: asset_id });
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Logo de impressão atualizado." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Print logo updated." });
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Não foi possível enviar o logo." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Could not upload the logo." });
     } finally {
       setIsUploading(false);
     }
@@ -100,9 +100,9 @@ function PrintSettingsPage() {
   const handleRemoveLogo = async () => {
     try {
       await persist({ logo_asset: null, logo_url: null });
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Logo de impressão removido." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Print logo removed." });
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Não foi possível remover o logo." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Could not remove the logo." });
     }
   };
 
@@ -114,10 +114,10 @@ function PrintSettingsPage() {
         footer_text: form.footer_text,
         show_generated_at: form.show_generated_at,
       });
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Configurações de impressão atualizadas." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Print settings updated." });
     } catch (err: unknown) {
       const error = err as { detail?: string };
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: error?.detail || "Não foi possível salvar." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: error?.detail || "Could not save." });
     } finally {
       setIsSaving(false);
     }
@@ -131,21 +131,21 @@ function PrintSettingsPage() {
       <PageHead title={pageTitle} />
       <SettingsHeading
         title={t("workspace_settings.settings.print.title")}
-        description="Defina o logo e os textos que aparecem no cabeçalho e no rodapé de tudo que for impresso a partir do sistema (chamados, listagens, solicitações, ciclos, módulos, visitas técnicas e relatórios)."
+        description="Set the logo and the texts that appear in the header and footer of everything printed from the system (tickets, listings, requests, cycles, modules, technical visits and reports)."
       />
 
       {isLoading ? (
-        <div className="py-6 text-sm text-secondary">Carregando…</div>
+        <div className="py-6 text-sm text-secondary">Loading…</div>
       ) : (
         <div className="flex max-w-2xl flex-col gap-6 py-2">
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-secondary">Logo de impressão</label>
+            <label className="text-sm font-medium text-secondary">Print logo</label>
             <div className="flex items-center gap-4">
               <div className="flex h-20 w-40 items-center justify-center rounded-md border border-subtle bg-surface-2 p-2">
                 {logoUrl ? (
-                  <img src={logoUrl} alt="Logo de impressão" className="max-h-full max-w-full object-contain" />
+                  <img src={logoUrl} alt="Print logo" className="max-h-full max-w-full object-contain" />
                 ) : (
-                  <span className="text-13 text-tertiary">Sem logo</span>
+                  <span className="text-13 text-tertiary">No logo</span>
                 )}
               </div>
               <div className="flex flex-col gap-2">
@@ -163,49 +163,49 @@ function PrintSettingsPage() {
                   prependIcon={<Upload />}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  {logoUrl ? "Trocar logo" : "Enviar logo"}
+                  {logoUrl ? "Replace logo" : "Upload logo"}
                 </Button>
                 {logoUrl && (
                   <Button variant="error-outline" size="lg" prependIcon={<Trash2 />} onClick={handleRemoveLogo}>
-                    Remover
+                    Remove
                   </Button>
                 )}
               </div>
             </div>
             <p className="text-13 text-secondary">
-              Recomendado: PNG ou SVG com fundo transparente, altura mínima de 96px.
+              Recommended: PNG or SVG with a transparent background, minimum height of 96px.
             </p>
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-secondary">Texto do cabeçalho</label>
+            <label className="mb-1 block text-sm font-medium text-secondary">Header text</label>
             <Input
               type="text"
               value={form.header_text ?? ""}
               onChange={(e) => set("header_text", e.target.value)}
-              placeholder={currentWorkspace?.name ?? "Nome da empresa"}
+              placeholder={currentWorkspace?.name ?? "Company name"}
               className="w-full"
             />
             <p className="mt-1 text-13 text-secondary">
-              Aparece ao lado do logo. Deixe vazio para usar o nome do espaço de trabalho.
+              Appears next to the logo. Leave empty to use the workspace name.
             </p>
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-secondary">Texto do rodapé</label>
+            <label className="mb-1 block text-sm font-medium text-secondary">Footer text</label>
             <Input
               type="text"
               value={form.footer_text ?? ""}
               onChange={(e) => set("footer_text", e.target.value)}
-              placeholder="Ex.: Documento gerado automaticamente — uso interno"
+              placeholder="E.g.: Automatically generated document — internal use"
               className="w-full"
             />
           </div>
 
           <div className="flex items-center justify-between rounded-md border border-subtle p-3">
             <div>
-              <p className="text-sm font-medium text-primary">Mostrar data e hora de geração</p>
-              <p className="text-13 text-secondary">Imprime no cabeçalho o momento em que o documento foi gerado.</p>
+              <p className="text-sm font-medium text-primary">Show generation date and time</p>
+              <p className="text-13 text-secondary">Prints in the header the moment the document was generated.</p>
             </div>
             <ToggleSwitch
               value={form.show_generated_at}
@@ -214,19 +214,19 @@ function PrintSettingsPage() {
           </div>
 
           <div className="rounded-md border border-subtle bg-surface-2 p-4">
-            <p className="mb-3 text-13 font-medium text-secondary">Prévia do cabeçalho</p>
+            <p className="mb-3 text-13 font-medium text-secondary">Header preview</p>
             <div className="rounded-sm bg-white p-4 text-neutral-900">
               <div className="flex items-start justify-between gap-4 border-b border-neutral-300 pb-3">
                 <div className="flex items-start gap-3">
                   {logoUrl && <img src={logoUrl} alt="" className="h-12 max-w-[180px] object-contain" />}
                   <div className="flex flex-col gap-0.5">
                     {headerPreview && <p className="text-sm font-semibold">{headerPreview}</p>}
-                    <p className="text-lg font-bold leading-tight">Chamado ABC-123</p>
-                    <p className="text-xs">Exemplo de documento impresso</p>
+                    <p className="text-lg font-bold leading-tight">Ticket ABC-123</p>
+                    <p className="text-xs">Sample printed document</p>
                   </div>
                 </div>
                 {form.show_generated_at && (
-                  <p className="shrink-0 text-right text-[10px]">Gerado em {new Date().toLocaleString("pt-BR")}</p>
+                  <p className="shrink-0 text-right text-[10px]">Generated on {new Date().toLocaleString("en-US")}</p>
                 )}
               </div>
               {form.footer_text && (
@@ -237,7 +237,7 @@ function PrintSettingsPage() {
 
           <div>
             <Button variant="primary" size="lg" onClick={handleSave} loading={isSaving}>
-              {isSaving ? "Salvando…" : "Salvar"}
+              {isSaving ? "Saving…" : "Save"}
             </Button>
           </div>
         </div>

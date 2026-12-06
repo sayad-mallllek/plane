@@ -1,5 +1,5 @@
 /**
- * Histórico do "Alterar sistema": o antigo registra para onde foi
+ * History of "Change system": the old one records where it was
  * (`moved_to`), o novo registra de onde veio (`moved_from`).
  */
 import { observer } from "mobx-react";
@@ -8,7 +8,7 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { IssueActivityBlockComponent } from "@/components/issues/issue-detail/issue-activity/activity/actions/helpers/activity-block";
 
 const TEXTO_DO_CAMPO: Record<string, string> = {
-  moved_to: "moveu o chamado para",
+  moved_to: "moved the ticket to",
   moved_from: "trouxe o chamado de",
 };
 

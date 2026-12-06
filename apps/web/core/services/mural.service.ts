@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-// Mural de recados da home. Contrato em apps/api-ts/src/modules/mural e
-// `.claude/mural.md`. Todo membro lê; publicar exige `mural.publish`.
+// Home message board. Contract in apps/api-ts/src/modules/mural and
+// `.claude/mural.md`. Every member reads; publishing requires `mural.publish`.
 
 import { API_BASE_URL } from "@plane/constants";
 import { APIService } from "@/services/api.service";

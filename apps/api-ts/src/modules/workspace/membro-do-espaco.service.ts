@@ -1,12 +1,12 @@
-// Membro do espaço visto pela tela de Configurações > Membros: detalhe, troca de
-// função e remoção. O `:pk` destas rotas é o id do USUÁRIO (o mesmo de
-// reset-password, freeze e de `member.id` na listagem). A tela mandava o id da
-// associação, o `updateMany` não casava ninguém e a rota respondia 200 sem
-// gravar. Por isso aqui tudo começa achando o vínculo e responde 404 sem ele.
+// Workspace member as seen by the Settings > Members screen: detail, role change
+// and removal. The `:pk` of these routes is the USER id (the same as in
+// reset-password, freeze and `member.id` in the listing). The screen sent the
+// association id, `updateMany` matched no one and the route answered 200 without
+// saving. So here everything starts by finding the link and answers 404 without it.
 import prisma from "@db";
 import { syncFuncaoNosProjetos } from "@utils/permissions";
 
-export const MEMBRO_NAO_ENCONTRADO = "Pessoa não encontrada neste espaço de trabalho.";
+export const MEMBRO_NAO_ENCONTRADO = "Person not found in this workspace.";
 
 const MEMBRO_INCLUDE = {
   member: {
@@ -30,7 +30,7 @@ type MembroComFuncao = NonNullable<Awaited<ReturnType<typeof findMembroDoEspaco>
 export const findMembroDoEspaco = (workspaceId: string, userId: string, db: Db = prisma) =>
   db.workspaceMember.findFirst({ where: { workspaceId, memberId: userId, deletedAt: null }, include: MEMBRO_INCLUDE });
 
-/** Mesmo formato da listagem de membros, mais a função configurável (permissões v2). */
+/** Same format as the member listing, plus the configurable role (permissions v2). */
 export function serializeMembroDoEspaco(m: MembroComFuncao) {
   return {
     id: m.id,
@@ -52,9 +52,9 @@ export function serializeMembroDoEspaco(m: MembroComFuncao) {
 }
 
 /**
- * Grava o nível e a função que acompanha o nível, no espaço e nos sistemas.
- * Quem manda no quadro é a função do vínculo de projeto: sem propagar, a tela
- * mostrava "TI" e as transições seguiam a função antiga.
+ * Saves the level and the role that goes with the level, in the workspace and the systems.
+ * What rules the board is the role of the project link: without propagating, the screen
+ * showed "IT" and transitions followed the old role.
  */
 export async function updateFuncaoDoMembro(workspaceId: string, userId: string, role: number) {
   return prisma.$transaction(async (tx) => {

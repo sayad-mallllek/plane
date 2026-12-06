@@ -1,13 +1,13 @@
 /**
- * Inscrição pública de currículo: `/trabalhe-conosco?workspace=<slug>`.
+ * Public résumé submission: `/trabalhe-conosco?workspace=<slug>`.
  *
- * Rota PÚBLICA, fora do `/api/v1` (o `authPlugin` de lá é global): quem chega
- * aqui não tem conta e não deve poder virar usuário. O espaço decide se recebe
- * (`curriculo_config.site_enabled`, ligado na tela de Currículos por quem tem
+ * PUBLIC route, outside `/api/v1` (the `authPlugin` there is global): whoever arrives
+ * here has no account and must not be able to become a user. The workspace decides whether it receives
+ * (`curriculo_config.site_enabled`, turned on in the Résumés screen by whoever has
  * `curriculo.read`).
  *
- * Contra robô: limite por IP e campo isca. A resposta é a mesma para robô e
- * para gente, e nunca conta se o e-mail já mandou currículo antes.
+ * Against bots: per-IP limit and honeypot field. The response is the same for bots and
+ * for people, and never reveals whether the e-mail already sent a résumé before.
  */
 import { Elysia } from "elysia";
 import { curriculoService } from "@modules/curriculo";
@@ -17,13 +17,13 @@ import { paginaTrabalheConosco } from "@modules/trabalhe-conosco/pagina";
 import { respostaDaMarca } from "@utils/marca";
 import { checkRateLimit } from "@utils/rate-limiter";
 
-/** Envios por IP a cada hora. O currículo é um por pessoa; 5 já é folga. */
+/** Submissions per IP per hour. A résumé is one per person; 5 is already generous. */
 const ENVIOS = { max: 5, janelaMs: 60 * 60_000 };
-/** Teto do corpo: o PDF vai até 10 MB, o resto é folga do multipart. */
+/** Body ceiling: the PDF goes up to 10 MB, the rest is multipart slack. */
 const TETO_DO_CORPO = 12 * 1024 * 1024;
 
-const RECEBIDO = { detail: "Currículo recebido. Obrigado pelo interesse." };
-const FECHADO = "As inscrições estão fechadas no momento.";
+const RECEBIDO = { detail: "Résumé received. Thank you for your interest." };
+const FECHADO = "Applications are closed at the moment.";
 
 type Headers = Record<string, string | undefined>;
 
@@ -32,7 +32,7 @@ const ipDaRequisicao = (headers: Headers): string =>
 
 const slugDaQuery = (query: unknown) => String((query as Record<string, unknown>)?.workspace ?? "").trim();
 
-/** Espaço do pedido com a configuração já resolvida. `null` = espaço inexistente. */
+/** Workspace of the request with the configuration already resolved. `null` = nonexistent workspace. */
 async function espacoDaInscricao(slug: string) {
   const espaco = await espacoPeloSlug(slug);
   if (!espaco) return null;
@@ -42,39 +42,39 @@ async function espacoDaInscricao(slug: string) {
 
 export const trabalheConoscoModule = new Elysia({ prefix: "/trabalhe-conosco" })
   /**
-   * Corta o upload gigante ANTES de a API ler o corpo: num endereço público,
-   * mandar 500 MB é o ataque mais barato que existe.
+   * Cuts off the giant upload BEFORE the API reads the body: on a public address,
+   * sending 500 MB is the cheapest attack there is.
    */
   .onRequest(({ request, set }) => {
     const tamanho = Number(request.headers.get("content-length") ?? 0);
     if (!Number.isFinite(tamanho) || tamanho <= TETO_DO_CORPO) return;
     set.status = 413;
-    return { detail: "O arquivo passa do limite aceito. Envie um PDF de até 10 MB." };
+    return { detail: "The file exceeds the accepted limit. Send a PDF of up to 10 MB." };
   })
 
-  // ── A página ───────────────────────────────────────────────────────────────
+  // ── The page ───────────────────────────────────────────────────────────────
   .get("/", async ({ query, set }) => {
     const slug = slugDaQuery(query);
     const espaco = await espacoDaInscricao(slug);
     set.headers["content-type"] = "text/html; charset=utf-8";
     return paginaTrabalheConosco({
-      nome: espaco?.name ?? "Trabalhe conosco",
+      nome: espaco?.name ?? "Work with us",
       workspace: slug,
       isAberto: espaco?.site_enabled === true,
       retencaoDias: espaco?.retention_days ?? 365,
     });
   })
 
-  // ── A marca, servida daqui porque a página é HTML da própria API ───────────
+  // ── The brand, served from here because the page is HTML from the API itself ───────────
   .get("/marca.png", () => respostaDaMarca())
 
-  // ── Situação, para quem quiser montar o link em outro lugar ────────────────
+  // ── Status, for anyone who wants to build the link elsewhere ────────────────
   .get("/api/config", async ({ query }) => {
     const espaco = await espacoDaInscricao(slugDaQuery(query));
-    return { nome: espaco?.name ?? "Trabalhe conosco", aberto: espaco?.site_enabled === true };
+    return { nome: espaco?.name ?? "Work with us", aberto: espaco?.site_enabled === true };
   })
 
-  // ── O envio ────────────────────────────────────────────────────────────────
+  // ── The submission ────────────────────────────────────────────────────────────────
   .post("/api/inscricao", async ({ query, headers, body, set }) => {
     const espaco = await espacoDaInscricao(slugDaQuery(query));
     if (!espaco?.site_enabled) {
@@ -83,12 +83,12 @@ export const trabalheConoscoModule = new Elysia({ prefix: "/trabalhe-conosco" })
     }
     if (!checkRateLimit(`curriculo-site:${ipDaRequisicao(headers as Headers)}`, ENVIOS.max, ENVIOS.janelaMs)) {
       set.status = 429;
-      return { detail: "Muitos envios deste computador. Tente de novo mais tarde." };
+      return { detail: "Too many submissions from this computer. Try again later." };
     }
     const campos = (body ?? {}) as Record<string, unknown>;
     set.status = 201;
-    // Robô recebe a mesma resposta de quem preencheu direito: dizer "recusado"
-    // ensina o robô a tentar de novo sem a isca.
+    // Bot gets the same response as someone who filled in correctly: saying "refused"
+    // teaches the bot to try again without the honeypot.
     if (isRoboNaIsca(campos)) return RECEBIDO;
 
     const arquivo = campos.file;

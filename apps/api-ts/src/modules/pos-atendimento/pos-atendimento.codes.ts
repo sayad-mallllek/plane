@@ -1,10 +1,10 @@
 /**
- * Tabelas de código do pós-atendimento. Os números são os do SAC legado
- * (`posatendimento_tipo`, `_solucao`, `_satisfacao`) e vão assim para o banco:
- * o histórico importado e o registro novo se leem com a mesma tabela.
+ * Code tables for the after-service follow-up. The numbers are those of the legacy service desk
+ * (`posatendimento_tipo`, `_solucao`, `_satisfacao`) and go to the database as-is:
+ * imported history and new records are read with the same table.
  */
 
-/** `posatendimento_tipo`. MSN só existe no histórico. */
+/** `posatendimento_tipo`. MSN only exists in the history. */
 export const MEIO_CONTATO = {
   TELEFONE: 1,
   EMAIL: 2,
@@ -15,22 +15,22 @@ export const MEIO_CONTATO = {
 } as const;
 export type MeioContato = (typeof MEIO_CONTATO)[keyof typeof MEIO_CONTATO];
 
-/** `posatendimento_solucao`: "este chamado atendeu as expectativas do cliente?" */
+/** `posatendimento_solucao`: "did this ticket meet the customer's expectations?" */
 export const EXPECTATIVA = { SIM: 4, PARCIALMENTE: 3, NAO: 2, NAO_ERA_O_QUE_PRECISAVA: 1 } as const;
 export type Expectativa = (typeof EXPECTATIVA)[keyof typeof EXPECTATIVA];
 
-/** `posatendimento_satisfacao`: "como o cliente classifica este atendimento?" */
+/** `posatendimento_satisfacao`: "how does the customer rate this service?" */
 export const CLASSIFICACAO = { OTIMO: 3, BOM: 2, RUIM: 1 } as const;
 export type Classificacao = (typeof CLASSIFICACAO)[keyof typeof CLASSIFICACAO];
 
-/** Campo novo (não existe no legado), só da visita. */
+/** New field (does not exist in the legacy system), visit only. */
 export const PROBLEMA_RESOLVIDO = { SIM: "sim", PARCIAL: "parcial", NAO: "nao" } as const;
 export type ProblemaResolvido = (typeof PROBLEMA_RESOLVIDO)[keyof typeof PROBLEMA_RESOLVIDO];
 
 export const POS_ORIGEM = { CHAMADO: "issue", VISITA: "visit" } as const;
 export type PosOrigem = (typeof POS_ORIGEM)[keyof typeof POS_ORIGEM];
 
-/** As três situações da fila legada (`sac_posAtendimento.php`). */
+/** The three statuses of the legacy queue (`sac_posAtendimento.php`). */
 export const POS_SITUACAO = {
   PENDENTE_POS: "pending",
   PENDENTE_VERIFICACAO: "to_verify",
@@ -39,38 +39,38 @@ export const POS_SITUACAO = {
 export type PosSituacao = (typeof POS_SITUACAO)[keyof typeof POS_SITUACAO];
 
 export const MEIO_CONTATO_LABELS: Record<MeioContato, string> = {
-  1: "Telefone",
+  1: "Phone",
   2: "E-mail",
   3: "MSN",
   4: "Chat",
-  5: "Remoto",
-  6: "Comunicador interno",
+  5: "Remote",
+  6: "Internal messenger",
 };
 
 export const EXPECTATIVA_LABELS: Record<Expectativa, string> = {
-  4: "Sim",
-  3: "Parcialmente",
-  2: "Não",
-  1: "Não era o que precisava",
+  4: "Yes",
+  3: "Partially",
+  2: "No",
+  1: "Not what was needed",
 };
 
-export const CLASSIFICACAO_LABELS: Record<Classificacao, string> = { 3: "Ótimo", 2: "Bom", 1: "Ruim" };
+export const CLASSIFICACAO_LABELS: Record<Classificacao, string> = { 3: "Great", 2: "Good", 1: "Poor" };
 
 export const PROBLEMA_RESOLVIDO_LABELS: Record<ProblemaResolvido, string> = {
-  sim: "Sim",
-  parcial: "Parcialmente",
-  nao: "Não",
+  sim: "Yes",
+  parcial: "Partially",
+  nao: "No",
 };
 
 export const POS_SITUACAO_LABELS: Record<PosSituacao, string> = {
-  pending: "Pendente de pós-atendimento",
-  to_verify: "Pendente de verificação",
-  verified: "Verificado",
+  pending: "Pending after-service follow-up",
+  to_verify: "Pending verification",
+  verified: "Verified",
 };
 
-export const SEM_RESPOSTA = "Não informado";
+export const SEM_RESPOSTA = "Not provided";
 
-/** Valor que chega de fora só é do tipo depois de passar por aqui. */
+/** A value coming from outside only has the type after passing through here. */
 export const isCodigoDe = <T extends Record<string, string | number>>(tabela: T, valor: unknown): valor is T[keyof T] =>
   Object.values(tabela).includes(valor as string | number);
 

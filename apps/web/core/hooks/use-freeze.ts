@@ -14,7 +14,7 @@ export const FREEZE_EVENTS_KEY = (workspaceSlug: string, subject: TFreezeSubject
 
 export const FROZEN_MEMBERS_KEY = (workspaceSlug: string) => `FROZEN_MEMBERS_${workspaceSlug}`;
 
-/** Histórico de congelamento de uma entidade ou de um membro. */
+/** Freeze history of an entity or a member. */
 export const useFreezeEvents = (workspaceSlug: string | undefined, subject: TFreezeSubject, id: string | undefined) => {
   const key = workspaceSlug && id ? FREEZE_EVENTS_KEY(workspaceSlug, subject, id) : null;
   const { data, error, isLoading, isValidating, mutate } = useSWR<TFreezeEvent[]>(
@@ -25,7 +25,7 @@ export const useFreezeEvents = (workspaceSlug: string | undefined, subject: TFre
   return { events: data ?? [], data, error, isLoading, isFetching: isValidating, refetch: mutate };
 };
 
-/** Membros congelados do espaço (a lista comum de membros não os mostra). */
+/** Frozen members of the workspace (the regular member list does not show them). */
 export const useFrozenMembers = (workspaceSlug: string | undefined, enabled = true) => {
   const key = workspaceSlug && enabled ? FROZEN_MEMBERS_KEY(workspaceSlug) : null;
   const { data, error, isLoading, isValidating, mutate } = useSWR<TFrozenMember[]>(

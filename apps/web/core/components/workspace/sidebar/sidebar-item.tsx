@@ -29,8 +29,8 @@ type Props = {
   additionalRender?: (itemKey: string, workspaceSlug: string) => ReactNode;
 };
 
-// Quem decide se o item está fixado é a lista que o renderiza (fixacao-na-barra);
-// aqui só se confere se a pessoa pode ver o item.
+// Whether the item is pinned is decided by the list that renders it (fixacao-na-barra);
+// here we only check whether the user can see the item.
 
 export const SidebarItemBase = observer(function SidebarItemBase({ item, additionalRender }: Props) {
   const { t } = useTranslation();
@@ -48,8 +48,8 @@ export const SidebarItemBase = observer(function SidebarItemBase({ item, additio
 
   const slug = workspaceSlug?.toString() || "";
 
-  // Item ligado a ação(ões) da matriz (ex.: a wiki) só aparece para quem tem uma delas;
-  // sem ação, todo membro do espaço vê.
+  // An item tied to matrix action(s) (e.g. the wiki) only shows for whoever has one of them;
+  // with no action, every workspace member sees it.
   if (!isRequiredActionAllowed(item.action, can)) return null;
 
   const itemHref =

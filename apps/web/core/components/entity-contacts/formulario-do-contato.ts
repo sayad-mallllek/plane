@@ -49,12 +49,12 @@ export function toFormulario(contact: TEntityContact | null | undefined, entidad
   };
 }
 
-/** O que já se sabe de quem será cadastrado (a conversa do chat, a busca da visita). */
+/** What is already known about who will be registered (the chat conversation, the visit search). */
 export type SugestaoDoContato = { name?: string | null; email?: string | null; phone?: string | null };
 
 /**
- * Valores com que o formulário abre. Ao EDITAR, o cadastro manda; a sugestão só
- * preenche o que estaria em branco num cadastro novo.
+ * Values the form opens with. When EDITING, the record rules; the suggestion only
+ * fills in what would be blank in a new record.
  */
 export function buildFormularioInicial({
   contact,

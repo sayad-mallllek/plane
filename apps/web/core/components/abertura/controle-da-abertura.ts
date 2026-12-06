@@ -1,15 +1,15 @@
 /**
- * Quando a abertura pode sair da tela.
+ * When the opening screen can leave.
  *
- * Duas condições, nesta ordem: a aplicação avisou que está pronta E o avião
- * terminou um ciclo (pousou). Se a aplicação demora, o ciclo repete até ela
- * chegar; se ela chega no meio do voo, espera o pouso. Assim ninguém vê o
- * avião sumir no ar, e todo carregamento mostra a cena inteira ao menos uma vez.
+ * Two conditions, in this order: the application signaled it is ready AND the plane
+ * finished a cycle (landed). If the application is slow, the cycle repeats until it
+ * arrives; if it arrives mid-flight, it waits for landing. That way nobody sees the
+ * plane vanish in mid-air, and every load shows the whole scene at least once.
  *
- * `exigirCicloCompleto: false` é para quem pediu movimento reduzido: sem
- * animação não há ciclo, então a tela sai assim que a aplicação está pronta.
- * `onTempoEsgotado` é a rede de segurança para navegador que não dispara os
- * eventos de animação; nunca encerra antes de a aplicação estar pronta.
+ * `exigirCicloCompleto: false` is for those who asked for reduced motion: without
+ * animation there is no cycle, so the screen leaves as soon as the application is ready.
+ * `onTempoEsgotado` is the safety net for browsers that do not fire the
+ * animation events; it never ends before the application is ready.
  */
 
 export type OpcoesDoControle = {

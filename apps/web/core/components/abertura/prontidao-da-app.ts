@@ -1,9 +1,9 @@
 /**
- * Sinal de "a aplicação carregou": quem monta a raiz avisa, a abertura escuta.
+ * "The application has loaded" signal: whoever mounts the root announces, the opening listens.
  *
- * É um sinal e não um estado do React porque a abertura vive FORA da árvore da
- * aplicação (está no layout, antes do roteador) e precisa saber quando a raiz
- * de verdade montou. Quem assina depois do aviso é avisado na hora.
+ * It is a signal and not React state because the opening lives OUTSIDE the application
+ * tree (it is in the layout, before the router) and needs to know when the real root
+ * mounted. Whoever subscribes after the announcement is notified right away.
  */
 
 type Ouvinte = () => void;
@@ -11,7 +11,7 @@ type Ouvinte = () => void;
 export type ProntidaoDaApp = {
   isPronta: () => boolean;
   markPronta: () => void;
-  /** Devolve a função que cancela a assinatura. */
+  /** Returns the function that cancels the subscription. */
   onPronta: (ouvinte: Ouvinte) => () => void;
 };
 
@@ -38,5 +38,5 @@ export function buildProntidaoDaApp(): ProntidaoDaApp {
   };
 }
 
-/** A instância única da aplicação. */
+/** The single instance of the application. */
 export const prontidaoDaApp = buildProntidaoDaApp();

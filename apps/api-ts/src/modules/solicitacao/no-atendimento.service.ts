@@ -1,8 +1,8 @@
 /**
- * O Atendimento decide a solicitação que está com ele: encaminha para a
- * triagem da Qualidade (vira o fluxo normal) ou encerra ali mesmo com a
- * resposta, que vai para quem pediu (no portal, aparece para o cliente).
- * Regras em `no-atendimento.rules.ts`.
+ * Service decides the request it holds: forwards it to Quality
+ * triage (becomes the normal flow) or closes it right there with the
+ * reply, which goes to whoever asked (in the portal, it shows to the customer).
+ * Rules in `no-atendimento.rules.ts`.
  */
 import prisma from "@db";
 import { pedidoAResponder, registrarResposta, type RespostaEscrita } from "@modules/portal/resposta";
@@ -40,7 +40,7 @@ export async function sendParaATriagem(decisao: Decisao): Promise<void> {
       field: MARCA_DO_ENCAMINHAMENTO,
       oldValue: "-3",
       newValue: "-2",
-      comment: "encaminhou a solicitação para a triagem",
+      comment: "forwarded the request to triage",
     },
   });
   await notifyQualityOfIntake({

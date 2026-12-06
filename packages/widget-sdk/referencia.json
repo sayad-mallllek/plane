@@ -2,7 +2,7 @@
   "pacote": {
     "nome": "@mateusseiboth/widgets-aviao",
     "versao": "1.0.0",
-    "descricao": "SDK oficial dos widgets da página inicial do Avião: hooks React, APIs de dados e o contrato com a plataforma.",
+    "descricao": "Official SDK for Avião home page widgets: React hooks, data APIs and the contract with the platform.",
     "repositorio": "git+https://github.com/mateusseiboth/plane.git",
     "diretorio": "packages/widget-sdk"
   },
@@ -66,19 +66,19 @@
   "funcoes": [
     {
       "nome": "initializeSDK",
-      "descricao": "Configura o SDK: origem da plataforma, id do widget (cabeçalho X-Widget-Id) e espaço aberto (`workspace_slug` de toda chamada). Na home a plataforma chama por você antes de montar o widget; chame só em desenvolvimento e em testes, ou fora da home.",
+      "descricao": "Configures the SDK: platform origin, widget id (X-Widget-Id header) and open space (`workspace_slug` of every call). On the home page the platform calls it for you before mounting the widget; call it only in development and in tests, or outside the home page.",
       "assinatura": "initializeSDK(options: SDKInitOptions): WidgetSDKInstance",
       "parametros": [
         {
           "nome": "options",
           "tipo": "SDKInitOptions",
           "opcional": false,
-          "descricao": "Origem, id do widget e espaço."
+          "descricao": "Origin, widget id and space."
         }
       ],
       "retorno": {
         "tipo": "WidgetSDKInstance",
-        "descricao": "O SDK inicializado, também gravado em `window.WidgetSDK`."
+        "descricao": "The initialized SDK, also stored at `window.WidgetSDK`."
       },
       "exemplo": "initializeSDK({ baseUrl: window.location.origin, widgetId: \"dev\", workspaceSlug: \"quality\" });",
       "permissao": ""
@@ -87,266 +87,266 @@
   "hooks": [
     {
       "nome": "useWorkerItems",
-      "descricao": "Lista chamados e refaz a consulta quando os filtros mudam.",
+      "descricao": "Lists tickets and re-runs the query when the filters change.",
       "assinatura": "useWorkerItems(filters?: WorkerItemFilters): WidgetQueryResult<PaginatedResponse<WorkerItem>>",
       "parametros": [
         {
           "nome": "filters",
           "tipo": "WorkerItemFilters",
           "opcional": true,
-          "descricao": "Filtros e paginação de `workerItemsApi.find`."
+          "descricao": "Filters and pagination of `workerItemsApi.find`."
         }
       ],
       "retorno": {
         "tipo": "WidgetQueryResult<PaginatedResponse<WorkerItem>>",
-        "descricao": "`{ data, loading, error, refetch }` com uma página de chamados."
+        "descricao": "`{ data, loading, error, refetch }` with a page of tickets."
       },
-      "exemplo": "const { data, loading } = useWorkerItems({ status: \"started\", limit: 5 });\nif (loading) return <p>Carregando...</p>;\nreturn <ul>{data?.data.map((c) => <li key={c.id}>{c.name}</li>)}</ul>;",
+      "exemplo": "const { data, loading } = useWorkerItems({ status: \"started\", limit: 5 });\nif (loading) return <p>Loading...</p>;\nreturn <ul>{data?.data.map((c) => <li key={c.id}>{c.name}</li>)}</ul>;",
       "permissao": "worker-items.read"
     },
     {
       "nome": "useWorkerItem",
-      "descricao": "Lê um chamado pelo id.",
+      "descricao": "Reads a ticket by id.",
       "assinatura": "useWorkerItem(id: string): WidgetQueryResult<WorkerItem>",
       "parametros": [
         {
           "nome": "id",
           "tipo": "string",
           "opcional": false,
-          "descricao": "Id do chamado."
+          "descricao": "Ticket id."
         }
       ],
       "retorno": {
         "tipo": "WidgetQueryResult<WorkerItem>",
-        "descricao": "`{ data, loading, error, refetch }` com o chamado."
+        "descricao": "`{ data, loading, error, refetch }` with the ticket."
       },
       "exemplo": "const { data: chamado } = useWorkerItem(id);",
       "permissao": "worker-items.read"
     },
     {
       "nome": "useIntakes",
-      "descricao": "Lista solicitações da triagem.",
+      "descricao": "Lists triage requests.",
       "assinatura": "useIntakes(filters?: IntakeFilters): WidgetQueryResult<PaginatedResponse<Intake>>",
       "parametros": [
         {
           "nome": "filters",
           "tipo": "IntakeFilters",
           "opcional": true,
-          "descricao": "Filtros e paginação de `intakesApi.find`."
+          "descricao": "Filters and pagination of `intakesApi.find`."
         }
       ],
       "retorno": {
         "tipo": "WidgetQueryResult<PaginatedResponse<Intake>>",
-        "descricao": "`{ data, loading, error, refetch }` com uma página de solicitações."
+        "descricao": "`{ data, loading, error, refetch }` with a page of requests."
       },
       "exemplo": "const { data } = useIntakes({ limit: 10 });",
       "permissao": "intakes.read"
     },
     {
       "nome": "useIntake",
-      "descricao": "Lê uma solicitação pelo id.",
+      "descricao": "Reads a request by id.",
       "assinatura": "useIntake(id: string): WidgetQueryResult<Intake>",
       "parametros": [
         {
           "nome": "id",
           "tipo": "string",
           "opcional": false,
-          "descricao": "Id da solicitação."
+          "descricao": "Request id."
         }
       ],
       "retorno": {
         "tipo": "WidgetQueryResult<Intake>",
-        "descricao": "`{ data, loading, error, refetch }` com a solicitação."
+        "descricao": "`{ data, loading, error, refetch }` with the request."
       },
       "exemplo": "const { data: solicitacao } = useIntake(id);",
       "permissao": "intakes.read"
     },
     {
       "nome": "useActions",
-      "descricao": "Lista ações (chamados na visão resumida).",
+      "descricao": "Lists actions (tickets in the summarized view).",
       "assinatura": "useActions(filters?: ActionFilters): WidgetQueryResult<PaginatedResponse<Action>>",
       "parametros": [
         {
           "nome": "filters",
           "tipo": "ActionFilters",
           "opcional": true,
-          "descricao": "Filtros e paginação de `actionsApi.find`."
+          "descricao": "Filters and pagination of `actionsApi.find`."
         }
       ],
       "retorno": {
         "tipo": "WidgetQueryResult<PaginatedResponse<Action>>",
-        "descricao": "`{ data, loading, error, refetch }` com uma página de ações."
+        "descricao": "`{ data, loading, error, refetch }` with a page of actions."
       },
       "exemplo": "const { data } = useActions({ entity_id: entidadeId });",
       "permissao": "actions.read"
     },
     {
       "nome": "useAction",
-      "descricao": "Lê uma ação pelo id.",
+      "descricao": "Reads an action by id.",
       "assinatura": "useAction(id: string): WidgetQueryResult<Action>",
       "parametros": [
         {
           "nome": "id",
           "tipo": "string",
           "opcional": false,
-          "descricao": "Id do chamado."
+          "descricao": "Ticket id."
         }
       ],
       "retorno": {
         "tipo": "WidgetQueryResult<Action>",
-        "descricao": "`{ data, loading, error, refetch }` com a ação."
+        "descricao": "`{ data, loading, error, refetch }` with the action."
       },
       "exemplo": "const { data: acao } = useAction(id);",
       "permissao": "actions.read"
     },
     {
       "nome": "useStats",
-      "descricao": "Visão geral do espaço: chamados abertos e fechados, solicitações e ações.",
+      "descricao": "Space overview: open and closed tickets, requests and actions.",
       "assinatura": "useStats(filters?: { workspace_slug?: string }): WidgetQueryResult<StatsOverview>",
       "parametros": [
         {
           "nome": "filters",
           "tipo": "{ workspace_slug?: string }",
           "opcional": true,
-          "descricao": "Espaço da consulta. Sem ele, vale o espaço aberto."
+          "descricao": "Query space. Without it, the open space applies."
         }
       ],
       "retorno": {
         "tipo": "WidgetQueryResult<StatsOverview>",
-        "descricao": "`{ data, loading, error, refetch }` com os totais."
+        "descricao": "`{ data, loading, error, refetch }` with the totals."
       },
-      "exemplo": "const { data } = useStats();\nreturn <strong>{data?.worker_items_open ?? 0} abertos</strong>;",
+      "exemplo": "const { data } = useStats();\nreturn <strong>{data?.worker_items_open ?? 0} open</strong>;",
       "permissao": "stats.read"
     },
     {
       "nome": "useEntities",
-      "descricao": "Lista entidades (clientes).",
+      "descricao": "Lists entities (clients).",
       "assinatura": "useEntities(filters?: EntityFilters): WidgetQueryResult<PaginatedResponse<Entity>>",
       "parametros": [
         {
           "nome": "filters",
           "tipo": "EntityFilters",
           "opcional": true,
-          "descricao": "Busca, paginação e inclusão das inativas."
+          "descricao": "Search, pagination and inclusion of inactive ones."
         }
       ],
       "retorno": {
         "tipo": "WidgetQueryResult<PaginatedResponse<Entity>>",
-        "descricao": "`{ data, loading, error, refetch }` com uma página de entidades."
+        "descricao": "`{ data, loading, error, refetch }` with a page of entities."
       },
       "exemplo": "const { data } = useEntities({ search: busca });",
       "permissao": "entities.read"
     },
     {
       "nome": "useEntity",
-      "descricao": "Lê uma entidade pelo id.",
+      "descricao": "Reads an entity by id.",
       "assinatura": "useEntity(id: string): WidgetQueryResult<Entity>",
       "parametros": [
         {
           "nome": "id",
           "tipo": "string",
           "opcional": false,
-          "descricao": "Id da entidade."
+          "descricao": "Entity id."
         }
       ],
       "retorno": {
         "tipo": "WidgetQueryResult<Entity>",
-        "descricao": "`{ data, loading, error, refetch }` com a entidade."
+        "descricao": "`{ data, loading, error, refetch }` with the entity."
       },
       "exemplo": "const { data: entidade } = useEntity(id);",
       "permissao": "entities.read"
     },
     {
       "nome": "useUsers",
-      "descricao": "Lista os membros do espaço.",
+      "descricao": "Lists the members of the space.",
       "assinatura": "useUsers(filters?: UserFilters): WidgetQueryResult<PaginatedResponse<User>>",
       "parametros": [
         {
           "nome": "filters",
           "tipo": "UserFilters",
           "opcional": true,
-          "descricao": "Busca e paginação."
+          "descricao": "Search and pagination."
         }
       ],
       "retorno": {
         "tipo": "WidgetQueryResult<PaginatedResponse<User>>",
-        "descricao": "`{ data, loading, error, refetch }` com uma página de pessoas."
+        "descricao": "`{ data, loading, error, refetch }` with a page of people."
       },
       "exemplo": "const { data } = useUsers({ search: \"ana\" });",
       "permissao": "users.read"
     },
     {
       "nome": "useCurrentUser",
-      "descricao": "Lê a pessoa logada.",
+      "descricao": "Reads the signed-in person.",
       "assinatura": "useCurrentUser(): WidgetQueryResult<User>",
       "parametros": [],
       "retorno": {
         "tipo": "WidgetQueryResult<User>",
-        "descricao": "`{ data, loading, error, refetch }` com a pessoa."
+        "descricao": "`{ data, loading, error, refetch }` with the person."
       },
-      "exemplo": "const { data: eu } = useCurrentUser();\nreturn <p>Olá, {eu?.display_name}</p>;",
+      "exemplo": "const { data: eu } = useCurrentUser();\nreturn <p>Hello, {eu?.display_name}</p>;",
       "permissao": "users.read"
     }
   ],
   "apis": [
     {
       "nome": "workerItemsApi",
-      "descricao": "Chamados do espaço, só dos sistemas que a pessoa enxerga.",
+      "descricao": "Tickets of the space, only from the systems the person can see.",
       "permissao": "worker-items.read",
       "metodos": [
         {
           "nome": "workerItemsApi.find",
-          "descricao": "Lista chamados, do mais recente para o mais antigo (pela última alteração).",
+          "descricao": "Lists tickets, from most recent to oldest (by last change).",
           "assinatura": "workerItemsApi.find(filters?: WorkerItemFilters): Promise<PaginatedResponse<WorkerItem>>",
           "parametros": [
             {
               "nome": "filters",
               "tipo": "WorkerItemFilters",
               "opcional": true,
-              "descricao": "Filtros e paginação. Sem `workspace_slug`, vale o espaço aberto."
+              "descricao": "Filters and pagination. Without `workspace_slug`, the open space applies."
             }
           ],
           "retorno": {
             "tipo": "Promise<PaginatedResponse<WorkerItem>>",
-            "descricao": "Uma página de chamados."
+            "descricao": "A page of tickets."
           },
           "exemplo": "const pagina = await workerItemsApi.find({ status: \"started\", limit: 10 });\nconsole.log(pagina.total, pagina.data[0]?.name);",
           "permissao": "worker-items.read"
         },
         {
           "nome": "workerItemsApi.findById",
-          "descricao": "Lê um chamado pelo id.",
+          "descricao": "Reads a ticket by id.",
           "assinatura": "workerItemsApi.findById(id: string): Promise<WorkerItem>",
           "parametros": [
             {
               "nome": "id",
               "tipo": "string",
               "opcional": false,
-              "descricao": "Id do chamado."
+              "descricao": "Ticket id."
             }
           ],
           "retorno": {
             "tipo": "Promise<WorkerItem>",
-            "descricao": "O chamado. Rejeita com 404 se não existe ou a pessoa não o enxerga."
+            "descricao": "The ticket. Rejects with 404 if it does not exist or the person cannot see it."
           },
           "exemplo": "const chamado = await workerItemsApi.findById(\"0190f7c2-...\");",
           "permissao": "worker-items.read"
         },
         {
           "nome": "workerItemsApi.stats",
-          "descricao": "Totais de chamados: abertos, fechados e por prioridade.",
+          "descricao": "Ticket totals: open, closed and by priority.",
           "assinatura": "workerItemsApi.stats(filters?: Pick<WorkerItemFilters, \"workspace_slug\" | \"entity_id\">): Promise<WorkerItemStats>",
           "parametros": [
             {
               "nome": "filters",
               "tipo": "Pick<WorkerItemFilters, \"workspace_slug\" | \"entity_id\">",
               "opcional": true,
-              "descricao": "Espaço e, opcionalmente, uma entidade."
+              "descricao": "Space and, optionally, an entity."
             }
           ],
           "retorno": {
             "tipo": "Promise<WorkerItemStats>",
-            "descricao": "Os totais."
+            "descricao": "The totals."
           },
           "exemplo": "const { open, by_priority } = await workerItemsApi.stats({ entity_id: entidadeId });",
           "permissao": "worker-items.read"
@@ -355,62 +355,62 @@
     },
     {
       "nome": "intakesApi",
-      "descricao": "Solicitações da triagem, só dos sistemas que a pessoa enxerga.",
+      "descricao": "Triage requests, only from the systems the person can see.",
       "permissao": "intakes.read",
       "metodos": [
         {
           "nome": "intakesApi.find",
-          "descricao": "Lista solicitações, das mais novas para as mais antigas.",
+          "descricao": "Lists requests, from newest to oldest.",
           "assinatura": "intakesApi.find(filters?: IntakeFilters): Promise<PaginatedResponse<Intake>>",
           "parametros": [
             {
               "nome": "filters",
               "tipo": "IntakeFilters",
               "opcional": true,
-              "descricao": "Filtros e paginação. Sem `workspace_slug`, vale o espaço aberto."
+              "descricao": "Filters and pagination. Without `workspace_slug`, the open space applies."
             }
           ],
           "retorno": {
             "tipo": "Promise<PaginatedResponse<Intake>>",
-            "descricao": "Uma página de solicitações."
+            "descricao": "A page of requests."
           },
           "exemplo": "const { data } = await intakesApi.find({ project_id: sistemaId });",
           "permissao": "intakes.read"
         },
         {
           "nome": "intakesApi.findById",
-          "descricao": "Lê uma solicitação pelo id.",
+          "descricao": "Reads a request by id.",
           "assinatura": "intakesApi.findById(id: string): Promise<Intake>",
           "parametros": [
             {
               "nome": "id",
               "tipo": "string",
               "opcional": false,
-              "descricao": "Id da solicitação."
+              "descricao": "Request id."
             }
           ],
           "retorno": {
             "tipo": "Promise<Intake>",
-            "descricao": "A solicitação. Rejeita com 404 se não existe ou a pessoa não a enxerga."
+            "descricao": "The request. Rejects with 404 if it does not exist or the person cannot see it."
           },
           "exemplo": "const solicitacao = await intakesApi.findById(id);",
           "permissao": "intakes.read"
         },
         {
           "nome": "intakesApi.stats",
-          "descricao": "Total de solicitações visíveis.",
+          "descricao": "Total of visible requests.",
           "assinatura": "intakesApi.stats(filters?: Pick<IntakeFilters, \"workspace_slug\">): Promise<IntakeStats>",
           "parametros": [
             {
               "nome": "filters",
               "tipo": "Pick<IntakeFilters, \"workspace_slug\">",
               "opcional": true,
-              "descricao": "Espaço da consulta."
+              "descricao": "Query space."
             }
           ],
           "retorno": {
             "tipo": "Promise<IntakeStats>",
-            "descricao": "O total."
+            "descricao": "The total."
           },
           "exemplo": "const { total } = await intakesApi.stats();",
           "permissao": "intakes.read"
@@ -419,62 +419,62 @@
     },
     {
       "nome": "actionsApi",
-      "descricao": "Chamados na visão resumida de ações (sem responsáveis nem etiquetas).",
+      "descricao": "Tickets in the summarized actions view (without assignees or labels).",
       "permissao": "actions.read",
       "metodos": [
         {
           "nome": "actionsApi.find",
-          "descricao": "Lista ações, da última alteração para a mais antiga.",
+          "descricao": "Lists actions, from last changed to oldest.",
           "assinatura": "actionsApi.find(filters?: ActionFilters): Promise<PaginatedResponse<Action>>",
           "parametros": [
             {
               "nome": "filters",
               "tipo": "ActionFilters",
               "opcional": true,
-              "descricao": "Filtros e paginação. Sem `workspace_slug`, vale o espaço aberto."
+              "descricao": "Filters and pagination. Without `workspace_slug`, the open space applies."
             }
           ],
           "retorno": {
             "tipo": "Promise<PaginatedResponse<Action>>",
-            "descricao": "Uma página de ações."
+            "descricao": "A page of actions."
           },
           "exemplo": "const { data } = await actionsApi.find({ assignee_id: pessoaId, limit: 5 });",
           "permissao": "actions.read"
         },
         {
           "nome": "actionsApi.findById",
-          "descricao": "Lê uma ação pelo id.",
+          "descricao": "Reads an action by id.",
           "assinatura": "actionsApi.findById(id: string): Promise<Action>",
           "parametros": [
             {
               "nome": "id",
               "tipo": "string",
               "opcional": false,
-              "descricao": "Id do chamado."
+              "descricao": "Ticket id."
             }
           ],
           "retorno": {
             "tipo": "Promise<Action>",
-            "descricao": "A ação. Rejeita com 404 se não existe ou a pessoa não a enxerga."
+            "descricao": "The action. Rejects with 404 if it does not exist or the person cannot see it."
           },
           "exemplo": "const acao = await actionsApi.findById(id);",
           "permissao": "actions.read"
         },
         {
           "nome": "actionsApi.stats",
-          "descricao": "Totais de ações abertas e fechadas.",
+          "descricao": "Totals of open and closed actions.",
           "assinatura": "actionsApi.stats(filters?: Pick<ActionFilters, \"workspace_slug\">): Promise<ActionStats>",
           "parametros": [
             {
               "nome": "filters",
               "tipo": "Pick<ActionFilters, \"workspace_slug\">",
               "opcional": true,
-              "descricao": "Espaço da consulta."
+              "descricao": "Query space."
             }
           ],
           "retorno": {
             "tipo": "Promise<ActionStats>",
-            "descricao": "Os totais."
+            "descricao": "The totals."
           },
           "exemplo": "const { open, closed } = await actionsApi.stats();",
           "permissao": "actions.read"
@@ -483,62 +483,62 @@
     },
     {
       "nome": "statsApi",
-      "descricao": "Totais e estatísticas do espaço.",
+      "descricao": "Totals and statistics of the space.",
       "permissao": "stats.read",
       "metodos": [
         {
           "nome": "statsApi.overview",
-          "descricao": "Visão geral: chamados abertos e fechados, solicitações e ações.",
+          "descricao": "Overview: open and closed tickets, requests and actions.",
           "assinatura": "statsApi.overview(filters?: { workspace_slug?: string }): Promise<StatsOverview>",
           "parametros": [
             {
               "nome": "filters",
               "tipo": "{ workspace_slug?: string }",
               "opcional": true,
-              "descricao": "Espaço da consulta."
+              "descricao": "Query space."
             }
           ],
           "retorno": {
             "tipo": "Promise<StatsOverview>",
-            "descricao": "Os totais do espaço."
+            "descricao": "The totals of the space."
           },
           "exemplo": "const { worker_items_open } = await statsApi.overview();",
           "permissao": "stats.read"
         },
         {
           "nome": "statsApi.byEntity",
-          "descricao": "Totais de chamados de uma entidade.",
+          "descricao": "Ticket totals of an entity.",
           "assinatura": "statsApi.byEntity(entityId: string): Promise<EntityStats>",
           "parametros": [
             {
               "nome": "entityId",
               "tipo": "string",
               "opcional": false,
-              "descricao": "Id da entidade."
+              "descricao": "Entity id."
             }
           ],
           "retorno": {
             "tipo": "Promise<EntityStats>",
-            "descricao": "Os totais da entidade."
+            "descricao": "The totals of the entity."
           },
           "exemplo": "const { open } = await statsApi.byEntity(entidadeId);",
           "permissao": "stats.read"
         },
         {
           "nome": "statsApi.period",
-          "descricao": "Chamados criados e concluídos num período. `start_date` e `end_date` são obrigatórios.",
+          "descricao": "Tickets created and completed in a period. `start_date` and `end_date` are required.",
           "assinatura": "statsApi.period(params: PeriodFilters): Promise<PeriodStats>",
           "parametros": [
             {
               "nome": "params",
               "tipo": "PeriodFilters",
               "opcional": false,
-              "descricao": "Período (AAAA-MM-DD) e, opcionalmente, o espaço."
+              "descricao": "Period (YYYY-MM-DD) and, optionally, the space."
             }
           ],
           "retorno": {
             "tipo": "Promise<PeriodStats>",
-            "descricao": "O movimento do período."
+            "descricao": "The activity of the period."
           },
           "exemplo": "const mes = await statsApi.period({ start_date: \"2026-10-01\", end_date: \"2026-10-31\" });",
           "permissao": "stats.read"
@@ -547,55 +547,55 @@
     },
     {
       "nome": "usersApi",
-      "descricao": "A pessoa logada e os membros do espaço.",
+      "descricao": "The signed-in person and the members of the space.",
       "permissao": "users.read",
       "metodos": [
         {
           "nome": "usersApi.current",
-          "descricao": "Lê a pessoa logada. Não depende do espaço.",
+          "descricao": "Reads the signed-in person. Does not depend on the space.",
           "assinatura": "usersApi.current(): Promise<User>",
           "parametros": [],
           "retorno": {
             "tipo": "Promise<User>",
-            "descricao": "A pessoa logada."
+            "descricao": "The signed-in person."
           },
           "exemplo": "const eu = await usersApi.current();",
           "permissao": "users.read"
         },
         {
           "nome": "usersApi.find",
-          "descricao": "Lista os membros do espaço, em ordem de nome.",
+          "descricao": "Lists the members of the space, in name order.",
           "assinatura": "usersApi.find(filters?: UserFilters): Promise<PaginatedResponse<User>>",
           "parametros": [
             {
               "nome": "filters",
               "tipo": "UserFilters",
               "opcional": true,
-              "descricao": "Busca e paginação."
+              "descricao": "Search and pagination."
             }
           ],
           "retorno": {
             "tipo": "Promise<PaginatedResponse<User>>",
-            "descricao": "Uma página de pessoas."
+            "descricao": "A page of people."
           },
           "exemplo": "const { data } = await usersApi.find({ search: \"ana\" });",
           "permissao": "users.read"
         },
         {
           "nome": "usersApi.findById",
-          "descricao": "Lê um membro do espaço pelo id.",
+          "descricao": "Reads a member of the space by id.",
           "assinatura": "usersApi.findById(id: string): Promise<User>",
           "parametros": [
             {
               "nome": "id",
               "tipo": "string",
               "opcional": false,
-              "descricao": "Id da pessoa."
+              "descricao": "Person id."
             }
           ],
           "retorno": {
             "tipo": "Promise<User>",
-            "descricao": "A pessoa. Rejeita com 404 se ela não participa do espaço."
+            "descricao": "The person. Rejects with 404 if they are not part of the space."
           },
           "exemplo": "const pessoa = await usersApi.findById(id);",
           "permissao": "users.read"
@@ -604,43 +604,43 @@
     },
     {
       "nome": "entitiesApi",
-      "descricao": "Entidades: os clientes atendidos no espaço.",
+      "descricao": "Entities: the clients served in the space.",
       "permissao": "entities.read",
       "metodos": [
         {
           "nome": "entitiesApi.find",
-          "descricao": "Lista entidades em ordem de nome. Inativas e congeladas ficam de fora, a não ser com `include_inactive`.",
+          "descricao": "Lists entities in name order. Inactive and frozen ones are left out, unless `include_inactive` is set.",
           "assinatura": "entitiesApi.find(filters?: EntityFilters): Promise<PaginatedResponse<Entity>>",
           "parametros": [
             {
               "nome": "filters",
               "tipo": "EntityFilters",
               "opcional": true,
-              "descricao": "Busca, paginação e inclusão das inativas."
+              "descricao": "Search, pagination and inclusion of inactive ones."
             }
           ],
           "retorno": {
             "tipo": "Promise<PaginatedResponse<Entity>>",
-            "descricao": "Uma página de entidades."
+            "descricao": "A page of entities."
           },
-          "exemplo": "const { data } = await entitiesApi.find({ search: \"prefeitura\" });",
+          "exemplo": "const { data } = await entitiesApi.find({ search: \"city hall\" });",
           "permissao": "entities.read"
         },
         {
           "nome": "entitiesApi.findById",
-          "descricao": "Lê uma entidade pelo id.",
+          "descricao": "Reads an entity by id.",
           "assinatura": "entitiesApi.findById(id: string): Promise<Entity>",
           "parametros": [
             {
               "nome": "id",
               "tipo": "string",
               "opcional": false,
-              "descricao": "Id da entidade."
+              "descricao": "Entity id."
             }
           ],
           "retorno": {
             "tipo": "Promise<Entity>",
-            "descricao": "A entidade. Rejeita com 404 se não existe no espaço."
+            "descricao": "The entity. Rejects with 404 if it does not exist in the space."
           },
           "exemplo": "const entidade = await entitiesApi.findById(id);",
           "permissao": "entities.read"
@@ -649,25 +649,25 @@
     },
     {
       "nome": "storageApi",
-      "descricao": "Armazenamento local do widget no navegador (localStorage), separado por widget: chaves de um widget não colidem com as de outro. Fica só neste navegador; não é sincronizado entre aparelhos. Não precisa de permissão.",
+      "descricao": "Local storage of the widget in the browser (localStorage), separated per widget: one widget's keys do not collide with another's. It stays in this browser only; it is not synced across devices. No permission needed.",
       "permissao": "",
       "metodos": [
         {
           "nome": "storageApi.set",
-          "descricao": "Grava um valor (serializado em JSON). Cota cheia é ignorada em silêncio.",
+          "descricao": "Saves a value (serialized as JSON). A full quota is silently ignored.",
           "assinatura": "storageApi.set(k: string, value: unknown): void",
           "parametros": [
             {
               "nome": "k",
               "tipo": "string",
               "opcional": false,
-              "descricao": "Chave, sem prefixo."
+              "descricao": "Key, without prefix."
             },
             {
               "nome": "value",
               "tipo": "unknown",
               "opcional": false,
-              "descricao": "Qualquer valor serializável em JSON."
+              "descricao": "Any JSON-serializable value."
             }
           ],
           "retorno": {
@@ -679,33 +679,33 @@
         },
         {
           "nome": "storageApi.get",
-          "descricao": "Lê um valor gravado.",
+          "descricao": "Reads a saved value.",
           "assinatura": "storageApi.get<T = unknown>(k: string): T | null",
           "parametros": [
             {
               "nome": "k",
               "tipo": "string",
               "opcional": false,
-              "descricao": "Chave, sem prefixo."
+              "descricao": "Key, without prefix."
             }
           ],
           "retorno": {
             "tipo": "T | null",
-            "descricao": "O valor, ou null se não existe ou não é JSON válido."
+            "descricao": "The value, or null if it does not exist or is not valid JSON."
           },
           "exemplo": "const filtro = storageApi.get<{ status: string }>(\"filtro\");",
           "permissao": ""
         },
         {
           "nome": "storageApi.remove",
-          "descricao": "Apaga uma chave.",
+          "descricao": "Deletes a key.",
           "assinatura": "storageApi.remove(k: string): void",
           "parametros": [
             {
               "nome": "k",
               "tipo": "string",
               "opcional": false,
-              "descricao": "Chave, sem prefixo."
+              "descricao": "Key, without prefix."
             }
           ],
           "retorno": {
@@ -717,7 +717,7 @@
         },
         {
           "nome": "storageApi.clear",
-          "descricao": "Apaga todas as chaves deste widget, sem tocar nas de outros.",
+          "descricao": "Deletes all keys of this widget, without touching other widgets'.",
           "assinatura": "storageApi.clear(): void",
           "parametros": [],
           "retorno": {
@@ -731,147 +731,147 @@
     },
     {
       "nome": "notificationsApi",
-      "descricao": "Avisos (toasts) mostrados pela plataforma. Dispara o evento `widget:notification`. Não precisa de permissão.",
+      "descricao": "Notices (toasts) shown by the platform. Fires the `widget:notification` event. No permission needed.",
       "permissao": "",
       "metodos": [
         {
           "nome": "notificationsApi.success",
-          "descricao": "Aviso de sucesso.",
+          "descricao": "Success notice.",
           "assinatura": "notificationsApi.success(message: string): void",
           "parametros": [
             {
               "nome": "message",
               "tipo": "string",
               "opcional": false,
-              "descricao": "Texto curto para a pessoa."
+              "descricao": "Short text for the person."
             }
           ],
           "retorno": {
             "tipo": "void",
             "descricao": ""
           },
-          "exemplo": "notificationsApi.success(\"Filtro salvo.\");",
+          "exemplo": "notificationsApi.success(\"Filter saved.\");",
           "permissao": ""
         },
         {
           "nome": "notificationsApi.error",
-          "descricao": "Aviso de erro.",
+          "descricao": "Error notice.",
           "assinatura": "notificationsApi.error(message: string): void",
           "parametros": [
             {
               "nome": "message",
               "tipo": "string",
               "opcional": false,
-              "descricao": "O que aconteceu e o que fazer."
+              "descricao": "What happened and what to do."
             }
           ],
           "retorno": {
             "tipo": "void",
             "descricao": ""
           },
-          "exemplo": "notificationsApi.error(\"Não foi possível carregar os chamados. Tente de novo.\");",
+          "exemplo": "notificationsApi.error(\"Could not load the tickets. Try again.\");",
           "permissao": ""
         },
         {
           "nome": "notificationsApi.warning",
-          "descricao": "Aviso de atenção.",
+          "descricao": "Warning notice.",
           "assinatura": "notificationsApi.warning(message: string): void",
           "parametros": [
             {
               "nome": "message",
               "tipo": "string",
               "opcional": false,
-              "descricao": "Texto curto para a pessoa."
+              "descricao": "Short text for the person."
             }
           ],
           "retorno": {
             "tipo": "void",
             "descricao": ""
           },
-          "exemplo": "notificationsApi.warning(\"Há chamados sem responsável.\");",
+          "exemplo": "notificationsApi.warning(\"There are tickets with no assignee.\");",
           "permissao": ""
         },
         {
           "nome": "notificationsApi.info",
-          "descricao": "Aviso informativo.",
+          "descricao": "Info notice.",
           "assinatura": "notificationsApi.info(message: string): void",
           "parametros": [
             {
               "nome": "message",
               "tipo": "string",
               "opcional": false,
-              "descricao": "Texto curto para a pessoa."
+              "descricao": "Short text for the person."
             }
           ],
           "retorno": {
             "tipo": "void",
             "descricao": ""
           },
-          "exemplo": "notificationsApi.info(\"Lista atualizada.\");",
+          "exemplo": "notificationsApi.info(\"List updated.\");",
           "permissao": ""
         }
       ]
     },
     {
       "nome": "uiApi",
-      "descricao": "Pedidos de interface à plataforma: modal, gaveta e confirmação. Dispara o evento `widget:ui`. Não precisa de permissão.",
+      "descricao": "UI requests to the platform: modal, drawer and confirmation. Fires the `widget:ui` event. No permission needed.",
       "permissao": "",
       "metodos": [
         {
           "nome": "uiApi.modal",
-          "descricao": "Abre um modal.",
+          "descricao": "Opens a modal.",
           "assinatura": "uiApi.modal(config: ModalConfig): { close: () => void; }",
           "parametros": [
             {
               "nome": "config",
               "tipo": "ModalConfig",
               "opcional": false,
-              "descricao": "Título, conteúdo e tamanho."
+              "descricao": "Title, content and size."
             }
           ],
           "retorno": {
             "tipo": "{ close: () => void; }",
-            "descricao": "`{ close }` para fechar o modal pelo widget."
+            "descricao": "`{ close }` to close the modal from the widget."
           },
-          "exemplo": "const modal = uiApi.modal({ title: \"Detalhes\", content: \"Chamado SUP-42\" });\nmodal.close();",
+          "exemplo": "const modal = uiApi.modal({ title: \"Details\", content: \"Ticket SUP-42\" });\nmodal.close();",
           "permissao": ""
         },
         {
           "nome": "uiApi.drawer",
-          "descricao": "Abre uma gaveta lateral.",
+          "descricao": "Opens a side drawer.",
           "assinatura": "uiApi.drawer(config: DrawerConfig): { close: () => void; }",
           "parametros": [
             {
               "nome": "config",
               "tipo": "DrawerConfig",
               "opcional": false,
-              "descricao": "Título, conteúdo e lado."
+              "descricao": "Title, content and side."
             }
           ],
           "retorno": {
             "tipo": "{ close: () => void; }",
-            "descricao": "`{ close }` para fechar a gaveta pelo widget."
+            "descricao": "`{ close }` to close the drawer from the widget."
           },
-          "exemplo": "uiApi.drawer({ title: \"Filtros\", content: \"...\", position: \"right\" });",
+          "exemplo": "uiApi.drawer({ title: \"Filters\", content: \"...\", position: \"right\" });",
           "permissao": ""
         },
         {
           "nome": "uiApi.confirm",
-          "descricao": "Pede uma confirmação à pessoa.",
+          "descricao": "Asks the person for confirmation.",
           "assinatura": "uiApi.confirm(config: ConfirmConfig): void",
           "parametros": [
             {
               "nome": "config",
               "tipo": "ConfirmConfig",
               "opcional": false,
-              "descricao": "Pergunta, rótulos e o que fazer em cada resposta."
+              "descricao": "Question, labels and what to do on each answer."
             }
           ],
           "retorno": {
             "tipo": "void",
             "descricao": ""
           },
-          "exemplo": "uiApi.confirm({ title: \"Limpar filtros?\", message: \"Os filtros salvos serão apagados.\", onConfirm: () => storageApi.clear() });",
+          "exemplo": "uiApi.confirm({ title: \"Clear filters?\", message: \"Saved filters will be deleted.\", onConfirm: () => storageApi.clear() });",
           "permissao": ""
         }
       ]
@@ -880,75 +880,75 @@
   "tipos": [
     {
       "nome": "WidgetSDKInstance",
-      "descricao": "O SDK inicializado, também disponível em `window.WidgetSDK`.",
+      "descricao": "The initialized SDK, also available at `window.WidgetSDK`.",
       "definicao": "interface WidgetSDKInstance",
       "campos": [
         {
           "nome": "__widgetId",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Id do widget com que o SDK foi inicializado."
+          "descricao": "Id of the widget the SDK was initialized with."
         },
         {
           "nome": "workerItems",
           "tipo": "typeof workerItemsApi",
           "obrigatorio": true,
-          "descricao": "O mesmo que `workerItemsApi`."
+          "descricao": "Same as `workerItemsApi`."
         },
         {
           "nome": "intakes",
           "tipo": "typeof intakesApi",
           "obrigatorio": true,
-          "descricao": "O mesmo que `intakesApi`."
+          "descricao": "Same as `intakesApi`."
         },
         {
           "nome": "actions",
           "tipo": "typeof actionsApi",
           "obrigatorio": true,
-          "descricao": "O mesmo que `actionsApi`."
+          "descricao": "Same as `actionsApi`."
         },
         {
           "nome": "stats",
           "tipo": "typeof statsApi",
           "obrigatorio": true,
-          "descricao": "O mesmo que `statsApi`."
+          "descricao": "Same as `statsApi`."
         },
         {
           "nome": "users",
           "tipo": "typeof usersApi",
           "obrigatorio": true,
-          "descricao": "O mesmo que `usersApi`."
+          "descricao": "Same as `usersApi`."
         },
         {
           "nome": "entities",
           "tipo": "typeof entitiesApi",
           "obrigatorio": true,
-          "descricao": "O mesmo que `entitiesApi`."
+          "descricao": "Same as `entitiesApi`."
         },
         {
           "nome": "storage",
           "tipo": "typeof storageApi",
           "obrigatorio": true,
-          "descricao": "O mesmo que `storageApi`."
+          "descricao": "Same as `storageApi`."
         },
         {
           "nome": "notifications",
           "tipo": "typeof notificationsApi",
           "obrigatorio": true,
-          "descricao": "O mesmo que `notificationsApi`."
+          "descricao": "Same as `notificationsApi`."
         },
         {
           "nome": "ui",
           "tipo": "typeof uiApi",
           "obrigatorio": true,
-          "descricao": "O mesmo que `uiApi`."
+          "descricao": "Same as `uiApi`."
         }
       ],
       "valores": []
     },
     {
       "nome": "WidgetPermission",
-      "descricao": "Uma das chaves de `WIDGET_PERMISSIONS`.",
+      "descricao": "One of the keys of `WIDGET_PERMISSIONS`.",
       "definicao": "type WidgetPermission = keyof typeof WIDGET_PERMISSIONS",
       "campos": [],
       "valores": [
@@ -962,875 +962,875 @@
     },
     {
       "nome": "PaginatedResponse",
-      "descricao": "Página de uma listagem do gateway. A numeração começa em 0.",
+      "descricao": "A page of a gateway listing. Numbering starts at 0.",
       "definicao": "interface PaginatedResponse<T>",
       "campos": [
         {
           "nome": "data",
           "tipo": "T[]",
           "obrigatorio": true,
-          "descricao": "Itens da página."
+          "descricao": "Items on the page."
         },
         {
           "nome": "page",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Número da página devolvida, a partir de 0."
+          "descricao": "Number of the returned page, starting at 0."
         },
         {
           "nome": "total",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Total de itens em todas as páginas."
+          "descricao": "Total items across all pages."
         },
         {
           "nome": "total_pages",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Quantidade de páginas com o `limit` usado."
+          "descricao": "Number of pages with the `limit` used."
         }
       ],
       "valores": []
     },
     {
       "nome": "WorkerItem",
-      "descricao": "Chamado, como o gateway devolve.",
+      "descricao": "Ticket, as the gateway returns it.",
       "definicao": "interface WorkerItem",
       "campos": [
         {
           "nome": "id",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Id do chamado."
+          "descricao": "Ticket id."
         },
         {
           "nome": "sequence_id",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Número sequencial do chamado dentro do sistema (o 42 de SUP-42)."
+          "descricao": "Sequential number of the ticket within the system (the 42 in SUP-42)."
         },
         {
           "nome": "name",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Título do chamado."
+          "descricao": "Ticket title."
         },
         {
           "nome": "description_html",
           "tipo": "string | null",
           "obrigatorio": false,
-          "descricao": "Descrição em HTML, quando o gateway a inclui."
+          "descricao": "Description in HTML, when the gateway includes it."
         },
         {
           "nome": "priority",
           "tipo": "\"urgent\" | \"high\" | \"medium\" | \"low\" | \"none\"",
           "obrigatorio": true,
-          "descricao": "Prioridade do chamado."
+          "descricao": "Ticket priority."
         },
         {
           "nome": "state",
           "tipo": "WorkerItemState | null",
           "obrigatorio": true,
-          "descricao": "Etapa atual, ou null quando não há etapa."
+          "descricao": "Current stage, or null when there is no stage."
         },
         {
           "nome": "assignees",
           "tipo": "Array<{ id: string; display_name: string; email?: string }>",
           "obrigatorio": true,
-          "descricao": "Responsáveis pelo chamado."
+          "descricao": "Ticket assignees."
         },
         {
           "nome": "labels",
           "tipo": "Array<{ id: string; name: string; color: string }>",
           "obrigatorio": true,
-          "descricao": "Etiquetas do chamado."
+          "descricao": "Ticket labels."
         },
         {
           "nome": "entity_id",
           "tipo": "string | null",
           "obrigatorio": true,
-          "descricao": "Entidade (cliente) do chamado, ou null."
+          "descricao": "Entity (client) of the ticket, or null."
         },
         {
           "nome": "project_id",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Sistema (projeto) do chamado."
+          "descricao": "System (project) of the ticket."
         },
         {
           "nome": "workspace_id",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Espaço do chamado."
+          "descricao": "Space of the ticket."
         },
         {
           "nome": "created_at",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Criação, em ISO 8601."
+          "descricao": "Creation, in ISO 8601."
         },
         {
           "nome": "updated_at",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Última alteração, em ISO 8601."
+          "descricao": "Last change, in ISO 8601."
         },
         {
           "nome": "completed_at",
           "tipo": "string | null",
           "obrigatorio": true,
-          "descricao": "Conclusão, em ISO 8601, ou null se está aberto."
+          "descricao": "Completion, in ISO 8601, or null if it is open."
         }
       ],
       "valores": []
     },
     {
       "nome": "WorkerItemState",
-      "descricao": "Etapa (estado) de um chamado.",
+      "descricao": "Stage (state) of a ticket.",
       "definicao": "interface WorkerItemState",
       "campos": [
         {
           "nome": "id",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Id da etapa."
+          "descricao": "Stage id."
         },
         {
           "nome": "name",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Nome exibido da etapa, por exemplo \"Em atendimento\"."
+          "descricao": "Displayed stage name, for example \"Em atendimento\"."
         },
         {
           "nome": "group",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Grupo da etapa: backlog, unstarted, started, completed ou cancelled."
+          "descricao": "Stage group: backlog, unstarted, started, completed or cancelled."
         }
       ],
       "valores": []
     },
     {
       "nome": "WorkerItemFilters",
-      "descricao": "Filtros da listagem de chamados. Todos opcionais.",
+      "descricao": "Filters of the ticket listing. All optional.",
       "definicao": "interface WorkerItemFilters",
       "campos": [
         {
           "nome": "workspace_slug",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Espaço da consulta. Sem ele, vale o espaço em que o widget está aberto."
+          "descricao": "Query space. Without it, the space the widget is open in applies."
         },
         {
           "nome": "entity_id",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Só os chamados desta entidade (cliente)."
+          "descricao": "Only tickets of this entity (client)."
         },
         {
           "nome": "status",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Só os chamados com etapa deste grupo: backlog, unstarted, started, completed ou cancelled."
+          "descricao": "Only tickets with a stage in this group: backlog, unstarted, started, completed or cancelled."
         },
         {
           "nome": "assignee_id",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Só os chamados deste responsável."
+          "descricao": "Only tickets of this assignee."
         },
         {
           "nome": "search",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Busca no título e no número do chamado."
+          "descricao": "Search in the ticket title and number."
         },
         {
           "nome": "page",
           "tipo": "number",
           "obrigatorio": false,
-          "descricao": "Página, a partir de 0. Padrão: 0."
+          "descricao": "Page, starting at 0. Default: 0."
         },
         {
           "nome": "limit",
           "tipo": "number",
           "obrigatorio": false,
-          "descricao": "Itens por página. Padrão: 20; máximo: 100."
+          "descricao": "Items per page. Default: 20; maximum: 100."
         }
       ],
       "valores": []
     },
     {
       "nome": "WorkerItemStats",
-      "descricao": "Totais de chamados.",
+      "descricao": "Ticket totals.",
       "definicao": "interface WorkerItemStats",
       "campos": [
         {
           "nome": "total",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Todos os chamados visíveis."
+          "descricao": "All visible tickets."
         },
         {
           "nome": "open",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Chamados abertos."
+          "descricao": "Open tickets."
         },
         {
           "nome": "closed",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Chamados concluídos ou cancelados."
+          "descricao": "Completed or cancelled tickets."
         },
         {
           "nome": "by_priority",
           "tipo": "Record<string, number>",
           "obrigatorio": true,
-          "descricao": "Quantidade por prioridade (urgent, high, medium, low, none)."
+          "descricao": "Count by priority (urgent, high, medium, low, none)."
         }
       ],
       "valores": []
     },
     {
       "nome": "Intake",
-      "descricao": "Solicitação da triagem (intake).",
+      "descricao": "Triage request (intake).",
       "definicao": "interface Intake",
       "campos": [
         {
           "nome": "id",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Id da solicitação."
+          "descricao": "Request id."
         },
         {
           "nome": "name",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Título da solicitação."
+          "descricao": "Request title."
         },
         {
           "nome": "description",
           "tipo": "string | null",
           "obrigatorio": true,
-          "descricao": "Descrição em texto, ou null."
+          "descricao": "Description as text, or null."
         },
         {
           "nome": "project_id",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Sistema (projeto) da triagem."
+          "descricao": "System (project) of the triage."
         },
         {
           "nome": "workspace_id",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Espaço da solicitação."
+          "descricao": "Space of the request."
         },
         {
           "nome": "created_at",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Criação, em ISO 8601."
+          "descricao": "Creation, in ISO 8601."
         },
         {
           "nome": "updated_at",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Última alteração, em ISO 8601."
+          "descricao": "Last change, in ISO 8601."
         }
       ],
       "valores": []
     },
     {
       "nome": "IntakeFilters",
-      "descricao": "Filtros da listagem de solicitações. Todos opcionais.",
+      "descricao": "Filters of the request listing. All optional.",
       "definicao": "interface IntakeFilters",
       "campos": [
         {
           "nome": "workspace_slug",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Espaço da consulta. Sem ele, vale o espaço em que o widget está aberto."
+          "descricao": "Query space. Without it, the space the widget is open in applies."
         },
         {
           "nome": "project_id",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Só as solicitações deste sistema (projeto)."
+          "descricao": "Only requests of this system (project)."
         },
         {
           "nome": "status",
           "tipo": "number",
           "obrigatorio": false,
-          "descricao": "Reservado: o gateway ainda não filtra por situação."
+          "descricao": "Reserved: the gateway does not filter by status yet."
         },
         {
           "nome": "page",
           "tipo": "number",
           "obrigatorio": false,
-          "descricao": "Página, a partir de 0. Padrão: 0."
+          "descricao": "Page, starting at 0. Default: 0."
         },
         {
           "nome": "limit",
           "tipo": "number",
           "obrigatorio": false,
-          "descricao": "Itens por página. Padrão: 20; máximo: 100."
+          "descricao": "Items per page. Default: 20; maximum: 100."
         }
       ],
       "valores": []
     },
     {
       "nome": "IntakeStats",
-      "descricao": "Totais de solicitações.",
+      "descricao": "Request totals.",
       "definicao": "interface IntakeStats",
       "campos": [
         {
           "nome": "total",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Todas as solicitações visíveis."
+          "descricao": "All visible requests."
         }
       ],
       "valores": []
     },
     {
       "nome": "Action",
-      "descricao": "Chamado na visão resumida de ações.",
+      "descricao": "Ticket in the summarized actions view.",
       "definicao": "interface Action",
       "campos": [
         {
           "nome": "id",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Id do chamado."
+          "descricao": "Ticket id."
         },
         {
           "nome": "name",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Título do chamado."
+          "descricao": "Ticket title."
         },
         {
           "nome": "priority",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Prioridade do chamado."
+          "descricao": "Ticket priority."
         },
         {
           "nome": "state",
           "tipo": "WorkerItemState | null",
           "obrigatorio": true,
-          "descricao": "Etapa atual, ou null."
+          "descricao": "Current stage, or null."
         },
         {
           "nome": "entity_id",
           "tipo": "string | null",
           "obrigatorio": true,
-          "descricao": "Entidade (cliente) do chamado, ou null."
+          "descricao": "Entity (client) of the ticket, or null."
         },
         {
           "nome": "created_at",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Criação, em ISO 8601."
+          "descricao": "Creation, in ISO 8601."
         },
         {
           "nome": "updated_at",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Última alteração, em ISO 8601."
+          "descricao": "Last change, in ISO 8601."
         }
       ],
       "valores": []
     },
     {
       "nome": "ActionFilters",
-      "descricao": "Filtros da listagem de ações. Todos opcionais.",
+      "descricao": "Filters of the action listing. All optional.",
       "definicao": "interface ActionFilters",
       "campos": [
         {
           "nome": "workspace_slug",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Espaço da consulta. Sem ele, vale o espaço em que o widget está aberto."
+          "descricao": "Query space. Without it, the space the widget is open in applies."
         },
         {
           "nome": "entity_id",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Só as ações desta entidade (cliente)."
+          "descricao": "Only actions of this entity (client)."
         },
         {
           "nome": "assignee_id",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Só as ações deste responsável."
+          "descricao": "Only actions of this assignee."
         },
         {
           "nome": "page",
           "tipo": "number",
           "obrigatorio": false,
-          "descricao": "Página, a partir de 0. Padrão: 0."
+          "descricao": "Page, starting at 0. Default: 0."
         },
         {
           "nome": "limit",
           "tipo": "number",
           "obrigatorio": false,
-          "descricao": "Itens por página. Padrão: 20; máximo: 100."
+          "descricao": "Items per page. Default: 20; maximum: 100."
         }
       ],
       "valores": []
     },
     {
       "nome": "ActionStats",
-      "descricao": "Totais de ações.",
+      "descricao": "Action totals.",
       "definicao": "interface ActionStats",
       "campos": [
         {
           "nome": "total",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Todas as ações visíveis."
+          "descricao": "All visible actions."
         },
         {
           "nome": "open",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Ações abertas."
+          "descricao": "Open actions."
         },
         {
           "nome": "closed",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Ações concluídas ou canceladas."
+          "descricao": "Completed or cancelled actions."
         }
       ],
       "valores": []
     },
     {
       "nome": "StatsOverview",
-      "descricao": "Visão geral do espaço.",
+      "descricao": "Space overview.",
       "definicao": "interface StatsOverview",
       "campos": [
         {
           "nome": "worker_items_total",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Todos os chamados visíveis."
+          "descricao": "All visible tickets."
         },
         {
           "nome": "worker_items_open",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Chamados abertos."
+          "descricao": "Open tickets."
         },
         {
           "nome": "worker_items_closed",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Chamados concluídos ou cancelados."
+          "descricao": "Completed or cancelled tickets."
         },
         {
           "nome": "intakes_total",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Solicitações da triagem."
+          "descricao": "Triage requests."
         },
         {
           "nome": "actions_total",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Ações (chamados na visão resumida)."
+          "descricao": "Actions (tickets in the summarized view)."
         }
       ],
       "valores": []
     },
     {
       "nome": "EntityStats",
-      "descricao": "Totais de chamados de uma entidade.",
+      "descricao": "Ticket totals of an entity.",
       "definicao": "interface EntityStats",
       "campos": [
         {
           "nome": "entity_id",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Entidade consultada."
+          "descricao": "Queried entity."
         },
         {
           "nome": "total",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Todos os chamados da entidade."
+          "descricao": "All tickets of the entity."
         },
         {
           "nome": "open",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Chamados abertos."
+          "descricao": "Open tickets."
         },
         {
           "nome": "closed",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Chamados concluídos ou cancelados."
+          "descricao": "Completed or cancelled tickets."
         }
       ],
       "valores": []
     },
     {
       "nome": "PeriodFilters",
-      "descricao": "Parâmetros de `statsApi.period`.",
+      "descricao": "Parameters of `statsApi.period`.",
       "definicao": "interface PeriodFilters",
       "campos": [
         {
           "nome": "start_date",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Início do período (AAAA-MM-DD)."
+          "descricao": "Start of the period (YYYY-MM-DD)."
         },
         {
           "nome": "end_date",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Fim do período (AAAA-MM-DD)."
+          "descricao": "End of the period (YYYY-MM-DD)."
         },
         {
           "nome": "workspace_slug",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Espaço da consulta. Sem ele, vale o espaço em que o widget está aberto."
+          "descricao": "Query space. Without it, the space the widget is open in applies."
         }
       ],
       "valores": []
     },
     {
       "nome": "PeriodStats",
-      "descricao": "Movimento de chamados num período.",
+      "descricao": "Ticket activity in a period.",
       "definicao": "interface PeriodStats",
       "campos": [
         {
           "nome": "start_date",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Início do período, como foi pedido."
+          "descricao": "Start of the period, as requested."
         },
         {
           "nome": "end_date",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Fim do período, como foi pedido."
+          "descricao": "End of the period, as requested."
         },
         {
           "nome": "worker_items_created",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Chamados criados no período."
+          "descricao": "Tickets created in the period."
         },
         {
           "nome": "worker_items_completed",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Chamados concluídos no período."
+          "descricao": "Tickets completed in the period."
         }
       ],
       "valores": []
     },
     {
       "nome": "User",
-      "descricao": "Pessoa (membro do espaço ou a pessoa logada).",
+      "descricao": "Person (member of the space or the signed-in person).",
       "definicao": "interface User",
       "campos": [
         {
           "nome": "id",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Id da pessoa."
+          "descricao": "Person id."
         },
         {
           "nome": "email",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "E-mail."
+          "descricao": "Email."
         },
         {
           "nome": "display_name",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Nome de exibição."
+          "descricao": "Display name."
         },
         {
           "nome": "first_name",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Primeiro nome."
+          "descricao": "First name."
         },
         {
           "nome": "last_name",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Sobrenome."
+          "descricao": "Last name."
         },
         {
           "nome": "avatar_url",
           "tipo": "string | null",
           "obrigatorio": true,
-          "descricao": "Endereço da foto, ou null."
+          "descricao": "Photo URL, or null."
         }
       ],
       "valores": []
     },
     {
       "nome": "UserFilters",
-      "descricao": "Filtros da listagem de pessoas. Todos opcionais.",
+      "descricao": "Filters of the people listing. All optional.",
       "definicao": "interface UserFilters",
       "campos": [
         {
           "nome": "search",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Busca no e-mail e no nome de exibição."
+          "descricao": "Search in the email and display name."
         },
         {
           "nome": "page",
           "tipo": "number",
           "obrigatorio": false,
-          "descricao": "Página, a partir de 0. Padrão: 0."
+          "descricao": "Page, starting at 0. Default: 0."
         },
         {
           "nome": "limit",
           "tipo": "number",
           "obrigatorio": false,
-          "descricao": "Itens por página. Padrão: 20; máximo: 100."
+          "descricao": "Items per page. Default: 20; maximum: 100."
         }
       ],
       "valores": []
     },
     {
       "nome": "Entity",
-      "descricao": "Entidade (cliente atendido).",
+      "descricao": "Entity (client served).",
       "definicao": "interface Entity",
       "campos": [
         {
           "nome": "id",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Id da entidade."
+          "descricao": "Entity id."
         },
         {
           "nome": "name",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Nome da entidade."
+          "descricao": "Entity name."
         },
         {
           "nome": "entity_type",
           "tipo": "number | null",
           "obrigatorio": true,
-          "descricao": "Código do tipo da entidade, ou null."
+          "descricao": "Entity type code, or null."
         },
         {
           "nome": "city",
           "tipo": "string | null",
           "obrigatorio": true,
-          "descricao": "Cidade, ou null."
+          "descricao": "City, or null."
         },
         {
           "nome": "state",
           "tipo": "string | null",
           "obrigatorio": true,
-          "descricao": "UF, ou null."
+          "descricao": "State (UF), or null."
         },
         {
           "nome": "workspace_id",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Espaço da entidade."
+          "descricao": "Space of the entity."
         },
         {
           "nome": "created_at",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Criação, em ISO 8601."
+          "descricao": "Creation, in ISO 8601."
         }
       ],
       "valores": []
     },
     {
       "nome": "EntityFilters",
-      "descricao": "Filtros da listagem de entidades. Todos opcionais.",
+      "descricao": "Filters of the entity listing. All optional.",
       "definicao": "interface EntityFilters",
       "campos": [
         {
           "nome": "workspace_slug",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Espaço da consulta. Sem ele, vale o espaço em que o widget está aberto."
+          "descricao": "Query space. Without it, the space the widget is open in applies."
         },
         {
           "nome": "search",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Busca no nome."
+          "descricao": "Search in the name."
         },
         {
           "nome": "include_inactive",
           "tipo": "boolean",
           "obrigatorio": false,
-          "descricao": "Inclui entidades inativas e congeladas. Padrão: só as ativas."
+          "descricao": "Includes inactive and frozen entities. Default: active ones only."
         },
         {
           "nome": "page",
           "tipo": "number",
           "obrigatorio": false,
-          "descricao": "Página, a partir de 0. Padrão: 0."
+          "descricao": "Page, starting at 0. Default: 0."
         },
         {
           "nome": "limit",
           "tipo": "number",
           "obrigatorio": false,
-          "descricao": "Itens por página. Padrão: 20; máximo: 100."
+          "descricao": "Items per page. Default: 20; maximum: 100."
         }
       ],
       "valores": []
     },
     {
       "nome": "ModalConfig",
-      "descricao": "Configuração de `uiApi.modal`.",
+      "descricao": "Configuration of `uiApi.modal`.",
       "definicao": "interface ModalConfig",
       "campos": [
         {
           "nome": "title",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Título do modal."
+          "descricao": "Modal title."
         },
         {
           "nome": "content",
           "tipo": "React.ReactNode | string",
           "obrigatorio": true,
-          "descricao": "Conteúdo: texto ou elemento React."
+          "descricao": "Content: text or React element."
         },
         {
           "nome": "onClose",
           "tipo": "() => void",
           "obrigatorio": false,
-          "descricao": "Chamado quando o modal fecha."
+          "descricao": "Called when the modal closes."
         },
         {
           "nome": "size",
           "tipo": "\"sm\" | \"md\" | \"lg\"",
           "obrigatorio": false,
-          "descricao": "Largura do modal. Padrão: md."
+          "descricao": "Modal width. Default: md."
         }
       ],
       "valores": []
     },
     {
       "nome": "DrawerConfig",
-      "descricao": "Configuração de `uiApi.drawer`.",
+      "descricao": "Configuration of `uiApi.drawer`.",
       "definicao": "interface DrawerConfig",
       "campos": [
         {
           "nome": "title",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Título da gaveta."
+          "descricao": "Drawer title."
         },
         {
           "nome": "content",
           "tipo": "React.ReactNode | string",
           "obrigatorio": true,
-          "descricao": "Conteúdo: texto ou elemento React."
+          "descricao": "Content: text or React element."
         },
         {
           "nome": "onClose",
           "tipo": "() => void",
           "obrigatorio": false,
-          "descricao": "Chamado quando a gaveta fecha."
+          "descricao": "Called when the drawer closes."
         },
         {
           "nome": "position",
           "tipo": "\"left\" | \"right\"",
           "obrigatorio": false,
-          "descricao": "Lado em que a gaveta abre. Padrão: right."
+          "descricao": "Side the drawer opens on. Default: right."
         }
       ],
       "valores": []
     },
     {
       "nome": "ConfirmConfig",
-      "descricao": "Configuração de `uiApi.confirm`.",
+      "descricao": "Configuration of `uiApi.confirm`.",
       "definicao": "interface ConfirmConfig",
       "campos": [
         {
           "nome": "title",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Título da confirmação."
+          "descricao": "Confirmation title."
         },
         {
           "nome": "message",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Pergunta mostrada à pessoa."
+          "descricao": "Question shown to the person."
         },
         {
           "nome": "confirmLabel",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Texto do botão de confirmar. Padrão: Confirmar."
+          "descricao": "Confirm button text. Default: Confirm."
         },
         {
           "nome": "cancelLabel",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Texto do botão de cancelar. Padrão: Cancelar."
+          "descricao": "Cancel button text. Default: Cancel."
         },
         {
           "nome": "onConfirm",
           "tipo": "() => void",
           "obrigatorio": true,
-          "descricao": "Chamado quando a pessoa confirma."
+          "descricao": "Called when the person confirms."
         },
         {
           "nome": "onCancel",
           "tipo": "() => void",
           "obrigatorio": false,
-          "descricao": "Chamado quando a pessoa cancela."
+          "descricao": "Called when the person cancels."
         }
       ],
       "valores": []
     },
     {
       "nome": "SDKInitOptions",
-      "descricao": "Opções de `initializeSDK`. A home já chama por você; use só em desenvolvimento e testes.",
+      "descricao": "Options of `initializeSDK`. The home page already calls it for you; use only in development and tests.",
       "definicao": "interface SDKInitOptions",
       "campos": [
         {
           "nome": "baseUrl",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Origem da plataforma, por exemplo `https://chamados.empresa.com.br`."
+          "descricao": "Platform origin, for example `https://tickets.company.com`."
         },
         {
           "nome": "widgetId",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Id do widget, enviado no cabeçalho X-Widget-Id."
+          "descricao": "Widget id, sent in the X-Widget-Id header."
         },
         {
           "nome": "workspaceSlug",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Workspace em que o widget está aberto; vai como `workspace_slug` em toda chamada."
+          "descricao": "Workspace the widget is open in; goes as `workspace_slug` in every call."
         }
       ],
       "valores": []
     },
     {
       "nome": "WidgetSize",
-      "descricao": "Tamanho de um widget na grade da página inicial, em fração da largura: 1/3, 1/2, 2/3 ou 1/1.",
+      "descricao": "Size of a widget in the home page grid, as a fraction of the width: 1/3, 1/2, 2/3 or 1/1.",
       "definicao": "type WidgetSize = \"1/3\" | \"1/2\" | \"2/3\" | \"1/1\"",
       "campos": [],
       "valores": [
@@ -1842,102 +1842,102 @@
     },
     {
       "nome": "WidgetManifest",
-      "descricao": "Conteúdo do `manifest.json` do pacote. Campos de plugin (`slug`, `contributions`, `configSchema`) não valem para widget: o envio os ignora.",
+      "descricao": "Content of the package's `manifest.json`. Plugin fields (`slug`, `contributions`, `configSchema`) do not apply to widgets: the upload ignores them.",
       "definicao": "interface WidgetManifest",
       "campos": [
         {
           "nome": "name",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Nome do widget. Junto com `version`, identifica o pacote: o mesmo par não entra duas vezes. Até 255 caracteres."
+          "descricao": "Widget name. Together with `version`, it identifies the package: the same pair cannot be uploaded twice. Up to 255 characters."
         },
         {
           "nome": "version",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Versão semver `major.minor.patch`, só números (1.0.0). Outro formato recusa o pacote."
+          "descricao": "Semver version `major.minor.patch`, digits only (1.0.0). Any other format rejects the package."
         },
         {
           "nome": "author",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Quem fez o widget. Aparece no cartão e na administração. Até 255 caracteres."
+          "descricao": "Who made the widget. Shown on the card and in the administration. Up to 255 characters."
         },
         {
           "nome": "entry",
           "tipo": "string",
           "obrigatorio": true,
-          "descricao": "Caminho, dentro do zip, do módulo ES com o componente React no export default. Ex.: widget.js."
+          "descricao": "Path, inside the zip, of the ES module with the React component as default export. E.g.: widget.js."
         },
         {
           "nome": "description",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Uma frase sobre o widget, mostrada em Gerenciar widgets."
+          "descricao": "One sentence about the widget, shown in Manage widgets."
         },
         {
           "nome": "permissions",
           "tipo": "WidgetPermission[]",
           "obrigatorio": false,
-          "descricao": "Permissões pedidas ao gateway, entre as de WIDGET_PERMISSIONS. Permissão desconhecida recusa o pacote."
+          "descricao": "Permissions requested from the gateway, from those in WIDGET_PERMISSIONS. An unknown permission rejects the package."
         },
         {
           "nome": "title",
           "tipo": "string",
           "obrigatorio": false,
-          "descricao": "Título do cartão na home. Sem ele, vale o `name`. Até 80 caracteres."
+          "descricao": "Card title on the home page. Without it, `name` applies. Up to 80 characters."
         },
         {
           "nome": "defaultSize",
           "tipo": "WidgetSize",
           "obrigatorio": false,
-          "descricao": "Tamanho com que o widget entra na grade: 1/3, 1/2, 2/3 ou 1/1. Sem ele, 1/2. Outro valor recusa o pacote."
+          "descricao": "Size the widget enters the grid with: 1/3, 1/2, 2/3 or 1/1. Without it, 1/2. Any other value rejects the package."
         }
       ],
       "valores": []
     },
     {
       "nome": "WidgetHomeProps",
-      "descricao": "Props que a home entrega ao componente do widget.",
+      "descricao": "Props the home page passes to the widget component.",
       "definicao": "interface WidgetHomeProps",
       "campos": [
         {
           "nome": "size",
           "tipo": "WidgetSize",
           "obrigatorio": true,
-          "descricao": "Tamanho atual do cartão na grade, para o widget adaptar o conteúdo."
+          "descricao": "Current size of the card in the grid, for the widget to adapt its content."
         }
       ],
       "valores": []
     },
     {
       "nome": "WidgetQueryResult",
-      "descricao": "Retorno de todo hook de dados do SDK.",
+      "descricao": "Return value of every SDK data hook.",
       "definicao": "interface WidgetQueryResult<T>",
       "campos": [
         {
           "nome": "data",
           "tipo": "T | null",
           "obrigatorio": true,
-          "descricao": "O dado carregado, ou null enquanto carrega e quando falha."
+          "descricao": "The loaded data, or null while loading and on failure."
         },
         {
           "nome": "loading",
           "tipo": "boolean",
           "obrigatorio": true,
-          "descricao": "true enquanto a consulta está em andamento."
+          "descricao": "true while the query is in progress."
         },
         {
           "nome": "error",
           "tipo": "string | null",
           "obrigatorio": true,
-          "descricao": "Mensagem do erro da última consulta, ou null."
+          "descricao": "Error message of the last query, or null."
         },
         {
           "nome": "refetch",
           "tipo": "() => void",
           "obrigatorio": true,
-          "descricao": "Refaz a consulta com os mesmos parâmetros."
+          "descricao": "Re-runs the query with the same parameters."
         }
       ],
       "valores": []
@@ -1946,105 +1946,105 @@
   "constantes": [
     {
       "nome": "WIDGET_PERMISSIONS",
-      "descricao": "Permissões que um widget pode pedir no `manifest.json`, com o que cada uma libera. Pedido fora desta lista recusa o pacote no envio. O gateway responde 403 para a chamada de uma API cuja permissão o manifesto não declarou.",
+      "descricao": "Permissions a widget can request in `manifest.json`, with what each one grants. A request outside this list rejects the package on upload. The gateway responds 403 to a call to an API whose permission the manifest did not declare.",
       "campos": [
         {
           "nome": "worker-items.read",
-          "tipo": "\"Listar e ler chamados (workerItemsApi, useWorkerItems, useWorkerItem).\"",
+          "tipo": "\"List and read tickets (workerItemsApi, useWorkerItems, useWorkerItem).\"",
           "obrigatorio": true,
           "descricao": ""
         },
         {
           "nome": "intakes.read",
-          "tipo": "\"Listar e ler solicitações da triagem (intakesApi, useIntakes, useIntake).\"",
+          "tipo": "\"List and read triage requests (intakesApi, useIntakes, useIntake).\"",
           "obrigatorio": true,
           "descricao": ""
         },
         {
           "nome": "actions.read",
-          "tipo": "\"Listar chamados na visão resumida de ações (actionsApi, useActions, useAction).\"",
+          "tipo": "\"List tickets in the summarized actions view (actionsApi, useActions, useAction).\"",
           "obrigatorio": true,
           "descricao": ""
         },
         {
           "nome": "stats.read",
-          "tipo": "\"Ler totais e estatísticas por período e por entidade (statsApi, useStats).\"",
+          "tipo": "\"Read totals and statistics by period and by entity (statsApi, useStats).\"",
           "obrigatorio": true,
           "descricao": ""
         },
         {
           "nome": "users.read",
-          "tipo": "\"Ler a pessoa logada e os membros do espaço (usersApi, useUsers, useCurrentUser).\"",
+          "tipo": "\"Read the signed-in person and the members of the space (usersApi, useUsers, useCurrentUser).\"",
           "obrigatorio": true,
           "descricao": ""
         },
         {
           "nome": "entities.read",
-          "tipo": "\"Listar e ler entidades, os clientes atendidos (entitiesApi, useEntities, useEntity).\"",
+          "tipo": "\"List and read entities, the clients served (entitiesApi, useEntities, useEntity).\"",
           "obrigatorio": true,
           "descricao": ""
         }
       ],
       "valor": {
-        "worker-items.read": "Listar e ler chamados (workerItemsApi, useWorkerItems, useWorkerItem).",
-        "intakes.read": "Listar e ler solicitações da triagem (intakesApi, useIntakes, useIntake).",
-        "actions.read": "Listar chamados na visão resumida de ações (actionsApi, useActions, useAction).",
-        "stats.read": "Ler totais e estatísticas por período e por entidade (statsApi, useStats).",
-        "users.read": "Ler a pessoa logada e os membros do espaço (usersApi, useUsers, useCurrentUser).",
-        "entities.read": "Listar e ler entidades, os clientes atendidos (entitiesApi, useEntities, useEntity)."
+        "worker-items.read": "List and read tickets (workerItemsApi, useWorkerItems, useWorkerItem).",
+        "intakes.read": "List and read triage requests (intakesApi, useIntakes, useIntake).",
+        "actions.read": "List tickets in the summarized actions view (actionsApi, useActions, useAction).",
+        "stats.read": "Read totals and statistics by period and by entity (statsApi, useStats).",
+        "users.read": "Read the signed-in person and the members of the space (usersApi, useUsers, useCurrentUser).",
+        "entities.read": "List and read entities, the clients served (entitiesApi, useEntities, useEntity)."
       }
     },
     {
       "nome": "WIDGET_LIMITS",
-      "descricao": "Limites do envio de um pacote. Os tamanhos são os padrões do servidor e podem ser trocados pela instância (variáveis `WIDGET_MAX_ZIP_SIZE` e `WIDGET_MAX_BUNDLE_SIZE`).",
+      "descricao": "Upload limits of a package. The sizes are the server defaults and can be changed by the instance (variables `WIDGET_MAX_ZIP_SIZE` and `WIDGET_MAX_BUNDLE_SIZE`).",
       "campos": [
         {
           "nome": "zipMaxBytes",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Tamanho máximo do `.zip` enviado, em bytes (10 MB)."
+          "descricao": "Maximum size of the uploaded `.zip`, in bytes (10 MB)."
         },
         {
           "nome": "bundleMaxBytes",
           "tipo": "number",
           "obrigatorio": true,
-          "descricao": "Tamanho máximo do arquivo de entrada (`entry`) dentro do zip, em bytes (5 MB)."
+          "descricao": "Maximum size of the entry file (`entry`) inside the zip, in bytes (5 MB)."
         },
         {
           "nome": "versionPattern",
           "tipo": "\"^\\\\d+\\\\.\\\\d+\\\\.\\\\d+$\"",
           "obrigatorio": true,
-          "descricao": "Formato aceito para `version`: semver `major.minor.patch`, só números."
+          "descricao": "Accepted format for `version`: semver `major.minor.patch`, digits only."
         },
         {
           "nome": "titleMaxLength",
           "tipo": "80",
           "obrigatorio": true,
-          "descricao": "Tamanho máximo de `title`, em caracteres. O excedente é cortado."
+          "descricao": "Maximum length of `title`, in characters. Any excess is cut."
         },
         {
           "nome": "nameMaxLength",
           "tipo": "255",
           "obrigatorio": true,
-          "descricao": "Tamanho máximo de `name` e `author`, em caracteres. O excedente é cortado."
+          "descricao": "Maximum length of `name` and `author`, in characters. Any excess is cut."
         },
         {
           "nome": "uploadsPerMinute",
           "tipo": "5",
           "obrigatorio": true,
-          "descricao": "Envios por minuto por pessoa (global e \"meu widget\" somados). Acima disso: 429."
+          "descricao": "Uploads per minute per person (global and \"my widget\" combined). Above that: 429."
         },
         {
           "nome": "pageSizeDefault",
           "tipo": "20",
           "obrigatorio": true,
-          "descricao": "Itens por página nas listagens do gateway: padrão."
+          "descricao": "Items per page in gateway listings: default."
         },
         {
           "nome": "pageSizeMax",
           "tipo": "100",
           "obrigatorio": true,
-          "descricao": "Itens por página nas listagens do gateway: máximo aceito em `limit`."
+          "descricao": "Items per page in gateway listings: maximum accepted in `limit`."
         }
       ],
       "valor": {
@@ -2060,160 +2060,160 @@
     },
     {
       "nome": "WIDGET_LIFECYCLE",
-      "descricao": "Etapas da vida de um widget na home, na ordem em que acontecem.",
+      "descricao": "Stages of a widget's life on the home page, in the order they happen.",
       "campos": [],
       "valor": [
         {
           "stage": "envio",
-          "description": "O zip passa pela validação do manifesto e dos limites. O widget entra ativo: global (enviado na administração) ou meu (enviado pela própria pessoa, só na home dela)."
+          "description": "The zip goes through manifest and limit validation. The widget enters active: global (uploaded in the administration) or mine (uploaded by the person themselves, only on their home page)."
         },
         {
           "stage": "carregar",
-          "description": "A home busca o widget, chama initializeSDK com o id dele e o espaço aberto, e importa o arquivo de entrada como módulo ES. react, react-dom, react/jsx-runtime e @mateusseiboth/widgets-aviao são entregues pela própria plataforma."
+          "description": "The home page fetches the widget, calls initializeSDK with its id and the open space, and imports the entry file as an ES module. react, react-dom, react/jsx-runtime and @mateusseiboth/widgets-aviao are provided by the platform itself."
         },
         {
           "stage": "montar",
-          "description": "O export default do módulo é renderizado dentro do cartão, com as props de WidgetHomeProps (size). Falha ao carregar ou erro na renderização mostra um aviso no lugar do widget, sem derrubar a home."
+          "description": "The module's default export is rendered inside the card, with the WidgetHomeProps props (size). A load failure or render error shows a notice in place of the widget, without bringing down the home page."
         },
         {
           "stage": "atualizar",
-          "description": "Quando a pessoa muda o tamanho do cartão, o componente recebe o novo size. Trocar a ordem dos cartões não recarrega o pacote."
+          "description": "When the person changes the card size, the component receives the new size. Reordering the cards does not reload the package."
         },
         {
           "stage": "desmontar",
-          "description": "Ocultar o widget em Gerenciar widgets ou sair da home desmonta o componente. Limpe timers e assinaturas no retorno do useEffect."
+          "description": "Hiding the widget in Manage widgets or leaving the home page unmounts the component. Clean up timers and subscriptions in the useEffect return."
         }
       ]
     },
     {
       "nome": "WIDGET_EVENTS",
-      "descricao": "Eventos que o SDK dispara para a plataforma (em `window` e por `postMessage` para a janela pai).",
+      "descricao": "Events the SDK fires to the platform (on `window` and via `postMessage` to the parent window).",
       "campos": [],
       "valor": [
         {
           "name": "widget:notification",
           "origin": "notificationsApi",
           "payload": "{ type: 'success' | 'error' | 'warning' | 'info', message: string }",
-          "description": "Pede um aviso (toast) à plataforma."
+          "description": "Asks the platform for a notice (toast)."
         },
         {
           "name": "widget:ui",
           "origin": "uiApi",
           "payload": "{ source: 'widget-sdk', event: 'modal:open' | 'modal:close' | 'drawer:open' | 'drawer:close' | 'confirm:open', config?: ModalConfig | DrawerConfig | ConfirmConfig }",
-          "description": "Pede à plataforma para abrir ou fechar um modal, uma gaveta ou uma confirmação."
+          "description": "Asks the platform to open or close a modal, a drawer or a confirmation."
         }
       ]
     },
     {
       "nome": "GATEWAY_ERRORS",
-      "descricao": "Respostas de erro do gateway (`/api/v1/widget-sdk/*`) e do envio de pacote. O corpo é `{ detail }`.",
+      "descricao": "Error responses of the gateway (`/api/v1/widget-sdk/*`) and of package upload. The body is `{ detail }`.",
       "campos": [],
       "valor": [
         {
           "status": 400,
-          "when": "Faltou o cabeçalho X-Widget-Id (o SDK manda sozinho depois do initializeSDK)."
+          "when": "Missing X-Widget-Id header (the SDK sends it on its own after initializeSDK)."
         },
         {
           "status": 400,
-          "when": "Faltou o workspace_slug numa rota de dados (o SDK manda o espaço aberto)."
+          "when": "Missing workspace_slug on a data route (the SDK sends the open space)."
         },
         {
           "status": 400,
-          "when": "stats.period sem start_date ou end_date."
+          "when": "stats.period without start_date or end_date."
         },
         {
           "status": 400,
-          "when": "Envio: zip inválido, manifesto inválido, arquivo de entrada ausente ou acima do limite."
+          "when": "Upload: invalid zip, invalid manifest, missing entry file or above the limit."
         },
         {
           "status": 401,
-          "when": "Sessão expirada ou ausente."
+          "when": "Session expired or missing."
         },
         {
           "status": 403,
-          "when": "Widget inexistente, inativo ou privado de outra pessoa."
+          "when": "Widget does not exist, is inactive or is private to another person."
         },
         {
           "status": 403,
-          "when": "O manifesto não declarou a permissão da API chamada."
+          "when": "The manifest did not declare the permission of the API called."
         },
         {
           "status": 403,
-          "when": "A pessoa não participa do espaço informado."
+          "when": "The person is not part of the given space."
         },
         {
           "status": 404,
-          "when": "Registro não encontrado ou fora dos sistemas que a pessoa enxerga."
+          "when": "Record not found or outside the systems the person can see."
         },
         {
           "status": 409,
-          "when": "Envio: o mesmo nome e versão já existem no mesmo escopo."
+          "when": "Upload: the same name and version already exist in the same scope."
         },
         {
           "status": 429,
-          "when": "Envio: mais de 5 pacotes por minuto."
+          "when": "Upload: more than 5 packages per minute."
         }
       ]
     }
   ],
   "manifesto": {
-    "descricao": "Conteúdo do `manifest.json` do pacote. Campos de plugin (`slug`, `contributions`, `configSchema`) não valem para widget: o envio os ignora.",
+    "descricao": "Content of the package's `manifest.json`. Plugin fields (`slug`, `contributions`, `configSchema`) do not apply to widgets: the upload ignores them.",
     "campos": [
       {
         "nome": "name",
         "tipo": "string",
         "obrigatorio": true,
-        "descricao": "Nome do widget. Junto com `version`, identifica o pacote: o mesmo par não entra duas vezes. Até 255 caracteres."
+        "descricao": "Widget name. Together with `version`, it identifies the package: the same pair cannot be uploaded twice. Up to 255 characters."
       },
       {
         "nome": "version",
         "tipo": "string",
         "obrigatorio": true,
-        "descricao": "Versão semver `major.minor.patch`, só números (1.0.0). Outro formato recusa o pacote."
+        "descricao": "Semver version `major.minor.patch`, digits only (1.0.0). Any other format rejects the package."
       },
       {
         "nome": "author",
         "tipo": "string",
         "obrigatorio": true,
-        "descricao": "Quem fez o widget. Aparece no cartão e na administração. Até 255 caracteres."
+        "descricao": "Who made the widget. Shown on the card and in the administration. Up to 255 characters."
       },
       {
         "nome": "entry",
         "tipo": "string",
         "obrigatorio": true,
-        "descricao": "Caminho, dentro do zip, do módulo ES com o componente React no export default. Ex.: widget.js."
+        "descricao": "Path, inside the zip, of the ES module with the React component as default export. E.g.: widget.js."
       },
       {
         "nome": "description",
         "tipo": "string",
         "obrigatorio": false,
-        "descricao": "Uma frase sobre o widget, mostrada em Gerenciar widgets."
+        "descricao": "One sentence about the widget, shown in Manage widgets."
       },
       {
         "nome": "permissions",
         "tipo": "WidgetPermission[]",
         "obrigatorio": false,
-        "descricao": "Permissões pedidas ao gateway, entre as de WIDGET_PERMISSIONS. Permissão desconhecida recusa o pacote."
+        "descricao": "Permissions requested from the gateway, from those in WIDGET_PERMISSIONS. An unknown permission rejects the package."
       },
       {
         "nome": "title",
         "tipo": "string",
         "obrigatorio": false,
-        "descricao": "Título do cartão na home. Sem ele, vale o `name`. Até 80 caracteres."
+        "descricao": "Card title on the home page. Without it, `name` applies. Up to 80 characters."
       },
       {
         "nome": "defaultSize",
         "tipo": "WidgetSize",
         "obrigatorio": false,
-        "descricao": "Tamanho com que o widget entra na grade: 1/3, 1/2, 2/3 ou 1/1. Sem ele, 1/2. Outro valor recusa o pacote."
+        "descricao": "Size the widget enters the grid with: 1/3, 1/2, 2/3 or 1/1. Without it, 1/2. Any other value rejects the package."
       }
     ],
-    "exemplo": "{\n  \"name\": \"Fila do suporte\",\n  \"version\": \"1.0.0\",\n  \"author\": \"Equipe de TI\",\n  \"entry\": \"widget.js\",\n  \"description\": \"Chamados em atendimento, do mais recente para o mais antigo.\",\n  \"permissions\": [\"worker-items.read\", \"stats.read\"],\n  \"title\": \"Fila do suporte\",\n  \"defaultSize\": \"1/2\"\n}"
+    "exemplo": "{\n  \"name\": \"Support queue\",\n  \"version\": \"1.0.0\",\n  \"author\": \"IT team\",\n  \"entry\": \"widget.js\",\n  \"description\": \"Tickets in service, from most recent to oldest.\",\n  \"permissions\": [\"worker-items.read\", \"stats.read\"],\n  \"title\": \"Support queue\",\n  \"defaultSize\": \"1/2\"\n}"
   },
   "permissoes": [
     {
       "chave": "worker-items.read",
-      "libera": "Listar e ler chamados (workerItemsApi, useWorkerItems, useWorkerItem).",
+      "libera": "List and read tickets (workerItemsApi, useWorkerItems, useWorkerItem).",
       "usadaPor": [
         "useWorkerItems",
         "useWorkerItem",
@@ -2222,7 +2222,7 @@
     },
     {
       "chave": "intakes.read",
-      "libera": "Listar e ler solicitações da triagem (intakesApi, useIntakes, useIntake).",
+      "libera": "List and read triage requests (intakesApi, useIntakes, useIntake).",
       "usadaPor": [
         "useIntakes",
         "useIntake",
@@ -2231,7 +2231,7 @@
     },
     {
       "chave": "actions.read",
-      "libera": "Listar chamados na visão resumida de ações (actionsApi, useActions, useAction).",
+      "libera": "List tickets in the summarized actions view (actionsApi, useActions, useAction).",
       "usadaPor": [
         "useActions",
         "useAction",
@@ -2240,7 +2240,7 @@
     },
     {
       "chave": "stats.read",
-      "libera": "Ler totais e estatísticas por período e por entidade (statsApi, useStats).",
+      "libera": "Read totals and statistics by period and by entity (statsApi, useStats).",
       "usadaPor": [
         "useStats",
         "statsApi"
@@ -2248,7 +2248,7 @@
     },
     {
       "chave": "users.read",
-      "libera": "Ler a pessoa logada e os membros do espaço (usersApi, useUsers, useCurrentUser).",
+      "libera": "Read the signed-in person and the members of the space (usersApi, useUsers, useCurrentUser).",
       "usadaPor": [
         "useUsers",
         "useCurrentUser",
@@ -2257,7 +2257,7 @@
     },
     {
       "chave": "entities.read",
-      "libera": "Listar e ler entidades, os clientes atendidos (entitiesApi, useEntities, useEntity).",
+      "libera": "List and read entities, the clients served (entitiesApi, useEntities, useEntity).",
       "usadaPor": [
         "useEntities",
         "useEntity",
@@ -2268,23 +2268,23 @@
   "cicloDeVida": [
     {
       "etapa": "envio",
-      "descricao": "O zip passa pela validação do manifesto e dos limites. O widget entra ativo: global (enviado na administração) ou meu (enviado pela própria pessoa, só na home dela)."
+      "descricao": "The zip goes through manifest and limit validation. The widget enters active: global (uploaded in the administration) or mine (uploaded by the person themselves, only on their home page)."
     },
     {
       "etapa": "carregar",
-      "descricao": "A home busca o widget, chama initializeSDK com o id dele e o espaço aberto, e importa o arquivo de entrada como módulo ES. react, react-dom, react/jsx-runtime e @mateusseiboth/widgets-aviao são entregues pela própria plataforma."
+      "descricao": "The home page fetches the widget, calls initializeSDK with its id and the open space, and imports the entry file as an ES module. react, react-dom, react/jsx-runtime and @mateusseiboth/widgets-aviao are provided by the platform itself."
     },
     {
       "etapa": "montar",
-      "descricao": "O export default do módulo é renderizado dentro do cartão, com as props de WidgetHomeProps (size). Falha ao carregar ou erro na renderização mostra um aviso no lugar do widget, sem derrubar a home."
+      "descricao": "The module's default export is rendered inside the card, with the WidgetHomeProps props (size). A load failure or render error shows a notice in place of the widget, without bringing down the home page."
     },
     {
       "etapa": "atualizar",
-      "descricao": "Quando a pessoa muda o tamanho do cartão, o componente recebe o novo size. Trocar a ordem dos cartões não recarrega o pacote."
+      "descricao": "When the person changes the card size, the component receives the new size. Reordering the cards does not reload the package."
     },
     {
       "etapa": "desmontar",
-      "descricao": "Ocultar o widget em Gerenciar widgets ou sair da home desmonta o componente. Limpe timers e assinaturas no retorno do useEffect."
+      "descricao": "Hiding the widget in Manage widgets or leaving the home page unmounts the component. Clean up timers and subscriptions in the useEffect return."
     }
   ],
   "eventos": [
@@ -2292,101 +2292,101 @@
       "nome": "widget:notification",
       "origem": "notificationsApi",
       "payload": "{ type: 'success' | 'error' | 'warning' | 'info', message: string }",
-      "descricao": "Pede um aviso (toast) à plataforma."
+      "descricao": "Asks the platform for a notice (toast)."
     },
     {
       "nome": "widget:ui",
       "origem": "uiApi",
       "payload": "{ source: 'widget-sdk', event: 'modal:open' | 'modal:close' | 'drawer:open' | 'drawer:close' | 'confirm:open', config?: ModalConfig | DrawerConfig | ConfirmConfig }",
-      "descricao": "Pede à plataforma para abrir ou fechar um modal, uma gaveta ou uma confirmação."
+      "descricao": "Asks the platform to open or close a modal, a drawer or a confirmation."
     }
   ],
   "erros": [
     {
       "status": 400,
-      "quando": "Faltou o cabeçalho X-Widget-Id (o SDK manda sozinho depois do initializeSDK)."
+      "quando": "Missing X-Widget-Id header (the SDK sends it on its own after initializeSDK)."
     },
     {
       "status": 400,
-      "quando": "Faltou o workspace_slug numa rota de dados (o SDK manda o espaço aberto)."
+      "quando": "Missing workspace_slug on a data route (the SDK sends the open space)."
     },
     {
       "status": 400,
-      "quando": "stats.period sem start_date ou end_date."
+      "quando": "stats.period without start_date or end_date."
     },
     {
       "status": 400,
-      "quando": "Envio: zip inválido, manifesto inválido, arquivo de entrada ausente ou acima do limite."
+      "quando": "Upload: invalid zip, invalid manifest, missing entry file or above the limit."
     },
     {
       "status": 401,
-      "quando": "Sessão expirada ou ausente."
+      "quando": "Session expired or missing."
     },
     {
       "status": 403,
-      "quando": "Widget inexistente, inativo ou privado de outra pessoa."
+      "quando": "Widget does not exist, is inactive or is private to another person."
     },
     {
       "status": 403,
-      "quando": "O manifesto não declarou a permissão da API chamada."
+      "quando": "The manifest did not declare the permission of the API called."
     },
     {
       "status": 403,
-      "quando": "A pessoa não participa do espaço informado."
+      "quando": "The person is not part of the given space."
     },
     {
       "status": 404,
-      "quando": "Registro não encontrado ou fora dos sistemas que a pessoa enxerga."
+      "quando": "Record not found or outside the systems the person can see."
     },
     {
       "status": 409,
-      "quando": "Envio: o mesmo nome e versão já existem no mesmo escopo."
+      "quando": "Upload: the same name and version already exist in the same scope."
     },
     {
       "status": 429,
-      "quando": "Envio: mais de 5 pacotes por minuto."
+      "quando": "Upload: more than 5 packages per minute."
     }
   ],
   "limites": [
     {
       "nome": "zipMaxBytes",
       "valor": 10485760,
-      "descricao": "Tamanho máximo do `.zip` enviado, em bytes (10 MB)."
+      "descricao": "Maximum size of the uploaded `.zip`, in bytes (10 MB)."
     },
     {
       "nome": "bundleMaxBytes",
       "valor": 5242880,
-      "descricao": "Tamanho máximo do arquivo de entrada (`entry`) dentro do zip, em bytes (5 MB)."
+      "descricao": "Maximum size of the entry file (`entry`) inside the zip, in bytes (5 MB)."
     },
     {
       "nome": "versionPattern",
       "valor": "^\\d+\\.\\d+\\.\\d+$",
-      "descricao": "Formato aceito para `version`: semver `major.minor.patch`, só números."
+      "descricao": "Accepted format for `version`: semver `major.minor.patch`, digits only."
     },
     {
       "nome": "titleMaxLength",
       "valor": 80,
-      "descricao": "Tamanho máximo de `title`, em caracteres. O excedente é cortado."
+      "descricao": "Maximum length of `title`, in characters. Any excess is cut."
     },
     {
       "nome": "nameMaxLength",
       "valor": 255,
-      "descricao": "Tamanho máximo de `name` e `author`, em caracteres. O excedente é cortado."
+      "descricao": "Maximum length of `name` and `author`, in characters. Any excess is cut."
     },
     {
       "nome": "uploadsPerMinute",
       "valor": 5,
-      "descricao": "Envios por minuto por pessoa (global e \"meu widget\" somados). Acima disso: 429."
+      "descricao": "Uploads per minute per person (global and \"my widget\" combined). Above that: 429."
     },
     {
       "nome": "pageSizeDefault",
       "valor": 20,
-      "descricao": "Itens por página nas listagens do gateway: padrão."
+      "descricao": "Items per page in gateway listings: default."
     },
     {
       "nome": "pageSizeMax",
       "valor": 100,
-      "descricao": "Itens por página nas listagens do gateway: máximo aceito em `limit`."
+      "descricao": "Items per page in gateway listings: maximum accepted in `limit`."
     }
   ]
 }

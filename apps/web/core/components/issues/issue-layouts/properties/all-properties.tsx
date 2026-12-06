@@ -67,7 +67,7 @@ function EntityListProperty({
   workspaceSlug: string | string[];
   isReadOnly: boolean;
 }) {
-  // Lista compartilhada (cache do SWR): antes era uma busca por cartão.
+  // Shared list (SWR cache): before it was a search per card.
   const { entities } = useEntities(workspaceSlug?.toString());
   const entity = readEntidadeDoChamado<TEntity>(entities, issue as any);
 
@@ -93,7 +93,7 @@ export interface IIssueProperties {
 
 export const IssueProperties = observer(function IssueProperties(props: IIssueProperties) {
   const { issue, updateIssue, displayProperties, isReadOnly, className, isEpic = false } = props;
-  // Prioridade é permissão própria (Gestor e admin; demais por concessão na tela de Funções).
+  // Priority is its own permission (Manager and admin; others by grant on the Roles screen).
   const { canChangePriority } = useProjectRolePermissions(issue.project_id ?? undefined);
   // i18n
   const { t } = useTranslation();
@@ -142,7 +142,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
     [workspaceSlug, issue, changeModulesInIssue, addCycleToIssue, removeCycleFromIssue]
   );
 
-  // A loja volta o cartão para a etapa de antes; o aviso diz por que a API recusou
+  // The store returns the card to the previous stage; the notice says why the API refused
   // (por exemplo, falta comentar no chamado antes de mudar a etapa).
   const handleState = async (stateId: string) => {
     if (!updateIssue) return;
@@ -280,7 +280,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
           <DateRangeDropdown
             value={{
               from: getDate(issue.start_date) || undefined,
-              // `getDateTime` no prazo: é o único dos dois que pode ter hora.
+              // `getDateTime` on the due date: it is the only one of the two that can have a time.
               to: getDateTime(issue.target_date) || undefined,
             }}
             onSelect={(range) => {

@@ -11,14 +11,14 @@ import { botaoSecundario } from "@/components/ouvidoria/comum";
 // hooks
 import { useOuvidoriaPermissoes } from "@/hooks/use-ouvidoria";
 
-/** Atalho da tela de Contatos para a lista de e-mails; só para quem tem `contato.export`. */
+/** Shortcut from the Contacts screen to the email list; only for those with `contato.export`. */
 export function LinkListaDeEmails({ slug }: { slug: string }) {
   const { canExportContatos } = useOuvidoriaPermissoes(slug);
   if (!canExportContatos) return null;
   return (
     <Link href={`/${slug}/contatos/emails`} className={botaoSecundario}>
       <Mail className="h-3.5 w-3.5" />
-      Lista de e-mails
+      Email list
     </Link>
   );
 }

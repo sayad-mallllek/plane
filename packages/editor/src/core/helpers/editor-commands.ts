@@ -131,8 +131,8 @@ export const insertImage = ({
 };
 
 /**
- * Insere o bloco de anexo (menu "/" ou arquivo solto). Só existe no editor de
- * documentos: nos demais o nó não está no esquema e nada é inserido.
+ * Inserts the attachment block ("/" menu or dropped file). It only exists in the
+ * document editor: in the others the node is not in the schema and nothing is inserted.
  */
 export const insertAttachment = ({
   editor,

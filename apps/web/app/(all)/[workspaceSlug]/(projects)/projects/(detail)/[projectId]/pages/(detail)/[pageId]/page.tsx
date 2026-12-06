@@ -161,15 +161,15 @@ function PageDetailsPage({ params }: Route.ComponentProps) {
   if (pageDetailsError || !canCurrentUserAccessPage)
     return (
       <div className="flex h-full w-full flex-col items-center justify-center">
-        <h3 className="text-center text-16 font-semibold">Página não encontrada</h3>
+        <h3 className="text-center text-16 font-semibold">Page not found</h3>
         <p className="mt-3 text-center text-13 text-secondary">
-          A página que você está tentando acessar não existe ou você não tem permissão para visualizá-la.
+          The page you are trying to access does not exist or you do not have permission to view it.
         </p>
         <Link
           href={`/${workspaceSlug}/projects/${projectId}/pages`}
           className={cn(getButtonStyling("secondary", "base"), "mt-5")}
         >
-          Ver outras páginas
+          View other pages
         </Link>
       </div>
     );

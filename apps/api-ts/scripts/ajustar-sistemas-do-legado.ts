@@ -1,13 +1,13 @@
 /**
- * Acerta os sistemas já importados do legado (testes da nova intranet 3):
- * sistema web (categoria 3) ganha "Web" no nome e os inativos são arquivados.
- * Regras em `@modules/project/sistema-do-legado.rules`; a importação nova
- * (`migrate-sac.ts`) já grava assim.
+ * Fixes the systems already imported from the legacy (new intranet 3 tests):
+ * a web system (category 3) gets "Web" in the name and the inactive ones are archived.
+ * Rules in `@modules/project/sistema-do-legado.rules`; the new import
+ * (`migrate-sac.ts`) already saves it that way.
  *
  *   LEGACY_INTRANET_DB_URL=mysql://... bun run scripts/ajustar-sistemas-do-legado.ts
- *   DRY_RUN=1 ...   só mostra o que faria
+ *   DRY_RUN=1 ...   only shows what it would do
  *
- * Idempotente: rodar de novo não muda nada.
+ * Idempotent: running again changes nothing.
  */
 import mysql from "mysql2/promise";
 import prisma from "@db";
@@ -34,7 +34,7 @@ async function readSistemasDoLegado(url: string): Promise<Map<string, SistemaDoL
 
 async function main() {
   const url = process.env.LEGACY_INTRANET_DB_URL?.trim();
-  if (!url) throw new Error("Defina LEGACY_INTRANET_DB_URL (MySQL da intranet legada, só leitura).");
+  if (!url) throw new Error("Set LEGACY_INTRANET_DB_URL (MySQL of the legacy intranet, read-only).");
 
   const legado = await readSistemasDoLegado(url);
   const projetos = await prisma.project.findMany({

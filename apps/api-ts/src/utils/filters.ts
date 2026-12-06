@@ -22,8 +22,8 @@ function toArray(v: unknown): string[] {
 }
 
 // Map a raw filter key (possibly Django-style with __in/__id suffix) to a canonical key.
-// A tela também manda `__exact` (um único valor escolhido) e `__range` (datas):
-// sem eles a condição era descartada e o filtro de UM estado devolvia tudo.
+// The screen also sends `__exact` (a single chosen value) and `__range` (dates):
+// without them the condition was discarded and the filter for ONE state returned everything.
 function canonicalKey(raw: string): string | null {
   const k = raw.replace(/__(in|id|exact|range)$/i, "");
   switch (k) {
@@ -123,8 +123,8 @@ export function normalizeFilters(query: Record<string, unknown>): FilterMap {
 type EscopoDoFiltro = { projectId?: string; workspaceId?: string };
 
 /**
- * Os ids escolhidos e, no espaço de trabalho, todos os estados de mesmo nome:
- * a tela lista cada nome uma vez só, mas cada sistema tem o seu id.
+ * The chosen ids and, in the workspace, all states with the same name:
+ * the screen lists each name only once, but each system has its own id.
  */
 async function findIdsDosEstados(ids: string[], scope: EscopoDoFiltro): Promise<string[]> {
   if (!scope.workspaceId) return ids;
@@ -141,7 +141,7 @@ async function findIdsDosEstados(ids: string[], scope: EscopoDoFiltro): Promise<
   return [...new Set([...ids, ...deMesmoNome.map((s) => s.id)])];
 }
 
-/** Os ids dos estados com os nomes escolhidos (a coluna do quadro por etapa), dentro do escopo. */
+/** The ids of the states with the chosen names (the board-by-stage column), within the scope. */
 async function findIdsDasEtapas(nomes: string[], scope: EscopoDoFiltro): Promise<string[]> {
   const estados = await prisma.state.findMany({
     where: {
@@ -155,7 +155,7 @@ async function findIdsDasEtapas(nomes: string[], scope: EscopoDoFiltro): Promise
   return estados.map((s) => s.id);
 }
 
-/** Os ids dos estados dos grupos escolhidos, dentro do escopo. */
+/** The ids of the states in the chosen groups, within the scope. */
 async function findIdsDosGrupos(grupos: string[], scope: EscopoDoFiltro): Promise<string[]> {
   const estados = await prisma.state.findMany({
     where: {
@@ -176,16 +176,16 @@ async function findIdsDosGrupos(grupos: string[], scope: EscopoDoFiltro): Promis
 export async function applyIssueFilters(where: any, filters: FilterMap, scope: EscopoDoFiltro): Promise<any> {
   if (filters.priority?.length) where.priority = { in: filters.priority };
   if (filters.created_by?.length) where.createdById = { in: filters.created_by };
-  // entity (cliente/órgão) — ids are workspace-scoped, so the same set works at
+  // entity (customer/agency) — ids are workspace-scoped, so the same set works at
   // both the project and the workspace level.
   if (filters.entity?.length) where.entityId = { in: filters.entity };
   if (filters.project?.length) where.projectId = where.projectId ? where.projectId : { in: filters.project };
   if (filters.assignees?.length) where.assignees = { some: { assigneeId: { in: filters.assignees }, deletedAt: null } };
-  // IssueMention.mentionId (não `mentionedId`): o nome errado fazia o Prisma
-  // rejeitar a query inteira, então filtrar por menção devolvia 500.
+  // IssueMention.mentionId (not `mentionedId`): the wrong name made Prisma
+  // reject the whole query, so filtering by mention returned 500.
   if (filters.mentions?.length) where.mentions = { some: { mentionId: { in: filters.mentions }, deletedAt: null } };
-  // subscriber_id é oferecido no painel de filtros de "Meus chamados"; sem esta
-  // linha a chave era normalizada e depois descartada (filtro sem efeito).
+  // subscriber_id is offered in the "My tickets" filter panel; without this
+  // line the key was normalized and then discarded (filter with no effect).
   if (filters.subscriber?.length)
     where.subscribers = { some: { subscriberId: { in: filters.subscriber }, deletedAt: null } };
   if (filters.cycle?.length) where.cycleIssues = { some: { cycleId: { in: filters.cycle }, deletedAt: null } };
@@ -212,10 +212,10 @@ export async function applyIssueFilters(where: any, filters: FilterMap, scope: E
     where.labels = { some: { labelId: { in: [...labelIdSet] }, deletedAt: null } };
   }
 
-  // Estado e grupo de estado: cada um vira um conjunto de ids, e a tela combina
-  // as condições com "e", então vale a INTERSEÇÃO. Conjunto vazio é resultado
-  // legítimo: um filtro de estado que não resolve para nenhum id devolve lista
-  // VAZIA, nunca a lista inteira.
+  // State and state group: each becomes a set of ids, and the screen combines
+  // the conditions with "and", so the INTERSECTION applies. An empty set is a
+  // legitimate result: a state filter that resolves to no id returns an
+  // EMPTY list, never the whole list.
   const conjuntosDeEstado = [
     filters.state?.length ? await findIdsDosEstados(filters.state, scope) : null,
     filters.state_group?.length ? await findIdsDosGrupos(filters.state_group, scope) : null,
@@ -224,19 +224,19 @@ export async function applyIssueFilters(where: any, filters: FilterMap, scope: E
   if (conjuntosDeEstado.length)
     where.stateId = { in: conjuntosDeEstado.reduce((acc, ids) => acc.filter((id) => ids.includes(id))) };
 
-  // Datas. O front manda os limites de um intervalo como ENTRADAS SEPARADAS —
-  // `toArray` quebra a query em vírgulas —, cada uma no formato Django
-  // "<data>;<token>" (ex.: "2026-01-01;after,2026-01-31;before"). A versão
-  // anterior lia só `raw[0]` e ainda tratava o token como se fosse a segunda
-  // data: um intervalo virava igualdade na data inicial e devolvia 0 chamados.
+  // Dates. The front sends the bounds of a range as SEPARATE ENTRIES —
+  // `toArray` splits the query on commas —, each in the Django format
+  // "<date>;<token>" (e.g. "2026-01-01;after,2026-01-31;before"). The previous
+  // version read only `raw[0]` and still treated the token as if it were the second
+  // date: a range became equality on the start date and returned 0 tickets.
   //
-  // Agora que o vencimento tem hora, a borda do intervalo importa: `lte` com
-  // "2026-09-30" lido como 00:00 excluiria o chamado que vence às 17h do dia 30
-  // — justamente o dia que o usuário pediu. O Django legado comparava contra uma
-  // coluna DATE, então `__lte` já era inclusivo no dia inteiro; manter isso é
-  // paridade, não invenção. Por isso cada limite pega a sua borda do dia:
-  // início para `gte`, fim para `lte`. Ver @utils/prazo.
-  /** Cada token diz qual borda do intervalo a data ocupa. */
+  // Now that the due date has a time, the range edge matters: `lte` with
+  // "2026-09-30" read as 00:00 would exclude the ticket due at 5pm on the 30th
+  // — exactly the day the user asked for. The legacy Django compared against a
+  // DATE column, so `__lte` was already inclusive of the whole day; keeping that is
+  // parity, not invention. So each bound takes its day edge:
+  // start for `gte`, end for `lte`. See @utils/prazo.
+  /** Each token says which edge of the range the date occupies. */
   const BORDA: Record<string, "gte" | "lte"> = {
     after: "gte",
     from: "gte",
@@ -252,7 +252,7 @@ export async function applyIssueFilters(where: any, filters: FilterMap, scope: E
     const soltas: string[] = [];
 
     const ehData = (texto?: string) => Boolean(texto) && instanteDaEntrada(texto, "inicio") !== null;
-    /** Grava o limite já na borda do dia que ele ocupa. */
+    /** Writes the bound already at the day edge it occupies. */
     const limite = (lado: "gte" | "lte", texto: string) => {
       const instante = instanteDaEntrada(texto, lado === "gte" ? "inicio" : "fim");
       if (instante) range[lado] = instante;
@@ -263,13 +263,13 @@ export async function applyIssueFilters(where: any, filters: FilterMap, scope: E
       const [primeira, segunda] = entrada.split(";").map((p) => p.trim());
       const token = segunda ? BORDA[segunda.toLowerCase()] : undefined;
 
-      // "<data>;<token>" — o token diz qual borda a data ocupa.
+      // "<date>;<token>" — the token says which edge the date occupies.
       if (token) {
         limite(token, primeira);
         continue;
       }
-      // "<data>;<data>" traz o intervalo inteiro numa entrada só. Com a primeira
-      // ilegível, só o limite superior é aproveitável.
+      // "<date>;<date>" brings the whole range in a single entry. With the first
+      // unreadable, only the upper bound is usable.
       if (ehData(segunda)) {
         if (ehData(primeira)) limite("gte", primeira);
         limite("lte", segunda);
@@ -278,15 +278,15 @@ export async function applyIssueFilters(where: any, filters: FilterMap, scope: E
       if (ehData(primeira)) soltas.push(primeira);
     }
 
-    // Duas datas sem token ("a,b") também descrevem um intervalo.
+    // Two dates without a token ("a,b") also describe a range.
     if (soltas.length >= 2) {
       const ordenadas = [...soltas].sort((x, y) => emMilissegundos(x) - emMilissegundos(y));
       if (range.gte === undefined) limite("gte", ordenadas[0]);
       if (range.lte === undefined) limite("lte", ordenadas[ordenadas.length - 1]);
     } else if (soltas.length === 1 && !Object.keys(range).length) {
-      // Uma data solta é o DIA INTEIRO. Antes virava igualdade exata, o que só
-      // funcionava enquanto todo vencimento era meia-noite cravada; com hora,
-      // "vence em 30/09" não casaria com nada.
+      // A lone date is the WHOLE DAY. Before it became exact equality, which only
+      // worked while every due date was exactly midnight; with a time,
+      // "due on 09/30" would match nothing.
       limite("gte", soltas[0]);
       limite("lte", soltas[0]);
     }
@@ -300,16 +300,16 @@ export async function applyIssueFilters(where: any, filters: FilterMap, scope: E
 }
 
 /**
- * Combina a restrição de UM grupo (uma coluna do quadro) com a que o filtro já
- * impôs ao mesmo campo, em vez de substituí-la.
+ * Combines the restriction of ONE group (a board column) with the one the filter already
+ * imposed on the same field, instead of replacing it.
  *
- * As respostas agrupadas montavam cada coluna com `{...where, stateId: <estados
- * do grupo>}`, o que apagava o `stateId` vindo do filtro. Resultado visível:
- * filtrar por "Triagem" devolvia `total_count: 23` e, ao lado, as colunas
- * "Em andamento 1573" e "Concluído 49370" — a listagem parecia ignorar o filtro.
+ * Grouped responses built each column with `{...where, stateId: <group
+ * states>}`, which erased the `stateId` coming from the filter. Visible result:
+ * filtering by "Triage" returned `total_count: 23` and, next to it, the columns
+ * "Em andamento 1573" and "Concluído 49370" — the list seemed to ignore the filter.
  *
- * Interseção vazia é um resultado legítimo: significa que aquela coluna não tem
- * nada dentro do filtro, e `{in: []}` é exatamente o que a consulta precisa.
+ * An empty intersection is a legitimate result: it means that column has
+ * nothing inside the filter, and `{in: []}` is exactly what the query needs.
  */
 export function restringirAoGrupo(doFiltro: unknown, doGrupo: unknown): unknown {
   const lista = (v: unknown): string[] | null => {

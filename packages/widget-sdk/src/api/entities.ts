@@ -2,25 +2,25 @@ import { sdkFetch } from "../http";
 import type { PaginatedResponse, Entity, EntityFilters } from "../types";
 
 /**
- * Entidades: os clientes atendidos no espaço.
+ * Entities: the clients served in the space.
  * @permission entities.read
  */
 export const entitiesApi = {
   /**
-   * Lista entidades em ordem de nome. Inativas e congeladas ficam de fora, a não ser com `include_inactive`.
-   * @param filters Busca, paginação e inclusão das inativas.
-   * @returns Uma página de entidades.
+   * Lists entities in name order. Inactive and frozen ones are left out, unless `include_inactive` is set.
+   * @param filters Search, pagination and inclusion of inactive ones.
+   * @returns A page of entities.
    * @example
-   * const { data } = await entitiesApi.find({ search: "prefeitura" });
+   * const { data } = await entitiesApi.find({ search: "city hall" });
    */
   find(filters?: EntityFilters): Promise<PaginatedResponse<Entity>> {
     return sdkFetch("/entities", filters as any);
   },
 
   /**
-   * Lê uma entidade pelo id.
-   * @param id Id da entidade.
-   * @returns A entidade. Rejeita com 404 se não existe no espaço.
+   * Reads an entity by id.
+   * @param id Entity id.
+   * @returns The entity. Rejects with 404 if it does not exist in the space.
    * @example
    * const entidade = await entitiesApi.findById(id);
    */

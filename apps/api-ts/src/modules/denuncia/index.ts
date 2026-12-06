@@ -1,11 +1,11 @@
 /**
- * Rotas da denúncia interna. Qualquer membro do espaço denuncia; a lista exige
+ * Internal report routes. Any workspace member can report; listing requires
  * `denuncia.read`.
  *
- * O POST não grava auditoria, não publica evento e não avisa ninguém: numa
- * denúncia anônima qualquer registro com instante preciso ao lado do usuário
- * logado desfaria o anonimato. O teste de contrato confere que a trilha e o
- * log de API continuam vazios depois de uma denúncia.
+ * The POST does not write an audit entry, publish an event or notify anyone: in an
+ * anonymous report any record with a precise timestamp next to the logged-in
+ * user would undo the anonymity. The contract test checks that the trail and the
+ * API log stay empty after a report.
  */
 import { Elysia } from "elysia";
 import { authPlugin } from "@middleware/auth";

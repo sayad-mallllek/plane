@@ -1,20 +1,20 @@
 /**
- * Painel do mapa: cada entidade cliente vira um marcador na cidade dela, com o
- * número de chamados abertos em cima.
+ * Map panel: each customer entity becomes a marker in its city, with the
+ * number of open tickets on top.
  *
- * Onde a entidade cai, em ordem:
- *  1. coordenada gravada da entidade legada (`dados/entidades-legado.json`,
- *     extraída uma vez do `servermonitor.psm_adresses` pelo script
+ * Where the entity lands, in order:
+ *  1. recorded coordinate of the legacy entity (`dados/entidades-legado.json`,
+ *     extracted once from `servermonitor.psm_adresses` by the script
  *     `scripts/gerar-coordenadas-das-entidades.ts`);
- *  2. o município de MS cujo nome casa com a cidade da entidade
+ *  2. the MS municipality whose name matches the entity's city
  *     (`dados/municipios-ms.json`, IBGE).
- * Sem nenhum dos dois, a entidade vai para a lista "Sem localização".
+ * With neither of the two, the entity goes to the "No location" list.
  *
- * Puro: os dados entram por parâmetro.
+ * Pure: the data comes in as parameters.
  */
 
 export type Municipio = { ibge: number; nome: string; uf: string; lat: number; lon: number };
-/** Uma linha de `dados/entidades-legado.json`: código do SAC e onde a entidade fica. */
+/** A row of `dados/entidades-legado.json`: SAC code and where the entity is. */
 export type EntidadeLegado = {
   sac: number;
   lat: number | null;
@@ -23,7 +23,7 @@ export type EntidadeLegado = {
   uf: string;
   ibge: number | null;
 };
-/** Chave = id legado da entidade (`entities.legacy_id`). */
+/** Key = legacy id of the entity (`entities.legacy_id`). */
 export type CoordenadasPorEntidade = Record<string, EntidadeLegado>;
 
 export type EntidadeDoMapa = {
@@ -56,7 +56,7 @@ export type Local = {
 
 const SUFIXO_DE_UF = /[-/\s]+[A-Za-z]{2}\s*$/;
 
-/** "SÃO  Gabriel do Oeste/MS" → "sao gabriel do oeste". */
+/** "SÃO  Gabriel do Oeste/MS" becomes "sao gabriel do oeste". */
 export function normalizeCidade(valor: string | null | undefined): string {
   return String(valor ?? "")
     .normalize("NFD")
@@ -99,13 +99,13 @@ export function resolveLocalDaEntidade(entidade: EntidadeDoMapa, dados: DadosDoM
   };
 }
 
-/** Como o gateway vê o servidor da entidade; `null` = sem informação. */
+/** How the gateway sees the entity's server; `null` = no information. */
 export type SituacaoDoServidor = "online" | "offline";
 
 type EntradaDoMapa = DadosDoMapa & {
   entidades: EntidadeDoMapa[];
   backups: BackupAtrasado[];
-  /** Só as entidades que o gateway conhece; quem não aparece fica sem informação. */
+  /** Only the entities the gateway knows; whoever does not appear has no information. */
   servidores?: { entityId: string; online: boolean }[];
 };
 
@@ -124,7 +124,7 @@ const somaDe = (valores: number[]) => valores.reduce((total, v) => total + v, 0)
 
 type Situacoes = { comBackupAtrasado: Set<string>; servidorPorEntidade: Map<string, SituacaoDoServidor> };
 
-/** Ponto por cidade (IBGE), com a posição do município quando ele é conhecido. */
+/** Point per city (IBGE), with the municipality position when it is known. */
 function buildPonto(locais: { entidade: EntidadeDoMapa; local: Local }[], situacoes: Situacoes) {
   const primeiro = locais[0]!.local;
   const entidades: EntidadeDoPonto[] = locais.map(({ entidade }) => ({

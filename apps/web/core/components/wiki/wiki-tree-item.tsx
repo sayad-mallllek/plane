@@ -1,6 +1,6 @@
 /**
- * Uma linha da árvore da wiki: abre/fecha as filhas, leva à página e oferece as
- * operações da árvore (nova subpágina, mover, subir, descer, arquivar).
+ * One row of the wiki tree: opens/closes the children, goes to the page and offers the
+ * tree operations (new subpage, move, move up, move down, archive).
  */
 import { observer } from "mobx-react";
 import Link from "next/link";
@@ -32,7 +32,7 @@ type Props = {
   handlers: TWikiTreeItemHandlers;
 };
 
-/** Recuo por nível, em px: o mesmo passo da barra lateral de sistemas. */
+/** Indent per level, in px: the same step as the systems sidebar. */
 const RECUO_POR_NIVEL = 12;
 
 export const WikiTreeItem = observer(function WikiTreeItem(props: Props) {
@@ -48,12 +48,12 @@ export const WikiTreeItem = observer(function WikiTreeItem(props: Props) {
   const menu = [
     {
       key: "child",
-      titulo: "Nova subpágina",
+      titulo: "New subpage",
       Icone: Plus,
       render: canEdit,
       acao: () => handlers.onCreateChild(pageId),
     },
-    { key: "move", titulo: "Mover para", Icone: FileOutput, render: canEdit, acao: () => handlers.onMove(page) },
+    { key: "move", titulo: "Move to", Icone: FileOutput, render: canEdit, acao: () => handlers.onMove(page) },
     {
       key: "up",
       titulo: "Subir",
@@ -70,7 +70,7 @@ export const WikiTreeItem = observer(function WikiTreeItem(props: Props) {
     },
     {
       key: "archive",
-      titulo: "Arquivar",
+      titulo: "Archive",
       Icone: ArchiveIcon,
       render: page.canCurrentUserArchivePage,
       acao: () => handlers.onArchive(page),
@@ -107,7 +107,7 @@ export const WikiTreeItem = observer(function WikiTreeItem(props: Props) {
         {canEdit && (
           <button
             type="button"
-            aria-label="Nova subpágina"
+            aria-label="New subpage"
             onClick={() => handlers.onCreateChild(pageId)}
             className="hidden size-5 flex-shrink-0 place-items-center rounded-sm text-tertiary group-hover:grid hover:bg-layer-1"
           >

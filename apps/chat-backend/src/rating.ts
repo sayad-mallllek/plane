@@ -14,9 +14,9 @@ import { sendToSession, sendToWorkspace } from "@/ws/hub";
 import { getProvider } from "@/providers/provider";
 import { hasAtendimento } from "@/sessoes";
 
-const ASK_SCORE = "Antes de você ir: como você avalia o nosso atendimento? Responda com uma nota de *1 a 5* (sendo 5 excelente).";
-const ASK_COMMENT = "Obrigado pela nota! Quer deixar um comentário sobre o atendimento? (ou responda *não* para pular)";
-const THANKS = "Muito obrigado pela sua avaliação! Tenha um ótimo dia. 🐶";
+const ASK_SCORE = "Before you go: how do you rate our service? Reply with a score from *1 to 5* (5 being excellent).";
+const ASK_COMMENT = "Thanks for the score! Would you like to leave a comment about the service? (or reply *no* to skip)";
+const THANKS = "Thank you very much for your rating! Have a great day. 🐶";
 const SKIP_RE = /^(n|nao|não|no|pular|skip)\b/i;
 
 /** Fetch a random dog image/gif URL (videos filtered out). Null on failure. */
@@ -41,8 +41,8 @@ export async function randomDog(): Promise<{ url: string; mime: string } | null>
 export async function requestRating(session: any) {
   // Already rated or already asking → don't pester the client again.
   if (session.ratingScore != null || session.ratingState) return;
-  // Ninguém atendeu, não há atendimento a avaliar. Quem abriu o chat, esperou e
-  // desistiu recebia a pesquisa de satisfação de um atendimento que não houve.
+  // Nobody served, so there is no service to rate. Whoever opened the chat, waited and
+  // gave up used to get the satisfaction survey for a service that never happened.
   if (!hasAtendimento(session)) return;
   await prisma.chatSession.update({
     where: { id: session.id },
@@ -62,17 +62,17 @@ function parseScore(text: string): number | null {
   return m ? Number(m[0]) : null;
 }
 
-/** O que a pesquisa aceita como resposta em cada passo. */
+/** What the survey accepts as an answer at each step. */
 const RESPOSTA_DO_PASSO: Record<string, (text: string) => boolean> = {
   awaiting_score: (text) => parseScore(text) != null,
   awaiting_comment: () => true,
 };
 
 /**
- * A mensagem do WhatsApp é resposta à pesquisa (a nota, ou o comentário)? Se é,
- * ela vai só para `ratingScore`/`ratingComment`, que saem apenas para quem tem
- * `chat.ver_avaliacao`: gravada como mensagem do cliente, aparecia no histórico,
- * no `message.new` e no aviso ao atendente que acabou de ser avaliado.
+ * Is the WhatsApp message a survey answer (the score, or the comment)? If so,
+ * it goes only to `ratingScore`/`ratingComment`, which go out only to whoever has
+ * `chat.ver_avaliacao`: saved as a client message, it showed up in the history,
+ * in `message.new` and in the notice to the agent who was just rated.
  */
 export function isRespostaDaAvaliacao(session: { status: string; ratingState: string | null }, text: string): boolean {
   if (session.status !== "closed") return false;
@@ -84,7 +84,7 @@ export async function handleRatingReply(session: any, text: string): Promise<boo
   if (session.ratingState === "awaiting_score") {
     const score = parseScore(text);
     if (score == null) {
-      await deliverOutbound(session, { sender: "bot", type: "text", text: "Por favor, responda com uma nota de 1 a 5." });
+      await deliverOutbound(session, { sender: "bot", type: "text", text: "Please reply with a score from 1 to 5." });
       return true;
     }
     await prisma.chatSession.update({

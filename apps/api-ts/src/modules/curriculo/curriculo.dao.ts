@@ -1,6 +1,6 @@
 /**
- * DAO dos currículos: só acesso a dados. Regra (PDF, marcações, prazo de
- * guarda) vive em `curriculo.rules.ts` e `curriculo.service.ts`.
+ * Résumé DAO: data access only. Rules (PDF, flags, retention
+ * period) live in `curriculo.rules.ts` and `curriculo.service.ts`.
  */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";

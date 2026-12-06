@@ -85,10 +85,10 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
   const { t } = useTranslation();
   // states
   const [iAmFeelingLucky, setIAmFeelingLucky] = useState(false);
-  // texto fantasma da IA de requisitos
+  // ghost text from the requirements AI
   const descriptionHtml = useWatch({ control, name: "description_html" }) ?? "";
   const tipo = useTipoDeRequisito(useWatch({ control, name: "label_ids" }));
-  // Seletores da modal: viajam no contexto para não serem cobrados no texto.
+  // Modal selectors: they travel in the context so they are not charged to the text.
   const prioridade = useWatch({ control, name: "priority" }) ?? undefined;
   const prazo = useWatch({ control, name: "target_date" }) ?? undefined;
   const { projeto, entidade } = useContextoDeRequisito({ workspaceSlug, projectId, entityId });
@@ -124,8 +124,8 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
     } else {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: "O editor ainda está processando alterações. Aguarde antes de continuar.",
+        title: "Error!",
+        message: "The editor is still processing changes. Wait before continuing.",
       });
       event.preventDefault(); // Prevent default action if editor is not ready to discard
     }
@@ -148,15 +148,15 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
     aiService
       .createGptTask(workspaceSlug.toString(), {
         prompt: issueName,
-        task: "Gere uma descrição adequada para este chamado.",
+        task: "Generate an appropriate description for this ticket.",
       })
       .then((res) => {
         if (res.response === "")
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
+            title: "Error!",
             message:
-              "O título do chamado não é informativo o suficiente para gerar a descrição. Tente com um título diferente.",
+              "The ticket title is not informative enough to generate the description. Try a different title.",
           });
         else handleAiAssistance(res.response_html);
       })
@@ -166,14 +166,14 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
         if (err.status === 429)
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
-            message: error || "Você atingiu o limite máximo de 50 solicitações por mês por usuário.",
+            title: "Error!",
+            message: error || "You have reached the maximum limit of 50 requests per month per user.",
           });
         else
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
-            message: error || "Ocorreu um erro. Tente novamente.",
+            title: "Error!",
+            message: error || "An error occurred. Please try again.",
           });
       })
       .finally(() => setIAmFeelingLucky(false));
@@ -250,7 +250,7 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
                       return asset_id;
                     } catch (error) {
                       console.log("Error in uploading issue asset:", error);
-                      throw new Error("Falha ao enviar o arquivo. Tente novamente mais tarde.");
+                      throw new Error("Failed to upload the file. Please try again later.");
                     }
                   }}
                   duplicateFile={async (assetId: string) => {
@@ -265,15 +265,15 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
                       onAssetUpload(asset_id);
                       return asset_id;
                     } catch {
-                      throw new Error("Falha ao duplicar o arquivo. Tente novamente mais tarde.");
+                      throw new Error("Failed to duplicate the file. Please try again later.");
                     }
                   }}
                 />
               )}
             />
             <div className="border-0.5 z-10 flex items-center justify-end gap-2 p-3">
-              {/* Na criação ainda não existe chamado: o project_id é o que dá
-                  contexto e permissão à rota. */}
+              {/* On creation there is no ticket yet: project_id is what gives
+                  context and permission to the route. */}
               <AiImproveButton
                 editorRef={editorRef as React.RefObject<any>}
                 workspaceSlug={workspaceSlug?.toString() ?? ""}
@@ -290,7 +290,7 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
                   tabIndex={getIndex("feeling_lucky")}
                 >
                   {iAmFeelingLucky ? (
-                    "Gerando resposta"
+                    "Generating response"
                   ) : (
                     <>
                       <Sparkle className="h-3.5 w-3.5" />Escrever por mim

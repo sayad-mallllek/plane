@@ -29,18 +29,18 @@ function TabelaDeCampos({ campos }: { campos: TCampoDaReferencia[] }) {
   if (campos.length === 0) return null;
   return (
     <Tabela
-      cabecalhos={["Campo", "Tipo", "Obrigatório", "Descrição"]}
+      cabecalhos={["Field", "Type", "Required", "Description"]}
       linhas={campos.map((campo) => [
         <Pilula key="nome">{campo.nome}</Pilula>,
         <Pilula key="tipo">{campo.tipo}</Pilula>,
-        campo.obrigatorio ? "Sim" : "Não",
+        campo.obrigatorio ? "Yes" : "No",
         <TextoComCodigo key="descricao" texto={campo.descricao} />,
       ])}
     />
   );
 }
 
-/** Hook, função ou método: assinatura, descrição, parâmetros, retorno, permissão e exemplo. */
+/** Hook, function or method: signature, description, parameters, return, permission and example. */
 function CartaoDeFuncao({ funcao, ancora }: { funcao: TFuncaoDaReferencia; ancora?: string }) {
   return (
     <article id={ancora} className="flex scroll-mt-6 flex-col gap-3 rounded-xl border border-subtle p-4">
@@ -52,7 +52,7 @@ function CartaoDeFuncao({ funcao, ancora }: { funcao: TFuncaoDaReferencia; ancor
       <Descricao texto={funcao.descricao} />
       {funcao.parametros.length > 0 && (
         <Tabela
-          cabecalhos={["Parâmetro", "Tipo", "Descrição"]}
+          cabecalhos={["Parameter", "Type", "Description"]}
           linhas={funcao.parametros.map((parametro) => [
             <Pilula key="nome">{`${parametro.nome}${parametro.opcional ? "?" : ""}`}</Pilula>,
             <Pilula key="tipo">{parametro.tipo}</Pilula>,
@@ -61,7 +61,7 @@ function CartaoDeFuncao({ funcao, ancora }: { funcao: TFuncaoDaReferencia; ancor
         />
       )}
       <p>
-        <span className="font-medium text-primary">Retorno:</span> <Pilula>{funcao.retorno.tipo}</Pilula>
+        <span className="font-medium text-primary">Returns:</span> <Pilula>{funcao.retorno.tipo}</Pilula>
         {funcao.retorno.descricao && (
           <>
             {" "}
@@ -69,7 +69,7 @@ function CartaoDeFuncao({ funcao, ancora }: { funcao: TFuncaoDaReferencia; ancor
           </>
         )}
       </p>
-      {funcao.exemplo && <BlocoDeCodigo rotulo="Exemplo" codigo={funcao.exemplo} />}
+      {funcao.exemplo && <BlocoDeCodigo rotulo="Example" codigo={funcao.exemplo} />}
     </article>
   );
 }
@@ -79,7 +79,7 @@ function CartaoDeApi({ api }: { api: TApiDaReferencia }) {
     <article id={`api-${api.nome}`} className="flex scroll-mt-6 flex-col gap-3">
       <header className="flex flex-wrap items-center gap-2">
         <h3 className="font-mono text-16 font-semibold text-primary">{api.nome}</h3>
-        {api.permissao ? <Pilula>{api.permissao}</Pilula> : <span className="text-12">Sem permissão</span>}
+        {api.permissao ? <Pilula>{api.permissao}</Pilula> : <span className="text-12">No permission</span>}
       </header>
       <Descricao texto={api.descricao} />
       {api.metodos.map((metodo) => (
@@ -97,7 +97,7 @@ function CartaoDeTipo({ tipo }: { tipo: TTipoDaReferencia }) {
       <Descricao texto={tipo.descricao} />
       {tipo.valores.length > 0 && (
         <p className="flex flex-wrap items-center gap-1">
-          <span className="font-medium text-primary">Valores aceitos:</span>
+          <span className="font-medium text-primary">Accepted values:</span>
           {tipo.valores.map((valor) => (
             <Pilula key={valor}>{valor}</Pilula>
           ))}
@@ -116,21 +116,21 @@ function CartaoDeConstante({ constante }: { constante: TConstanteDaReferencia })
     >
       <h3 className="font-mono text-15 font-semibold text-primary">{constante.nome}</h3>
       <Descricao texto={constante.descricao} />
-      <BlocoDeCodigo rotulo="Valor" codigo={JSON.stringify(constante.valor, null, 2)} />
+      <BlocoDeCodigo rotulo="Value" codigo={JSON.stringify(constante.valor, null, 2)} />
     </article>
   );
 }
 
-/** Hooks, APIs, funções, tipos e constantes, cada item filtrado pela busca. */
+/** Hooks, APIs, functions, types and constants, each item filtered by the search. */
 export function SecoesDaApi({ referencia, isVisivel }: { referencia: TReferencia; isVisivel: TVisivel }) {
   return (
     <>
       {isVisivel("hooks") && (
         <Secao id="hooks" titulo="Hooks">
           <p>
-            Hooks React para ler dados no componente. Todos devolvem{" "}
-            <Pilula>{"{ data, loading, error, refetch }"}</Pilula> e refazem a consulta quando os filtros mudam. Cada um
-            exige a permissão indicada no manifesto.
+            React hooks to read data in the component. All of them return{" "}
+            <Pilula>{"{ data, loading, error, refetch }"}</Pilula> and redo the query when the filters change. Each one
+            requires the permission indicated in the manifest.
           </p>
           {referencia.hooks
             .filter((hook) => isVisivel(`hook-${hook.nome}`))
@@ -142,8 +142,8 @@ export function SecoesDaApi({ referencia, isVisivel }: { referencia: TReferencia
       {isVisivel("apis") && (
         <Secao id="apis" titulo="APIs">
           <p>
-            As mesmas consultas dos hooks como funções assíncronas, mais armazenamento local, avisos e interface. Use
-            fora de componentes ou quando precisar controlar quando a chamada acontece.
+            The same queries as the hooks, as async functions, plus local storage, notices and interface. Use
+            outside components or when you need to control when the call happens.
           </p>
           {referencia.apis
             .filter((api) => isVisivel(`api-${api.nome}`))
@@ -153,7 +153,7 @@ export function SecoesDaApi({ referencia, isVisivel }: { referencia: TReferencia
         </Secao>
       )}
       {isVisivel("funcoes") && (
-        <Secao id="funcoes" titulo="Funções">
+        <Secao id="funcoes" titulo="Functions">
           {referencia.funcoes
             .filter((funcao) => isVisivel(`funcao-${funcao.nome}`))
             .map((funcao) => (
@@ -162,7 +162,7 @@ export function SecoesDaApi({ referencia, isVisivel }: { referencia: TReferencia
         </Secao>
       )}
       {isVisivel("tipos") && (
-        <Secao id="tipos" titulo="Tipos">
+        <Secao id="tipos" titulo="Types">
           {referencia.tipos
             .filter((tipo) => isVisivel(`tipo-${tipo.nome}`))
             .map((tipo) => (
@@ -171,8 +171,8 @@ export function SecoesDaApi({ referencia, isVisivel }: { referencia: TReferencia
         </Secao>
       )}
       {isVisivel("constantes") && (
-        <Secao id="constantes" titulo="Constantes">
-          <p>O contrato com a plataforma também é exportado, para o widget consultar em código.</p>
+        <Secao id="constantes" titulo="Constants">
+          <p>The contract with the platform is also exported, so the widget can consult it in code.</p>
           {referencia.constantes
             .filter((constante) => isVisivel(`constante-${constante.nome}`))
             .map((constante) => (

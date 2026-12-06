@@ -1,11 +1,11 @@
 /**
- * Copia a foto de perfil do WhatsApp para o storage do chat e grava o endereço
- * em `entity_contacts.photo` (regras em `foto.ts`). Chamado pelo webhook da
- * Z-API depois que a conversa identificou o responsável.
+ * Copies the WhatsApp profile photo to the chat storage and stores the address
+ * in `entity_contacts.photo` (rules in `foto.ts`). Called by the Z-API
+ * webhook after the conversation identified the requester.
  *
- * Nunca lança: foto é enfeite, e uma falha aqui não pode atrapalhar a mensagem
- * do cliente. Só baixa por https (o link vem de terceiro) e só grava imagem de
- * até 2 MB.
+ * Never throws: a photo is decoration, and a failure here must not disrupt the customer's
+ * message. Only downloads over https (the link comes from a third party) and only stores an image of
+ * up to 2 MB.
  */
 
 import prisma from "@db";
@@ -16,7 +16,7 @@ import { saveMedia } from "@/storage";
 
 const LIMITE_DA_FOTO = 2 * 1024 * 1024;
 
-/** Mesma base do endereço das mídias enviadas ao WhatsApp (outbound.ts). */
+/** Same base as the address of media sent to WhatsApp (outbound.ts). */
 const BASE_PUBLICA = (process.env.CHAT_PUBLIC_URL || "/chat-api").replace(/\/$/, "");
 
 type Opcoes = { agora?: Date; baixar?: (url: string) => Promise<Response> };
@@ -50,11 +50,11 @@ export async function refreshFotoDoResponsavel(
     await saveMedia(buildChaveDaFoto(entityContactId), imagem);
     await saveFotoDoResponsavel(entityContactId, buildUrlDaFoto(BASE_PUBLICA, entityContactId, agora));
   } catch (e) {
-    console.error("[foto do responsável]", e);
+    console.error("[requester photo]", e);
   }
 }
 
-/** Depois da mensagem gravada: se a conversa já sabe quem é o responsável, atualiza a foto. */
+/** After the message is stored: if the conversation already knows who the requester is, update the photo. */
 export async function refreshFotoDaSessao(sessionId: string, url: string | undefined): Promise<void> {
   if (!url) return;
   const sessao = await prisma.chatSession

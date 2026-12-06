@@ -163,7 +163,7 @@ export interface IIssueDisplayFilterOptions {
   order_by?: TIssueOrderByOptions;
   show_empty_groups?: boolean;
   sub_issue?: boolean;
-  /** Só os chamados não lidos por quem está olhando. */
+  /** Only the tickets unread by whoever is looking. */
   unread?: boolean;
 }
 export interface IIssueDisplayProperties {

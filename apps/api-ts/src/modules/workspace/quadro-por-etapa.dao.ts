@@ -1,9 +1,9 @@
 /**
- * As colunas do quadro de "Todos os chamados" agrupado por etapa
- * (`group_by=state__name`, 23/11/2026). Cada sistema tem o seu id para a mesma
- * etapa ("Em Desenvolvimento"), então a coluna é o NOME e reúne os ids de
- * todos os sistemas. A ordem é a das etapas (menor `sequence` de cada nome),
- * o que põe a Triagem primeiro.
+ * The columns of the "All tickets" board grouped by stage
+ * (`group_by=state__name`, 11/23/2026). Each system has its own id for the same
+ * stage ("Em Desenvolvimento"), so the column is the NAME and gathers the ids of
+ * all systems. The order is that of the stages (lowest `sequence` of each name),
+ * which puts Triage first.
  */
 import prisma from "@db";
 

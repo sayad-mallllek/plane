@@ -68,8 +68,8 @@ export function WorkspaceJoinInvitesStep(props: Props) {
   return invitations && invitations.length > 0 ? (
     <div className="flex flex-col gap-10">
       <CommonOnboardingHeader
-        title="Aceite convites ou crie um espaço de trabalho"
-        description="Todo o seu trabalho — unificado."
+        title="Accept invites or create a workspace"
+        description="All your work, unified."
       />
       <div className="flex flex-col gap-3">
         {invitations &&
@@ -125,11 +125,11 @@ export function WorkspaceJoinInvitesStep(props: Props) {
           onClick={handleCurrentViewChange}
           disabled={isJoiningWorkspaces}
         >
-          Criar novo espaço de trabalho
+          Create new workspace
         </Button>
       </div>
     </div>
   ) : (
-    <div>Nenhum convite encontrado</div>
+    <div>No invitations found</div>
   );
 }

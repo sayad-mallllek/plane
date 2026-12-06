@@ -1,5 +1,5 @@
 /**
- * Relatório de satisfação do pós-atendimento (`report.view`).
+ * Satisfaction report for the after-service follow-up (`report.view`).
  */
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
@@ -11,8 +11,8 @@ function SatisfacaoPage() {
   const { workspaceSlug } = useParams();
   const { currentWorkspace } = useWorkspace();
   const titulo = currentWorkspace?.name
-    ? `${currentWorkspace.name} - Relatório de satisfação`
-    : "Relatório de satisfação";
+    ? `${currentWorkspace.name} - Satisfaction report`
+    : "Satisfaction report";
 
   return (
     <>

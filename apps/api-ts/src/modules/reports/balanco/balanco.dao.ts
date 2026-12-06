@@ -1,8 +1,8 @@
 /**
- * DAO do balanço: data de abertura e de encerramento de cada chamado. O
- * encerramento vem do motor de marcos (a tela não grava `completed_at` ao mover
- * para Concluído; só o importador do SAC grava), então o histórico só é lido
- * para os chamados que estão encerrados.
+ * Balance DAO: opening and closing date of each ticket. The
+ * closing comes from the milestone engine (the screen does not write `completed_at` when moving
+ * to Done; only the service desk importer does), so history is only read
+ * for tickets that are closed.
  */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
@@ -39,7 +39,7 @@ export async function findChamadosDoBalanco(
   }));
 }
 
-/** Data do chamado mais antigo, para o balanço anual sem período. */
+/** Date of the oldest ticket, for the yearly balance without a period. */
 export async function findPrimeiraAbertura(where: Prisma.IssueWhereInput): Promise<Date | null> {
   const primeiro = await prisma.issue.findFirst({ where, select: { createdAt: true }, orderBy: { createdAt: "asc" } });
   return primeiro?.createdAt ?? null;

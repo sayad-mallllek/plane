@@ -1,10 +1,10 @@
 /**
- * Arquivo que o cliente mandou para o robô (o currículo em PDF).
+ * File the customer sent to the bot (the résumé PDF).
  *
- * A mensagem já está gravada quando o motor roda: o webhook persiste antes de
- * chamar o robô. Mídia do WhatsApp fica como `ext:<url>` e só é baixada por
- * https (mesma regra do chamado aberto a partir da conversa); o resto está no
- * storage do chat.
+ * The message is already stored when the engine runs: the webhook persists before
+ * calling the bot. WhatsApp media stays as `ext:<url>` and is only downloaded over
+ * https (same rule as the ticket opened from the conversation); the rest is in
+ * the chat storage.
  */
 import prisma from "@db";
 import type { ArquivoDaMensagem } from "@/bot/acao/tipos";
@@ -45,7 +45,7 @@ export async function readArquivoDaMensagem(messageId: string): Promise<Blob | n
     if (msg.mediaKey.startsWith("ext:")) return await readExterno(msg.mediaKey.slice(4));
     return await readDoStorage(msg.mediaKey, msg.mediaMime);
   } catch (e) {
-    console.error("[robo] arquivo da mensagem", e);
+    console.error("[robo] message file", e);
     return null;
   }
 }

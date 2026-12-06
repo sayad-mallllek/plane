@@ -1,6 +1,6 @@
 /**
- * "Mover para": escolhe a nova mãe da página dentro da wiki. A própria página
- * e as descendentes não aparecem (a API recusaria o ciclo de qualquer jeito).
+ * "Move to": picks the page's new parent within the wiki. The page itself
+ * and its descendants do not appear (the API would reject the cycle anyway).
  */
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react";
@@ -17,7 +17,7 @@ type Props = {
   onMove: (pageId: string, parentId: string | null) => Promise<void>;
 };
 
-/** Caminho legível da página ("Processos / Implantação") para distinguir homônimas. */
+/** Readable page path ("Processes / Deployment") to tell same-named pages apart. */
 const getCaminho = (pages: TWorkspacePage[], page: TWorkspacePage) =>
   [...getWikiPageAncestors(pages, page.id ?? ""), page].map((p) => getPageName(p.name)).join(" / ");
 
@@ -57,7 +57,7 @@ export const WikiMoveModal = observer(function WikiMoveModal(props: Props) {
         <Input
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar página de destino"
+          placeholder="Search destination page"
           className="w-full"
         />
         <ul className="vertical-scrollbar scrollbar-sm max-h-80 space-y-0.5 overflow-y-auto">
@@ -68,7 +68,7 @@ export const WikiMoveModal = observer(function WikiMoveModal(props: Props) {
               onClick={() => handleMove(null)}
               className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-13 text-secondary hover:bg-layer-transparent-hover disabled:opacity-50"
             >
-              Início da wiki
+              Wiki home
             </button>
           </li>
           {destinos.map((destino) => (
@@ -90,7 +90,7 @@ export const WikiMoveModal = observer(function WikiMoveModal(props: Props) {
         </ul>
         <div className="flex justify-end">
           <Button variant="secondary" onClick={handleClose}>
-            Cancelar
+            Cancel
           </Button>
         </div>
       </div>

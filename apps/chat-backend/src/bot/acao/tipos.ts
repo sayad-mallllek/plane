@@ -1,12 +1,12 @@
 /**
- * Contrato do passo "ação" do fluxo do robô e dos destinos que ele chama.
+ * Contract of the "action" step of the bot flow and of the destinations it calls.
  *
- * Um destino declara os campos que precisa; o passo coleta cada um com o
- * cliente (pulando o que já se sabe), valida e chama `run`. Destino novo =
- * um objeto novo no mapa de `destinos.ts`; o motor do robô não muda.
+ * A destination declares the fields it needs; the step collects each one from the
+ * customer (skipping what is already known), validates and calls `run`. New destination =
+ * a new object in the `destinos.ts` map; the bot engine does not change.
  */
 
-/** O que o motor sabe da conversa (subconjunto de `chat_sessions`). */
+/** What the engine knows about the conversation (subset of `chat_sessions`). */
 export type SessaoDoRobo = {
   id: string;
   workspaceId: string;
@@ -16,7 +16,7 @@ export type SessaoDoRobo = {
   entityContactId: string | null;
 };
 
-/** Arquivo que o cliente mandou na mensagem que respondeu o campo. */
+/** File the customer sent in the message that answered the field. */
 export type ArquivoDaMensagem = { messageId: string; mime: string | null; name: string | null };
 
 export type RespostaDoCliente = { texto: string; arquivo: ArquivoDaMensagem | null };
@@ -24,12 +24,12 @@ export type RespostaDoCliente = { texto: string; arquivo: ArquivoDaMensagem | nu
 export type CampoDoDestino = {
   key: string;
   label: string;
-  /** Pergunta padrão; o passo pode trocar em `prompts[key]`. */
+  /** Default question; the step can override it in `prompts[key]`. */
   prompt: string;
   kind: "text" | "file";
-  /** Mensagem de erro para o cliente, ou null quando a resposta serve. */
+  /** Error message for the customer, or null when the answer is fine. */
   validate?: (resposta: RespostaDoCliente) => string | null;
-  /** Valor que já se conhece da conversa (o nome, por exemplo): não pergunta. */
+  /** Value already known from the conversation (the name, for example): not asked. */
   prefill?: (sessao: SessaoDoRobo) => string | null;
 };
 
@@ -52,12 +52,12 @@ export type Destino = {
   label: string;
   params: ParamDoDestino[];
   campos: CampoDoDestino[];
-  /** Quando o destino não se aplica a esta conversa, a mensagem para o cliente. */
+  /** When the destination does not apply to this conversation, the message for the customer. */
   readImpedimento?: (sessao: SessaoDoRobo) => string | null;
   run: (ctx: ContextoDoDestino) => Promise<ResultadoDoDestino>;
 };
 
-/** O passo gravado em `chat_bot_flows.steps`. */
+/** The step stored in `chat_bot_flows.steps`. */
 export type AcaoStep = {
   type: "action";
   destino: string;

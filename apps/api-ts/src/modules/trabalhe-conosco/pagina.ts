@@ -1,21 +1,21 @@
 /**
- * A página pública "Trabalhe conosco" — HTML inteiro, servido pela própria API,
- * no mesmo molde do portal do cliente (`modules/portal/pagina.ts`): sem barra
- * lateral, sem bundle do web, sem script de terceiro. Quem chega aqui faz uma
- * coisa só, manda o currículo, e some.
+ * The public "Work with us" page — whole HTML, served by the API itself,
+ * in the same mold as the customer portal (`modules/portal/pagina.ts`): no side
+ * bar, no web bundle, no third-party script. Whoever arrives here does one
+ * thing only, sends the résumé, and leaves.
  *
- * O prazo de guarda aparece no aviso da LGPD e vem do espaço, por isso a página
- * recebe os dados já resolvidos pelo servidor.
+ * The retention period shows up in the LGPD notice and comes from the workspace, so the page
+ * receives the data already resolved by the server.
  */
 
 export type DadosDaPagina = {
-  /** Nome do espaço, no cabeçalho. */
+  /** Workspace name, in the header. */
   nome: string;
-  /** Slug que volta no envio. */
+  /** Slug that comes back on submit. */
   workspace: string;
-  /** Interruptor do espaço: desligado mostra o aviso de inscrições fechadas. */
+  /** Workspace switch: when off it shows the notice that applications are closed. */
   isAberto: boolean;
-  /** Prazo de guarda em dias, para o aviso da LGPD. */
+  /** Retention period in days, for the LGPD notice. */
   retencaoDias: number;
 };
 
@@ -23,14 +23,14 @@ const escapar = (texto: string): string =>
   texto.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 
 const CAMPOS = [
-  { name: "name", rotulo: "Nome completo", tipo: "text", autocomplete: "name" },
-  { name: "email", rotulo: "E-mail", tipo: "email", autocomplete: "email" },
-  { name: "phone", rotulo: "Telefone com DDD", tipo: "tel", autocomplete: "tel" },
-  { name: "position", rotulo: "Vaga de interesse", tipo: "text", autocomplete: "off" },
-  { name: "city", rotulo: "Cidade onde mora", tipo: "text", autocomplete: "address-level2" },
+  { name: "name", rotulo: "Full name", tipo: "text", autocomplete: "name" },
+  { name: "email", rotulo: "Email", tipo: "email", autocomplete: "email" },
+  { name: "phone", rotulo: "Phone with area code", tipo: "tel", autocomplete: "tel" },
+  { name: "position", rotulo: "Position of interest", tipo: "text", autocomplete: "off" },
+  { name: "city", rotulo: "City where you live", tipo: "text", autocomplete: "address-level2" },
 ];
 
-/** Telefone e cidade cabem lado a lado; nome e e-mail pedem a linha inteira. */
+/** Phone and city fit side by side; name and email take the whole row. */
 const EM_COLUNAS = new Set(["phone", "city"]);
 
 const campoDeTexto = (campo: (typeof CAMPOS)[number]): string => `
@@ -49,18 +49,18 @@ const camposEmColunas = (): string => {
 
 export function paginaTrabalheConosco(dados: DadosDaPagina): string {
   const nome = escapar(dados.nome);
-  const guarda = `Seus dados e seu currículo ficam guardados por até ${dados.retencaoDias} dias e são usados só para processos de seleção.`;
+  const guarda = `Your data and your résumé are kept for up to ${dados.retencaoDias} days and are used only for selection processes.`;
   return `<!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="index, follow" />
-<title>Trabalhe conosco</title>
+<title>Work with us</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  /* Azuis e dourado tirados da própria logo da Quality. */
+  /* Blues and gold taken from the Quality logo itself. */
   --azul:#0f4c81;
   --azul-claro:#1f86c8;
   --dourado:#c9a227;
@@ -90,7 +90,7 @@ body{
   font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased;
 }
-/* Faixa da marca: fundo escuro porque a logo é branca. */
+/* Brand strip: dark background because the logo is white. */
 .topo{
   background:linear-gradient(120deg,#0b3d68 0%,#0f4c81 45%,#1f86c8 100%);
   padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
@@ -165,7 +165,7 @@ textarea{min-height:104px;resize:vertical}
 }
 .rodape{max-width:1060px;margin:0 auto;padding:0 24px 40px;color:var(--tinta3);font-size:13px}
 .escondido{display:none!important}
-/* Campo isca contra robô: fora da tela e fora do alcance do teclado. */
+/* Bot trap field: off screen and out of keyboard reach. */
 .isca{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 </style>
 </head>
@@ -177,64 +177,64 @@ textarea{min-height:104px;resize:vertical}
 <main class="env">
  <div class="duas">
   <section class="chamada">
-    <h1>Trabalhe <em>conosco</em></h1>
-    <p class="sub">Deixe seu currículo com a gente. Assim que abrir uma vaga do seu perfil, a equipe entra em contato.</p>
+    <h1>Work <em>with us</em></h1>
+    <p class="sub">Leave your résumé with us. As soon as a position that fits your profile opens, the team gets in touch.</p>
     <ul class="pontos">
-      <li><span class="marca-ponto">1</span><span><b>Leva dois minutos</b>Preencha os dados e anexe o PDF do currículo.</span></li>
-      <li><span class="marca-ponto">2</span><span><b>Fica no nosso banco</b>Seu currículo entra na seleção das vagas do seu perfil.</span></li>
-      <li><span class="marca-ponto">3</span><span><b>A gente procura você</b>Surgiu a vaga, a equipe entra em contato pelo e-mail ou telefone que você deixar.</span></li>
+      <li><span class="marca-ponto">1</span><span><b>Takes two minutes</b>Fill in your details and attach your résumé as a PDF.</span></li>
+      <li><span class="marca-ponto">2</span><span><b>Stays in our database</b>Your résumé enters the selection for positions that fit your profile.</span></li>
+      <li><span class="marca-ponto">3</span><span><b>We come to you</b>When a position comes up, the team contacts you by the email or phone you leave.</span></li>
     </ul>
     <p class="selo-lgpd">${escapar(guarda)}</p>
   </section>
 
   <div>
   <section class="cartao ${dados.isAberto ? "escondido" : ""}" id="fechado">
-    <p class="aviso">As inscrições estão fechadas no momento. Tente de novo mais tarde.</p>
+    <p class="aviso">Applications are closed at the moment. Try again later.</p>
   </section>
 
   <form class="cartao ${dados.isAberto ? "" : "escondido"}" id="form" novalidate>
-    <h2>Seus dados</h2>
-    <p class="ajuda">Todos os campos são obrigatórios, menos a mensagem.</p>
+    <h2>Your details</h2>
+    <p class="ajuda">All fields are required, except the message.</p>
     <p class="aviso erro escondido" id="aviso"></p>
 ${camposEmColunas()}
 
     <div class="campo">
-      <label for="c-message">Mensagem (opcional)</label>
+      <label for="c-message">Message (optional)</label>
       <textarea id="c-message" name="message" maxlength="2000"></textarea>
       <p class="erro escondido" data-erro="message"></p>
     </div>
 
     <div class="campo" id="campo-file">
-      <label for="c-file">Currículo em PDF</label>
+      <label for="c-file">Résumé as PDF</label>
       <label class="arquivo" for="c-file" id="area-do-arquivo">
         <span class="icone-arq">PDF</span>
-        <span class="nome" id="nome-do-arquivo">Escolher arquivo, ou arraste aqui</span>
+        <span class="nome" id="nome-do-arquivo">Choose a file, or drag it here</span>
         <input id="c-file" name="file" type="file" accept="application/pdf" required />
       </label>
-      <p class="dica">Só PDF, de até 10 MB.</p>
+      <p class="dica">PDF only, up to 10 MB.</p>
       <p class="erro escondido" data-erro="file"></p>
     </div>
 
     <div class="isca" aria-hidden="true">
-      <label for="c-sobrenome">Sobrenome</label>
+      <label for="c-sobrenome">Last name</label>
       <input id="c-sobrenome" name="sobrenome" type="text" tabindex="-1" autocomplete="off" />
     </div>
 
     <div class="campo" id="campo-aceite_lgpd">
       <label class="aceite" for="c-aceite">
         <input id="c-aceite" name="aceite_lgpd" type="checkbox" />
-        <span>Autorizo a guarda dos meus dados para processos de seleção.</span>
+        <span>I authorize the storage of my data for selection processes.</span>
       </label>
       <p class="erro escondido" data-erro="aceite_lgpd"></p>
     </div>
 
-    <button class="botao" type="submit" id="enviar">Enviar currículo</button>
+    <button class="botao" type="submit" id="enviar">Send résumé</button>
   </form>
 
   <section class="cartao pronto escondido" id="pronto">
     <span class="icone">✓</span>
-    <h2>Currículo recebido</h2>
-    <p class="ajuda">Obrigado pelo interesse. A equipe guarda seu currículo e entra em contato quando surgir uma vaga.</p>
+    <h2>Résumé received</h2>
+    <p class="ajuda">Thank you for your interest. The team keeps your résumé and gets in touch when a position comes up.</p>
   </section>
   </div>
  </div>
@@ -250,7 +250,7 @@ const arquivo = document.getElementById("c-file");
 const nomeDoArquivo = document.getElementById("nome-do-arquivo");
 
 const areaDoArquivo = document.getElementById("area-do-arquivo");
-const SEM_ARQUIVO = "Escolher arquivo, ou arraste aqui";
+const SEM_ARQUIVO = "Choose a file, or drag it here";
 
 function mostrarArquivo() {
   const nome = arquivo.files?.[0]?.name;
@@ -298,7 +298,7 @@ function mostrarErros(corpo) {
     p.closest(".campo")?.classList.add("recusado");
   });
   if (itens.length) return;
-  aviso.textContent = corpo?.detail || "Não foi possível enviar agora. Tente de novo em alguns minutos.";
+  aviso.textContent = corpo?.detail || "Could not send right now. Try again in a few minutes.";
   aviso.classList.remove("escondido");
 }
 
@@ -306,7 +306,7 @@ form?.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   limparErros();
   enviar.disabled = true;
-  enviar.textContent = "Enviando...";
+  enviar.textContent = "Sending...";
   try {
     const resposta = await fetch("/trabalhe-conosco/api/inscricao?workspace=" + encodeURIComponent(WORKSPACE), {
       method: "POST",
@@ -323,7 +323,7 @@ form?.addEventListener("submit", async (evento) => {
     mostrarErros({});
   } finally {
     enviar.disabled = false;
-    enviar.textContent = "Enviar currículo";
+    enviar.textContent = "Send résumé";
   }
 });
 </script>

@@ -56,7 +56,7 @@ export const ProjectLevelWorkItemFiltersHOC = observer(function ProjectLevelWork
   const {getProjectModuleIds} = useModule();
   const {getProjectStateIds} = useProjectState();
   // derived values
-  // Salvar o filtro como visão (ou atualizar a visão): view.create no sistema.
+  // Save the filter as a view (or update the view): view.create in the system.
   const canSaveView = canInProject("view.create", projectId);
   const projectDetails = getProjectById(projectId);
   const viewDetails = entityId ? getViewById(entityId) : null;
@@ -116,8 +116,8 @@ export const ProjectLevelWorkItemFiltersHOC = observer(function ProjectLevelWork
       if (!viewDetails) {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Não encontramos a visualização",
-          message: "A visualização que você está tentando atualizar não existe.",
+          title: "We could not find the view",
+          message: "The view you are trying to update does not exist.",
         });
 
         return;
@@ -129,15 +129,15 @@ export const ProjectLevelWorkItemFiltersHOC = observer(function ProjectLevelWork
         .then(() => {
           setToast({
             type: TOAST_TYPE.SUCCESS,
-            title: "Sucesso!",
-            message: "Sua visualização foi atualizada com sucesso.",
+            title: "Success!",
+            message: "Your view was updated successfully.",
           });
         })
         .catch(() => {
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
-            message: "Não foi possível atualizar sua visualização. Tente novamente.",
+            title: "Error!",
+            message: "Could not update your view. Try again.",
           });
         });
     },

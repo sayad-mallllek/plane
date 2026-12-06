@@ -1,4 +1,4 @@
-/** Resultado da busca dentro da wiki: título e um trecho do texto. */
+/** Search result inside the wiki: title and a text excerpt. */
 import Link from "next/link";
 import { PageIcon } from "@plane/propel/icons";
 import type { TWikiSearchResult } from "@plane/types";
@@ -15,7 +15,7 @@ export function WikiSearchResults(props: Props) {
   const { workspaceSlug, results, isLoading, activePageId } = props;
 
   if (isLoading) return <p className="px-2 py-3 text-13 text-tertiary">Buscando...</p>;
-  if (!results.length) return <p className="px-2 py-3 text-13 text-tertiary">Nenhuma página encontrada.</p>;
+  if (!results.length) return <p className="px-2 py-3 text-13 text-tertiary">No pages found.</p>;
 
   return (
     <ul className="space-y-0.5">

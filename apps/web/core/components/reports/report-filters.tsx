@@ -1,6 +1,6 @@
 /**
- * Barra de filtros dos relatórios. Cada filtro do catálogo tem o seu controle
- * (strategy map); o relatório só mostra os que declara.
+ * Report filter bar. Each filter in the catalog has its own control
+ * (strategy map); the report only shows the ones it declares.
  */
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
@@ -21,7 +21,7 @@ type TControleProps = {
   estado: TEstadoDosFiltros;
   onChange: (patch: Partial<TEstadoDosFiltros>) => void;
   workspaceSlug: string;
-  /** Opções que o próprio relatório devolve (etapas, funções). */
+  /** Options the report itself returns (stages, roles). */
   opcoes: { etapas?: string[]; funcoes?: { key: string; nome: string }[] };
 };
 
@@ -42,7 +42,7 @@ function Campo({ rotulo, htmlFor, children }: { rotulo: string; htmlFor?: string
 function PeriodoControle({ estado, onChange }: TControleProps) {
   return (
     <>
-      <Campo rotulo="De" htmlFor="relatorio-de">
+      <Campo rotulo="From" htmlFor="relatorio-de">
         <input
           id="relatorio-de"
           type="date"
@@ -51,7 +51,7 @@ function PeriodoControle({ estado, onChange }: TControleProps) {
           className={INPUT_CLASS}
         />
       </Campo>
-      <Campo rotulo="Até" htmlFor="relatorio-ate">
+      <Campo rotulo="To" htmlFor="relatorio-ate">
         <input
           id="relatorio-ate"
           type="date"
@@ -67,7 +67,7 @@ function PeriodoControle({ estado, onChange }: TControleProps) {
 const SistemasControle = observer(function SistemasControle({ estado, onChange }: TControleProps) {
   const { workspaceProjectIds, getProjectById } = useProject();
   return (
-    <Campo rotulo="Sistemas">
+    <Campo rotulo="Systems">
       <ProjectDropdownBase
         multiple
         value={estado.projectIds}
@@ -75,7 +75,7 @@ const SistemasControle = observer(function SistemasControle({ estado, onChange }
         projectIds={workspaceProjectIds ?? []}
         getProjectById={getProjectById}
         buttonVariant="border-with-text"
-        placeholder="Todos os sistemas"
+        placeholder="All systems"
         className="min-w-[180px]"
         buttonClassName="h-8 text-12"
       />
@@ -85,12 +85,12 @@ const SistemasControle = observer(function SistemasControle({ estado, onChange }
 
 function EntidadeControle({ estado, onChange, workspaceSlug }: TControleProps) {
   return (
-    <Campo rotulo="Entidade">
+    <Campo rotulo="Entity">
       <EntityDropdown
         workspaceSlug={workspaceSlug}
         value={estado.entityId}
         onChange={(id) => onChange({ entityId: id })}
-        placeholder="Todas as entidades"
+        placeholder="All entities"
         className="min-w-[180px]"
       />
     </Campo>
@@ -99,13 +99,13 @@ function EntidadeControle({ estado, onChange, workspaceSlug }: TControleProps) {
 
 function PessoaControle({ estado, onChange }: TControleProps) {
   return (
-    <Campo rotulo="Pessoa">
+    <Campo rotulo="Person">
       <MemberDropdown
         multiple={false}
         value={estado.userId}
         onChange={(id) => onChange({ userId: id })}
         buttonVariant="border-with-text"
-        placeholder="Todas as pessoas"
+        placeholder="All people"
         className="min-w-[180px]"
         buttonClassName="h-8 text-12"
       />
@@ -126,11 +126,11 @@ function LocalControle({ estado, onChange }: TControleProps) {
           className={`${INPUT_CLASS} w-16`}
         />
       </Campo>
-      <Campo rotulo="Cidade" htmlFor="relatorio-cidade">
+      <Campo rotulo="City" htmlFor="relatorio-cidade">
         <input
           id="relatorio-cidade"
           value={estado.city}
-          placeholder="Todas"
+          placeholder="All"
           onChange={(e) => onChange({ city: e.target.value })}
           className={`${INPUT_CLASS} w-44`}
         />
@@ -155,12 +155,12 @@ const selectDeLista =
 
 function EtapaControle({ estado, onChange, opcoes }: TControleProps) {
   return (
-    <Campo rotulo="Etapa atual">
+    <Campo rotulo="Current stage">
       <SelectPesquisavel
         value={estado.etapa}
         onChange={(valor: string) => onChange({ etapa: valor })}
         opcoes={(opcoes.etapas ?? []).map((etapa) => ({ value: etapa, label: etapa }))}
-        opcaoVazia={{ value: "", label: "Todas as etapas" }}
+        opcaoVazia={{ value: "", label: "All stages" }}
         className="min-w-[160px]"
         buttonClassName="h-8 text-12"
       />
@@ -170,12 +170,12 @@ function EtapaControle({ estado, onChange, opcoes }: TControleProps) {
 
 function FuncaoControle({ estado, onChange, opcoes }: TControleProps) {
   return (
-    <Campo rotulo="Função">
+    <Campo rotulo="Role">
       <SelectPesquisavel
         value={estado.funcao}
         onChange={(valor: string) => onChange({ funcao: valor })}
         opcoes={(opcoes.funcoes ?? []).map((f) => ({ value: f.key, label: f.nome }))}
-        opcaoVazia={{ value: "", label: "Todas as funções" }}
+        opcaoVazia={{ value: "", label: "All roles" }}
         className="min-w-[160px]"
         buttonClassName="h-8 text-12"
       />
@@ -189,8 +189,8 @@ const CONTROLES: Record<TFiltroDoRelatorio, (props: TControleProps) => ReactNode
   entity: EntidadeControle,
   user: PessoaControle,
   location: LocalControle,
-  perfil: selectDeLista("Visão", "perfil", OPCOES_DE_PERFIL),
-  situacao: selectDeLista("Situação", "situacao", OPCOES_DE_SITUACAO),
+  perfil: selectDeLista("View", "perfil", OPCOES_DE_PERFIL),
+  situacao: selectDeLista("Status", "situacao", OPCOES_DE_SITUACAO),
   granularidade: selectDeLista("Agrupar por", "granularidade", OPCOES_DE_GRANULARIDADE),
   etapa: EtapaControle,
   funcao: FuncaoControle,

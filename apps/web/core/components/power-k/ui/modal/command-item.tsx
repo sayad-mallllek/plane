@@ -15,8 +15,8 @@ import { KeySequenceBadge, ShortcutBadge } from "./command-item-shortcut-badge";
 
 type Props = {
   /**
-   * Mantém o item visível mesmo com o filtro do cmdk ligado. Usado por resultados
-   * que já vieram filtrados do servidor — filtrar de novo no navegador esconderia
+   * Keeps the item visible even with the cmdk filter on. Used for results
+   * that already came filtered from the server — filtering again in the browser would hide
    * o que o servidor achou.
    */
   forceMount?: boolean;

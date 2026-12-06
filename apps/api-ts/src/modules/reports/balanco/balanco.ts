@@ -1,14 +1,14 @@
 /**
- * Balanço de chamados por mês ou por ano (`balanco_mensal_chamados.php` e
- * `balanco_anual_chamados.php` do SAC), com saldo acumulado.
+ * Ticket balance by month or by year (`balanco_mensal_chamados.php` and
+ * `balanco_anual_chamados.php` of the SAC), with cumulative balance.
  *
- *  - saldo anterior: chamados abertos antes do período e ainda não encerrados no início dele;
- *  - abertos / encerrados: dentro do período;
- *  - diferença: encerrados menos abertos (era o "saldo" do balanço mensal do SAC);
- *  - saldo atual: saldo anterior + abertos - encerrados (o "saldo" do anual).
+ *  - previous balance: tickets opened before the period and not yet closed at its start;
+ *  - opened / closed: within the period;
+ *  - difference: closed minus opened (it was the "balance" of the SAC monthly balance);
+ *  - current balance: previous balance + opened - closed (the "balance" of the annual one).
  *
- * Mês e ano em horário de Brasília. Cancelado também sai do saldo: o saldo é o
- * que continua em aberto. Puro.
+ * Month and year in Brasília time. Cancelled also leaves the balance: the balance is what
+ * remains open. Pure.
  */
 import { fromBrasilia, toBrasilia } from "@modules/reports/comum/periodo";
 
@@ -34,9 +34,9 @@ type Balde = { chave: string; inicio: Date; fim: Date };
 
 type EstrategiaDeBalde = {
   chave: (local: Date) => string;
-  /** Início (relógio de Brasília) do balde que contém `local`. */
+  /** Start (Brasília clock) of the bucket that contains `local`. */
   inicioDoBalde: (local: Date) => Date;
-  /** Início (relógio de Brasília) do balde seguinte. */
+  /** Start (Brasília clock) of the next bucket. */
   proximo: (inicioLocal: Date) => Date;
 };
 

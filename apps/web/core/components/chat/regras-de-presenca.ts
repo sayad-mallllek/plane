@@ -5,25 +5,25 @@
  */
 
 /**
- * Regras da presença do atendente.
+ * Agent presence rules.
  *
- * O chat considera atendente online quem tem um WebSocket vivo no servidor. Até
- * aqui esse socket só nascia dentro da tela do chat: quem não abria a tela ficava
- * offline o dia inteiro e a fila nunca entregava atendimento para ele. A presença
- * passou a ser do sistema inteiro, e este arquivo guarda as decisões dela, todas
- * puras, para poderem ser testadas sem navegador.
+ * The chat considers an agent online if they have a live WebSocket on the server. Until
+ * now that socket was only created inside the chat screen: whoever did not open the screen stayed
+ * offline all day and the queue never delivered a service to them. Presence
+ * became system-wide, and this file holds its decisions, all
+ * pure, so they can be tested without a browser.
  */
 
 export type EstadoDaPresenca = {
-  /** Espaço de trabalho aberto agora. Sem ele não há a quem se conectar. */
+  /** Workspace open right now. Without it there is nobody to connect to. */
   slug: string | undefined;
-  /** `enabled` da configuração do chat no espaço. */
+  /** `enabled` of the chat configuration in the workspace. */
   chatHabilitado: boolean;
-  /** A pessoa tem papel que atende (mesma pergunta do `ehAtendente` do servidor). */
+  /** The person has a role that serves (same question as the server's `ehAtendente`). */
   podeAtender: boolean;
 };
 
-/** Manter a presença aberta só faz sentido para quem realmente vai atender. */
+/** Keeping presence open only makes sense for whoever will actually serve. */
 export function shouldConnectPresenca(estado: EstadoDaPresenca): boolean {
   if (!estado.slug) return false;
   if (!estado.chatHabilitado) return false;
@@ -31,12 +31,12 @@ export function shouldConnectPresenca(estado: EstadoDaPresenca): boolean {
 }
 
 /**
- * Espera entre as tentativas de reconexão.
+ * Wait between reconnection attempts.
  *
- * Reconectar de 3 em 3 segundos para sempre, como era antes, multiplica a
- * enxurrada quando o servidor do chat cai: são todos os navegadores da empresa
- * batendo na porta ao mesmo tempo. Dobrando até o teto, a primeira queda continua
- * se resolvendo em segundos e a queda longa não vira ataque ao próprio servidor.
+ * Reconnecting every 3 seconds forever, as it was before, multiplies the
+ * flood when the chat server goes down: it is every browser in the company
+ * knocking on the door at the same time. Doubling up to the cap, the first drop still
+ * resolves in seconds and the long outage does not turn into an attack on the server itself.
  */
 export const RECONEXAO = { inicialMs: 2000, tetoMs: 30000 } as const;
 
@@ -46,11 +46,11 @@ export function delayDaReconexao(tentativa: number): number {
 }
 
 /**
- * A pessoa está na tela do atendente deste espaço?
+ * Is the person on the agent screen of this workspace?
  *
- * A comparação é por segmento: `/quality/chat-view/...` é a transcrição somente
- * leitura, não a tela que já mostra o atendimento chegando, então lá o aviso
- * continua valendo.
+ * The comparison is by segment: `/quality/chat-view/...` is the read-only
+ * transcript, not the screen that already shows the service arriving, so there the notice
+ * still applies.
  */
 export function isTelaDoChat(pathname: string | null | undefined, slug: string): boolean {
   if (!pathname || !slug) return false;
@@ -66,34 +66,34 @@ export type EventoDoChat = {
 };
 
 export type ContextoDoAviso = {
-  /** Na tela do chat quem avisa é a própria tela; dois avisos do mesmo fato irritam. */
+  /** On the chat screen the screen itself notifies; two notices for the same fact are irritating. */
   naTelaDoChat: boolean;
 };
 
 export type AvisoDeAtendimento = {
-  /** Identifica o aviso para não empilhar o mesmo várias vezes. */
+  /** Identifies the notice so the same one is not stacked several times. */
   chave: string;
   titulo: string;
   corpo: string;
 };
 
-const SEM_NOME = "Visitante";
-const CHAMADO_A_AGIR = "Abra o chat para responder.";
+const SEM_NOME = "Visitor";
+const CHAMADO_A_AGIR = "Open the chat to reply.";
 
 /**
- * Um texto por tipo de evento.
+ * One text per event type.
  *
- * Mapa em vez de cadeia de `if`: evento novo é uma linha aqui, e o que não está
- * no mapa simplesmente não vira aviso.
+ * Map instead of an `if` chain: a new event is one line here, and whatever is not
+ * in the map simply does not become a notice.
  */
 const TEXTO_DO_EVENTO: Record<string, (evento: EventoDoChat, nome: string) => { titulo: string; corpo: string }> = {
-  "session.assigned": (_evento, nome) => ({ titulo: `Novo atendimento de ${nome}.`, corpo: CHAMADO_A_AGIR }),
+  "session.assigned": (_evento, nome) => ({ titulo: `New service from ${nome}.`, corpo: CHAMADO_A_AGIR }),
   "session.transferred": (_evento, nome) => ({
-    titulo: `Atendimento de ${nome} transferido para você.`,
+    titulo: `Service from ${nome} transferred to you.`,
     corpo: CHAMADO_A_AGIR,
   }),
   "session.client_message": (evento, nome) => ({
-    titulo: `Nova mensagem de ${nome}.`,
+    titulo: `New message from ${nome}.`,
     corpo: evento.preview || CHAMADO_A_AGIR,
   }),
 };

@@ -117,7 +117,7 @@ export class InstanceStore implements IInstanceStore {
     } catch (error) {
       console.error("Error fetching the instance info");
       this.isLoading = false;
-      this.error = { message: "Falha ao buscar as informações da instância" };
+      this.error = { message: "Failed to fetch the instance information" };
       this.instanceStatus = {
         status: EInstanceStatus.ERROR,
       };

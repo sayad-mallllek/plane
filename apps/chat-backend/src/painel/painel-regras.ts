@@ -1,27 +1,27 @@
 /**
- * Painel de TV do atendimento (as abas do `chatger` do SAC: Em Atendimento,
- * Pausa, Não Iniciado, Espera, Inativo e Fechou Chat).
+ * Support TV panel (the SAC `chatger` tabs: In Service,
+ * Paused, Not Started, Waiting, Inactive and Chat Closed).
  *
- * Aqui mora a tradução do nosso ciclo de vida para as abas do legado, e o
- * tempo que cada aba mostra — que NÃO é o mesmo em todas: quem está na fila
- * espera desde que abriu a conversa; quem está em atendimento está parado
- * desde a última mensagem de qualquer lado; quem já encerrou tem duração.
+ * This is where our lifecycle is translated into the legacy tabs, and the
+ * time each tab shows — which is NOT the same in all of them: whoever is in the queue
+ * has waited since the conversation opened; whoever is in service is idle
+ * since the last message from either side; whoever has already closed has a duration.
  *
- * Puro: as conversas entram já carregadas (ver `painel.service.ts`).
+ * Pure: conversations come in already loaded (see `painel.service.ts`).
  */
 
 export const ABAS_DO_PAINEL = [
-  { chave: "em_atendimento", rotulo: "Em Atendimento" },
-  { chave: "pausa", rotulo: "Pausa" },
-  { chave: "nao_iniciado", rotulo: "Não Iniciado" },
-  { chave: "espera", rotulo: "Espera" },
-  { chave: "inativo", rotulo: "Inativo" },
-  { chave: "fechou_chat", rotulo: "Fechou Chat" },
+  { chave: "em_atendimento", rotulo: "In Service" },
+  { chave: "pausa", rotulo: "Paused" },
+  { chave: "nao_iniciado", rotulo: "Not Started" },
+  { chave: "espera", rotulo: "Waiting" },
+  { chave: "inativo", rotulo: "Inactive" },
+  { chave: "fechou_chat", rotulo: "Chat Closed" },
 ] as const;
 
 export type AbaDoPainel = (typeof ABAS_DO_PAINEL)[number]["chave"];
 
-/** Como o tempo da linha é lido na tela. */
+/** How the row's time is read on screen. */
 export type TipoDoTempo = "espera" | "parado" | "duracao";
 
 export const TEMPO_DA_ABA: Record<AbaDoPainel, TipoDoTempo> = {
@@ -43,27 +43,27 @@ export type SessaoDoPainel = {
   lastAttendantMessageAt: Date | null;
 };
 
-/** Encerramentos em que o cliente simplesmente parou de responder. */
+/** Closings where the customer simply stopped replying. */
 const FINS_INATIVOS = new Set(["inatividade", "pausa_vencida", "abandono"]);
 
 const POR_SITUACAO: { quando: (s: SessaoDoPainel) => boolean; aba: AbaDoPainel }[] = [
   { quando: (s) => s.status === "paused", aba: "pausa" },
   { quando: (s) => s.status === "bot" || s.status === "queued", aba: "espera" },
-  // Atribuída, mas o atendente ainda não escreveu nada: é o "Não Iniciado" do SAC.
+  // Assigned, but the agent has not written anything yet: it is the SAC "Not Started".
   { quando: (s) => s.status === "active" && s.lastAttendantMessageAt === null, aba: "nao_iniciado" },
   { quando: (s) => s.status === "active", aba: "em_atendimento" },
   { quando: (s) => s.status === "closed" && FINS_INATIVOS.has(s.endKind ?? ""), aba: "inativo" },
   { quando: (s) => s.status === "closed", aba: "fechou_chat" },
 ];
 
-/** Em que aba a conversa aparece; `null` quando não aparece em nenhuma. */
+/** In which tab the conversation appears; `null` when it appears in none. */
 export function classifyAbaDoPainel(sessao: SessaoDoPainel): AbaDoPainel | null {
   return POR_SITUACAO.find((regra) => regra.quando(sessao))?.aba ?? null;
 }
 
 const segundosEntre = (de: Date, ate: Date) => Math.max(0, Math.round((ate.getTime() - de.getTime()) / 1000));
 
-/** Última mensagem de qualquer lado; sem mensagem nenhuma, a abertura. */
+/** Last message from either side; with no messages at all, the opening. */
 export function readUltimaAtividade(sessao: SessaoDoPainel): Date {
   const mensagens = [sessao.lastClientMessageAt, sessao.lastAttendantMessageAt].filter((d): d is Date => d !== null);
   return mensagens.length ? new Date(Math.max(...mensagens.map((d) => d.getTime()))) : sessao.createdAt;
@@ -75,14 +75,14 @@ const INICIO_DO_TEMPO: Record<TipoDoTempo, (s: SessaoDoPainel) => Date> = {
   duracao: (s) => s.createdAt,
 };
 
-/** Segundos que a aba mostra para aquela conversa. */
+/** Seconds the tab shows for that conversation. */
 export function readTempoDaLinha(aba: AbaDoPainel, sessao: SessaoDoPainel, agora: Date): number {
   const tipo = TEMPO_DA_ABA[aba];
   const fim = tipo === "duracao" ? (sessao.closedAt ?? agora) : agora;
   return segundosEntre(INICIO_DO_TEMPO[tipo](sessao), fim);
 }
 
-/** Como o cliente aparece na coluna "Contato": telefone, e-mail ou o nome. */
+/** How the customer appears in the "Contact" column: phone, email or the name. */
 export function readContato(sessao: {
   clientPhone: string | null;
   clientEmail?: string | null;
@@ -104,8 +104,8 @@ export const SITUACOES_DO_ATENDENTE = ["online", "invisivel", "offline"] as cons
 export type SituacaoDoAtendente = (typeof SITUACOES_DO_ATENDENTE)[number];
 
 /**
- * Conectado e visível é "online"; conectado mas escondido pelo administrador
- * aparece como "invisível" (ele atende, mas a fila não o escolhe); o resto é
+ * Connected and visible is "online"; connected but hidden by the administrator
+ * appears as "invisible" (they serve, but the queue does not pick them); the rest is
  * "offline".
  */
 export const readSituacaoDoAtendente = (atendente: { conectado: boolean; invisivel: boolean }): SituacaoDoAtendente => {
@@ -114,10 +114,10 @@ export const readSituacaoDoAtendente = (atendente: { conectado: boolean; invisiv
 };
 
 /**
- * A lateral mostra só quem está em alguma fila de atendimento. Quem tem a ação
- * de atender mas não entrou em fila nenhuma nunca recebe conversa distribuída,
- * então sua linha só enchia a TV de "Offline". Vale inclusive para quem está
- * online fora de fila.
+ * The sidebar shows only who is in some support queue. Whoever has the action
+ * to serve but is in no queue never receives a distributed conversation,
+ * so their row only filled the TV with "Offline". It also applies to whoever is
+ * online outside a queue.
  */
 export function filterAtendentesEmFila<T extends { id: string }>(atendentes: T[], emFila: ReadonlySet<string>): T[] {
   return atendentes.filter((atendente) => emFila.has(atendente.id));
@@ -125,7 +125,7 @@ export function filterAtendentesEmFila<T extends { id: string }>(atendentes: T[]
 
 const PESO_DA_SITUACAO: Record<SituacaoDoAtendente, number> = { online: 0, invisivel: 1, offline: 2 };
 
-/** Online primeiro, depois quem tem mais conversa, depois em ordem alfabética. */
+/** Online first, then whoever has more conversations, then alphabetical order. */
 export function sortAtendentes(atendentes: AtendenteDoPainel[]): AtendenteDoPainel[] {
   return atendentes.toSorted(
     (a, b) =>

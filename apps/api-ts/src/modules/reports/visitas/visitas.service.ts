@@ -1,4 +1,4 @@
-/** Recorte (UF, cidade, sistema) e contagem por sistema da "Visão geral de visitas". */
+/** Filter (state, city, system) and count by system of the "Visits overview". */
 import { projectNameMap, readTexto, type Filters } from "@modules/reports/comum/filtros";
 import { countVisitasPorSistema, type FiltroDeVisitas, type VisitaDoRecorte } from "@modules/reports/visitas/visitas";
 
@@ -8,7 +8,7 @@ export const readFiltroDeVisitas = (query: Record<string, unknown>, f: Filters):
   projetoIds: f.projectIds,
 });
 
-/** A visita como o relatório lê: a UF e a cidade da entidade entram no recorte. */
+/** The visit as the report reads it: the entity state and city enter the filter. */
 export const toVisitaDoRecorte = <
   T extends { city: string | null; projectIds: unknown; entity: { city: string | null; state: string | null } | null },
 >(

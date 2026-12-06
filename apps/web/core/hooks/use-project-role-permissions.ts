@@ -1,16 +1,16 @@
 /**
- * Permissões dentro de um sistema (projeto), para quem está logado.
+ * Permissions within a system (project), for whoever is logged in.
  *
  * Usage:
  *   const { canChangePriority, canMoveToState, isPermissionsLoading } = useProjectRolePermissions();
  *
- * Toda decisão sai da matriz de ações (`GET /roles/me/`: função + exceções por
- * pessoa), a mesma que o api-ts confere; não há matriz por nível de papel no
- * web. Participar do sistema (`role` do vínculo) é o que restringe ao sistema.
+ * Every decision comes from the action matrix (`GET /roles/me/`: role + per-person
+ * exceptions), the same one api-ts checks; there is no per-role-level matrix in the
+ * web. Taking part in the system (the link's `role`) is what restricts to the system.
  *
- * Transição de etapa usa a configuração de funções do workspace
- * (`GET /roles/` → `role.transitions`), a mesma tabela `role_state_transitions`
- * que o backend aplica em `canTransition()`.
+ * Stage transition uses the workspace roles configuration
+ * (`GET /roles/` → `role.transitions`), the same `role_state_transitions` table
+ * the backend applies in `canTransition()`.
  */
 import { useParams } from "next/navigation";
 import type { EUserProjectRoles } from "@plane/types";
@@ -29,8 +29,8 @@ export function useProjectRolePermissions(projectId?: string) {
       ? (getProjectRoleByWorkspaceSlugAndProjectId(slug, resolvedProjectId) as EUserProjectRoles | undefined)
       : undefined;
 
-  // Role configurável do workspace (tela "Funções e permissões"): só as
-  // transições de etapa saem dela.
+  // Configurable workspace role ("Roles and permissions" screen): only the
+  // stage transitions come from it.
   const { workflowRole, isLoading: isRolesLoading } = useWorkflowRole(slug, role);
   const { can: canInWorkspace, isLoading: isMyActionsLoading } = useMyWorkspaceActions(slug);
   const isPermissionsLoading = isRolesLoading || isMyActionsLoading;
@@ -40,18 +40,18 @@ export function useProjectRolePermissions(projectId?: string) {
   const canMoveUnrestricted = can("state.unrestricted");
 
   /**
-   * Verifica uma transição de etapa contra `role.transitions`, exatamente as
-   * linhas que o backend consulta em `canTransition()`.
+   * Checks a stage transition against `role.transitions`, exactly the
+   * rows the backend consults in `canTransition()`.
    *
-   * Enquanto a configuração de funções não chegou devolve `false`: quem chama
-   * deve usar `isPermissionsLoading` para desabilitar o controle em vez de
-   * receber uma resposta inventada.
+   * While the roles configuration has not arrived it returns `false`: the caller
+   * must use `isPermissionsLoading` to disable the control instead of
+   * receiving an invented answer.
    */
   const canMoveToState = (fromGroup: string, toGroup: string, fromName?: string, toName?: string): boolean => {
     if (!role || isPermissionsLoading) return false;
     if (fromName && toName && fromName === toName) return true; // no-op move
-    // Papel sem função configurada no workspace: o backend resolve para um papel
-    // sem `id` e libera a transição; o frontend acompanha, em vez de divergir.
+    // A role with no configured function in the workspace: the backend resolves to a role
+    // without `id` and allows the transition; the frontend follows, instead of diverging.
     if (!workflowRole) return true;
     if (canMoveUnrestricted) return true;
     return workflowRole.transitions.some(
@@ -66,13 +66,13 @@ export function useProjectRolePermissions(projectId?: string) {
 
   return {
     role,
-    /** true enquanto a configuração de funções do workspace não chegou. */
+    /** true while the workspace roles configuration has not arrived. */
     isPermissionsLoading,
-    /** Qualquer ação do catálogo, dentro deste sistema. */
+    /** Any catalog action, within this system. */
     canDo: can,
     canMoveUnrestricted,
     canMoveToState,
-    /** Alterar a prioridade (Gestor e admin por padrão; demais por concessão). */
+    /** Change the priority (Manager and admin by default; others by grant). */
     canChangePriority: can("issue.priority"),
     canCreateIntake: can("intake.create"),
     canDeleteOthersComment: can("comment.delete.all"),

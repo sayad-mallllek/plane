@@ -1,15 +1,15 @@
-// A marca da Quality nas páginas PÚBLICAS (portal do cliente, trabalhe
-// conosco). Elas são HTML servido pela própria API, sem bundle do web, então o
-// arquivo sai daqui e não do `apps/web/public`.
+// The Quality brand on the PUBLIC pages (customer portal, work with
+// us). They are HTML served by the API itself, without the web bundle, so the
+// file comes from here and not from `apps/web/public`.
 //
-// Serve como arquivo, e não embutida em base64: 32 KB em toda carga de página
-// é desperdício, e o navegador guarda a imagem por um ano. Quando a arte mudar,
-// troque o arquivo E o nome da rota (ex.: `marca-2.png`), senão quem já visitou
-// continua vendo a antiga até o cache vencer.
+// Served as a file, not embedded in base64: 32 KB on every page load
+// is wasteful, and the browser keeps the image for a year. When the art changes,
+// change the file AND the route name (e.g. `marca-2.png`), otherwise whoever already visited
+// keeps seeing the old one until the cache expires.
 
 const ARQUIVO = new URL("../assets/marca-quality.png", import.meta.url);
 
-/** Logo da Quality em PNG, com cache longo (o conteúdo nunca muda no ar). */
+/** Quality logo as PNG, with a long cache (the content never changes live). */
 export const respostaDaMarca = (): Response =>
   new Response(Bun.file(ARQUIVO), {
     headers: {

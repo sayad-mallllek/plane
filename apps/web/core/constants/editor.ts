@@ -54,20 +54,20 @@ export type ToolbarMenuItem<T extends TEditorCommands = TEditorCommands> = {
 };
 
 export const TYPOGRAPHY_ITEMS: ToolbarMenuItem<"text" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6">[] = [
-  { itemKey: "text", renderKey: "text", name: "Texto", icon: CaseSensitive, editors: ["document"] },
-  { itemKey: "h1", renderKey: "h1", name: "Título 1", icon: Heading1, editors: ["document"] },
-  { itemKey: "h2", renderKey: "h2", name: "Título 2", icon: Heading2, editors: ["document"] },
-  { itemKey: "h3", renderKey: "h3", name: "Título 3", icon: Heading3, editors: ["document"] },
-  { itemKey: "h4", renderKey: "h4", name: "Título 4", icon: Heading4, editors: ["document"] },
-  { itemKey: "h5", renderKey: "h5", name: "Título 5", icon: Heading5, editors: ["document"] },
-  { itemKey: "h6", renderKey: "h6", name: "Título 6", icon: Heading6, editors: ["document"] },
+  { itemKey: "text", renderKey: "text", name: "Text", icon: CaseSensitive, editors: ["document"] },
+  { itemKey: "h1", renderKey: "h1", name: "Heading 1", icon: Heading1, editors: ["document"] },
+  { itemKey: "h2", renderKey: "h2", name: "Heading 2", icon: Heading2, editors: ["document"] },
+  { itemKey: "h3", renderKey: "h3", name: "Heading 3", icon: Heading3, editors: ["document"] },
+  { itemKey: "h4", renderKey: "h4", name: "Heading 4", icon: Heading4, editors: ["document"] },
+  { itemKey: "h5", renderKey: "h5", name: "Heading 5", icon: Heading5, editors: ["document"] },
+  { itemKey: "h6", renderKey: "h6", name: "Heading 6", icon: Heading6, editors: ["document"] },
 ];
 
 export const TEXT_ALIGNMENT_ITEMS: ToolbarMenuItem<"text-align">[] = [
   {
     itemKey: "text-align",
     renderKey: "text-align-left",
-    name: "Alinhar à esquerda",
+    name: "Align left",
     icon: AlignLeft,
     shortcut: ["Cmd", "Shift", "L"],
     editors: ["lite", "document"],
@@ -78,7 +78,7 @@ export const TEXT_ALIGNMENT_ITEMS: ToolbarMenuItem<"text-align">[] = [
   {
     itemKey: "text-align",
     renderKey: "text-align-center",
-    name: "Centralizar",
+    name: "Center",
     icon: AlignCenter,
     shortcut: ["Cmd", "Shift", "E"],
     editors: ["lite", "document"],
@@ -89,7 +89,7 @@ export const TEXT_ALIGNMENT_ITEMS: ToolbarMenuItem<"text-align">[] = [
   {
     itemKey: "text-align",
     renderKey: "text-align-right",
-    name: "Alinhar à direita",
+    name: "Align right",
     icon: AlignRight,
     shortcut: ["Cmd", "Shift", "R"],
     editors: ["lite", "document"],
@@ -103,7 +103,7 @@ const BASIC_MARK_ITEMS: ToolbarMenuItem<"bold" | "italic" | "underline" | "strik
   {
     itemKey: "bold",
     renderKey: "bold",
-    name: "Negrito",
+    name: "Bold",
     icon: Bold,
     shortcut: ["Cmd", "B"],
     editors: ["lite", "document"],
@@ -111,7 +111,7 @@ const BASIC_MARK_ITEMS: ToolbarMenuItem<"bold" | "italic" | "underline" | "strik
   {
     itemKey: "italic",
     renderKey: "italic",
-    name: "Itálico",
+    name: "Italic",
     icon: Italic,
     shortcut: ["Cmd", "I"],
     editors: ["lite", "document"],
@@ -119,7 +119,7 @@ const BASIC_MARK_ITEMS: ToolbarMenuItem<"bold" | "italic" | "underline" | "strik
   {
     itemKey: "underline",
     renderKey: "underline",
-    name: "Sublinhado",
+    name: "Underline",
     icon: Underline,
     shortcut: ["Cmd", "U"],
     editors: ["lite", "document"],
@@ -127,7 +127,7 @@ const BASIC_MARK_ITEMS: ToolbarMenuItem<"bold" | "italic" | "underline" | "strik
   {
     itemKey: "strikethrough",
     renderKey: "strikethrough",
-    name: "Tachado",
+    name: "Strikethrough",
     icon: Strikethrough,
     shortcut: ["Cmd", "Shift", "S"],
     editors: ["lite", "document"],
@@ -138,7 +138,7 @@ const LIST_ITEMS: ToolbarMenuItem<"bulleted-list" | "numbered-list" | "to-do-lis
   {
     itemKey: "numbered-list",
     renderKey: "numbered-list",
-    name: "Lista numerada",
+    name: "Numbered list",
     icon: ListOrdered,
     shortcut: ["Cmd", "Shift", "7"],
     editors: ["lite", "document"],
@@ -146,7 +146,7 @@ const LIST_ITEMS: ToolbarMenuItem<"bulleted-list" | "numbered-list" | "to-do-lis
   {
     itemKey: "bulleted-list",
     renderKey: "bulleted-list",
-    name: "Lista com marcadores",
+    name: "Bulleted list",
     icon: List,
     shortcut: ["Cmd", "Shift", "8"],
     editors: ["lite", "document"],
@@ -154,7 +154,7 @@ const LIST_ITEMS: ToolbarMenuItem<"bulleted-list" | "numbered-list" | "to-do-lis
   {
     itemKey: "to-do-list",
     renderKey: "to-do-list",
-    name: "Lista de tarefas",
+    name: "To-do list",
     icon: ListTodo,
     shortcut: ["Cmd", "Shift", "9"],
     editors: ["lite", "document"],
@@ -162,14 +162,14 @@ const LIST_ITEMS: ToolbarMenuItem<"bulleted-list" | "numbered-list" | "to-do-lis
 ];
 
 const USER_ACTION_ITEMS: ToolbarMenuItem<"quote" | "code">[] = [
-  { itemKey: "quote", renderKey: "quote", name: "Citação", icon: TextQuote, editors: ["lite", "document"] },
-  { itemKey: "code", renderKey: "code", name: "Código", icon: Code2, editors: ["lite", "document"] },
+  { itemKey: "quote", renderKey: "quote", name: "Quote", icon: TextQuote, editors: ["lite", "document"] },
+  { itemKey: "code", renderKey: "code", name: "Code", icon: Code2, editors: ["lite", "document"] },
 ];
 
 export const IMAGE_ITEM = {
   itemKey: "image",
   renderKey: "image",
-  name: "Imagem",
+  name: "Image",
   icon: Image,
   editors: ["lite", "document"],
   extraProps: {},
@@ -178,14 +178,14 @@ export const IMAGE_ITEM = {
 export const ATTACHMENT_ITEM = {
   itemKey: "attachment",
   renderKey: "attachment",
-  name: "Arquivo",
+  name: "File",
   icon: Paperclip,
   editors: ["lite"],
   extraProps: {},
 } as ToolbarMenuItem<"attachment">;
 
 const COMPLEX_ITEMS: ToolbarMenuItem<"table" | "image" | "attachment">[] = [
-  { itemKey: "table", renderKey: "table", name: "Tabela", icon: Table, editors: ["document"] },
+  { itemKey: "table", renderKey: "table", name: "Table", icon: Table, editors: ["document"] },
   IMAGE_ITEM,
   ATTACHMENT_ITEM,
 ];
@@ -211,7 +211,7 @@ export const TOOLBAR_ITEMS: {
   },
   sticky: {
     basic: BASIC_MARK_ITEMS.filter((item) => ["Bold", "Italic"].includes(item.name)),
-    list: LIST_ITEMS.filter((item) => ["Lista de tarefas"].includes(item.name)),
+    list: LIST_ITEMS.filter((item) => ["To-do list"].includes(item.name)),
   },
 };
 
@@ -222,17 +222,17 @@ export const EDITOR_FONT_STYLES: {
 }[] = [
   {
     key: "sans-serif",
-    label: "Sem serifa",
+    label: "Sans serif",
     icon: SansSerifIcon,
   },
   {
     key: "serif",
-    label: "Com serifa",
+    label: "Serif",
     icon: SerifIcon,
   },
   {
     key: "monospace",
-    label: "Monoespaçada",
+    label: "Monospace",
     icon: MonospaceIcon,
   },
 ];

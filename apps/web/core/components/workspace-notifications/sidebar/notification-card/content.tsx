@@ -47,18 +47,18 @@ export const BASE_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {
   duplicate: ({ verb }) => ({
     action:
       verb === "created"
-        ? "marcou que este chamado é duplicado de"
-        : "marcou que este chamado não é duplicado",
+        ? "marked this ticket as a duplicate of"
+        : "marked this ticket as not a duplicate",
     value: null,
     showConnector: false,
   }),
   assignees: ({ newValue, oldValue }) => ({
-    action: newValue !== "" ? "adicionou o responsável" : "removeu o responsável",
+    action: newValue !== "" ? "added the assignee" : "removed the assignee",
     value: newValue !== "" ? newValue : oldValue,
     showConnector: false,
   }),
   start_date: ({ newValue }) => ({
-    action: newValue !== "" ? "definiu a data de início" : "removeu a data de início",
+    action: newValue !== "" ? "set the start date" : "removed the start date",
     value: renderFormattedDate(newValue),
     showConnector: false,
   }),
@@ -78,7 +78,7 @@ export const BASE_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {
     showConnector: false,
   }),
   relates_to: () => ({
-    action: "marcou que este chamado está relacionado a",
+    action: "marked this ticket as related to",
     value: null,
     showConnector: true,
   }),
@@ -94,7 +94,7 @@ export const BASE_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {
   }),
   None: () => ({
     action: null,
-    value: "o chamado e atribuiu a você.",
+    value: "the ticket and assigned it to you.",
     showConnector: false,
   }),
   // Fields below only define value - action falls through to default handler

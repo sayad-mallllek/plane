@@ -39,9 +39,9 @@ import portalContasService from "@/services/portal-contas.service";
 import { PortalWorkspaceSettingsHeader } from "./header";
 
 const SITUACOES: { value: TSituacaoDaConta; label: string }[] = [
-  { value: "ativas", label: "Ativas" },
-  { value: "inativas", label: "Inativas" },
-  { value: "todas", label: "Todas" },
+  { value: "ativas", label: "Active" },
+  { value: "inativas", label: "Inactive" },
+  { value: "todas", label: "All" },
 ];
 
 function PortalSettingsPage() {
@@ -74,13 +74,13 @@ function PortalSettingsPage() {
       await portalContasService.update(slug, conta.id, { is_active: !conta.is_active });
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Salvo",
-        message: conta.is_active ? "Conta desativada." : "Conta reativada.",
+        title: "Saved",
+        message: conta.is_active ? "Account deactivated." : "Account reactivated.",
       });
       await refetch();
     } catch (error) {
-      const message = (error as { detail?: string })?.detail ?? "Não foi possível alterar a conta.";
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message });
+      const message = (error as { detail?: string })?.detail ?? "Could not change the account.";
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message });
     }
   };
 
@@ -88,7 +88,7 @@ function PortalSettingsPage() {
     conta.project_ids
       .map((id) => getProjectById(id)?.name)
       .filter(Boolean)
-      .join(", ") || "Nenhum";
+      .join(", ") || "None";
 
   const title = t("workspace_settings.settings.portal.title");
 
@@ -97,10 +97,10 @@ function PortalSettingsPage() {
       <PageHead title={currentWorkspace?.name ? `${currentWorkspace.name} - ${title}` : undefined} />
       <SettingsHeading
         title={title}
-        description="Contas de quem abre e acompanha solicitações pelo portal do cliente."
+        description="Accounts of people who open and follow requests through the customer portal."
         control={
           <Button variant="primary" size="sm" onClick={() => openForm(null)}>
-            Nova conta
+            New account
           </Button>
         }
       />
@@ -109,23 +109,23 @@ function PortalSettingsPage() {
         <Input
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar por nome, e-mail ou entidade"
+          placeholder="Search by name, email or entity"
           className="w-72"
         />
         <SelectPesquisavel value={situacao} onChange={setSituacao} opcoes={SITUACOES} className="w-40" />
       </div>
 
       {isLoading ? (
-        <div className="py-6 text-13 text-secondary">Carregando…</div>
+        <div className="py-6 text-13 text-secondary">Loading…</div>
       ) : (
         <div className="overflow-x-auto rounded-md border border-subtle">
           <table className="w-full text-13">
             <thead className="bg-surface-2 text-left text-12 text-secondary">
               <tr>
-                <th className="px-3 py-2 font-medium">Conta</th>
-                <th className="px-3 py-2 font-medium">Entidade</th>
-                <th className="px-3 py-2 font-medium">Sistemas</th>
-                <th className="px-3 py-2 font-medium">Último acesso</th>
+                <th className="px-3 py-2 font-medium">Account</th>
+                <th className="px-3 py-2 font-medium">Entity</th>
+                <th className="px-3 py-2 font-medium">Systems</th>
+                <th className="px-3 py-2 font-medium">Last access</th>
                 <th className="px-3 py-2 font-medium" />
               </tr>
             </thead>
@@ -133,7 +133,7 @@ function PortalSettingsPage() {
               {visiveis.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-3 py-6 text-center text-secondary">
-                    Nenhuma conta encontrada.
+                    No accounts found.
                   </td>
                 </tr>
               )}
@@ -142,23 +142,23 @@ function PortalSettingsPage() {
                   <td className="px-3 py-2">
                     <div className="font-medium text-primary">
                       {conta.name}
-                      {!conta.is_active && <span className="ml-2 text-11 text-tertiary">(inativa)</span>}
+                      {!conta.is_active && <span className="ml-2 text-11 text-tertiary">(inactive)</span>}
                     </div>
                     <div className="text-12 text-secondary">{conta.email}</div>
                   </td>
-                  <td className="px-3 py-2 text-secondary">{conta.entity?.name ?? "Nenhuma"}</td>
+                  <td className="px-3 py-2 text-secondary">{conta.entity?.name ?? "None"}</td>
                   <td className="px-3 py-2 text-secondary">{nomesDosSistemas(conta)}</td>
                   <td className="px-3 py-2 text-secondary">{readUltimoAcesso(conta.last_login_at)}</td>
                   <td className="px-3 py-2">
                     <div className="flex justify-end gap-1">
                       <Button variant="secondary" size="sm" onClick={() => openForm(conta)}>
-                        Editar
+                        Edit
                       </Button>
                       <Button variant="secondary" size="sm" onClick={() => setRedefinindo(conta)}>
-                        Redefinir senha
+                        Reset password
                       </Button>
                       <Button variant="secondary" size="sm" onClick={() => toggleAtiva(conta)}>
-                        {conta.is_active ? "Desativar" : "Reativar"}
+                        {conta.is_active ? "Deactivate" : "Reactivate"}
                       </Button>
                     </div>
                   </td>

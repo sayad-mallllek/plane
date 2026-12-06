@@ -51,13 +51,13 @@ const DROPDOWN_ITEMS: {
   },
   {
     key: "clear-contents",
-    label: "Limpar conteúdo",
+    label: "Clear contents",
     icon: CloseIcon,
     action: (editor) => editor.chain().focus().clearSelectedCells().run(),
   },
   {
     key: "delete",
-    label: "Excluir",
+    label: "Delete",
     icon: TrashIcon,
     action: (editor) => editor.chain().focus().deleteRow().run(),
   },

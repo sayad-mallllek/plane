@@ -23,7 +23,7 @@ function validateEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-/** Sessão válida (token íntegro, usuário ativo e sessão não revogada) ou `null`. */
+/** Valid session (intact token, active user and non-revoked session) or `null`. */
 async function resolveTokenFromRequest(
   headers: Record<string, string | undefined>
 ): Promise<{ sub: string; email: string } | null> {
@@ -31,7 +31,7 @@ async function resolveTokenFromRequest(
   return user ? { sub: user.id, email: user.email } : null;
 }
 
-/** Troca o marco de sessão do usuário e devolve o cookie da sessão atual, já no marco novo. */
+/** Rotates the user's session marker and returns the current session cookie, already on the new marker. */
 async function renewSessionCookie(userId: string, set: any, data: Record<string, unknown> = {}) {
   const renewed = await revokeUserSessions(userId, data);
   set.headers["Set-Cookie"] = setCookieHeader(await signSessionToken(renewed));
@@ -41,11 +41,11 @@ function readClientIp(headers: Record<string, string | undefined>): string | nul
   return headers["x-forwarded-for"]?.split(",")[0]?.trim() || headers["x-real-ip"] || null;
 }
 
-const FORGOT_PASSWORD_DETAIL = "Se o e-mail estiver cadastrado, você vai receber o link para criar uma nova senha.";
+const FORGOT_PASSWORD_DETAIL = "If the email is registered, you will receive a link to create a new password.";
 
 /**
- * Pedido de link de redefinição. A resposta é a mesma para e-mail cadastrado ou
- * não: dizer qual existe entregaria a lista de usuários a quem tentasse adivinhar.
+ * Reset link request. The response is the same for a registered email or not:
+ * saying which one exists would hand the list of users to anyone trying to guess.
  */
 async function forgotPassword(body: any, headers: Record<string, string | undefined>, set: any) {
   const email = String(body?.email ?? "")
@@ -53,31 +53,31 @@ async function forgotPassword(body: any, headers: Record<string, string | undefi
     .trim();
   if (!validateEmail(email)) {
     set.status = 400;
-    return { detail: "Informe um e-mail válido.", errors: [{ path: "email", message: "Informe um e-mail válido." }] };
+    return { detail: "Enter a valid email.", errors: [{ path: "email", message: "Enter a valid email." }] };
   }
   const ip = readClientIp(headers);
   if (!checkRateLimit(`forgot-password:${ip ?? "?"}`, 10) || !checkRateLimit(`forgot-password:${email}`, 5)) {
     set.status = 429;
-    return { detail: "Muitos pedidos seguidos. Aguarde um minuto e tente de novo." };
+    return { detail: "Too many requests in a row. Wait a minute and try again." };
   }
   if (!(await isEmailEnabled())) {
     set.status = 400;
     return {
       error_code: 5007,
       error_message: "SMTP_NOT_CONFIGURED",
-      detail: "O envio de e-mail não está configurado. Fale com o administrador.",
+      detail: "Email sending is not configured. Contact the administrator.",
     };
   }
   try {
     await requestPasswordReset(email, ip);
   } catch (e) {
-    // Falha de SMTP não muda a resposta: ela diria que o e-mail existe.
-    console.error("[forgot-password] falha ao enviar o link:", e);
+    // An SMTP failure does not change the response: it would reveal that the email exists.
+    console.error("[forgot-password] failed to send the link:", e);
   }
   return { detail: FORGOT_PASSWORD_DETAIL };
 }
 
-/** Formulário de nova senha (POST de navegador): sempre responde com redirecionamento. */
+/** New password form (browser POST): always responds with a redirect. */
 async function resetPassword(params: { uidb64: string; token: string }, body: any, set: any, headers: any) {
   const outcome = await applyPasswordReset(params.uidb64, params.token, body?.password);
   if (outcome.ok) {
@@ -98,7 +98,7 @@ const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,60}$/;
 
 type LoginLookup = { isValid: (identifier: string) => boolean; where: (identifier: string) => object };
 
-// Quem digita com @ entra pelo e-mail; sem @, pelo nome de usuário.
+// Anyone typing an @ signs in by email; without an @, by username.
 const LOGIN_LOOKUPS: Record<"email" | "username", LoginLookup> = {
   email: { isValid: validateEmail, where: (email) => ({ email }) },
   username: {
@@ -116,7 +116,7 @@ function normalizeLogin(identifier: unknown): string {
   return text.includes("@") ? text.toLowerCase() : text;
 }
 
-/** Usuário pelo e-mail ou pelo nome de usuário; `null` quando o formato não serve. */
+/** User by email or username; `null` when the format does not fit. */
 async function findUserByLogin(identifier: string) {
   const lookup = readLoginLookup(identifier);
   if (!lookup.isValid(identifier)) return null;
@@ -198,9 +198,9 @@ function authUserDto(u: any, token: string) {
 }
 
 /**
- * Registra tentativa de acesso na trilha LGPD. A trilha é por workspace, e no
- * login ainda não há workspace escolhido — usamos o primeiro do usuário (ou
- * ignoramos, se ele não pertence a nenhum: não há a quem prestar contas ainda).
+ * Records an access attempt in the LGPD audit trail. The trail is per workspace, and at
+ * login no workspace has been chosen yet, so we use the user's first one (or
+ * ignore it if they belong to none: there is no one to answer to yet).
  */
 async function auditAuth(
   action: string,
@@ -232,7 +232,7 @@ async function auditAuth(
   }
 }
 
-/** Resolve o usuário a partir do cookie de sessão (para o logout, que não usa authPlugin). */
+/** Resolves the user from the session cookie (for logout, which does not use authPlugin). */
 async function userFromCookie(headers: any): Promise<{ id: string; email: string } | null> {
   try {
     const cookie: string = (typeof headers?.get === "function" ? headers.get("cookie") : headers?.cookie) ?? "";
@@ -251,13 +251,13 @@ async function signIn(b: any, set: any, json = false, headers?: any) {
   };
   if (!b?.email || !b?.password) {
     return json
-      ? jsonError(400, "Informe e-mail e senha.")
+      ? jsonError(400, "Enter email and password.")
       : authRedirect(set, `/?error_code=${AUTH_ERR.REQUIRED_SIGN_IN}`);
   }
   const email = normalizeLogin(b.email);
   const fail = () =>
     json
-      ? jsonError(403, "E-mail ou senha inválidos.")
+      ? jsonError(403, "Invalid email or password.")
       : authRedirect(set, `/?error_code=${AUTH_ERR.FAILED_SIGN_IN}&email=${encodeURIComponent(email)}`);
   const user = await findUserByLogin(email);
   if (!user?.password || !user.isActive) {
@@ -319,7 +319,7 @@ export const sessionAuthModule = new Elysia()
   // must clear the cookie AND redirect (302) to the app root — a 204 would leave
   // the user on a blank page, still "logged in" client-side.
   .post("/auth/sign-out/", async ({ set, headers }) => {
-    // Encerramento de sessão também entra na trilha (quem saiu, quando, de onde).
+    // Session termination is also recorded in the trail (who left, when, from where).
     const user = await userFromCookie(headers);
     if (user) auditAuth(AUDIT_ACTIONS.LOGOUT, user.email, headers, user);
     set.headers["Set-Cookie"] = clearCookieHeader();
@@ -327,12 +327,12 @@ export const sessionAuthModule = new Elysia()
     set.status = 302;
     return null;
   })
-  // Encerra TODAS as sessões do usuário (outros navegadores e aparelhos também).
+  // Ends ALL of the user's sessions (other browsers and devices too).
   .post("/auth/sign-out-everywhere/", async ({ set, headers }) => {
     const resolved = await resolveTokenFromRequest(headers as any);
     if (!resolved) {
       set.status = 401;
-      return { detail: "Não autenticado." };
+      return { detail: "Not authenticated." };
     }
     await revokeUserSessions(resolved.sub);
     auditAuth(
@@ -369,12 +369,12 @@ export const sessionAuthModule = new Elysia()
     const rawToken = b?.refresh_token ?? (match?.[1] ? decodeURIComponent(match[1]) : null);
     if (!rawToken) {
       set.status = 401;
-      return { detail: "Nenhum token informado." };
+      return { detail: "No token provided." };
     }
     const user = await findSessionUser(rawToken);
     if (!user) {
       set.status = 401;
-      return { detail: "Token inválido ou expirado." };
+      return { detail: "Invalid or expired token." };
     }
     const newToken = await signSessionToken(user);
     set.headers["Set-Cookie"] = setCookieHeader(newToken);
@@ -394,135 +394,135 @@ export const sessionAuthModule = new Elysia()
     const resolved = await resolveTokenFromRequest(headers as any);
     if (!resolved) {
       set.status = 401;
-      return { detail: "Não autenticado." };
+      return { detail: "Not authenticated." };
     }
     const b = body as any;
     if (!b.password) {
       set.status = 400;
-      return { detail: "password é obrigatório." };
+      return { detail: "password is required." };
     }
     const hash = await Bun.password.hash(b.password, BCRYPT);
     await renewSessionCookie(resolved.sub, set, { password: hash, isPasswordAutoset: false });
-    return { detail: "Senha definida com sucesso." };
+    return { detail: "Password set successfully." };
   })
   .post("/auth/change-password/", async ({ body, headers, set }) => {
     const resolved = await resolveTokenFromRequest(headers as any);
     if (!resolved) {
       set.status = 401;
-      return { detail: "Não autenticado." };
+      return { detail: "Not authenticated." };
     }
     const b = body as any;
     if (!b.old_password || !b.new_password) {
       set.status = 400;
-      return { detail: "old_password e new_password são obrigatórios." };
+      return { detail: "old_password and new_password are required." };
     }
     const user = await prisma.user.findUnique({ where: { id: resolved.sub } });
     if (!user?.password) {
       set.status = 400;
-      return { detail: "Nenhuma senha definida. Use set-password." };
+      return { detail: "No password set. Use set-password." };
     }
     const valid = await Bun.password.verify(b.old_password, user.password);
     if (!valid) {
       set.status = 400;
-      return { detail: "A senha atual está incorreta." };
+      return { detail: "The current password is incorrect." };
     }
     const hash = await Bun.password.hash(b.new_password, BCRYPT);
-    // As outras sessões caem; a atual segue com o cookie renovado.
+    // The other sessions drop; the current one keeps the renewed cookie.
     await renewSessionCookie(user.id, set, { password: hash, isPasswordAutoset: false });
     auditAuth(AUDIT_ACTIONS.PASSWORD_CHANGE, user.email, headers, user);
-    return { detail: "Senha alterada com sucesso." };
+    return { detail: "Password changed successfully." };
   })
 
   // ── Magic link stubs (SMTP required — not configured) ───────────────────────
   .post("/auth/magic-generate/", ({ set }) => {
     set.status = 400;
-    return { error_code: 5007, error_message: "SMTP_NOT_CONFIGURED", detail: "O e-mail não está configurado." };
+    return { error_code: 5007, error_message: "SMTP_NOT_CONFIGURED", detail: "Email is not configured." };
   })
   .post("/auth/magic-sign-in/", ({ set }) => {
     set.status = 400;
-    return { error_code: 5007, error_message: "SMTP_NOT_CONFIGURED", detail: "O e-mail não está configurado." };
+    return { error_code: 5007, error_message: "SMTP_NOT_CONFIGURED", detail: "Email is not configured." };
   })
   .post("/auth/magic-sign-up/", ({ set }) => {
     set.status = 400;
-    return { error_code: 5007, error_message: "SMTP_NOT_CONFIGURED", detail: "O e-mail não está configurado." };
+    return { error_code: 5007, error_message: "SMTP_NOT_CONFIGURED", detail: "Email is not configured." };
   })
   .post("/auth/spaces/magic-generate/", ({ set }) => {
     set.status = 400;
-    return { error_code: 5007, error_message: "SMTP_NOT_CONFIGURED", detail: "O e-mail não está configurado." };
+    return { error_code: 5007, error_message: "SMTP_NOT_CONFIGURED", detail: "Email is not configured." };
   })
   .post("/auth/spaces/magic-sign-in/", ({ set }) => {
     set.status = 400;
-    return { error_code: 5007, error_message: "SMTP_NOT_CONFIGURED", detail: "O e-mail não está configurado." };
+    return { error_code: 5007, error_message: "SMTP_NOT_CONFIGURED", detail: "Email is not configured." };
   })
   .post("/auth/spaces/magic-sign-up/", ({ set }) => {
     set.status = 400;
-    return { error_code: 5007, error_message: "SMTP_NOT_CONFIGURED", detail: "O e-mail não está configurado." };
+    return { error_code: 5007, error_message: "SMTP_NOT_CONFIGURED", detail: "Email is not configured." };
   })
 
   // ── OAuth stubs (not configured) ─────────────────────────────────────────────
   .get("/auth/gitlab/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do GitLab não configurado." };
+    return { detail: "GitLab OAuth is not configured." };
   })
   .get("/auth/gitlab/callback/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do GitLab não configurado." };
+    return { detail: "GitLab OAuth is not configured." };
   })
   .get("/auth/spaces/gitlab/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do GitLab não configurado." };
+    return { detail: "GitLab OAuth is not configured." };
   })
   .get("/auth/spaces/gitlab/callback/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do GitLab não configurado." };
+    return { detail: "GitLab OAuth is not configured." };
   })
   .get("/auth/github/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do GitHub não configurado." };
+    return { detail: "GitHub OAuth is not configured." };
   })
   .get("/auth/github/callback/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do GitHub não configurado." };
+    return { detail: "GitHub OAuth is not configured." };
   })
   .get("/auth/spaces/github/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do GitHub não configurado." };
+    return { detail: "GitHub OAuth is not configured." };
   })
   .get("/auth/spaces/github/callback/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do GitHub não configurado." };
+    return { detail: "GitHub OAuth is not configured." };
   })
   .get("/auth/google/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do Google não configurado." };
+    return { detail: "Google OAuth is not configured." };
   })
   .get("/auth/google/callback/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do Google não configurado." };
+    return { detail: "Google OAuth is not configured." };
   })
   .get("/auth/spaces/google/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do Google não configurado." };
+    return { detail: "Google OAuth is not configured." };
   })
   .get("/auth/spaces/google/callback/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do Google não configurado." };
+    return { detail: "Google OAuth is not configured." };
   })
   .get("/auth/gitea/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do Gitea não configurado." };
+    return { detail: "Gitea OAuth is not configured." };
   })
   .get("/auth/gitea/callback/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do Gitea não configurado." };
+    return { detail: "Gitea OAuth is not configured." };
   })
   .get("/auth/spaces/gitea/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do Gitea não configurado." };
+    return { detail: "Gitea OAuth is not configured." };
   })
   .get("/auth/spaces/gitea/callback/", ({ set }) => {
     set.status = 400;
-    return { detail: "OAuth do Gitea não configurado." };
+    return { detail: "Gitea OAuth is not configured." };
   })
 
   // ── Me / session endpoints ────────────────────────────────────────────────────
@@ -530,7 +530,7 @@ export const sessionAuthModule = new Elysia()
     const resolved = await resolveTokenFromRequest(headers as any);
     if (!resolved) {
       set.status = 401;
-      return { detail: "Não autenticado." };
+      return { detail: "Not authenticated." };
     }
     const user = await prisma.user.findUnique({
       where: { id: resolved.sub },
@@ -551,7 +551,7 @@ export const sessionAuthModule = new Elysia()
     });
     if (!user) {
       set.status = 401;
-      return { detail: "Usuário não encontrado." };
+      return { detail: "User not found." };
     }
     return user;
   })
@@ -560,7 +560,7 @@ export const sessionAuthModule = new Elysia()
     const resolved = await resolveTokenFromRequest(headers as any);
     if (!resolved) {
       set.status = 401;
-      return { detail: "Não autenticado." };
+      return { detail: "Not authenticated." };
     }
     const user = await prisma.user.findUnique({
       where: { id: resolved.sub },
@@ -568,7 +568,7 @@ export const sessionAuthModule = new Elysia()
     });
     if (!user || (!user.isInstanceAdmin && !user.isSuperuser)) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     return { is_instance_admin: user.isInstanceAdmin, is_superuser: user.isSuperuser, user };
   });
@@ -621,7 +621,7 @@ export const authModule = new Elysia()
     const token = await prisma.apiToken.findFirst({ where: { id: token_id, userId: user.id } });
     if (!token) {
       set.status = 404;
-      return { detail: "Token não encontrado." };
+      return { detail: "Token not found." };
     }
     return token;
   })
@@ -630,7 +630,7 @@ export const authModule = new Elysia()
     const token = await prisma.apiToken.findFirst({ where: { id: token_id, userId: user.id } });
     if (!token) {
       set.status = 404;
-      return { detail: "Token não encontrado." };
+      return { detail: "Token not found." };
     }
     const b = body as any;
     const data: any = {};
@@ -645,7 +645,7 @@ export const authModule = new Elysia()
     const token = await prisma.apiToken.findFirst({ where: { id: token_id, userId: user.id } });
     if (!token) {
       set.status = 404;
-      return { detail: "Token não encontrado." };
+      return { detail: "Token not found." };
     }
     await prisma.apiToken.delete({ where: { id: token_id } });
     set.status = 204;

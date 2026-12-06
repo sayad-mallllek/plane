@@ -19,8 +19,8 @@ export type SheetOption<T> = {
 };
 
 /**
- * Moldura das folhas. Sobe com o teclado (as folhas com formulário, como a de
- * responsáveis, ficariam escondidas atrás dele).
+ * Sheet frame. Rises with the keyboard (sheets with a form, like the one for
+ * contacts, would be hidden behind it).
  */
 export function SheetContainer({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
   const { colors, radius, spacing } = useTheme();
@@ -140,7 +140,7 @@ export function MultiOptionSheet<T extends string | number>({
         )}
       />
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md }}>
-        <Button title="Concluir" onPress={onClose} />
+        <Button title="Done" onPress={onClose} />
       </View>
     </SheetContainer>
   );
@@ -166,10 +166,10 @@ export function DateSheet({
         <MonthCalendar eventDates={[]} selected={value} onSelect={onSelect} />
         <Row gap={spacing.sm}>
           <View style={{ flex: 1 }}>
-            <Button title="Limpar" variant="secondary" onPress={() => { onSelect(null); onClose(); }} />
+            <Button title="Clear" variant="secondary" onPress={() => { onSelect(null); onClose(); }} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button title="Concluir" onPress={onClose} />
+            <Button title="Done" onPress={onClose} />
           </View>
         </Row>
       </View>

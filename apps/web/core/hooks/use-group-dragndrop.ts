@@ -63,11 +63,11 @@ export const useGroupIssuesDragNDrop = (
   ) => {
     const errorToastProps = {
       type: TOAST_TYPE.ERROR,
-      title: "Erro!",
-      message: "Erro ao atualizar o chamado",
+      title: "Error!",
+      message: "Failed to update the ticket",
     };
-    // Surface the backend reason (e.g. "Sua função não permite esta transição de
-    // estado.") instead of the generic message whenever the API returns one.
+    // Surface the backend reason (e.g. "Your role does not allow this state
+    // transition.") instead of the generic message whenever the API returns one.
     const showError = (err: any) =>
       setToast({ ...errorToastProps, message: err?.detail ?? err?.error ?? errorToastProps.message });
     const moduleKey = ISSUE_FILTER_DEFAULT_DATA["module"];
@@ -119,9 +119,9 @@ export const useGroupIssuesDragNDrop = (
       orderBy !== "sort_order"
     ).catch((err) => {
       setToast({
-        title: "Erro!",
+        title: "Error!",
         type: TOAST_TYPE.ERROR,
-        message: err?.detail ?? "Não foi possível executar esta ação",
+        message: err?.detail ?? "Could not perform this action",
       });
     });
   };

@@ -16,7 +16,7 @@ import type { TEventoDaHome, TTipoDeEvento } from "@/services/home-painel.servic
 import { CartaoDoPainel, EsqueletoDoCartao, VazioDoCartao } from "./cartao";
 import { buildTextoDoEvento, formatTempoRelativo } from "./painel-rules";
 
-/** Ícone e tom de cada tipo de evento. */
+/** Icon and tone of each event type. */
 const APARENCIA_DO_EVENTO: Record<TTipoDeEvento, { icone: LucideIcon; classe: string }> = {
   abertura: { icone: PlusCircle, classe: "bg-accent-subtle text-accent-primary" },
   etapa: { icone: ArrowRightLeft, classe: "bg-layer-1 text-secondary dark:bg-layer-2" },
@@ -48,7 +48,7 @@ function ItemDaAtividade({
 
   return (
     <li className="relative flex gap-3 pb-5 last:pb-0">
-      {/* Fio da linha do tempo: liga um ícone ao próximo. */}
+      {/* Timeline thread: links one icon to the next. */}
       {!isUltimo && <span aria-hidden className="absolute top-8 bottom-1 left-3.5 w-px bg-layer-3" />}
       <span className={cn("relative flex size-7 shrink-0 items-center justify-center rounded-full", classe)}>
         <Icone aria-hidden className="size-3.5" />
@@ -93,8 +93,8 @@ export function AtividadeDaHome({ workspaceSlug }: { workspaceSlug: string }) {
       return (
         <VazioDoCartao
           icone={History}
-          titulo="Nenhuma atividade ainda"
-          detalhe="Chamados que você abrir, mover, concluir ou comentar aparecem aqui."
+          titulo="No activity yet"
+          detalhe="Tickets you open, move, complete or comment on show up here."
         />
       );
     return (
@@ -113,7 +113,7 @@ export function AtividadeDaHome({ workspaceSlug }: { workspaceSlug: string }) {
   };
 
   return (
-    <CartaoDoPainel titulo="Atividade" subtitulo="O que você fez nos chamados" isAtualizando={isFetching && !isLoading}>
+    <CartaoDoPainel titulo="Activity" subtitulo="What you did on tickets" isAtualizando={isFetching && !isLoading}>
       {conteudo()}
     </CartaoDoPainel>
   );

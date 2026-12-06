@@ -135,7 +135,7 @@ export interface IWorkspaceIssueSearchResult {
   id: string;
   name: string;
   project__identifier: string;
-  /** Nome do sistema: a sigla sozinha não diz qual é. */
+  /** System name: the acronym alone does not say which one it is. */
   project__name?: string | null;
   project_id: string;
   sequence_id: number;
@@ -144,7 +144,7 @@ export interface IWorkspaceIssueSearchResult {
   /** True when the work item sits in a triage/intake state. Used to route search hits to the intake view. */
   is_intake?: boolean;
   legacy_ticket_number?: string | null;
-  /** Número anual do chamado ("12-2026"). */
+  /** Annual ticket number ("12-2026"). */
   ticket_number?: string | null;
 }
 

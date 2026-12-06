@@ -69,7 +69,7 @@ export class InstanceStore implements IInstanceStore {
         this.isLoading = false;
         this.error = {
           status: "error",
-          message: "Falha ao buscar informações da instância",
+          message: "Failed to fetch instance information",
         };
       });
       throw error;

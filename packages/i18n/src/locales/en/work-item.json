@@ -199,7 +199,8 @@
     "copy_link": "Copy work item link",
     "delete": {
       "label": "Delete work item",
-      "error": "Error deleting work item"
+      "error": "Error deleting work item",
+      "permission_denied": "Your role does not allow deleting this work item."
     },
     "subscription": {
       "actions": {

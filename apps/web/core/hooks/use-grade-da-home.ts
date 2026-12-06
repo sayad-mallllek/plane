@@ -27,7 +27,7 @@ import { useWidgetsInstalados } from "@/hooks/use-widgets-instalados";
 const SWR_OPTIONS = { revalidateOnFocus: false } as const;
 const SEM_PREFERENCIAS: TPreferenciaDeWidget[] = [];
 
-/** O que a pessoa salvou; sem nada salvo (ou se a leitura falhar) vale o layout padrão. */
+/** What the person saved; with nothing saved (or if reading fails) the default layout applies. */
 function usePreferenciasDaHome(slug: string | undefined) {
   const { data, error, isLoading, isValidating, mutate } = useSWR(
     slug ? `HOME_WIDGETS_${slug}` : null,
@@ -37,16 +37,16 @@ function usePreferenciasDaHome(slug: string | undefined) {
   return { data, error, isLoading, isFetching: isValidating, mutate };
 }
 
-/** Preferências de instalados que não estão no catálogo porque a lista do marketplace não carregou. */
+/** Preferences of installed widgets that are not in the catalog because the marketplace list did not load. */
 const readOrfas = (salvos: TPreferenciaDeWidget[], catalogo: TWidgetDaHome[], semInstalados: boolean) =>
   semInstalados
     ? salvos.filter((salvo) => readIdDeInstalado(salvo.chave) && !catalogo.some((w) => w.chave === salvo.chave))
     : [];
 
 /**
- * Grade de widgets da home: catálogo (nativos + instalados), layout da pessoa
- * e a gravação. Toda mudança aparece na hora e é salva em seguida; se a API
- * recusar, a grade volta ao que estava.
+ * Home widget grid: catalog (native + installed), the person's layout
+ * and saving. Every change appears at once and is saved right after; if the API
+ * refuses, the grid goes back to what it was.
  */
 export function useGradeDaHome(slug: string | undefined) {
   const preferencias = usePreferenciasDaHome(slug);
@@ -74,8 +74,8 @@ export function useGradeDaHome(slug: string | undefined) {
     } catch {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Não foi possível salvar a home",
-        message: "A organização anterior foi mantida. Tente de novo.",
+        title: "Could not save the home",
+        message: "The previous arrangement was kept. Please try again.",
       });
     }
   };

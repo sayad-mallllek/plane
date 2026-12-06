@@ -4,16 +4,16 @@
  * See the LICENSE file for details.
  */
 
-// Ferramentas do atendente e da gestão no chat-backend (src/atendente/rotas.ts):
-// frases prontas, chave de acesso, alerta de cliente sem resposta, cadastro da
-// conversa, WhatsApp a partir do responsável, feriados, gerenciador e monitor.
+// Agent and management tools in the chat-backend (src/atendente/rotas.ts):
+// canned replies, access key, no-reply customer alert, conversation
+// record, WhatsApp from the contact, holidays, manager and monitor.
 // Contrato em .claude/chat-atendente.md.
 
 import { buildQuery, chatRequest, type ChatMessage, type ChatSession } from "@/services/chat.service";
 
-/** Rota de cada grupo de frases: as do espaço (configuração do chat) e as pessoais. */
+/** Route of each group of replies: the workspace's (chat configuration) and personal ones. */
 const CAMINHO_DAS_FRASES = { espaco: "config/frases", pessoal: "frases" } as const;
-/** `espaco`: compartilhada, de quem administra. `pessoal`: só de quem cadastrou. */
+/** `espaco`: shared, from whoever administers. `pessoal`: only from whoever registered it. */
 export type EscopoDaFrase = keyof typeof CAMINHO_DAS_FRASES;
 
 export type FrasePronta = { id: string; texto: string; ordem: number; escopo: EscopoDaFrase };
@@ -23,7 +23,7 @@ export type Feriado = { date: string; label: string; recorrente: boolean };
 
 export type CampoComErro = { path: string; message: string };
 
-/** Erro do chat-backend: `detail` para o toast, `errors` para cada campo. */
+/** chat-backend error: `detail` for the toast, `errors` for each field. */
 export type ErroDoChat = { detail?: string; errors?: CampoComErro[]; session_id?: string };
 
 export type CadastroDaConversa = {
@@ -130,9 +130,9 @@ const json = (method: string, data?: unknown): RequestInit => ({
 export function atendenteApi(apiUrl: string) {
   const req = chatRequest(apiUrl);
   return {
-    /** As que aparecem no compositor: as do espaço e as próprias. */
+    /** The ones that appear in the composer: the workspace's and one's own. */
     frases: (slug: string): Promise<{ results: FrasePronta[] }> => req(`/workspaces/${slug}/frases/`),
-    /** Só as do espaço (configuração do chat). */
+    /** Only the workspace's (chat configuration). */
     frasesDoEspaco: (slug: string): Promise<{ results: FrasePronta[] }> => req(`/workspaces/${slug}/config/frases/`),
     createFrase: (slug: string, escopo: EscopoDaFrase, data: DadosDaFrase): Promise<FrasePronta> =>
       req(`/workspaces/${slug}/${CAMINHO_DAS_FRASES[escopo]}/`, json("POST", data)),

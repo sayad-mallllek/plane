@@ -1,10 +1,10 @@
 /**
- * Edição do contato que recebeu a equipe.
+ * Editing the contact who received the team.
  *
- * A pessoa vive no cadastro de Contatos da entidade (`entity-contacts/`), e é lá
- * que ela é alterada — a visita só guarda o vínculo. Por isso salvar é um PATCH
- * do contato, e "remover desta visita" é um PATCH da visita sem o id dele: o
- * cadastro continua existindo para as próximas visitas.
+ * The person lives in the entity Contacts registry (`entity-contacts/`), and that is where
+ * they are changed — the visit only keeps the link. So saving is a PATCH
+ * of the contact, and "remove from this visit" is a PATCH of the visit without their id: the
+ * record keeps existing for the next visits.
  */
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -53,15 +53,15 @@ export default function VisitContactScreen() {
     if (contact.data) setDraft(toDraft(contact.data));
   }, [contact.data]);
 
-  // Editar o cadastro segue a permissão de quem abre solicitação (mesma regra do
-  // servidor); tirar da visita é edição de visita.
+  // Editing the record follows the permission of whoever opens requests (same rule as the
+  // server); removing from the visit is a visit edit.
   const canEdit = can("createIntake") && online;
   const canUnlink = can("manageVisits") && online;
 
   const save = async () => {
     if (!slug || !contactId || !draft) return;
     if (!draft.name.trim()) {
-      Alert.alert("Nome obrigatório", "Informe o nome do contato que recebeu a equipe.");
+      Alert.alert("Name required", "Enter the name of the contact who received the team.");
       return;
     }
     setSaving(true);
@@ -69,7 +69,7 @@ export default function VisitContactScreen() {
       await endpoints.entityContacts.update(slug, contactId, normalizeContactDraft(draft));
       router.back();
     } catch {
-      Alert.alert("Erro", "Não foi possível salvar o contato.");
+      Alert.alert("Error", "Could not save the contact.");
     } finally {
       setSaving(false);
     }
@@ -84,24 +84,24 @@ export default function VisitContactScreen() {
       });
       router.back();
     } catch {
-      Alert.alert("Erro", "Não foi possível remover o contato desta visita.");
+      Alert.alert("Error", "Could not remove the contact from this visit.");
     } finally {
       setSaving(false);
     }
   };
 
   const confirmUnlink = () =>
-    Alert.alert("Remover desta visita", "O contato continua no cadastro da entidade.", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Remover", style: "destructive", onPress: unlink },
+    Alert.alert("Remove from this visit", "The contact stays in the entity record.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: unlink },
     ]);
 
   if (contact.loading && !contact.data) return <Loading />;
-  if (!contact.data || !draft) return <Screen><Text>Contato não encontrado.</Text></Screen>;
+  if (!contact.data || !draft) return <Screen><Text>Contact not found.</Text></Screen>;
 
   return (
     <Screen scroll>
-      <Text variant="heading">Editar contato</Text>
+      <Text variant="heading">Edit contact</Text>
       {contact.data.entity_name ? <Text variant="secondary">{contact.data.entity_name}</Text> : null}
 
       <ContactForm types={types} value={draft} onChange={setDraft} />
@@ -109,14 +109,14 @@ export default function VisitContactScreen() {
       {!online ? (
         <View style={{ gap: spacing.xs }}>
           <Text variant="tertiary" color={colors.pending}>
-            Offline — é preciso conexão para alterar o cadastro do contato.
+            Offline — a connection is needed to change the contact record.
           </Text>
         </View>
       ) : null}
 
-      <Button title="Salvar contato" onPress={save} loading={saving} disabled={!canEdit} />
+      <Button title="Save contact" onPress={save} loading={saving} disabled={!canEdit} />
       {id ? (
-        <Button title="Remover desta visita" variant="danger" onPress={confirmUnlink} disabled={!canUnlink || saving} />
+        <Button title="Remove from this visit" variant="danger" onPress={confirmUnlink} disabled={!canUnlink || saving} />
       ) : null}
     </Screen>
   );

@@ -32,9 +32,9 @@ export const NotificationAppSidebarOption = observer(function NotificationAppSid
     workspaceSlug ? () => getUnreadNotificationsCount(workspaceSlug) : null
   );
 
-  // O contador reage ao tempo real; o aviso na área de trabalho fica em
-  // useAvisoDeChamado, montado no wrapper do espaço de trabalho — aqui dentro
-  // ele dependeria deste item da barra lateral estar renderizado.
+  // The counter reacts to real time; the desktop notice lives in
+  // useAvisoDeChamado, mounted in the workspace wrapper — in here
+  // it would depend on this sidebar item being rendered.
   useRealtimeRefetch(
     (evento) => evento.entity === "notification" && !!currentUser?.id && evento.receiver === currentUser.id,
     () => {

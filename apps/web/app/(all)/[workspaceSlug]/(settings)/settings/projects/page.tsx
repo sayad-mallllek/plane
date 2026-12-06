@@ -23,17 +23,17 @@ function ProjectSettingsPage() {
   const resolvedPath = resolvedTheme === "dark" ? ProjectDarkEmptyState : ProjectLightEmptyState;
   return (
     <div className="mx-auto flex h-full max-w-[480px] flex-col items-center justify-center gap-4">
-      <img src={resolvedPath} alt="Nenhum sistema ainda" />
-      <div className="text-16 font-semibold text-tertiary">Nenhum sistema ainda</div>
+      <img src={resolvedPath} alt="No systems yet" />
+      <div className="text-16 font-semibold text-tertiary">No systems yet</div>
       <div className="text-center text-13 text-tertiary">
-        Os sistemas reúnem os chamados, as equipes e tudo o que for necessário para concluir as entregas.
+        Systems bring together tickets, teams and everything needed to complete deliveries.
       </div>
       <div className="flex gap-2">
         <Button
           onClick={() => toggleCreateProjectModal(true)}
           data-ph-element={PROJECT_TRACKER_ELEMENTS.EMPTY_STATE_CREATE_PROJECT_BUTTON}
         >
-          Comece seu primeiro sistema
+          Start your first system
         </Button>
       </div>
     </div>

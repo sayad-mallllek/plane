@@ -6,7 +6,7 @@
 
 import { checkEmailValidity } from "@plane/utils";
 
-// Mesma regra do api-ts (modules/auth): com @ é e-mail; sem @, nome de usuário.
+// Same rule as api-ts (modules/auth): with @ it is an email; without @, a username.
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,60}$/;
 
 export function isLoginIdentifierValid(value: string): boolean {

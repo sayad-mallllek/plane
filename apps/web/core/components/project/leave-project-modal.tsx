@@ -58,7 +58,7 @@ export const LeaveProjectModal = observer(function LeaveProjectModal(props: ILea
 
     if (data) {
       if (data.projectName === project?.name) {
-        if (data.confirmLeave === "Sair do projeto") {
+        if (data.confirmLeave === "Leave project") {
           router.push(`/${workspaceSlug}/projects`);
           return leaveProject(workspaceSlug.toString(), project.id)
             .then(() => {
@@ -67,29 +67,29 @@ export const LeaveProjectModal = observer(function LeaveProjectModal(props: ILea
             .catch((_err) => {
               setToast({
                 type: TOAST_TYPE.ERROR,
-                title: "Erro!",
-                message: "Algo deu errado, tente novamente mais tarde.",
+                title: "Error!",
+                message: "Something went wrong, please try again later.",
               });
             });
         } else {
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
-            message: "Confirme a saída do projeto digitando 'Sair do projeto'.",
+            title: "Error!",
+            message: "Confirm leaving the project by typing 'Leave project'.",
           });
         }
       } else {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: "Insira o nome do projeto exatamente como mostrado na descrição.",
+          title: "Error!",
+          message: "Enter the project name exactly as shown in the description.",
         });
       }
     } else {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: "Preencha todos os campos.",
+        title: "Error!",
+        message: "Fill in all fields.",
       });
     }
   };
@@ -102,27 +102,27 @@ export const LeaveProjectModal = observer(function LeaveProjectModal(props: ILea
             <AlertTriangleIcon className="h-6 w-6 text-danger-primary" aria-hidden="true" />
           </span>
           <span className="flex items-center justify-start">
-            <h3 className="text-18 font-medium 2xl:text-20">Sair do projeto</h3>
+            <h3 className="text-18 font-medium 2xl:text-20">Leave project</h3>
           </span>
         </div>
 
         <span>
           <p className="text-13 leading-7 text-secondary">
-            Tem certeza de que deseja sair do projeto -
-            <span className="font-medium text-primary">{` "${project?.name}" `}</span>? Todos os chamados
-            associados a você ficarão inacessíveis.
+            Are you sure you want to leave the project -
+            <span className="font-medium text-primary">{` "${project?.name}" `}</span>? All tickets
+            assigned to you will become inaccessible.
           </p>
         </span>
 
         <div className="text-secondary">
           <p className="text-13 break-words">
-            Insira o nome do projeto <span className="font-medium text-primary">{project?.name}</span> para continuar:
+            Enter the project name <span className="font-medium text-primary">{project?.name}</span> to continue:
           </p>
           <Controller
             control={control}
             name="projectName"
             rules={{
-              required: "O nome do projeto é obrigatório",
+              required: "Project name is required",
             }}
             render={({ field: { value, onChange, ref } }) => (
               <Input
@@ -133,7 +133,7 @@ export const LeaveProjectModal = observer(function LeaveProjectModal(props: ILea
                 onChange={onChange}
                 ref={ref}
                 hasError={Boolean(errors.projectName)}
-                placeholder="Insira o nome do projeto"
+                placeholder="Enter the project name"
                 className="mt-2 w-full"
               />
             )}
@@ -142,7 +142,7 @@ export const LeaveProjectModal = observer(function LeaveProjectModal(props: ILea
 
         <div className="text-secondary">
           <p className="text-13">
-            Para confirmar, digite <span className="font-medium text-primary">Sair do projeto</span> abaixo:
+            To confirm, type <span className="font-medium text-primary">Leave project</span> below:
           </p>
           <Controller
             control={control}
@@ -156,7 +156,7 @@ export const LeaveProjectModal = observer(function LeaveProjectModal(props: ILea
                 onChange={onChange}
                 ref={ref}
                 hasError={Boolean(errors.confirmLeave)}
-                placeholder="Digite 'Sair do projeto'"
+                placeholder="Type 'Leave project'"
                 className="mt-2 w-full"
               />
             )}
@@ -164,10 +164,10 @@ export const LeaveProjectModal = observer(function LeaveProjectModal(props: ILea
         </div>
         <div className="flex justify-end gap-2">
           <Button variant="secondary" size="lg" onClick={handleClose}>
-            Cancelar
+            Cancel
           </Button>
           <Button variant="error-fill" size="lg" type="submit" loading={isSubmitting}>
-            {isSubmitting ? "Saindo..." : "Sair do projeto"}
+            {isSubmitting ? "Leaving..." : "Leave project"}
           </Button>
         </div>
       </form>

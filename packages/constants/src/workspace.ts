@@ -78,13 +78,13 @@ export const RESTRICTED_URLS: string[] = [
 ];
 
 export const ROLE = {
-  5: "Visualizador", // GUEST
-  6: "Atendimento", // ATENDIMENTO
-  8: "Qualidade", // QUALIDADE
-  12: "TI", // TI
-  15: "Membro", // MEMBER
-  18: "Gestor de Projeto", // GESTOR_PROJETO
-  20: "Administrador", // ADMIN
+  5: "Viewer", // GUEST
+  6: "Service desk", // ATENDIMENTO
+  8: "Quality", // QUALIDADE
+  12: "IT", // TI
+  15: "Member", // MEMBER
+  18: "Project Manager", // GESTOR_PROJETO
+  20: "Administrator", // ADMIN
 } as Record<number, string>;
 
 export const ROLE_DETAILS = {
@@ -216,9 +216,9 @@ export interface IWorkspaceSidebarNavigationItem {
   href: string;
   highlight: (pathname: string, url: string) => boolean;
   /**
-   * Ação da matriz de permissões exigida para o item aparecer (ex.: "wiki.view").
-   * Lista = qualquer uma delas libera (ex.: quem registra OU verifica o pós-atendimento).
-   * Sem ação: todo membro do espaço vê (tela de leitura).
+   * Permission matrix action required for the item to appear (e.g. "wiki.view").
+   * List = any one of them grants access (e.g. whoever records OR checks the after-service follow-up).
+   * No action: every member of the workspace sees it (read-only screen).
    */
   action?: string | string[];
 }
@@ -240,7 +240,7 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
     key: "global-intake",
     labelTranslationKey: "sidebar.global_intake",
     href: `/global-intake/`,
-    // A caixa de pedidos serve a quem abre E a quem tria.
+    // The request inbox serves whoever opens AND whoever triages.
     action: ["intake.create", "intake.review"],
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },
@@ -258,24 +258,24 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
     action: "chat.atender",
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },
-  // Cadastro das pessoas dentro do cliente. Fica no mesmo nível de Atendimento
-  // e é aberto a todo mundo: o cadastro nasce no encerramento do atendimento e
-  // na visita técnica, feitos por quem está em campo.
+  // Registration of the people inside the customer. Sits at the same level as Service
+  // and is open to everyone: the record is born when a service closes and
+  // in the technical visit, done by whoever is in the field.
   contatos: {
     key: "contatos",
     labelTranslationKey: "sidebar.contatos",
     href: `/contatos/`,
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },
-  // Mural de recados: todo membro lê. Quem publica é decidido pela ação
-  // `mural.publish` dentro da tela, não por este acesso.
+  // Message board: every member reads. Who publishes is decided by the
+  // `mural.publish` action inside the screen, not by this access.
   mural: {
     key: "mural",
     labelTranslationKey: "sidebar.mural",
     href: `/mural/`,
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },
-  // Wiki do espaço: quem enxerga é decidido pela ação `wiki.view` da matriz.
+  // Workspace wiki: who can see it is decided by the `wiki.view` action of the matrix.
   wiki: {
     key: "wiki",
     labelTranslationKey: "sidebar.wiki",
@@ -283,7 +283,7 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
     action: "wiki.view",
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },
-  // Ouvidoria (sugestões e reclamações do robô do WhatsApp): só com `ouvidoria.read`.
+  // Ombudsman (suggestions and complaints from the WhatsApp bot): only with `ouvidoria.read`.
   ouvidoria: {
     key: "ouvidoria",
     labelTranslationKey: "sidebar.ouvidoria",
@@ -291,14 +291,14 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
     action: "ouvidoria.read",
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },
-  // Denúncia interna: todo membro denuncia; a lista dentro da tela exige `denuncia.read`.
+  // Internal anonymous report: every member can report; the list inside the screen requires `denuncia.read`.
   denuncias: {
     key: "denuncias",
     labelTranslationKey: "sidebar.denuncias",
     href: `/denuncias/`,
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },
-  // Currículos recebidos pelo robô ("trabalhe conosco"): só com `curriculo.read`.
+  // Résumés received by the bot ("work with us"): only with `curriculo.read`.
   curriculos: {
     key: "curriculos",
     labelTranslationKey: "sidebar.curriculos",
@@ -306,7 +306,7 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
     action: "curriculo.read",
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },
-  // Pós-atendimento: aparece para quem registra ou verifica (matriz de ações).
+  // After-service follow-up: shown to whoever records or checks (action matrix).
   "pos-atendimento": {
     key: "pos-atendimento",
     labelTranslationKey: "sidebar.pos_atendimento",
@@ -314,8 +314,8 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
     action: ["posatendimento.record", "posatendimento.verify"],
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },
-  // Links úteis: a página só REÚNE endereços, e cada cartão já é recortado no
-  // servidor pelo que a pessoa pode ver. Por isso é leitura para todo membro.
+  // Useful links: the page only GATHERS addresses, and each card is already trimmed on the
+  // server by what the person can see. That is why it is read-only for every member.
   "links-uteis": {
     key: "links-uteis",
     labelTranslationKey: "sidebar.links_uteis",
@@ -392,7 +392,7 @@ export const WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS: Record<string, IWorkspac
     key: "drafts",
     labelTranslationKey: "drafts",
     href: `/drafts/`,
-    // Rascunho é chamado ainda não criado.
+    // A draft is a ticket not yet created.
     action: "issue.create",
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },

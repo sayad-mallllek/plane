@@ -16,9 +16,9 @@ import { serializarVersao } from "@utils/versoes-da-descricao";
 /**
  * Quebra "ESIC-150" em {identificadorDoProjeto: "ESIC", sequencia: 150}.
  *
- * A divisão é feita no ÚLTIMO hífen porque o identificador do projeto pode
- * conter hífen ("SIART-WEB-150"); só o sufixo numérico é a sequência.
- * Devolve null quando não há sufixo numérico — aí o pedido é inválido, não 404.
+ * The split happens on the LAST hyphen because the project identifier may
+ * contain hyphens ("SIART-WEB-150"); only the numeric suffix is the sequence.
+ * Returns null when there is no numeric suffix: the request is invalid, not 404.
  */
 function separarIdentificador(bruto: string): { identificadorDoProjeto: string; sequencia: number } | null {
   const partes = /^(.+)-(\d{1,10})$/.exec(decodeURIComponent(bruto).trim());
@@ -44,7 +44,7 @@ export const workItemModule = new Elysia({ prefix: "/workspaces/:slug/projects/:
   })
 
   // ── Description versions ──────────────────────────────────────────────────
-  // Envelope paginado, igual ao módulo de chamados: o seletor lê `results`.
+  // Paginated envelope, same as the tickets module: the selector reads `results`.
   .get("/:issue_id/description-versions/", async ({ params: { slug, project_id, issue_id }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await getProjectOrFail(ws.id, project_id, user.id);
@@ -62,18 +62,18 @@ export const workItemModule = new Elysia({ prefix: "/workspaces/:slug/projects/:
     const ws = await getWorkspaceOrFail(slug);
     await getProjectOrFail(ws.id, project_id, user.id);
     const v = await prisma.issueVersion.findFirst({ where: { id: version_id, issueId: issue_id } });
-    if (!v) { set.status = 404; return { detail: "Não encontrado." }; }
+    if (!v) { set.status = 404; return { detail: "Not found." }; }
     return serializarVersao(v, { issueId: issue_id, workspaceId: ws.id, projectId: project_id });
   });
 
 /**
- * Resolve o identificador legível ("ESIC-150") para o chamado.
+ * Resolves the readable identifier ("ESIC-150") to the ticket.
  *
- * É o endpoint por trás da rota /:espaco/browse/:identificador/ do frontend, que
- * é o link que vai nas notificações e nos e-mails. Sem ele, todo link de
- * notificação cai na tela de "chamado não existe".
+ * It is the endpoint behind the frontend route /:espaco/browse/:identificador/, which
+ * is the link used in notifications and emails. Without it, every notification
+ * link lands on the "ticket does not exist" screen.
  *
- * Equivalente ao IssueDetailIdentifierEndpoint do Django legado:
+ * Equivalent to the legacy Django IssueDetailIdentifierEndpoint:
  * workspaces/<slug>/work-items/<project_identifier>-<issue_identifier>/
  */
 export const workItemPorIdentificadorModule = new Elysia({ prefix: "/workspaces/:slug/work-items" })
@@ -85,11 +85,11 @@ export const workItemPorIdentificadorModule = new Elysia({ prefix: "/workspaces/
     const partes = separarIdentificador(identificador);
     if (!partes) {
       set.status = 400;
-      return { detail: "Identificador de chamado inválido." };
+      return { detail: "Invalid ticket identifier." };
     }
 
-    // O identificador do projeto é digitado/colado em qualquer caixa ("esic-150"),
-    // então a comparação ignora maiúsculas — como no Django (identifier__iexact).
+    // The project identifier is typed/pasted in any case ("esic-150"),
+    // so the comparison ignores case, as in Django (identifier__iexact).
     const projeto = await prisma.project.findFirst({
       where: {
         workspaceId: ws.id,
@@ -100,11 +100,11 @@ export const workItemPorIdentificadorModule = new Elysia({ prefix: "/workspaces/
     });
     if (!projeto) {
       set.status = 404;
-      return { detail: "Chamado não encontrado." };
+      return { detail: "Ticket not found." };
     }
 
-    // Confere a permissão só depois de saber que o projeto existe: quem não é
-    // membro recebe 403 (getProjectOrFail), e não um 404 que esconde o motivo.
+    // Check permission only after knowing the project exists: a non-member
+    // gets 403 (getProjectOrFail), not a 404 that hides the reason.
     await getProjectOrFail(ws.id, projeto.id, user.id);
 
     const chamado = await prisma.issue.findFirst({
@@ -113,11 +113,11 @@ export const workItemPorIdentificadorModule = new Elysia({ prefix: "/workspaces/
     });
     if (!chamado) {
       set.status = 404;
-      return { detail: "Chamado não encontrado." };
+      return { detail: "Ticket not found." };
     }
 
-    // LGPD: abrir um chamado é tratamento de dado — registra quem viu e de onde,
-    // igual ao GET por id em modules/issue.
+    // LGPD: opening a ticket is data processing, so record who viewed it and from where,
+    // same as the GET by id in modules/issue.
     recordAudit({
       workspaceId: ws.id,
       entity: AUDIT_ENTITIES.ISSUE,
@@ -128,7 +128,7 @@ export const workItemPorIdentificadorModule = new Elysia({ prefix: "/workspaces/
       metadata: { project_id: projeto.id, sequence_id: chamado.sequenceId },
     });
 
-    // Solicitações em triagem são redirecionadas pelo frontend para a tela de
-    // entrada, então a flag precisa vir preenchida (o serializer padrão fixa false).
+    // Requests in triage are redirected by the frontend to the intake
+    // screen, so the flag must be filled in (the default serializer fixes false).
     return { ...serializeIssue(chamado), is_intake: (chamado as any).state?.group === "triage" };
   });

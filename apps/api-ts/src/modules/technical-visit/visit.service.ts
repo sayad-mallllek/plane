@@ -1,8 +1,8 @@
 /**
- * Regra de negócio da visita técnica: criar (inclusive a partir de um chamado),
- * editar com as guardas de quem pode mexer em quê, trava de encerramento,
- * chamados vinculados e anexo do relatório. Query fica no DAO; a rota só lê a
- * requisição e chama daqui.
+ * Business rules of the technical visit: create (including from a ticket),
+ * edit with guards on who can touch what, closing lock,
+ * linked tickets and report attachment. Queries live in the DAO; the route only reads the
+ * request and calls from here.
  */
 import prisma from "@db";
 import { Prisma } from "@prisma/client";
@@ -39,7 +39,7 @@ type Corpo = Record<string, unknown>;
 
 export type VisitContext = { workspaceId: string; userId: string; role: EffectiveRole };
 
-/** Teto do anexo: o relatório assinado é um PDF ou uma foto da folha. */
+/** Attachment cap: the signed report is a PDF or a photo of the sheet. */
 export const TAMANHO_MAXIMO_DO_ANEXO = 25 * 1024 * 1024;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,7 +53,7 @@ const readTexto = (valor: unknown): string | null => (valor === null || valor ==
 
 const readUnicos = (valor: unknown): string[] => [...new Set(dao.readIds(valor))];
 
-// ── Corpo da requisição → colunas ──────────────────────────────────────────────
+// ── Request body → columns ──────────────────────────────────────────────
 
 type Campo = { coluna: string; parse: (valor: unknown) => unknown };
 
@@ -81,7 +81,7 @@ const CAMPOS: Record<string, Campo> = {
   module_ids: { coluna: "moduleIds", parse: readUnicos },
 };
 
-// Nomes da API Django que clientes antigos ainda mandam na criação.
+// Django API names that old clients still send on creation.
 const APELIDOS: Record<string, string> = {
   technician: "technician_id",
   technician_2: "technician2_id",
@@ -100,7 +100,7 @@ const buildDados = (corpo: Corpo): Record<string, any> =>
       .map(([nome, campo]) => [campo.coluna, campo.parse(corpo[nome])])
   );
 
-// ── Referências (técnico, entidade, sistemas, funcionalidades) ─────────────────
+// ── References (technician, entity, systems, features) ─────────────────
 
 type Referencias = {
   technicianId?: string | null;
@@ -117,15 +117,15 @@ async function findTecnicoErrors(workspaceId: string, merged: Referencias, alter
   const path = { technicianId: "technician_id", technician2Id: "technician2_id" } as const;
   const erros: VisitFieldError[] = pedidos
     .filter((c) => !membros.has(alterados[c] as string))
-    .map((c) => ({ path: path[c], message: "Escolha um técnico que participe do espaço." }));
+    .map((c) => ({ path: path[c], message: "Choose a technician who is part of the workspace." }));
   const repetido = !!merged.technician2Id && merged.technician2Id === merged.technicianId;
-  return repetido ? [...erros, { path: "technician2_id", message: "O 2º técnico deve ser outra pessoa." }] : erros;
+  return repetido ? [...erros, { path: "technician2_id", message: "The 2nd technician must be a different person." }] : erros;
 }
 
 async function findEntidadeErrors(workspaceId: string, alterados: Referencias): Promise<VisitFieldError[]> {
   if (!alterados.entityId) return [];
   const valida = UUID_RE.test(alterados.entityId) && (await dao.findEntidade(workspaceId, alterados.entityId));
-  return valida ? [] : [{ path: "entity_id", message: "Entidade não encontrada." }];
+  return valida ? [] : [{ path: "entity_id", message: "Entity not found." }];
 }
 
 async function findSistemaErrors(workspaceId: string, merged: Referencias, alterados: Referencias) {
@@ -136,7 +136,7 @@ async function findSistemaErrors(workspaceId: string, merged: Referencias, alter
     projectIds.filter((id) => UUID_RE.test(id))
   );
   if (alterados.projectIds && projectIds.some((id) => !validos.has(id))) {
-    erros.push({ path: "project_ids", message: "Sistema não encontrado." });
+    erros.push({ path: "project_ids", message: "System not found." });
   }
   const moduleIds = merged.moduleIds ?? [];
   if (!(alterados.moduleIds || alterados.projectIds) || !moduleIds.length) return erros;
@@ -146,7 +146,7 @@ async function findSistemaErrors(workspaceId: string, merged: Referencias, alter
   );
   const doSistema = modulos.filter((m) => projectIds.includes(m.projectId));
   if (doSistema.length !== moduleIds.length) {
-    erros.push({ path: "module_ids", message: "Escolha funcionalidades dos sistemas da visita." });
+    erros.push({ path: "module_ids", message: "Choose features of the visit's systems." });
   }
   return erros;
 }
@@ -210,25 +210,25 @@ export function listVisitas(workspaceId: string, query: VisitListQuery & { curso
   });
 }
 
-// ── Responsáveis (contatos da entidade) ────────────────────────────────────────
+// ── Contacts (entity contacts) ────────────────────────────────────────
 
 /**
- * Substitui os responsáveis vinculados à visita pela lista recebida. O texto
- * livre `contacts` não é tocado: os dois convivem.
+ * Replaces the contacts linked to the visit with the received list. The free
+ * text `contacts` is not touched: the two coexist.
  */
 async function syncResponsaveis(tx: Tx, visitId: string, workspaceId: string, contactIds: unknown) {
   const ids = Array.isArray(contactIds)
     ? [...new Set(contactIds.map(normalizeUuid).filter((id): id is string => !!id))]
     : [];
-  // Sem esta conferência, um id malformado vira erro de sintaxe de uuid no
-  // Postgres: 500 no lugar de "pedido inválido".
-  if (ids.some((id) => !UUID_RE.test(id))) throw new VisitError("Responsável inválido.", 400);
+  // Without this check, a malformed id becomes a uuid syntax error in
+  // Postgres: 500 instead of "bad request".
+  if (ids.some((id) => !UUID_RE.test(id))) throw new VisitError("Invalid contact.", 400);
   if (!ids.length) {
     await tx.technicalVisitContact.deleteMany({ where: { visitId } });
     return;
   }
   const validos = await tx.entityContact.count({ where: { id: { in: ids }, workspaceId, deletedAt: null } });
-  if (validos !== ids.length) throw new VisitError("Responsável inválido.", 400);
+  if (validos !== ids.length) throw new VisitError("Invalid contact.", 400);
   await tx.technicalVisitContact.deleteMany({ where: { visitId, contactId: { notIn: ids } } });
   await tx.technicalVisitContact.createMany({
     data: ids.map((contactId) => ({ visitId, contactId, workspaceId })),
@@ -236,21 +236,21 @@ async function syncResponsaveis(tx: Tx, visitId: string, workspaceId: string, co
   });
 }
 
-// ── Criação ────────────────────────────────────────────────────────────────────
+// ── Creation ────────────────────────────────────────────────────────────────────
 
 async function requireChamados(workspaceId: string, issueIds: string[]) {
   const validos = issueIds.filter((id) => UUID_RE.test(id));
   const chamados = await dao.findChamadosDoEspaco(workspaceId, validos);
   if (chamados.length === issueIds.length) return chamados;
-  throw new VisitReferenceError([{ path: "issue_ids", message: "Chamado não encontrado." }]);
+  throw new VisitReferenceError([{ path: "issue_ids", message: "Ticket not found." }]);
 }
 
 const readCidadeDaEntidade = async (workspaceId: string, entityId: string | null | undefined) =>
   entityId && UUID_RE.test(entityId) ? ((await dao.findEntidade(workspaceId, entityId))?.city ?? null) : null;
 
 /**
- * Visita aberta a partir de um chamado herda dele a entidade e o sistema, como
- * no SAC. A cidade vem da entidade quando ninguém digitou outra.
+ * A visit opened from a ticket inherits its entity and system, as
+ * in the SAC. The city comes from the entity when nobody typed another.
  */
 async function buildPadroesDaCriacao(ctx: VisitContext, dados: Record<string, any>, chamados: any[]) {
   const entityId = dados.entityId ?? chamados.find((c) => c.entityId)?.entityId ?? null;
@@ -288,14 +288,14 @@ export async function createVisita(ctx: VisitContext, corpoRecebido: Corpo) {
   return serializeComDetalhes(visita);
 }
 
-// ── Edição ─────────────────────────────────────────────────────────────────────
+// ── Editing ─────────────────────────────────────────────────────────────────────
 
-/** Efeitos da troca de situação que não dependem de quem pede. */
+/** Effects of the status change that do not depend on who asks. */
 function applyEfeitosDaSituacao(dados: Record<string, any>, atual: any) {
   const iniciou = dados.status === VISIT_STATUS.EM_ANDAMENTO && !dados.startedAt && !atual.startedAt;
   if (iniciou) dados.startedAt = new Date();
-  // Ao concluir, o fim NÃO é preenchido com "agora": o relatório pede a hora real
-  // de partida, e inventá-la faria a trava de encerramento passar sempre.
+  // On completion, the end is NOT filled with "now": the report asks for the real
+  // departure time, and inventing it would make the closing lock always pass.
 }
 
 async function applyCidadeDaNovaEntidade(ctx: VisitContext, dados: Record<string, any>, corpo: Corpo, atual: any) {
@@ -345,8 +345,8 @@ export async function linkChamado(ctx: VisitContext, visitId: string, issueId: u
   await requireRelatorioEditavel(ctx, visitId);
   const id = normalizeUuid(issueId);
   const [chamado] = id && UUID_RE.test(id) ? await dao.findChamadosDoEspaco(ctx.workspaceId, [id]) : [];
-  if (!chamado) throw new VisitError("Chamado não encontrado.", 404);
-  if (await dao.findVinculo(visitId, chamado.id)) throw new VisitError("Chamado já vinculado a esta visita.", 409);
+  if (!chamado) throw new VisitError("Ticket not found.", 404);
+  if (await dao.findVinculo(visitId, chamado.id)) throw new VisitError("Ticket already linked to this visit.", 409);
   await prisma.$transaction((tx: Tx) => dao.createVinculos(tx, visitId, [chamado.id]));
   return getVisita(ctx.workspaceId, visitId);
 }
@@ -354,24 +354,24 @@ export async function linkChamado(ctx: VisitContext, visitId: string, issueId: u
 export async function unlinkChamado(ctx: VisitContext, visitId: string, issueId: string) {
   await requireRelatorioEditavel(ctx, visitId);
   const vinculo = UUID_RE.test(issueId) ? await dao.findVinculo(visitId, issueId) : null;
-  if (!vinculo) throw new VisitError("Chamado não vinculado a esta visita.", 404);
+  if (!vinculo) throw new VisitError("Ticket not linked to this visit.", 404);
   await dao.removeVinculo(vinculo.id);
 }
 
-// ── Anexo do relatório ─────────────────────────────────────────────────────────
+// ── Report attachment ─────────────────────────────────────────────────────────
 
 function requireArquivo(arquivo: unknown): File {
   const erro = (message: string) => new VisitReferenceError([{ path: "file", message }]);
-  if (!(arquivo instanceof Blob)) throw erro("Escolha um arquivo.");
-  if (!arquivo.size) throw erro("O arquivo está vazio.");
-  if (arquivo.size > TAMANHO_MAXIMO_DO_ANEXO) throw erro("O arquivo passa de 25 MB.");
+  if (!(arquivo instanceof Blob)) throw erro("Choose a file.");
+  if (!arquivo.size) throw erro("The file is empty.");
+  if (arquivo.size > TAMANHO_MAXIMO_DO_ANEXO) throw erro("The file exceeds 25 MB.");
   return arquivo as File;
 }
 
 /**
- * Grava o anexo. Na situação "Aguardando Assinatura" o anexo é o relatório
- * assinado e conclui a visita; se a visita ainda não pode encerrar, o arquivo
- * nem é gravado (senão ficaria um "assinado" pendurado numa visita aberta).
+ * Saves the attachment. In the "Aguardando Assinatura" status the attachment is the
+ * signed report and completes the visit; if the visit cannot close yet, the file
+ * is not even saved (otherwise a "signed" one would be left hanging on an open visit).
  */
 export async function addAnexo(ctx: VisitContext, visitId: string, arquivoRecebido: unknown) {
   const visita = await requireRelatorioEditavel(ctx, visitId);
@@ -401,9 +401,9 @@ export async function addAnexo(ctx: VisitContext, visitId: string, arquivoRecebi
 export async function readAnexo(workspaceId: string, visitId: string, anexoId: string) {
   await requireVisita(workspaceId, visitId);
   const anexo = UUID_RE.test(anexoId) ? await dao.findAnexo(visitId, anexoId) : null;
-  // Anexo do SAC que o importador não conseguiu baixar tem registro, mas não tem binário.
+  // A SAC attachment the importer could not download has a record, but no binary.
   const resposta = anexo ? await serveAsset(anexo.asset, anexo.mimeType) : null;
-  if (!anexo || !resposta) throw new VisitError("Arquivo não encontrado.", 404);
+  if (!anexo || !resposta) throw new VisitError("File not found.", 404);
   const nome = ((anexo.attributes ?? {}) as Record<string, unknown>).name as string | undefined;
   return { resposta, nome: nome ?? "arquivo" };
 }
@@ -411,6 +411,6 @@ export async function readAnexo(workspaceId: string, visitId: string, anexoId: s
 export async function removeAnexo(ctx: VisitContext, visitId: string, anexoId: string) {
   await requireRelatorioEditavel(ctx, visitId);
   const anexo = UUID_RE.test(anexoId) ? await dao.findAnexo(visitId, anexoId) : null;
-  if (!anexo) throw new VisitError("Arquivo não encontrado.", 404);
+  if (!anexo) throw new VisitError("File not found.", 404);
   await dao.removeAnexo(anexo.id);
 }

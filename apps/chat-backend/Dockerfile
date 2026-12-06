@@ -15,12 +15,12 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/src ./src
 COPY --from=builder /app/scripts ./scripts
 COPY --from=builder /app/prisma ./prisma
-# Client do Prisma. Fica fora de src/ porque o compose monta ./src como volume e
-# esconderia o que a imagem gerou.
+# Prisma client. Lives outside src/ because compose mounts ./src as a volume and
+# would hide what the image generated.
 COPY --from=builder /app/generated ./generated
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder /app/tsconfig.json ./tsconfig.json
-# bunfig.toml carrega os aliases (@db, @generated, …) em tempo de execução.
+# bunfig.toml loads the aliases (@db, @generated, …) at runtime.
 COPY --from=builder /app/bunfig.toml ./bunfig.toml
 EXPOSE 8002
 CMD ["bun", "run", "src/index.ts"]

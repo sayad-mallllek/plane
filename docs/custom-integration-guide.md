@@ -1,128 +1,128 @@
-# Guia de Integrações Customizadas
+# Custom Integrations Guide
 
-As integrações customizadas permitem que administradores criem lógica de automação via **JavaScript assíncrono**, executada quando um webhook externo é recebido. Ideal para integrar sistemas legados (SAC, ERP, etc.) com o Plane sem precisar de middleware adicional.
+Custom integrations let administrators create automation logic via **asynchronous JavaScript**, executed when an external webhook is received. Ideal for integrating legacy systems (SAC, ERP, etc.) with Plane without needing additional middleware.
 
 ---
 
-## Visão Geral
+## Overview
 
 ```
-Sistema externo  ──POST──►  /api/webhooks/receive/:slug/:hook_id/
+External system  ──POST──►  /api/webhooks/receive/:slug/:hook_id/
                                       │
-                              Executa seu JS
+                              Runs your JS
                                       │
                           executePrismaAction(...)
                                       │
-                              makeLog(...)  ← obrigatório no final
+                              makeLog(...)  ← mandatory at the end
 ```
 
 ---
 
-## Criando uma Integração
+## Creating an Integration
 
-1. Acesse **Configurações → Integrações Customizadas**
-2. Clique em **Nova Integração**
-3. Preencha nome, descrição e o código JS
-4. Anote a **URL de recebimento** e o **segredo** gerados
+1. Go to **Settings → Custom integrations**
+2. Click **New integration**
+3. Fill in the name, description and the JS code
+4. Note the generated **receiving URL** and **secret**
 
 ---
 
-## Estrutura do Código JS
+## JS Code Structure
 
 ```js
 async function action() {
-  // Variáveis injetadas automaticamente:
-  //   body       — corpo do webhook (objeto JS)
-  //   headers    — cabeçalhos HTTP (objeto de strings)
-  //   sourceIp   — IP de origem (string)
+  // Variables injected automatically:
+  //   body       — webhook body (JS object)
+  //   headers    — HTTP headers (object of strings)
+  //   sourceIp   — source IP (string)
   //   executePrismaAction({ table, operation, data?, options? })
-  //   makeLog({ status?, error? })  ← DEVE ser chamada ao final
-  //   importModule("node:crypto")   ← para módulos Node.js built-in
+  //   makeLog({ status?, error? })  ← MUST be called at the end
+  //   importModule("node:crypto")   ← for built-in Node.js modules
 
-  // Sua lógica aqui...
+  // Your logic here...
 
   await makeLog({ status: "success" });
 }
 ```
 
-> ⚠️ **A função `action()` é a única que será executada. Não renomeie nem remova-a.**
+> ⚠️ **The `action()` function is the only one that will be executed. Do not rename or remove it.**
 
 ---
 
 ## `executePrismaAction`
 
-Executa operações no banco de dados de forma segura.
+Runs database operations safely.
 
-### Assinatura
+### Signature
 
 ```ts
 executePrismaAction({
-  table: string,        // Nome da tabela Prisma (ver lista abaixo)
+  table: string,        // Prisma table name (see list below)
   operation: "retrieve" | "insert" | "update" | "delete",
-  data?: Record<string, any>,     // Obrigatório para insert/update
+  data?: Record<string, any>,     // Required for insert/update
   options?: {
-    where?: Record<string, any>,  // Filtros
-    select?: Record<string, any>, // Campos a retornar
+    where?: Record<string, any>,  // Filters
+    select?: Record<string, any>, // Fields to return
     orderBy?: Record<string, any>,
-    take?: number,                // Máximo de registros (padrão: 50, máximo: 500)
-    id?: string,                  // Para update/delete por ID específico
+    take?: number,                // Maximum records (default: 50, maximum: 500)
+    id?: string,                  // For update/delete by a specific ID
   },
 })
 ```
 
-### Tabelas permitidas
+### Allowed tables
 
-| Tabela | Descrição |
+| Table | Description |
 |--------|-----------|
 | `issue` | Work items |
-| `issueComment` | Comentários |
-| `technicalVisit` | Visitas técnicas |
-| `entity` | Entidades (clientes/prefeituras) |
-| `project` | Projetos |
-| `state` | Estados de workflow |
+| `issueComment` | Comments |
+| `technicalVisit` | Technical visits |
+| `entity` | Entities (clients/city halls) |
+| `project` | Projects |
+| `state` | Workflow states |
 | `label` | Labels |
-| `cycle` | Ciclos |
-| `module` | Módulos |
-| `intakeIssue` | Intakes (chamados de entrada) |
-| `issueActivity` | Log de atividades |
-| `customWebhookAuditLog` | Log de webhooks (somente leitura recomendada) |
+| `cycle` | Cycles |
+| `module` | Modules |
+| `intakeIssue` | Intakes (incoming requests) |
+| `issueActivity` | Activity log |
+| `customWebhookAuditLog` | Webhook log (read-only recommended) |
 
-> **Segurança:** Campos sensíveis (`password`, `apiKey`, etc.) são automaticamente bloqueados.  
-> Todas as operações são escopo do workspace — `workspaceId` é sempre injetado.
+> **Security:** Sensitive fields (`password`, `apiKey`, etc.) are automatically blocked.  
+> All operations are scoped to the workspace — `workspaceId` is always injected.
 
 ---
 
-## Exemplos
+## Examples
 
-### 1. Criar um intake a partir de um número de chamado externo
+### 1. Create an intake from an external ticket number
 
 ```js
 async function action() {
-  // Extrair número do chamado do corpo
+  // Extract the ticket number from the body
   const rawNum = body.chamado_numero ?? body.ticket_id ?? "";
 
-  // Validar formato: ex. "2024-000123" ou "123"
+  // Validate format: e.g. "2024-000123" or "123"
   const match = rawNum.match(/^(?:\d{4}-)?(\d+)$/);
   if (!match) {
-    await makeLog({ status: "error", error: `Número inválido: ${rawNum}` });
+    await makeLog({ status: "error", error: `Invalid number: ${rawNum}` });
     return;
   }
   const ticketNum = match[1];
 
-  // Buscar o projeto pelo identificador
+  // Find the project by its identifier
   const projects = await executePrismaAction({
     table: "project",
     operation: "retrieve",
     options: { where: { identifier: "SAC" }, take: 1 },
   });
   if (!projects.length) {
-    await makeLog({ status: "error", error: "Projeto SAC não encontrado" });
+    await makeLog({ status: "error", error: "SAC project not found" });
     return;
   }
   const project = projects[0];
 
-  // Criar o intake
-  const intakeName = body.assunto ?? `Chamado #${ticketNum}`;
+  // Create the intake
+  const intakeName = body.assunto ?? `Ticket #${ticketNum}`;
   await executePrismaAction({
     table: "issue",
     operation: "insert",
@@ -138,11 +138,11 @@ async function action() {
 }
 ```
 
-### 2. Atualizar status de visita técnica via webhook de assinatura digital
+### 2. Update technical visit status via a digital signature webhook
 
 ```js
 async function action() {
-  // Webhook da plataforma de assinatura envia signatureId e status
+  // The signature platform's webhook sends signatureId and status
   const { signature_id, status } = body;
 
   if (status !== "completed") {
@@ -150,7 +150,7 @@ async function action() {
     return;
   }
 
-  // Encontrar a visita com esse requestId
+  // Find the visit with that requestId
   const visits = await executePrismaAction({
     table: "technicalVisit",
     operation: "retrieve",
@@ -158,11 +158,11 @@ async function action() {
   });
 
   if (!visits.length) {
-    await makeLog({ status: "error", error: `Visita não encontrada para signature ${signature_id}` });
+    await makeLog({ status: "error", error: `Visit not found for signature ${signature_id}` });
     return;
   }
 
-  // Marcar como concluída
+  // Mark as completed
   await executePrismaAction({
     table: "technicalVisit",
     operation: "update",
@@ -174,13 +174,13 @@ async function action() {
 }
 ```
 
-### 3. Múltiplas operações encadeadas
+### 3. Multiple chained operations
 
 ```js
 async function action() {
   const entityCnpj = body.cnpj?.replace(/\D/g, "");
 
-  // 1. Buscar entidade pelo CNPJ
+  // 1. Find the entity by CNPJ (Brazilian company tax ID)
   const entities = await executePrismaAction({
     table: "entity",
     operation: "retrieve",
@@ -188,11 +188,11 @@ async function action() {
   });
 
   if (!entities.length) {
-    await makeLog({ status: "error", error: "Entidade não encontrada" });
+    await makeLog({ status: "error", error: "Entity not found" });
     return;
   }
 
-  // 2. Buscar chamados abertos dessa entidade
+  // 2. Find the open tickets of that entity
   const openIssues = await executePrismaAction({
     table: "issue",
     operation: "retrieve",
@@ -203,14 +203,14 @@ async function action() {
     },
   });
 
-  // 3. Comentar em cada chamado aberto
+  // 3. Comment on each open ticket
   for (const issue of openIssues) {
     await executePrismaAction({
       table: "issueComment",
       operation: "insert",
       data: {
         issueId: issue.id,
-        commentHtml: `<p>Atualização automática: ${body.message}</p>`,
+        commentHtml: `<p>Automatic update: ${body.message}</p>`,
         commentStripped: body.message,
         projectId: issue.projectId,
       },
@@ -225,90 +225,90 @@ async function action() {
 
 ## `makeLog`
 
-Registra a execução no log de auditoria. **Deve ser chamada ao final de toda execução bem-sucedida ou com erro.**
+Records the execution in the audit log. **It must be called at the end of every execution, successful or with an error.**
 
 ```js
-await makeLog();                            // status padrão: "success"
+await makeLog();                            // default status: "success"
 await makeLog({ status: "success" });
-await makeLog({ status: "error", error: "descrição do erro" });
+await makeLog({ status: "error", error: "error description" });
 ```
 
-O log registra: IP de origem, cabeçalhos, corpo do request, status e tempo de execução.
+The log records: source IP, headers, request body, status and execution time.
 
 ---
 
-## Importando Módulos Node.js
+## Importing Node.js Modules
 
-Apenas módulos built-in são permitidos via `importModule`:
+Only built-in modules are allowed through `importModule`:
 
 ```js
 const { createHash } = await importModule("node:crypto");
 const hash = createHash("sha256").update(body.token).digest("hex");
 ```
 
-**Módulos permitidos:** `node:crypto`, `node:url`, `node:path`, `node:util`, `node:querystring`
+**Allowed modules:** `node:crypto`, `node:url`, `node:path`, `node:util`, `node:querystring`
 
 ---
 
-## Verificação de Assinatura (HMAC)
+## Signature Verification (HMAC)
 
-Para garantir que o webhook veio do sistema correto, use o segredo gerado ao criar a integração:
+To make sure the webhook came from the right system, use the secret generated when creating the integration:
 
 ```js
 async function action() {
   const { createHmac } = await importModule("node:crypto");
 
-  // O sistema externo deve enviar um header X-Signature com HMAC-SHA256
-  const expected = createHmac("sha256", "SEU_SEGREDO")
+  // The external system must send an X-Signature header with HMAC-SHA256
+  const expected = createHmac("sha256", "YOUR_SECRET")
     .update(JSON.stringify(body))
     .digest("hex");
 
   const received = headers["x-signature"] ?? "";
 
   if (received !== expected) {
-    await makeLog({ status: "error", error: "Assinatura inválida" });
+    await makeLog({ status: "error", error: "Invalid signature" });
     return;
   }
 
-  // ... lógica após validação
+  // ... logic after validation
   await makeLog({ status: "success" });
 }
 ```
 
 ---
 
-## Logs de Auditoria
+## Audit Logs
 
-Acesse **Configurações → Integrações Customizadas** e clique em **Ver Logs** ao lado da integração para ver o histórico de execuções.
+Go to **Settings → Custom integrations** and click **View logs** next to the integration to see the execution history.
 
-Cada log contém:
-- Data/hora da execução
-- IP de origem
-- Cabeçalhos (sanitizados)
-- Corpo do request (primeiros 10.000 chars)
+Each log contains:
+- Execution date/time
+- Source IP
+- Headers (sanitized)
+- Request body (first 10,000 chars)
 - Status (`success` / `error`)
-- Mensagem de erro (se houver)
-- Tempo de execução (ms)
+- Error message (if any)
+- Execution time (ms)
 
 ---
 
-## Limitações
+## Limitations
 
-| Limite | Valor |
+| Limit | Value |
 |--------|-------|
-| Corpo máximo armazenado no log | 10.000 chars |
-| Cabeçalhos máximos no log | 2.000 chars |
-| Registros por `retrieve` | 500 |
-| Módulos importáveis | Apenas Node.js built-ins |
-| Tabelas acessíveis | Lista acima |
-| Campos bloqueados | `password`, `apiKey`, `token`, etc. |
+| Maximum body stored in the log | 10,000 chars |
+| Maximum headers in the log | 2,000 chars |
+| Records per `retrieve` | 500 |
+| Importable modules | Node.js built-ins only |
+| Accessible tables | List above |
+| Blocked fields | `password`, `apiKey`, `token`, etc. |
 
 ---
 
-## Boas Práticas
+## Best Practices
 
-1. **Sempre chame `makeLog()`** — mesmo em casos de erro ou retorno antecipado
-2. **Valide o corpo** antes de fazer operações no banco
-3. **Use o segredo HMAC** para autenticar requests de sistemas externos
-4. **Não armazene segredos no código JS** — use os campos seguros do banco se necessário
-5. **Teste com dados reais pequenos** antes de ativar em produção
+1. **Always call `makeLog()`**, even on errors or early returns
+2. **Validate the body** before running database operations
+3. **Use the HMAC secret** to authenticate requests from external systems
+4. **Do not store secrets in the JS code**; use the database's secure fields if needed
+5. **Test with small real data** before enabling in production

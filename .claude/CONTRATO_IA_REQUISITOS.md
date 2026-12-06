@@ -1,322 +1,322 @@
-# Contrato — IA de levantamento de requisitos ("texto fantasma")
+# Contract: requirements-gathering AI ("ghost text")
 
-Fixado pelo coordenador para que o modelo, o backend e a interface sejam
-escritos em paralelo. Quem consome programa contra este documento.
+Fixed by the coordinator so that the model, the backend and the interface can be
+written in parallel. Consumers code against this document.
 
-## O que é
+## What it is
 
-Um especialista em **levantamento de requisitos** que lê o chamado sendo
-escrito — título, descrição, comentários, entidade, projeto, tipo, anexos — e
-sugere, como **texto fantasma** (cinza, à frente do cursor, aceita com `Tab`),
-o que escrever a seguir e o que ainda falta.
+A specialist in **requirements gathering** that reads the ticket being
+written (title, description, comments, entity, project, type, attachments) and
+suggests, as **ghost text** (grey, ahead of the cursor, accepted with `Tab`),
+what to write next and what is still missing.
 
-A régua é a **Aula 18-3 do nivelamento** (`/mnt/nivelamento/Aula18-3/Aula18-3.md`,
-1668 linhas), material que TI e Qualidade assistiram juntos. O modelo não
-inventa metodologia: ele aplica **aquela**.
+The yardstick is **Lesson 18-3 of the leveling course** (`/mnt/nivelamento/Aula18-3/Aula18-3.md`,
+1668 lines), material that IT and Quality attended together. The model does not
+invent a methodology: it applies **that one**.
 
-## A metodologia (resumo — a fonte é a aula)
+## The methodology (summary; the source is the lesson)
 
-- **Problema ≠ requisito ≠ solução.** Requisito descreve comportamento; sugestão
-  de solução vem separada e marcada, e o requisito continua de pé sem ela.
-- **Forma canônica:** "o sistema deve …", voz ativa, positivo, um comportamento
-  por requisito.
-- **Oito características:** necessário, único, não ambíguo, completo,
-  consistente, **verificável**, viável, rastreável (fonte da regra).
-- **Sempre um exemplo numérico**, mostrando a conta, com arredondamento, zero e
-  vazio definidos.
-- **Critérios de aceite em DADO / QUANDO / ENTÃO** — o DADO tem entrada, o
-  QUANDO tem uma ação só, o ENTÃO tem valor verificável; pelo menos um cenário
-  de exceção.
-- **Checklist de aceitação em 8 blocos**: identificação, contexto, reprodução,
-  requisito, números, critérios de aceite, escopo, prioridade. Qualquer "não"
-  → ainda falta levantamento.
-- **Dois templates**: correção e melhoria. Os dois terminam em critérios de
-  aceite, porque é o item que vira teste.
+- **Problem ≠ requirement ≠ solution.** A requirement describes behavior; a solution
+  suggestion comes separately and marked, and the requirement stands without it.
+- **Canonical form:** "the system must …", active voice, positive, one behavior
+  per requirement.
+- **Eight characteristics:** necessary, unique, unambiguous, complete,
+  consistent, **verifiable**, feasible, traceable (source of the rule).
+- **Always a numeric example**, showing the calculation, with rounding, zero and
+  empty defined.
+- **Acceptance criteria in GIVEN / WHEN / THEN** (`DADO` / `QUANDO` / `ENTÃO` in the Portuguese text the model reads): GIVEN has an input,
+  WHEN has a single action, THEN has a verifiable value; at least one exception
+  scenario.
+- **Acceptance checklist in 8 blocks**: identification, context, reproduction,
+  requirement, numbers, acceptance criteria, scope, priority. Any "no" →
+  gathering is still incomplete.
+- **Two templates**: fix and improvement. Both end in acceptance
+  criteria, because that is the item that becomes a test.
 
-## Infra do modelo (10.1.2.189, usuário `quality`, RTX 4090)
+## Model infrastructure (10.1.2.189, user `quality`, RTX 4090)
 
-Segue o padrão já existente em `/opt/ia-local-proxy-extended` (Iara/Capi) —
-**copie a estrutura, não invente outra**: `src/`, `dataset/`, `lora/`,
+Follows the existing pattern in `/opt/ia-local-proxy-extended` (Iara/Capi):
+**copy the structure, do not invent another**: `src/`, `dataset/`, `lora/`,
 `docker-compose.yml`, `serve_llm.sh`, `retrain.sh`, `*.service`, `*.timer`.
 
-| item | valor |
+| item | value |
 |---|---|
-| diretório | `/opt/ia-requisitos` |
-| base | Qwen3.5-4B (GGUF Q6_K já baixado em `/opt/ia-local-proxy-extended/models/gguf/`) |
-| LLM (llama.cpp) | porta **8083** (8081, 8082 e 8100 já estão ocupadas) |
-| API | porta **8101** |
-| treino | QLoRA/Unsloth reaproveitando `/opt/rag/trainvenv` e o clone do llama.cpp |
-| VRAM | ~10 GB livres; o adapter de 4B ocupa ~4,3 GB |
+| directory | `/opt/ia-requisitos` |
+| base | Qwen3.5-4B (GGUF Q6_K already downloaded in `/opt/ia-local-proxy-extended/models/gguf/`) |
+| LLM (llama.cpp) | port **8083** (8081, 8082 and 8100 are already taken) |
+| API | port **8101** |
+| training | QLoRA/Unsloth reusing `/opt/rag/trainvenv` and the llama.cpp clone |
+| VRAM | ~10 GB free; the 4B adapter takes ~4.3 GB |
 
-## API do modelo
+## Model API
 
-`POST http://10.1.2.189:8101/sugerir`, autenticada por chave (`X-API-Key`), no
-mesmo esquema de chaves do `capi_api.py`.
+`POST http://10.1.2.189:8101/sugerir`, authenticated by key (`X-API-Key`), in the
+same key scheme as `capi_api.py`.
 
 ```jsonc
-// requisição
+// request
 {
   "campo": "titulo | descricao | comentario",
-  "texto_atual": "o que já foi digitado (pode ser vazio)",
-  "cursor": 123,                       // posição do cursor em texto_atual
+  "texto_atual": "what has already been typed (may be empty)",
+  "cursor": 123,                       // cursor position in texto_atual
   "contexto": {
     "tipo": "correcao | melhoria | duvida | null",
     "projeto": "Recursos Humanos",
     "entidade": "Prefeitura de X",
-    "titulo": "…",                     // quando o campo for descricao/comentario
-    "descricao": "…",                  // quando o campo for comentario
-    "comentarios": ["…"],              // os últimos, em ordem
+    "titulo": "…",                     // when the field is descricao/comentario
+    "descricao": "…",                  // when the field is comentario
+    "comentarios": ["…"],              // the latest ones, in order
     "anexos": [{"nome": "erro.png", "texto_extraido": "…"}]
   }
 }
 ```
 
 ```jsonc
-// resposta
+// response
 {
-  "sugestao": "texto a exibir como fantasma, continuando de onde o cursor está",
-  "faltando": [                         // itens do checklist ainda não atendidos
+  "sugestao": "text to show as ghost text, continuing from where the cursor is",
+  "faltando": [                         // checklist items not yet met
     {"bloco": "Números", "item": "Falta um exemplo numérico com a conta."}
   ],
   "confianca": 0.0
 }
 ```
 
-Regras: **nunca** reescrever o que o usuário já digitou — a sugestão continua o
-texto; devolver `sugestao` vazia quando não houver nada útil a dizer (melhor
-calar do que atrapalhar quem digita); teto de latência de 2 s, senão o
-frontend descarta.
+Rules: **never** rewrite what the user has already typed; the suggestion continues the
+text; return an empty `sugestao` when there is nothing useful to say (better to
+stay quiet than to get in the way of whoever is typing); latency ceiling of 2 s, otherwise the
+frontend discards it.
 
-> **Corrigido depois da medição.** O teto de 2 s era chute meu. Medido no modelo
-> local: título ~1,0 s, comentário ~1,5 s, **descrição ~2,2 s (até 2,7 s)**, e o
-> OCR do anexo soma antes. Com 2 s a sugestão de descrição — a mais útil das
-> três — se perdia na metade das vezes. Ficou **5 s no servidor e 6 s no
-> navegador**: quem desiste primeiro tem de ser o servidor, senão o navegador
-> derruba uma resposta que já estava vindo.
+> **Corrected after measurement.** The 2 s ceiling was my guess. Measured on the local
+> model: title ~1.0 s, comment ~1.5 s, **description ~2.2 s (up to 2.7 s)**, and the
+> attachment's OCR adds on top. With 2 s the description suggestion, the most useful of
+> the three, was lost half the time. It became **5 s on the server and 6 s in the
+> browser**: whoever gives up first has to be the server, otherwise the browser
+> drops a response that was already on its way.
 
-## Anexos e imagens
+## Attachments and images
 
-O chamado tem prints, e é neles que costuma estar o texto do erro. O backend do
-Plane resolve os anexos e manda o **texto extraído** de cada imagem no campo
-`texto_extraido`; o modelo é de texto. Quem faz a extração e como está descrito
-na tarefa do worker do modelo.
+Tickets have screenshots, and that is where the error text usually is. The Plane
+backend resolves the attachments and sends the **extracted text** of each image in the
+`texto_extraido` field; the model is text-only. Who does the extraction and how is described
+in the model worker's task.
 
-## Provedor de IA é trocável (requisito do dono)
+## The AI provider is swappable (owner requirement)
 
-> "no aviao o endereco da IA e o formato de resposta (openAI, llama e etc) deve
-> ser configuravel pois posso trocar o provedor depois"
+> "in Avião the AI address and the response format (openAI, llama, etc.) must be
+> configurable because I may change the provider later"
 
-O modelo local descrito acima é **o provedor padrão, não o único**. O Plane não
-pode ficar casado com ele: endereço, formato do protocolo, credencial e nome do
-modelo são configuração, e trocar de provedor é mudar variável de ambiente —
-não é mexer em código.
+The local model described above is **the default provider, not the only one**. Plane
+cannot be married to it: address, protocol format, credential and model name
+are configuration, and switching provider means changing an environment variable,
+not touching code.
 
-**Strategy + Factory**, como manda o padrão do projeto: uma interface de
-provedor, uma implementação por formato, um mapa que resolve pelo nome. Nada de
-`if/else` escolhendo provedor no meio da rota.
+**Strategy + Factory**, as the project pattern dictates: a provider interface,
+one implementation per format, a map that resolves by name. No
+`if/else` choosing the provider in the middle of the route.
 
 ```
 ProvedorDeIa (interface)
   sugerir(contexto): Promise<{ sugestao, faltando }>
 
-  aviao      → o /sugerir deste contrato (formato nativo, o padrão)
-  openai     → POST /v1/chat/completions, resposta em choices[0].message.content
-  llamacpp   → POST /completion, resposta em .content
-  ollama     → POST /api/chat, resposta em .message.content
+  aviao      → this contract's /sugerir (native format, the default)
+  openai     → POST /v1/chat/completions, response in choices[0].message.content
+  llamacpp   → POST /completion, response in .content
+  ollama     → POST /api/chat, response in .message.content
 ```
 
-Os formatos que não são o nativo não devolvem `faltando` pronto: quem
-implementa o provedor manda o pedido em JSON e extrai as duas partes da
-resposta, com degradação silenciosa quando o modelo não colaborar (sugestão em
-branco vale mais que sugestão errada).
+The non-native formats do not return a ready-made `faltando`: whoever
+implements the provider sends the request as JSON and extracts the two parts from the
+response, degrading silently when the model does not cooperate (a blank suggestion is
+worth more than a wrong one).
 
-Acrescentar um provedor novo depois deve ser **um arquivo e uma linha no mapa**.
+Adding a new provider later must be **one file and one line in the map**.
 
-| variável | para que serve | padrão |
+| variable | what it is for | default |
 |---|---|---|
-| `IA_REQUISITOS_URL` | endereço base do serviço | vazio → recurso **desligado** |
+| `IA_REQUISITOS_URL` | service base address | empty → feature **off** |
 | `IA_REQUISITOS_FORMATO` | `aviao` \| `openai` \| `llamacpp` \| `ollama` | `aviao` |
-| `IA_REQUISITOS_CHAVE` | credencial; nunca chega ao navegador | vazio |
-| `IA_REQUISITOS_MODELO` | nome do modelo, para os formatos que pedem | vazio |
-| `IA_REQUISITOS_TIMEOUT_MS` | teto de espera | `2000` |
+| `IA_REQUISITOS_CHAVE` | credential; never reaches the browser | empty |
+| `IA_REQUISITOS_MODELO` | model name, for the formats that ask for it | empty |
+| `IA_REQUISITOS_TIMEOUT_MS` | wait ceiling | `2000` |
 
-Formato desconhecido não derruba o servidor: cai no comportamento de recurso
-desligado e registra o aviso no log.
+An unknown format does not bring the server down: it falls back to the behavior of a feature
+turned off and logs a warning.
 
-## Integração no Plane
+## Integration in Plane
 
-- Rota no `apps/api-ts`: `POST /api/v1/workspaces/:slug/ia/sugestao-de-requisito/`
-  — monta o contexto (inclusive anexos), chama o provedor configurado, devolve
-  a sugestão. A chave da IA **nunca** vai para o navegador.
-- A rota grava trilha LGPD (`recordAudit`) como o resto do sistema.
-- Se a IA estiver fora do ar ou estourar o tempo, a rota devolve
-  `{"sugestao": "", "faltando": []}` com 200 — **escrever chamado não pode
-  depender da IA estar de pé**.
-- Interface: texto fantasma no editor de descrição, no campo de título e na
-  caixa de comentário. `Tab` aceita, `Esc` descarta, digitar substitui.
-- **O texto vai com as quebras de linha.** O editor guarda HTML; quem manda
-  para a IA converte com `textoDoEditor` (web) ou `semHtml` (api-ts), e os dois
-  põem `\n` onde o bloco terminava. Usar `sanitizeHTML` direto cola o fim de um
-  parágrafo no começo do outro (`…ofícioSituação atual`), e o checklist do
-  modelo — que procura conceito por fronteira de palavra e lê critérios
-  DADO/QUANDO/ENTÃO por linha — passa a cobrar do autor o que ele escreveu.
-  Medido no chamado das Sanções: 86 de nota com as quebras, 56 sem elas.
+- Route in `apps/api-ts`: `POST /api/v1/workspaces/:slug/ia/sugestao-de-requisito/`
+  builds the context (including attachments), calls the configured provider, returns
+  the suggestion. The AI key **never** goes to the browser.
+- The route writes an LGPD trail (`recordAudit`) like the rest of the system.
+- If the AI is down or times out, the route returns
+  `{"sugestao": "", "faltando": []}` with 200: **writing a ticket must not
+  depend on the AI being up**.
+- Interface: ghost text in the description editor, in the title field and in the
+  comment box. `Tab` accepts, `Esc` discards, typing replaces.
+- **The text goes with its line breaks.** The editor stores HTML; whoever sends
+  to the AI converts with `textoDoEditor` (web) or `semHtml` (api-ts), and both
+  put `\n` where the block ended. Using `sanitizeHTML` directly glues the end of one
+  paragraph to the start of the next (`…ofícioSituação atual`), and the model's
+  checklist, which looks for a concept by word boundary and reads GIVEN/WHEN/THEN
+  criteria by line, starts charging the author for what they wrote.
+  Measured on the Sanctions ticket: a score of 86 with the line breaks, 56 without them.
 
 ---
 
-# Parte 2 — Análise no salvar (pedido do dono)
+# Part 2: Analysis on save (owner's request)
 
-> "ao clicar em salvar, coloque um loading e mande para a IA, feito isso ela
-> analisa com o checklist de aceitacao, as regras, 5 porqus e tudo mais e da um
-> feedback com sugestao e o que pode melhorar no chamado. isso sempre. pode
-> inclusive colocar na modal um indicador de aceitacao com porcentagem e o
-> indicador faltante. tudo configuravel (se obriga a passar na IA, e etc) nas
-> configs, deixe ativo no nosso. os comentarios de chamado pode colocar tamem."
+> "when clicking save, show a loading and send it to the AI, then it
+> analyzes it with the acceptance checklist, the rules, 5 whys and everything and gives
+> feedback with a suggestion and what can be improved in the ticket. always. you can
+> even put in the modal an acceptance indicator with a percentage and the missing
+> indicator. everything configurable (whether it must pass the AI, etc.) in the
+> settings, leave it active in ours. ticket comments too."
 
-O texto fantasma ajuda **enquanto** se escreve. A análise fecha o ciclo **no
-momento de salvar**: roda o checklist de aceitação inteiro, aplica as regras da
-aula e os **cinco porquês** (Parte 2 da Aula 18-3, "A Técnica dos Cinco
-Porquês"), e devolve nota, o que falta e o que dá para melhorar.
+The ghost text helps **while** writing. The analysis closes the loop **at the
+moment of saving**: it runs the whole acceptance checklist, applies the lesson's rules and the
+**five whys** (Part 2 of Lesson 18-3, "The Five Whys Technique"), and returns a score,
+what is missing and what can be improved.
 
-## API do modelo — `POST /analisar`
+## Model API: `POST /analisar`
 
 ```jsonc
-// requisição — mesmo contexto do /sugerir, com o texto completo
+// request: same context as /sugerir, with the full text
 {
   "campo": "chamado | comentario",
   "titulo": "…", "descricao": "…", "comentario": "…",
-  "contexto": { /* igual ao /sugerir: tipo, projeto, entidade, anexos… */ }
+  "contexto": { /* same as /sugerir: tipo, projeto, entidade, anexos… */ }
 }
 ```
 
 ```jsonc
-// resposta
+// response
 {
-  "aceitacao": 62,                    // 0–100: quanto do checklist está atendido
-  "blocos": [                          // um por bloco do checklist, na ordem da aula
+  "aceitacao": 62,                    // 0–100: how much of the checklist is met
+  "blocos": [                          // one per checklist block, in the lesson's order
     {"bloco": "Identificação", "percentual": 100, "faltando": []},
     {"bloco": "Números", "percentual": 0,
      "faltando": ["Falta um exemplo numérico mostrando a conta."]}
   ],
-  "porques": [                         // só quando a causa raiz não está clara
+  "porques": [                         // only when the root cause is not clear
     "Por que o total sai errado? …", "…"
   ],
-  "feedback": "texto curto, direto, dizendo o que melhorar",
-  "sugestoes": ["trecho pronto para colar", "…"]
+  "feedback": "short, direct text saying what to improve",
+  "sugestoes": ["ready-to-paste snippet", "…"]
 }
 ```
 
-`aceitacao` é **calculada pelo checklist determinístico** (`checklist.py`), não
-pedida ao modelo — nota precisa ser reproduzível. O modelo escreve `feedback`,
-`sugestoes` e `porques`.
+`aceitacao` is **computed by the deterministic checklist** (`checklist.py`), not
+requested from the model: a score must be reproducible. The model writes `feedback`,
+`sugestoes` and `porques`.
 
-## Configuração — por espaço de trabalho
+## Configuration: per workspace
 
-Vai em `WorkspaceSetting` (tabela chave/valor que **já existe**), chave
-`ia_requisitos`. **Nada de migração.**
+It goes in `WorkspaceSetting` (key/value table that **already exists**), key
+`ia_requisitos`. **No migration.**
 
 ```jsonc
 {
-  "fantasma_ativo": true,          // o texto fantasma enquanto digita
-  "analise_ativa": true,           // a análise ao salvar
+  "fantasma_ativo": true,          // the ghost text while typing
+  "analise_ativa": true,           // the analysis on save
   "analise_em_comentarios": true,
   "modo": "avisar",                // "avisar" | "exigir" | "silencioso"
-  "minimo_aceitacao": 70,          // só usado no modo "exigir"
-  "mostrar_indicador": true        // o medidor de % na modal
+  "minimo_aceitacao": 70,          // only used in "exigir" mode
+  "mostrar_indicador": true        // the % meter in the modal
 }
 ```
 
-- **avisar** — mostra a análise e deixa salvar assim mesmo. É o padrão.
-- **exigir** — abaixo de `minimo_aceitacao` o salvar fica bloqueado, com o que
-  falta na tela. Existe porque o dono pediu, mas **nunca** deve ser o padrão de
-  quem instala o Avião.
-- **silencioso** — analisa e guarda, sem interromper.
+- **avisar** (warn): shows the analysis and lets it save anyway. It is the default.
+- **exigir** (require): below `minimo_aceitacao` saving is blocked, with what
+  is missing on screen. It exists because the owner asked for it, but it must **never** be the default for
+  whoever installs Avião.
+- **silencioso** (silent): analyzes and stores, without interrupting.
 
-No espaço `quality` (o nosso) sobe **ativo**, modo `avisar`.
+In the `quality` workspace (ours) it starts **active**, mode `avisar`.
 
 ## Interface
 
-- Ao salvar: estado de carregando no botão, análise, e então o resultado.
-- Medidor de aceitação em porcentagem na modal, com os blocos faltantes
-  listados — quem lê tem de saber **o que** falta, não só que falta.
-- Mesmo tratamento na caixa de comentário.
-- **A IA nunca impede de trabalhar**: fora do ar, erro ou tempo estourado, o
-  chamado salva normalmente, inclusive no modo `exigir` (bloquear por causa de
-  um serviço indisponível seria pior que não ter o recurso).
+- On save: loading state on the button, analysis, and then the result.
+- Acceptance meter as a percentage in the modal, with the missing blocks
+  listed: the reader has to know **what** is missing, not just that something is.
+- Same treatment in the comment box.
+- **The AI never stops you from working**: when it is down, errors or times out, the
+  ticket saves normally, including in `exigir` mode (blocking because of
+  an unavailable service would be worse than not having the feature).
 
-## Visão de verdade
+## True vision
 
-O Qwen3.5-4B já na máquina é nativamente multimodal e a torre de visão está em
-disco (0,67 GB, contra ~5 GB livres). Converter para `mmproj` e passar
-`--mmproj` ao servidor substitui o OCR por leitura real do print. O tesseract
-**continua como reserva** quando a conversão não estiver disponível.
+The Qwen3.5-4B already on the machine is natively multimodal and the vision tower is
+on disk (0.67 GB, against ~5 GB free). Converting to `mmproj` and passing
+`--mmproj` to the server replaces OCR with real reading of the screenshot. Tesseract
+**stays as a fallback** when the conversion is not available.
 
 ---
 
-# Parte 3 — Melhorar com IA: lado a lado, quem decide é o autor
+# Part 3: Improve with AI, side by side, the author decides
 
-> "voce nao precisa bloquear, apenas mostre um diff do antes e depois e o
-> usuario escolhe se quer manter"
+> "you do not need to block, just show a diff of before and after and the
+> user chooses whether to keep it"
 >
-> "Dessa forma nao e algo automatizado dizendo se esta bom ou nao, o usuario
-> decide, ele ve a mensagem da IA e a dele lado a lado com o diff e decide se
-> mantem a da IA"
+> "That way it is not something automated saying whether it is good or not, the user
+> decides, they see the AI's message and theirs side by side with the diff and decide whether
+> to keep the AI's"
 
-## O que estava errado
+## What was wrong
 
-Duas decisões automáticas se metiam entre a IA e o autor, e as duas erravam:
+Two automatic decisions got between the AI and the author, and both were wrong:
 
-1. **A guarda de "dado inventado" vetava a proposta** e devolvia o texto
-   intacto. O falso positivo era banal: os números `1.`, `2.`, `3.` das listas
-   geradas pelo próprio template foram lidos como dados fabricados. Resultado
-   real em produção: o usuário clicou, esperou, e recebeu "Texto melhorado" com
-   **nada** mudado — pior que erro, porque mente.
-2. **O checklist decidia "já está bom" (≥ 80%)** e nem consultava o modelo.
+1. **The "invented data" guard vetoed the proposal** and returned the text
+   untouched. The false positive was trivial: the numbers `1.`, `2.`, `3.` of the lists
+   generated by the template itself were read as fabricated data. Real result
+   in production: the user clicked, waited, and got "Text improved" with
+   **nothing** changed, which is worse than an error because it lies.
+2. **The checklist decided "it is already good" (≥ 80%)** and did not even consult the model.
 
-As duas viraram o mesmo defeito: a máquina julgando no lugar de quem escreveu.
+Both came down to the same defect: the machine judging in place of whoever wrote.
 
-## Como passa a ser
+## How it works now
 
-**A IA sempre propõe. O autor sempre decide.** Nada de veto, nada de "já está
-bom" automático.
+**The AI always proposes. The author always decides.** No veto, no automatic
+"it is already good".
 
 ```jsonc
-// resposta do /melhorar
+// response of /melhorar
 {
-  "texto": "<p>a proposta</p>",
-  "mudou": true,                    // false só quando não houve proposta
-  "detail": "…",                     // só com mudou:false, quando dá para explicar
-  "avisos": {                        // suspeitas da guarda — informam, não vetam
+  "texto": "<p>the proposal</p>",
+  "mudou": true,                    // false only when there was no proposal
+  "detail": "…",                     // only with mudou:false, when it can be explained
+  "avisos": {                        // guard suspicions: they inform, they do not veto
     "perdidos":   ["4.2.1", "R$ 340,00"],
     "inventados": ["R$ 500,00"]
   },
-  "aceitacao": {"antes": 12, "depois": 68}   // referência, não veredito
+  "aceitacao": {"antes": 12, "depois": 68}   // reference, not a verdict
 }
 ```
 
-- A proposta **nunca** é descartada por suspeita da guarda.
-- O checklist **não decide mais** se vale melhorar; a nota vira informação
-  mostrada ao lado (antes → depois), para ajudar a escolher.
-- Número de enumeração de lista ou de seção ("4.2 Órgãos") não conta como dado
-  inventado, nem como dado perdido — nas duas pontas é numeração.
-- **O texto do autor é a matéria-prima.** Proposta que devolve o esqueleto do
-  template no lugar do que ele escreveu não é entregue: o serviço mede quanto do
-  assunto dele sobreviveu e tenta de novo. Ver "Ele SEMPRE devolve apenas a
-  merda do template", no README do serviço.
-- `mudou: false` fica para os casos honestos de não haver proposta: o modelo
-  falhou, estourou o tempo, devolveu vazio, ou o texto **não cabe inteiro** no
-  contexto do modelo. Neste último vem um `detail` dizendo o tamanho do texto e
-  o limite, e a tela mostra essa frase no lugar da genérica — nunca uma proposta
-  escrita sobre metade do documento.
+- The proposal is **never** discarded because of a guard suspicion.
+- The checklist **no longer decides** whether improving is worth it; the score becomes information
+  shown alongside (before → after), to help choose.
+- A list or section enumeration number ("4.2 Agencies") counts neither as invented
+  data nor as lost data: at both ends it is numbering.
+- **The author's text is the raw material.** A proposal that returns the template's skeleton
+  in place of what they wrote is not delivered: the service measures how much of
+  their subject survived and tries again. See "Ele SEMPRE devolve apenas a
+  merda do template" (the service's own heading, in Portuguese; roughly "it ALWAYS just returns the template junk") in the service's README.
+- `mudou: false` is kept for the honest cases of there being no proposal: the model
+  failed, timed out, returned empty, or the text **does not fit entirely** in the
+  model's context. In the latter case a `detail` comes saying the text's size and the
+  limit, and the screen shows that sentence in place of the generic one, never a proposal
+  written over half of the document.
 
 ## Interface
 
-Ao clicar em "Melhorar com IA", **abre a comparação**:
+On clicking "Improve with AI", **the comparison opens**:
 
-- **O texto do autor e o da IA lado a lado**, com as diferenças destacadas.
-- **Manter o meu** ou **Usar o da IA** — nada é substituído sem essa escolha.
-- Os `avisos` aparecem junto do botão de aplicar: "a IA pode ter perdido
-  `4.2.1`" é o que permite decidir com informação.
-- A nota antes → depois aparece como referência, sem impedir nada.
-- Se o modelo não produziu proposta, dizer isso — **nunca** "conteúdo
-  atualizado" sem ter atualizado, que é o que acontece hoje.
+- **The author's text and the AI's side by side**, with the differences highlighted.
+- **Keep mine** or **Use the AI's**: nothing is replaced without that choice.
+- The `avisos` appear next to the apply button: "the AI may have lost
+  `4.2.1`" is what lets you decide with information.
+- The before → after score appears as a reference, without preventing anything.
+- If the model did not produce a proposal, say so, and **never** say "content
+  updated" without having updated, which is what happens today.

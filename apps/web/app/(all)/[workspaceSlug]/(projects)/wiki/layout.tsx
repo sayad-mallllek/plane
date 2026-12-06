@@ -1,6 +1,6 @@
 /**
- * Wiki do espaço de trabalho: barra com a árvore de páginas à esquerda e a
- * página aberta à direita. Quem entra é decidido pela ação `wiki.view`.
+ * Workspace wiki: sidebar with the page tree on the left and the open
+ * page on the right. Who gets in is decided by the `wiki.view` action.
  */
 import { observer } from "mobx-react";
 import { Outlet } from "react-router";
@@ -28,7 +28,7 @@ function WikiLayout({ params }: Route.ComponentProps) {
   if (!canView)
     return (
       <div className="grid size-full place-items-center px-4">
-        <p className="text-center text-13 text-secondary">Sua função não dá acesso à wiki.</p>
+        <p className="text-center text-13 text-secondary">Your role does not give access to the wiki.</p>
       </div>
     );
 

@@ -27,7 +27,7 @@ export function PoweredBy(props: TPoweredBy) {
     >
       <PlaneLogo className="h-3 w-auto text-primary" />
       <div className="text-11">
-        Desenvolvido com <span className="font-semibold">Avião Publish</span>
+        Powered by <span className="font-semibold">Avião Publish</span>
       </div>
     </a>
   );

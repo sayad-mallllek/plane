@@ -16,7 +16,7 @@ export function NotAWorkspaceMember() {
       <div className="grid h-full place-items-center p-4">
         <div className="space-y-8 text-center">
           <div className="space-y-2">
-            <h3 className="text-16 font-semibold">Não autorizado!</h3>
+            <h3 className="text-16 font-semibold">Not authorized!</h3>
             <p className="mx-auto w-1/2 text-13 text-secondary">
               You{"'"}re not a member of this workspace. Please contact the workspace admin to get an invitation or
               check your pending invitations.
@@ -30,7 +30,7 @@ export function NotAWorkspaceMember() {
             </Link>
             <Link href="/create-workspace">
               <span>
-                <Button variant="primary">Criar novo espaço de trabalho</Button>
+                <Button variant="primary">Create new workspace</Button>
               </span>
             </Link>
           </div>

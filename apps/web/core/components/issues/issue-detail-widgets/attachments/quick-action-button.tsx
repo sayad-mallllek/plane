@@ -62,8 +62,8 @@ export const IssueAttachmentActionButton = observer(function IssueAttachmentActi
           .catch(() => {
             setToast({
               type: TOAST_TYPE.ERROR,
-              title: "Erro!",
-              message: "Não foi possível anexar o arquivo. Tente enviar novamente.",
+              title: "Error!",
+              message: "Could not attach the file. Try uploading again.",
             });
           })
           .finally(() => {
@@ -76,10 +76,10 @@ export const IssueAttachmentActionButton = observer(function IssueAttachmentActi
 
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
+        title: "Error!",
         message:
           totalAttachedFiles > 1
-            ? "Apenas um arquivo pode ser enviado por vez."
+            ? "Only one file can be uploaded at a time."
             : `File must be of ${maxFileSize / 1024 / 1024}MB or less in size.`,
       });
       return;

@@ -26,10 +26,10 @@ type Props = {
 };
 
 /**
- * Ferramentas ao lado do campo de mensagem: frases prontas.
- * Legado: `popChatAtendimento.php`. O envio de chave de acesso remoto e o
- * "enviar sem o meu nome" saíram da tela a pedido do dono: a mensagem do
- * atendente sempre leva o nome (o chat-backend ignora o pedido).
+ * Tools next to the message field: canned phrases.
+ * Legacy: `popChatAtendimento.php`. Sending the remote access key and
+ * "send without my name" were removed from the screen at the owner's request: the
+ * agent message always carries the name (the chat-backend ignores the request).
  */
 export function FerramentasDoCompositor({ slug, apiUrl, onFrase }: Props) {
   return (
@@ -92,17 +92,17 @@ function MenuDeFrases({ slug, apiUrl, onFrase }: { slug: string; apiUrl: string;
           <button
             type="button"
             tabIndex={-1}
-            aria-label="Fechar frases"
+            aria-label="Close phrases"
             className="fixed inset-0 z-10 cursor-default"
             onClick={() => setAberto(false)}
           />
           <div className="shadow-lg absolute bottom-full left-0 z-20 mb-2 flex max-h-80 w-80 flex-col rounded-lg border border-subtle bg-surface-1">
             <div className="overflow-y-auto">
-              <GrupoDeFrases titulo="Minhas frases" frases={minhas} onEscolher={escolher} />
-              <GrupoDeFrases titulo="Do espaço" frases={doEspaco} onEscolher={escolher} />
+              <GrupoDeFrases titulo="My phrases" frases={minhas} onEscolher={escolher} />
+              <GrupoDeFrases titulo="Workspace" frases={doEspaco} onEscolher={escolher} />
               {frases.length === 0 && (
                 <p className="px-3 py-3 text-12 text-secondary">
-                  {isLoading ? "Carregando…" : "Nenhuma frase cadastrada."}
+                  {isLoading ? "Loading…" : "No phrases registered."}
                 </p>
               )}
             </div>
@@ -112,7 +112,7 @@ function MenuDeFrases({ slug, apiUrl, onFrase }: { slug: string; apiUrl: string;
               className="flex items-center gap-1.5 border-t border-subtle px-3 py-2 text-12 text-secondary hover:bg-layer-1 hover:text-primary"
             >
               <Pencil className="h-3.5 w-3.5" />
-              Editar minhas frases
+              Edit my phrases
             </button>
           </div>
         </>
@@ -131,7 +131,7 @@ function MenuDeFrases({ slug, apiUrl, onFrase }: { slug: string; apiUrl: string;
   );
 }
 
-/** As frases pessoais do atendente: só ele vê e edita. */
+/** The agent's personal phrases: only they see and edit them. */
 function JanelaDasMinhasFrases({
   slug,
   apiUrl,
@@ -152,7 +152,7 @@ function JanelaDasMinhasFrases({
       <button
         type="button"
         tabIndex={-1}
-        aria-label="Fechar"
+        aria-label="Close"
         className="absolute inset-0 cursor-default bg-black/40"
         onClick={onFechar}
       />
@@ -161,7 +161,7 @@ function JanelaDasMinhasFrases({
         className="shadow-2xl relative mx-4 flex max-h-[85vh] w-full max-w-lg flex-col rounded-xl border border-subtle bg-surface-1 p-5"
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-primary">Minhas frases</h2>
+          <h2 className="text-sm font-semibold text-primary">My phrases</h2>
           <button type="button" onClick={onFechar} className="rounded p-1 text-secondary hover:bg-layer-2">
             <X className="h-4 w-4" />
           </button>
@@ -174,8 +174,8 @@ function JanelaDasMinhasFrases({
             frases={frases}
             isLoading={isLoading}
             onMudou={onMudou}
-            descricao="Só você vê estas frases. As do espaço continuam disponíveis no mesmo botão."
-            vazio={<p className="text-13 text-secondary">Você ainda não tem frases próprias.</p>}
+            descricao="Only you see these phrases. The workspace ones remain available in the same button."
+            vazio={<p className="text-13 text-secondary">You do not have any personal phrases yet.</p>}
           />
         </div>
       </div>

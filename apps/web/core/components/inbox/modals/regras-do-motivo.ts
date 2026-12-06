@@ -1,9 +1,9 @@
 /**
- * O motivo obrigatório das decisões sobre a solicitação (recusar, não atendido,
- * reabrir), sem React. O motivo sai do editor de texto rico em HTML; o mínimo
- * conta só o texto visível, como o servidor
- * (`modules/solicitacao/motivo-escrito.rules.ts`), que devolve o erro no campo
- * `motivo_html`; a tela mostra lá.
+ * The mandatory reason of the decisions about the request (refuse, not served,
+ * reopen), without React. The reason comes out of the rich text editor as HTML; the minimum
+ * counts only the visible text, like the server
+ * (`modules/solicitacao/motivo-escrito.rules.ts`), which returns the error on the field
+ * `motivo_html`; the screen shows it there.
  */
 
 export const MINIMO_DO_MOTIVO = 10;
@@ -11,15 +11,15 @@ export const MINIMO_DO_MOTIVO = 10;
 type RespostaDoServidor = { detail?: string; errors?: { path: string; message: string }[] } | undefined;
 
 export type RegrasDoMotivo = {
-  /** O que falta no motivo (HTML do editor), ou `undefined` quando ele já serve. */
+  /** What is missing in the reason (editor HTML), or `undefined` when it is already good enough. */
   findPendencia: (motivoHtml: string) => string | undefined;
-  /** A mensagem que a tela põe no editor quando o servidor recusa. */
+  /** The message the screen puts on the editor when the server refuses. */
   readErro: (erro: RespostaDoServidor) => string;
 };
 
 const ENTIDADES: Record<string, string> = { "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"' };
 
-/** O texto visível do HTML do editor: sem marcação e com os espaços juntados. */
+/** The visible text of the editor HTML: without markup and with the spaces joined. */
 export const readTextoDoHtml = (html: string): string =>
   html
     .replace(/<[^>]*>/g, " ")
@@ -37,16 +37,16 @@ export const createRegrasDoMotivo = (mensagens: { semMotivo: string; falha: stri
 });
 
 export const REGRAS_DA_RECUSA = createRegrasDoMotivo({
-  semMotivo: `Escreva o motivo da recusa com pelo menos ${MINIMO_DO_MOTIVO} caracteres.`,
-  falha: "Não foi possível recusar. Tente de novo.",
+  semMotivo: `Write the reason for the refusal with at least ${MINIMO_DO_MOTIVO} characters.`,
+  falha: "Could not refuse. Try again.",
 });
 
 export const REGRAS_DO_NAO_ATENDIDO = createRegrasDoMotivo({
-  semMotivo: `Escreva o que faltou com pelo menos ${MINIMO_DO_MOTIVO} caracteres.`,
-  falha: "Não foi possível devolver para a triagem. Tente de novo.",
+  semMotivo: `Write what was missing with at least ${MINIMO_DO_MOTIVO} characters.`,
+  falha: "Could not return to triage. Try again.",
 });
 
 export const REGRAS_DA_REABERTURA = createRegrasDoMotivo({
-  semMotivo: `Escreva por que reabrir com pelo menos ${MINIMO_DO_MOTIVO} caracteres.`,
-  falha: "Não foi possível reabrir. Tente de novo.",
+  semMotivo: `Write why to reopen with at least ${MINIMO_DO_MOTIVO} characters.`,
+  falha: "Could not reopen. Try again.",
 });

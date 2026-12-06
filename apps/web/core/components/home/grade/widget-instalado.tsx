@@ -15,9 +15,9 @@ import { useWidgetsInstalados } from "@/hooks/use-widgets-instalados";
 import type { IWidget } from "@/services/widget.service";
 
 /**
- * Cartão de um widget do marketplace: a mesma casca dos nativos, com o pacote
- * carregado dentro. O componente é um só para todos os instalados (identidade
- * estável: trocar de lugar não recarrega o pacote); o widget sai da chave.
+ * Card of a marketplace widget: the same shell as the native ones, with the package
+ * loaded inside. There is a single component for all installed ones (stable
+ * identity: changing places does not reload the package); the widget comes from the key.
  */
 function WidgetInstalado({ chave, tamanho }: TPropsDoWidget) {
   const id = readIdDeInstalado(chave) ?? "";
@@ -34,13 +34,13 @@ function WidgetInstalado({ chave, tamanho }: TPropsDoWidget) {
 
 const ORIGEM_PELO_ESCOPO: Record<IWidget["scope"], TWidgetDaHome["origem"]> = { global: "instalado", user: "meu" };
 
-/** Um widget instalado vira uma entrada do catálogo com o mesmo contrato dos nativos. */
+/** An installed widget becomes a catalog entry with the same contract as the native ones. */
 export const buildWidgetInstalado = (widget: IWidget): TWidgetDaHome => {
   const { titulo, tamanhoPadrao } = readManifestoDaHome(widget.manifest, widget.name);
   return {
     chave: buildChaveDeInstalado(widget.id),
     titulo,
-    descricao: widget.description ?? `Widget de ${widget.author}.`,
+    descricao: widget.description ?? `Widget by ${widget.author}.`,
     tamanhoPadrao,
     origem: ORIGEM_PELO_ESCOPO[widget.scope] ?? "instalado",
     componente: WidgetInstalado,

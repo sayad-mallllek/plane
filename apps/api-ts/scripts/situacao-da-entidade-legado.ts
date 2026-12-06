@@ -1,11 +1,11 @@
 /**
- * Situação da entidade na intranet legada (`quality_site.entidades`).
+ * Status of the entity in the legacy intranet (`quality_site.entidades`).
  *
- * A intranet guarda dois campos: `entidades_status` (1 ativa, 0 excluída) e
- * `entidades_situacao` ("descongelado" é cliente em dia; "congelado" deixou de
- * ser cliente). Todas as telas do legado que listam clientes filtram por
- * `entidades_situacao = 'descongelado'`, então é essa a regra de "ainda é
- * cliente" que o Plane espelha em `is_active` e `frozen_at`.
+ * The intranet keeps two fields: `entidades_status` (1 active, 0 deleted) and
+ * `entidades_situacao` ("descongelado" is a client in good standing; "congelado" stopped
+ * being a client). All legacy screens that list clients filter by
+ * `entidades_situacao = 'descongelado'`, so that is the "is still a
+ * client" rule that Plane mirrors in `is_active` and `frozen_at`.
  */
 
 export type SituacaoNaIntranet = { situacao: string | null; status: number | null };
@@ -18,5 +18,5 @@ export function readSituacaoDaEntidade({ situacao, status }: SituacaoNaIntranet)
   return { isActive: !congelada && status === 1, congelada };
 }
 
-/** Motivo gravado em `frozen_reason` por quem sincroniza; é por ele que o descongelamento automático reconhece o que foi dele. */
+/** Reason saved in `frozen_reason` by whoever syncs; it is how the automatic unfreeze recognizes what was its own. */
 export const MOTIVO_DA_SINCRONIZACAO = "Congelada na intranet legada";

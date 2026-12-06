@@ -17,12 +17,12 @@ import { ROTULO_DO_TAMANHO, TAMANHOS_DE_WIDGET } from "@/components/home/grade/g
 import type { TItemDaGrade, TPassoDoTeclado, TTamanhoDeWidget } from "@/components/home/grade/grade-rules";
 import type { TWidgetDaHome } from "@/components/home/grade/tipos";
 
-/** Marca dos arrastos da grade: só item da grade cai em item da grade. */
+/** Mark of the grid drags: only a grid item drops onto a grid item. */
 export const TIPO_DO_ARRASTO = "widget-da-home";
 
 /**
- * Largura de cada tamanho. Abaixo de `md` tudo é uma coluna; em `md` a grade
- * tem 2 colunas (terço e meio viram meia largura); de `lg` em diante, 6 colunas.
+ * Width of each size. Below `md` everything is one column; at `md` the grid
+ * has 2 columns (third and half become half width); from `lg` up, 6 columns.
  */
 const CLASSE_DO_TAMANHO: Record<TTamanhoDeWidget, string> = {
   "1/3": "md:col-span-1 lg:col-span-2",
@@ -31,7 +31,7 @@ const CLASSE_DO_TAMANHO: Record<TTamanhoDeWidget, string> = {
   "1/1": "md:col-span-2 lg:col-span-6",
 };
 
-/** Linha que mostra onde o widget vai cair, no meio do espaço entre os cartões. */
+/** Line showing where the widget will land, in the middle of the space between the cards. */
 const CLASSE_DA_BORDA: Record<Edge, string> = {
   top: "inset-x-0 -top-3 h-0.5",
   bottom: "inset-x-0 -bottom-3 h-0.5",
@@ -39,7 +39,7 @@ const CLASSE_DA_BORDA: Record<Edge, string> = {
   right: "inset-y-0 -right-3 w-0.5",
 };
 
-/** Teclado na alça: setas andam uma casa, Home e End vão para as pontas. */
+/** Keyboard on the handle: arrows move one slot, Home and End go to the ends. */
 const PASSO_POR_TECLA: Record<string, TPassoDoTeclado> = {
   ArrowLeft: "anterior",
   ArrowUp: "anterior",
@@ -65,14 +65,14 @@ type TProps = {
 
 function SeletorDeTamanho({ widget, item, onResize }: Pick<TProps, "widget" | "item" | "onResize">) {
   return (
-    <div role="radiogroup" aria-label={`Tamanho de ${widget.titulo}`} className="hidden items-center gap-0.5 md:flex">
+    <div role="radiogroup" aria-label={`Size of ${widget.titulo}`} className="hidden items-center gap-0.5 md:flex">
       {TAMANHOS_DE_WIDGET.map((tamanho) => (
         <button
           key={tamanho}
           type="button"
           role="radio"
           aria-checked={item.tamanho === tamanho}
-          title={`Largura ${ROTULO_DO_TAMANHO[tamanho]}`}
+          title={`Width ${ROTULO_DO_TAMANHO[tamanho]}`}
           onClick={() => onResize(item.chave, tamanho)}
           className={cn(BOTAO_DA_BARRA, item.tamanho === tamanho && "bg-accent-subtle text-accent-primary")}
         >
@@ -84,9 +84,9 @@ function SeletorDeTamanho({ widget, item, onResize }: Pick<TProps, "widget" | "i
 }
 
 /**
- * Um widget na grade. A barra de controle (alça, tamanho e ocultar) aparece no
- * passar do mouse ou no foco, em cima da borda do cartão, para não disputar
- * espaço com as ações do próprio widget.
+ * A widget in the grid. The control bar (handle, size and hide) appears on
+ * mouse hover or on focus, over the card border, so as not to compete for
+ * space with the widget's own actions.
  */
 export function ItemDaGrade({ widget, item, workspaceSlug, userId, idDaInstrucao, onMove, onResize, onHide }: TProps) {
   const refDoItem = useRef<HTMLLIElement>(null);
@@ -127,7 +127,7 @@ export function ItemDaGrade({ widget, item, workspaceSlug, userId, idDaInstrucao
     if (!passo) return;
     evento.preventDefault();
     onMove(item.chave, passo);
-    // Reordenar move o nó no DOM e o navegador tira o foco dele: devolve para a alça.
+    // Reordering moves the node in the DOM and the browser takes focus away from it: give it back to the handle.
     requestAnimationFrame(() => refDaAlca.current?.focus());
   };
 
@@ -152,7 +152,7 @@ export function ItemDaGrade({ widget, item, workspaceSlug, userId, idDaInstrucao
         <button
           ref={refDaAlca}
           type="button"
-          aria-label={`Mover ${widget.titulo}`}
+          aria-label={`Move ${widget.titulo}`}
           aria-describedby={idDaInstrucao}
           onKeyDown={onKeyDownDaAlca}
           className={cn(BOTAO_DA_BARRA, "cursor-grab active:cursor-grabbing")}
@@ -162,8 +162,8 @@ export function ItemDaGrade({ widget, item, workspaceSlug, userId, idDaInstrucao
         <SeletorDeTamanho widget={widget} item={item} onResize={onResize} />
         <button
           type="button"
-          aria-label={`Ocultar ${widget.titulo}`}
-          title="Ocultar"
+          aria-label={`Hide ${widget.titulo}`}
+          title="Hide"
           onClick={() => onHide(item.chave)}
           className={BOTAO_DA_BARRA}
         >

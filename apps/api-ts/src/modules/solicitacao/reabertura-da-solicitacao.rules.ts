@@ -1,9 +1,9 @@
 /**
- * Reabrir a solicitação recusada (23/11/2026): o cliente não aceitou a recusa
- * e o atendimento devolve o pedido para a triagem, com o motivo. Regras puras;
- * quem aplica é `retorno-a-triagem.service.ts`. Reabre quem diz se a
- * solicitação foi atendida (`isQuemConfirmaAtendimento`): quem abriu, o
- * Atendimento todo ou quem tria.
+ * Reopen the refused request (11/23/2026): the customer did not accept the refusal
+ * and Service sends the request back to triage, with the reason. Pure rules;
+ * applied by `retorno-a-triagem.service.ts`. Whoever says whether the
+ * request was served can reopen it (`isQuemConfirmaAtendimento`): whoever opened it, all of
+ * Service or whoever triages.
  */
 import {
   buildComentarioComMotivo,
@@ -14,16 +14,16 @@ import {
 
 const STATUS_RECUSADA = -1;
 
-export const MENSAGEM_SEM_PERMISSAO = "Sua função não permite reabrir a solicitação.";
-export const MENSAGEM_NAO_RECUSADA = "Só a solicitação recusada pode ser reaberta.";
-export const MENSAGEM_SEM_MOTIVO = `Escreva por que reabrir com pelo menos ${MINIMO_DO_MOTIVO} caracteres.`;
+export const MENSAGEM_SEM_PERMISSAO = "Your role does not allow reopening the request.";
+export const MENSAGEM_NAO_RECUSADA = "Only a refused request can be reopened.";
+export const MENSAGEM_SEM_MOTIVO = `Write why to reopen in at least ${MINIMO_DO_MOTIVO} characters.`;
 
 export const isRecusada = (status: number): boolean => status === STATUS_RECUSADA;
 
-/** O motivo da reabertura (texto rico ou puro); curto demais volta para o campo que veio. */
+/** The reopening reason (rich or plain text); too short is returned on the field it came in. */
 export const readMotivoDaReabertura = (corpo: { motivo?: unknown; motivo_html?: unknown }): MotivoEscrito =>
   readMotivoEscrito(corpo, MENSAGEM_SEM_MOTIVO);
 
-/** O comentário que fica no chamado: a Qualidade lê por que o pedido voltou. */
+/** The comment left on the ticket: Quality reads why the request came back. */
 export const buildComentarioDaReabertura = (motivo: MotivoEscrito): MotivoEscrito =>
-  buildComentarioComMotivo("Solicitação reaberta: voltou para a triagem.", motivo);
+  buildComentarioComMotivo("Request reopened: returned to triage.", motivo);

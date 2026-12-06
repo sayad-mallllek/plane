@@ -15,8 +15,8 @@ import { useAppRouter } from "@/hooks/use-app-router";
 type Props = { workspaceSlug: string; notificationId: string };
 
 /**
- * Aviso de recado novo no mural. Não tem chamado nem sistema: abre o recado na
- * página do Mural pelo id guardado em `entity_identifier`.
+ * Notice of a new message on the board. It has no ticket or system: it opens the message on the
+ * Message board page using the id stored in `entity_identifier`.
  */
 export const NotificationMuralItem = observer(function NotificationMuralItem({ workspaceSlug, notificationId }: Props) {
   const router = useAppRouter();
@@ -45,7 +45,7 @@ export const NotificationMuralItem = observer(function NotificationMuralItem({ w
         <Megaphone className="h-5 w-5 text-accent-primary" />
       </div>
       <div className="w-full min-w-0 space-y-1">
-        <p className="truncate text-body-xs-medium text-primary">{notification.title || "Novo recado no mural"}</p>
+        <p className="truncate text-body-xs-medium text-primary">{notification.title || "New message on the board"}</p>
         <div className="flex items-center gap-3 text-caption-sm-regular text-secondary">
           <p className="flex-1 truncate">{notification.message_html}</p>
           <p className="flex-shrink-0 text-tertiary">

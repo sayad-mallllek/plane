@@ -1,4 +1,4 @@
-/** DAO do log consolidado: atividades e comentários dos chamados do filtro. */
+/** DAO for the consolidated log: activities and comments of the tickets in the filter. */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
 
@@ -17,7 +17,7 @@ export type ChamadoDoLog = Prisma.IssueGetPayload<{ select: typeof SELECT_CHAMAD
 export type FiltroDoLog = {
   issue: Prisma.IssueWhereInput;
   criadoEm?: { gte?: Date; lte?: Date };
-  /** Só estes autores (filtro por função ou pessoa); ausente = todos. */
+  /** Only these authors (filter by role or person); absent = all. */
   autores?: string[];
   limite: number;
 };

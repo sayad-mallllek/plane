@@ -10,7 +10,7 @@ import { APIService } from "@/services/api.service";
 
 export type TPreferenciasDaHome = { widgets: TPreferenciaDeWidget[] };
 
-/** Grade de widgets da home: ordem, tamanho e ligado/desligado, por pessoa e por espaço. */
+/** Home widget grid: order, size and on/off, per person and per workspace. */
 class HomeWidgetsService extends APIService {
   constructor() {
     super(API_BASE_URL);

@@ -17,7 +17,7 @@ export type TPaginationInfo = {
 };
 
 export type TLogoProps = {
-  // `image`: ícone em imagem (ex.: o ícone do sistema importado do SAC).
+  // `image`: image icon (e.g. the system icon imported from the service desk).
   in_use: "emoji" | "icon" | "image";
   emoji?: {
     value?: string;

@@ -1,7 +1,7 @@
 /**
- * Banco anexado no texto: busca dos backups para anexar e preparação do
- * download, sempre pelo Plane (ver apps/api-ts/src/modules/banco-anexo). O
- * Plane pede ao plugin de backups em nome de quem vê o chamado.
+ * Bank attached to the text: search of the backups to attach and preparation of the
+ * download, always through Plane (see apps/api-ts/src/modules/banco-anexo). The
+ * Plane asks the backup plugin on behalf of whoever views the ticket.
  */
 import { API_BASE_URL } from "@plane/constants";
 import type { TArquivoDeBanco, TPreparacao } from "@/components/banco-anexo/banco-anexo";

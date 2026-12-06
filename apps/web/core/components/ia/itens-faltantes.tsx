@@ -1,16 +1,16 @@
 /**
- * O que ainda falta no chamado segundo o checklist de aceitação da Aula 18-3.
+ * What is still missing in the ticket according to the acceptance checklist of Lesson 18-3.
  *
- * Serve aos dois momentos da IA de requisitos:
+ * It serves both moments of the requirements AI:
  *
- * - **enquanto se escreve** (texto fantasma): uma linha discreta abaixo do
- *   editor, recolhida por padrão, onde os olhos de quem escreve já estão e sem
- *   roubar espaço da caixa de texto;
- * - **ao salvar** (análise): já aberta, porque a essa altura saber *o que*
- *   falta é o motivo de a tela ter parado.
+ * - **while writing** (ghost text): a discreet line below the
+ *     editor, collapsed by default, where the writer's eyes already are and without
+ *     taking space from the text box;
+ * - **on save** (analysis): already open, because at that point knowing *what* is
+ *     missing is the reason the screen stopped.
  *
- * Com a lista vazia — inclusive quando a IA está desligada — não sobra borda
- * nem espaço reservado: o componente simplesmente não existe.
+ * With an empty list — including when the AI is off — no border
+ * or reserved space is left: the component simply does not exist.
  */
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -21,15 +21,15 @@ import type { TItemFaltante } from "@/services/sugestao-de-requisito.service";
 
 type TItensFaltantesProps = {
   itens: TItemFaltante[];
-  /** A análise ao salvar já nasce aberta; o fantasma, recolhido. */
+  /** The analysis on save is born open; the ghost one, collapsed. */
   inicialmenteAberto?: boolean;
-  /** Sobrescreve a contagem padrão quando o contexto pede outro nome. */
+  /** Overrides the default count when the context calls for another name. */
   rotulo?: string;
   className?: string;
 };
 
 const rotuloDe = (total: number) =>
-  total === 1 ? "Falta 1 item do levantamento" : `Faltam ${total} itens do levantamento`;
+  total === 1 ? "1 item missing from the requirements" : `${total} items missing from the requirements`;
 
 export const ItensFaltantes = (props: TItensFaltantesProps) => {
   const { itens, inicialmenteAberto = false, rotulo, className } = props;

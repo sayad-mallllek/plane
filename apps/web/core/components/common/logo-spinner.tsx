@@ -8,13 +8,13 @@
 import AviaoMark from "@/app/assets/logos/aviao-mark.svg?url";
 
 /**
- * Indicador de carregamento embutido (painéis, modais, listas). A tela cheia do
- * carregamento inicial é a `AberturaDoAviao`, no layout raiz.
+ * Inline loading indicator (panels, modals, lists). The full-screen
+ * initial loading is `AberturaDoAviao`, in the root layout.
  */
 export function LogoSpinner() {
   return (
     <div className="flex items-center justify-center">
-      <img src={AviaoMark} alt="Carregando" className="aviao-loader__bob h-6 w-auto object-contain sm:h-11" />
+      <img src={AviaoMark} alt="Loading" className="aviao-loader__bob h-6 w-auto object-contain sm:h-11" />
     </div>
   );
 }

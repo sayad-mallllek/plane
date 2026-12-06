@@ -38,7 +38,7 @@ export const PluginAdminPage: React.FC = observer(() => {
   if (!canManage) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-neutral-500 dark:text-neutral-400">
-        Sua função não permite gerenciar plugins.
+        Your role does not allow managing plugins.
       </div>
     );
   }
@@ -49,14 +49,14 @@ export const PluginAdminPage: React.FC = observer(() => {
         <div>
           <h1 className="text-2xl font-bold text-neutral-900 dark:text-white">Plugins</h1>
           <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-            Os plugins estendem o aplicativo com itens na barra lateral e páginas completas. Gerencie plugins carregados dinamicamente para esta instância.
+            Plugins extend the app with sidebar items and full pages. Manage dynamically loaded plugins for this instance.
           </p>
         </div>
         <button
           onClick={() => setUploadOpen(true)}
           className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
         >
-          + Enviar plugin
+          + Upload plugin
         </button>
       </div>
 
@@ -69,7 +69,7 @@ export const PluginAdminPage: React.FC = observer(() => {
       <div className="mb-4 flex gap-3">
         <input
           type="text"
-          placeholder="Buscar por nome…"
+          placeholder="Search by name…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
@@ -78,19 +78,19 @@ export const PluginAdminPage: React.FC = observer(() => {
           value={statusFilter}
           onChange={setStatusFilter}
           opcoes={[
-            {value: "ACTIVE", label: "Ativo"},
-            {value: "INACTIVE", label: "Inativo"},
-            {value: "PENDING_APPROVAL", label: "Pendente"},
-            {value: "ARCHIVED", label: "Arquivado"},
+            {value: "ACTIVE", label: "Active"},
+            {value: "INACTIVE", label: "Inactive"},
+            {value: "PENDING_APPROVAL", label: "Pending"},
+            {value: "ARCHIVED", label: "Archived"},
           ]}
-          opcaoVazia={{value: "", label: "Todos os status"}}
+          opcaoVazia={{value: "", label: "All statuses"}}
           className="w-44"
         />
         <button
           onClick={refetch}
           className="rounded-lg border border-neutral-200 px-3 py-2 text-sm text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800"
         >
-          Atualizar
+          Refresh
         </button>
       </div>
 

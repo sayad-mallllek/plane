@@ -183,7 +183,7 @@ export function FavoriteFolder(props: Props) {
                       <Tooltip
                         isMobile={isMobile}
                         tooltipContent={
-                          favorite.sort_order === null ? "Entre no projeto para reordenar" : "Drag to rearrange"
+                          favorite.sort_order === null ? "Join the project to reorder" : "Drag to rearrange"
                         }
                         position="top-end"
                         disabled={isDragging}
@@ -231,7 +231,7 @@ export function FavoriteFolder(props: Props) {
                   <CustomMenu.MenuItem onClick={() => handleRemoveFromFavorites(favorite)}>
                     <span className="flex items-center justify-start gap-2">
                       <Star className="fill-yellow-500 stroke-yellow-500 h-3.5 w-3.5" />
-                      <span>Remover dos favoritos</span>
+                      <span>Remove from favorites</span>
                     </span>
                   </CustomMenu.MenuItem>
                   <CustomMenu.MenuItem onClick={() => setFolderToRename(favorite.id)}>

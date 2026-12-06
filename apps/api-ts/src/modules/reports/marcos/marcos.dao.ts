@@ -1,7 +1,7 @@
 /**
- * DAO dos marcos por etapa: histórico de etapa (`issue_activities` field=state),
- * atribuições e o grupo de cada etapa pelo nome. Só acesso a dados; a regra dos
- * marcos mora em `marcos.ts`. O relatório "tempo em cada etapa" lê o mesmo histórico.
+ * Milestones-by-stage DAO: stage history (`issue_activities` field=state),
+ * assignments and the group of each stage by name. Data access only; the rules of the
+ * milestones live in `marcos.ts`. The "time in each stage" report reads the same history.
  */
 import prisma from "@db";
 import { findEmLotes, TAMANHO_DO_LOTE } from "@modules/reports/comum/lotes";
@@ -13,7 +13,7 @@ function groupPorChamado<L extends { issueId: string }, T>(linhas: L[], map: (li
   return porChamado;
 }
 
-/** Histórico de etapa por chamado, do mais antigo para o mais recente. */
+/** Stage history per ticket, from oldest to newest. */
 export async function findTransicoesDeEtapa(issueIds: string[]): Promise<Map<string, TransicaoDeEtapa[]>> {
   if (!issueIds.length) return new Map();
   const linhas = await findEmLotes(issueIds, TAMANHO_DO_LOTE, (lote) =>
@@ -27,9 +27,9 @@ export async function findTransicoesDeEtapa(issueIds: string[]): Promise<Map<str
 }
 
 /**
- * Atribuições por chamado e os responsáveis de agora. As atribuições incluem
- * vínculo já desfeito: "atribuído" é quando o chamado ganhou dono pela primeira
- * vez, mesmo que o dono tenha mudado depois.
+ * Assignments per ticket and the current assignees. The assignments include
+ * links already undone: "assigned" is when the ticket first got an owner,
+ * even if the owner changed later.
  */
 export async function findAtribuicoes(issueIds: string[]) {
   if (!issueIds.length)
@@ -51,7 +51,7 @@ export async function findAtribuicoes(issueIds: string[]) {
   };
 }
 
-/** Grupo de cada etapa pelo nome, a partir das etapas do espaço (o histórico só guarda o nome). */
+/** Group of each stage by name, from the workspace stages (the history only stores the name). */
 export async function findGrupoDaEtapa(workspaceId: string): Promise<GrupoDaEtapa> {
   const etapas = await prisma.state.findMany({ where: { workspaceId }, select: { name: true, group: true } });
   const grupos = new Map<string, string>();

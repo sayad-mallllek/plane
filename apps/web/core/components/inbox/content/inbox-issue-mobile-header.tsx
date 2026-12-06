@@ -116,14 +116,14 @@ export const InboxIssueActionsMobileHeader = observer(function InboxIssueActions
             variant="secondary"
             size="lg"
             icon={ChevronUpIcon}
-            aria-label="Solicitação anterior"
+            aria-label="Previous request"
             onClick={() => handleInboxIssueNavigation("prev")}
           />
           <IconButton
             variant="secondary"
             size="lg"
             icon={ChevronDownIcon}
-            aria-label="Próxima solicitação"
+            aria-label="Next request"
             onClick={() => handleInboxIssueNavigation("next")}
           />
         </div>
@@ -143,7 +143,7 @@ export const InboxIssueActionsMobileHeader = observer(function InboxIssueActions
               <CustomMenu.MenuItem onClick={handleCopyIssueLink}>
                 <div className="flex items-center gap-2">
                   <LinkIcon width={14} height={14} strokeWidth={2} />
-                  Copiar link da solicitação
+                  Copy request link
                 </div>
               </CustomMenu.MenuItem>
             )}
@@ -151,7 +151,7 @@ export const InboxIssueActionsMobileHeader = observer(function InboxIssueActions
               <CustomMenu.MenuItem onClick={() => router.push(workItemLink)}>
                 <div className="flex items-center gap-2">
                   <NewTabIcon width={14} height={14} strokeWidth={2} />
-                  Abrir solicitação
+                  Open request
                 </div>
               </CustomMenu.MenuItem>
             )}
@@ -161,13 +161,13 @@ export const InboxIssueActionsMobileHeader = observer(function InboxIssueActions
                   handleActionWithPermission(
                     isProjectAdmin,
                     handleIssueSnoozeAction,
-                    "Sua função não permite adiar ou reativar solicitações."
+                    "Your role does not allow postponing or reactivating requests."
                   )
                 }
               >
                 <div className="flex items-center gap-2">
                   <Clock size={14} strokeWidth={2} />
-                  {inboxIssue?.snoozed_till && numberOfDaysLeft && numberOfDaysLeft > 0 ? "Reativar" : "Adiar"}
+                  {inboxIssue?.snoozed_till && numberOfDaysLeft && numberOfDaysLeft > 0 ? "Reactivate" : "Postpone"}
                 </div>
               </CustomMenu.MenuItem>
             )}
@@ -177,13 +177,13 @@ export const InboxIssueActionsMobileHeader = observer(function InboxIssueActions
                   handleActionWithPermission(
                     isProjectAdmin,
                     () => setSelectDuplicateIssue(true),
-                    "Sua função não permite marcar solicitações como duplicadas."
+                    "Your role does not allow marking requests as duplicates."
                   )
                 }
               >
                 <div className="flex items-center gap-2">
                   <FileStack size={14} strokeWidth={2} />
-                  Marcar como duplicado
+                  Mark as duplicate
                 </div>
               </CustomMenu.MenuItem>
             )}
@@ -193,13 +193,13 @@ export const InboxIssueActionsMobileHeader = observer(function InboxIssueActions
                   handleActionWithPermission(
                     isProjectAdmin,
                     () => setAcceptIssueModal(true),
-                    "Sua função não permite aceitar solicitações."
+                    "Your role does not allow accepting requests."
                   )
                 }
               >
                 <div className="flex items-center gap-2 text-success-secondary">
                   <CheckCircleFilledIcon width={14} height={14} />
-                  Aceitar
+                  Accept
                 </div>
               </CustomMenu.MenuItem>
             )}
@@ -209,13 +209,13 @@ export const InboxIssueActionsMobileHeader = observer(function InboxIssueActions
                   handleActionWithPermission(
                     isProjectAdmin,
                     () => setDeclineIssueModal(true),
-                    "Sua função não permite recusar solicitações."
+                    "Your role does not allow refusing requests."
                   )
                 }
               >
                 <div className="flex items-center gap-2 text-danger-secondary">
                   <CloseCircleFilledIcon width={14} height={14} />
-                  Recusar
+                  Refuse
                 </div>
               </CustomMenu.MenuItem>
             )}
@@ -223,7 +223,7 @@ export const InboxIssueActionsMobileHeader = observer(function InboxIssueActions
               <CustomMenu.MenuItem onClick={() => setDeleteIssueModal(true)}>
                 <div className="flex items-center gap-2 text-danger-primary">
                   <TrashIcon height={14} width={14} strokeWidth={2} />
-                  Excluir
+                  Delete
                 </div>
               </CustomMenu.MenuItem>
             )}

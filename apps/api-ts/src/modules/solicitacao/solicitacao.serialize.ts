@@ -1,8 +1,8 @@
 /**
- * A solicitação como a triagem lê: o GET por id e a listagem do sistema saem
- * daqui. A solicitação e o chamado são o mesmo registro, então os responsáveis
- * e as etiquetas são os do chamado: sem eles a tela abria a solicitação vazia
- * enquanto o chamado já estava atribuído (23/11/2026).
+ * The request as triage reads it: the GET by id and the system listing both come
+ * from here. The request and the ticket are the same record, so the assignees
+ * and labels are the ticket's: without them the screen opened the request empty
+ * while the ticket was already assigned (11/23/2026).
  */
 import type { Prisma } from "@prisma/client";
 import { formatNumeroDoChamado } from "@utils/numero-do-chamado";
@@ -15,7 +15,7 @@ export const INCLUDE_DO_CHAMADO_DA_SOLICITACAO = {
   labels: { where: { deletedAt: null }, select: { labelId: true } },
 } satisfies Prisma.IssueInclude;
 
-/** O devolvido à Qualidade vem primeiro; depois, a mais nova. */
+/** Returned to Quality comes first; then the newest. */
 export const ORDEM_DA_TRIAGEM = [
   { issue: { devolvidoEm: { sort: "desc", nulls: "last" } } },
   { createdAt: "desc" },
@@ -39,7 +39,7 @@ const serializeChamado = (issue: ChamadoDaSolicitacao) => ({
   sequence_id: issue.sequenceId,
   ticket_number: formatNumeroDoChamado(issue),
   description_html: issue.descriptionHtml ?? "<p></p>",
-  // A triagem mostra (e corrige) de que entidade é o pedido.
+  // Triage shows (and corrects) which entity the request belongs to.
   entity_id: issue.entityId,
   entity: issue.entity ? { id: issue.entity.id, name: issue.entity.name } : null,
   assignee_ids: issue.assignees.map((a) => a.assigneeId),
@@ -49,7 +49,7 @@ const serializeChamado = (issue: ChamadoDaSolicitacao) => ({
   updated_at: issue.updatedAt?.toISOString(),
 });
 
-/** A solicitação no formato do `TInboxIssue` da tela; `status` vem decidido por quem chama. */
+/** The request in the UI's `TInboxIssue` format; `status` is decided by the caller. */
 export const serializeSolicitacao = (issue: ChamadoDaSolicitacao, intake: IntakeDaSolicitacao, status: number) => ({
   id: issue.id,
   status,

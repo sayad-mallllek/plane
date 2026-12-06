@@ -1,11 +1,11 @@
 /**
- * Permissões do projeto.
+ * System permissions.
  *
- * Esta tela **gerencia o papel dos membros** e exibe, em modo somente-leitura, a
- * configuração real de funções do workspace (`GET /roles/`) — as mesmas linhas
- * que o backend aplica em `resolveRole` / `canTransition`. Nada aqui é derivado
- * de matriz estática: para editar capacidades ou transições use a tela
- * "Funções e permissões" do workspace, que grava exatamente esses registros.
+ * This screen **manages the members' role** and shows, read-only, the
+ * actual workspace role configuration (`GET /roles/`): the same rows
+ * the backend applies in `resolveRole` / `canTransition`. Nothing here is derived
+ * from a static matrix: to edit capabilities or transitions use the workspace
+ * "Roles and permissions" screen, which writes exactly these records.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react";
@@ -45,7 +45,7 @@ type TRoleStyle = {
   bg: string;
 };
 
-/** Decoração por nível de papel. Sem regra de negócio: capacidades vêm da API. */
+/** Decoration per role level. No business rule: capabilities come from the API. */
 const ROLE_STYLES: Record<number, TRoleStyle> = {
   [EUserProjectRoles.GUEST]: {
     icon: Eye,
@@ -102,7 +102,7 @@ type TTransitionRow = {
 const transitionKey = (t: TRoleTransition) =>
   `${t.from_group}:${t.from_state_name ?? "*"}>${t.to_group}:${t.to_state_name ?? "*"}`;
 
-/** Linhas de transição = união do que está configurado em `role.transitions`. */
+/** Transition rows = union of what is configured in `role.transitions`. */
 const buildTransitionRows = (roles: TWorkflowRole[]): TTransitionRow[] => {
   const rows = new Map<string, TTransitionRow>();
 
@@ -122,7 +122,7 @@ const buildTransitionRows = (roles: TWorkflowRole[]): TTransitionRow[] => {
   );
 
   const ordered = [...rows.values()];
-  ordered.sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+  ordered.sort((a, b) => a.label.localeCompare(b.label, "en-US"));
   return ordered;
 };
 
@@ -144,7 +144,7 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
   const { currentProjectDetails } = useProject();
   const { getUserDetails } = useMember();
   const { roles, isLoading: isRolesLoading } = useWorkspaceWorkflowRoles(workspaceSlug);
-  // Linhas e rótulos da matriz vêm do catálogo do backend (`GET /roles/actions/`), não de uma cópia no web.
+  // Rows and labels of the matrix come from the backend catalog (`GET /roles/actions/`), not from a copy in the web app.
   const { data: actionCatalog } = useRoleActionCatalog(workspaceSlug);
   const capabilityRows = useMemo(
     () => (actionCatalog ?? []).filter((a) => a.scope === "project").map((a) => ({ action: a.key, label: a.label })),
@@ -157,7 +157,7 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
   const [saving, setSaving] = useState<string | null>(null);
   const [roleDialogMember, setRoleDialogMember] = useState<TProjectMemberRow | null>(null);
 
-  // A tela mostra a matriz de funções (`role.manage`); trocar o papel de alguém é o PATCH de membro (`member.manage`).
+  // The screen shows the role matrix (`role.manage`); changing someone's role is the member PATCH (`member.manage`).
   const canManageRoles = canInProject("role.manage", projectId);
   const canManageMembers = canInProject("member.manage", projectId);
 
@@ -190,14 +190,14 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
       await projectMemberService.updateProjectMember(workspaceSlug, projectId, memberId, {
         role: newRole as EUserProjectRoles,
       });
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Permissão atualizada." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Permission updated." });
       await load();
       setRoleDialogMember(null);
     } catch (error) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
-        message: (error as { detail?: string })?.detail ?? "Falha ao atualizar permissão.",
+        title: "Error",
+        message: (error as { detail?: string })?.detail ?? "Failed to update permission.",
       });
     } finally {
       setSaving(null);
@@ -214,10 +214,10 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
     );
   }
 
-  const pageTitle = currentProjectDetails?.name ? `${currentProjectDetails.name} - Permissões` : "Permissões";
+  const pageTitle = currentProjectDetails?.name ? `${currentProjectDetails.name} - Permissions` : "Permissions";
 
   const displayNameOf = (member: TProjectMemberRow) =>
-    member.member__display_name ?? getUserDetails(member.member)?.display_name ?? "Desconhecido";
+    member.member__display_name ?? getUserDetails(member.member)?.display_name ?? "Unknown";
 
   const avatarOf = (member: TProjectMemberRow) =>
     member.member__avatar_url ?? getUserDetails(member.member)?.avatar_url ?? undefined;
@@ -227,7 +227,7 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
       header={
         <div className="flex h-full items-center gap-3">
           <ShieldCheck className="h-5 w-5 text-secondary-text" />
-          <h3 className="text-lg font-semibold">Gerenciamento de Permissões</h3>
+          <h3 className="text-lg font-semibold">Permission Management</h3>
         </div>
       }
     >
@@ -242,15 +242,15 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
         <Dialog.Panel width={EDialogWidth.LG}>
           <div className="max-h-[85vh] overflow-y-auto p-6">
             <div className="mb-5">
-              <Dialog.Title>Alterar papel de {roleDialogMember ? displayNameOf(roleDialogMember) : ""}</Dialog.Title>
+              <Dialog.Title>Change role of {roleDialogMember ? displayNameOf(roleDialogMember) : ""}</Dialog.Title>
               <p className="mt-1 text-sm text-secondary-text">
-                Selecione a função deste membro. As capacidades de cada função são as configuradas no workspace.
+                Select the role of this member. The capabilities of each role are those configured in the workspace.
               </p>
             </div>
 
             {configuredRoles.length === 0 ? (
               <p className="py-6 text-center text-sm text-secondary-text">
-                {isRolesLoading ? "Carregando funções..." : "Nenhuma função configurada neste workspace."}
+                {isRolesLoading ? "Loading roles..." : "No role configured in this workspace."}
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -274,7 +274,7 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
                         {isCurrent && <CheckCircle className="ml-auto h-3.5 w-3.5 text-accent-primary" />}
                       </div>
                       <p className="text-xs text-secondary-text">
-                        {role.permissions.length} permissão(ões) · {allowedTransitions} transição(ões) de etapa
+                        {role.permissions.length} permission(s) · {allowedTransitions} stage transition(s)
                       </p>
                       <ul className="mt-1 space-y-1">
                         {role.permissions.slice(0, 3).map((permission) => (
@@ -304,7 +304,7 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
                 size="sm"
                 onClick={() => setRoleDialogMember(null)}
               >
-                Cancelar
+                Cancel
               </Button>
             </div>
           </div>
@@ -316,17 +316,17 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
           <div>
             <h4 className="flex items-center gap-2 text-sm font-medium">
               <Shield className="h-4 w-4 text-secondary-text" />
-              Configuração de funções do workspace
+              Workspace role configuration
             </h4>
             <p className="mt-1 text-xs text-secondary-text">
-              Somente leitura. Mostra o que cada função pode fazer e para quais etapas pode mover os chamados.
+              Read-only. Shows what each role can do and which stages it can move tickets to.
             </p>
           </div>
           <Link
             href={`/${workspaceSlug}/settings/roles/`}
             className="inline-flex items-center gap-1 text-xs font-medium text-accent-primary hover:underline"
           >
-            Editar funções e permissões
+            Edit roles and permissions
             <ArrowRight className="h-3 w-3" />
           </Link>
         </div>
@@ -336,13 +336,13 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
             <Loader2 className="h-5 w-5 animate-spin text-secondary-text" />
           </div>
         ) : configuredRoles.length === 0 ? (
-          <p className="py-6 text-center text-sm text-secondary-text">Nenhuma função configurada neste workspace.</p>
+          <p className="py-6 text-center text-sm text-secondary-text">No role configured in this workspace.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-secondary-text">
-                  <th className="py-2 pr-4 text-left font-medium">Capacidade</th>
+                  <th className="py-2 pr-4 text-left font-medium">Capability</th>
                   {configuredRoles.map((role) => (
                     <th
                       key={role.id}
@@ -377,7 +377,7 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
                       className="pt-4 pb-2 pr-4 text-11 font-medium tracking-wide text-secondary-text uppercase"
                       colSpan={configuredRoles.length + 1}
                     >
-                      Transições de etapa permitidas
+                      Allowed stage transitions
                     </td>
                   </tr>
                 )}
@@ -418,15 +418,15 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
             <Loader2 className="h-5 w-5 animate-spin text-secondary-text" />
           </div>
         ) : members.length === 0 ? (
-          <div className="py-8 text-center text-sm text-secondary-text">Nenhum membro encontrado.</div>
+          <div className="py-8 text-center text-sm text-secondary-text">No members found.</div>
         ) : (
           <div className="overflow-hidden rounded-lg border border-subtle">
             <table className="w-full text-sm">
               <thead className="bg-surface-2">
                 <tr className="text-xs text-secondary-text">
-                  <th className="px-4 py-2.5 text-left font-medium">Membro</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Papel atual</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Ações</th>
+                  <th className="px-4 py-2.5 text-left font-medium">Member</th>
+                  <th className="px-4 py-2.5 text-left font-medium">Current role</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-subtle">
@@ -466,7 +466,7 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
                           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${style.bg}`}
                         >
                           <Icon className={`h-3 w-3 ${style.color}`} />
-                          <span className={style.color}>{roleByLevel.get(member.role)?.name ?? "Desconhecido"}</span>
+                          <span className={style.color}>{roleByLevel.get(member.role)?.name ?? "Unknown"}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3">
@@ -480,7 +480,7 @@ const ProjectPermissionsPage = observer(function ProjectPermissionsPage({ params
                               onClick={() => setRoleDialogMember(member)}
                               disabled={!canManageMembers}
                             >
-                              Alterar papel
+                              Change role
                             </Button>
                           )}
                         </div>

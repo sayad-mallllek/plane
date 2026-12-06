@@ -1,6 +1,6 @@
 /**
- * Rota interna que o api-ts chama quando um chamado é concluído ou cancelado:
- * o atendimento que originou o chamado é encerrado junto (ver `src/chamado.ts`).
+ * Internal route that api-ts calls when a ticket is completed or cancelled:
+ * the conversation that originated the ticket is closed with it (see `src/chamado.ts`).
  */
 
 import { Elysia } from "elysia";

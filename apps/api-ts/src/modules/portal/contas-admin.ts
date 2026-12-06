@@ -1,7 +1,7 @@
 /**
- * Regras da administração das contas do portal, sem banco: leitura do
- * formulário, senha provisória e a escolha entre link por e-mail e senha
- * provisória. A gravação mora em `contas-admin.service.ts`.
+ * Rules for portal account administration, no database: reading the
+ * form, temporary password and the choice between an email link and a temporary
+ * password. Saving lives in `contas-admin.service.ts`.
  */
 
 import { randomInt } from "crypto";
@@ -23,7 +23,7 @@ export type ContaPayload = {
 
 type Corpo = Record<string, unknown>;
 
-/** Um leitor por campo: devolve o valor lido ou a mensagem de erro do campo. */
+/** One reader per field: returns the value read or the field's error message. */
 type Leitura = { valor: unknown } | { erro: string };
 
 const LEITORES: Record<keyof ContaPayload, { campo: string; ler: (valor: unknown) => Leitura }> = {
@@ -31,14 +31,14 @@ const LEITORES: Record<keyof ContaPayload, { campo: string; ler: (valor: unknown
     campo: "name",
     ler: (valor) => {
       const nome = String(valor ?? "").trim();
-      return nome ? { valor: nome } : { erro: "Informe o nome." };
+      return nome ? { valor: nome } : { erro: "Enter the name." };
     },
   },
   email: {
     campo: "email",
     ler: (valor) => {
       const email = normalizeEmail(valor);
-      return EMAIL_VALIDO.test(email) ? { valor: email } : { erro: "Informe um e-mail válido." };
+      return EMAIL_VALIDO.test(email) ? { valor: email } : { erro: "Enter a valid email." };
     },
   },
   password: {
@@ -47,7 +47,7 @@ const LEITORES: Record<keyof ContaPayload, { campo: string; ler: (valor: unknown
       const senha = String(valor ?? "");
       return senha.length >= SENHA_MINIMA
         ? { valor: senha }
-        : { erro: `A senha precisa de pelo menos ${SENHA_MINIMA} caracteres.` };
+        : { erro: `The password must be at least ${SENHA_MINIMA} characters.` };
     },
   },
   entityId: { campo: "entity_id", ler: (valor) => ({ valor: typeof valor === "string" && valor ? valor : null }) },
@@ -57,20 +57,20 @@ const LEITORES: Record<keyof ContaPayload, { campo: string; ler: (valor: unknown
     ler: (valor) =>
       Array.isArray(valor)
         ? { valor: valor.filter((id): id is string => typeof id === "string" && Boolean(id)) }
-        : { erro: "Escolha os sistemas na lista." },
+        : { erro: "Choose the systems from the list." },
   },
 };
 
-/** Na criação estes campos são obrigatórios; na edição, só valem se vierem. */
+/** On creation these fields are required; on edit, they only apply if sent. */
 const OBRIGATORIOS_NA_CRIACAO: ReadonlySet<keyof ContaPayload> = new Set(["name", "email", "password"]);
 
-/** Senha vazia na edição quer dizer "não trocar", não "senha curta". */
+/** An empty password on edit means "do not change", not "short password". */
 const isAusente = (chave: keyof ContaPayload, valor: unknown, criando: boolean) =>
   valor === undefined || (chave === "password" && !criando && !valor);
 
 /**
- * Lê o formulário da conta. Erro volta com o `path` do campo, todos de uma vez.
- * `criando` exige nome, e-mail e senha.
+ * Reads the account form. Errors come back with the field `path`, all at once.
+ * `criando` requires name, email and password.
  */
 export function readContaPayload(corpo: Corpo, criando: boolean): ContaPayload {
   const payload: Record<string, unknown> = {};
@@ -89,13 +89,13 @@ export function readContaPayload(corpo: Corpo, criando: boolean): ContaPayload {
   return withSistemasPadrao(payload as ContaPayload, criando);
 }
 
-/** Conta nova nasce sem sistema liberado quando o formulário não mandou a lista. */
+/** A new account starts with no system enabled when the form did not send the list. */
 const withSistemasPadrao = (payload: ContaPayload, criando: boolean): ContaPayload =>
   criando ? { entityId: null, projectIds: [], ...payload } : payload;
 
-// ── Redefinir senha ──────────────────────────────────────────────────────────
+// ── Reset password ───────────────────────────────────────────────────────────
 
-/** Sem 0/O, 1/l/I: a senha provisória costuma ser ditada por telefone. */
+/** No 0/O, 1/l/I: the temporary password is often dictated over the phone. */
 const ALFABETO = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const TAMANHO_DA_PROVISORIA = 12;
 
@@ -107,14 +107,14 @@ export const MODOS_DE_REDEFINICAO = ["email", "provisoria"] as const;
 export type ModoDeRedefinicao = (typeof MODOS_DE_REDEFINICAO)[number];
 
 /**
- * Link por e-mail quando há SMTP; senha provisória quando não há, ou quando o
- * administrador pede (cliente sem acesso ao e-mail cadastrado).
+ * Email link when SMTP is available; temporary password when it is not, or when the
+ * administrator asks (customer without access to the registered email).
  */
 export function pickModoDeRedefinicao(pedido: unknown, emailLigado: boolean): ModoDeRedefinicao {
   const modo = MODOS_DE_REDEFINICAO.find((m) => m === pedido) ?? (emailLigado ? "email" : "provisoria");
   if (modo === "email" && !emailLigado) {
     throw buildErrosDeCampo([
-      { path: "modo", message: "O envio de e-mail não está configurado. Gere uma senha provisória." },
+      { path: "modo", message: "Email sending is not configured. Generate a temporary password." },
     ]);
   }
   return modo;

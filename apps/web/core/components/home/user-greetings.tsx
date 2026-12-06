@@ -12,17 +12,17 @@ import { useCurrentTime } from "@/hooks/use-current-time";
 
 export interface IUserGreetingsView {
   user: IUser;
-  /** Frase curta com o estado do dia, ao lado da data. */
+  /** Short phrase with the state of the day, next to the date. */
   resumo?: string;
 }
 
 /**
- * Saudação do topo da home.
+ * Greeting at the top of the home.
  *
- * Alinhada à esquerda, junto do resto do conteúdo: centralizada no meio de uma
- * tela larga ela empurrava o conteúdo para baixo e deixava a página com cara de
- * vazia. Data e hora saem em pt-BR — em en-US virava "Friday, Aug 7" no meio de
- * uma interface toda em português.
+ * Left-aligned, together with the rest of the content: centered in the middle of a
+ * wide screen it pushed the content down and made the page look
+ * empty. Date and time use en-US, matching the rest of the
+ * interface.
  */
 export function UserGreetingsView(props: IUserGreetingsView) {
   const { user, resumo } = props;
@@ -33,13 +33,13 @@ export function UserGreetingsView(props: IUserGreetingsView) {
   const periodo = hora < 12 ? "morning" : hora < 18 ? "afternoon" : "evening";
   const emoji = periodo === "morning" ? "🌤️" : periodo === "afternoon" ? "🌥️" : "🌙";
 
-  const dataLonga = new Intl.DateTimeFormat("pt-BR", {
+  const dataLonga = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     day: "numeric",
     month: "long",
   }).format(currentTime);
 
-  const horaTexto = new Intl.DateTimeFormat("pt-BR", {
+  const horaTexto = new Intl.DateTimeFormat("en-US", {
     timeZone: user?.user_timezone || undefined,
     hour12: false,
     hour: "2-digit",
@@ -50,8 +50,8 @@ export function UserGreetingsView(props: IUserGreetingsView) {
 
   return (
     <div className="flex flex-col gap-0.5">
-      {/* A saudação vem inteira do i18n: montar "Bom" + "tarde" produzia
-          "Bom tarde", porque em português ela concorda com o gênero. */}
+      {/* The greeting comes whole from i18n: assembling it from parts would break
+          in languages where it agrees with gender. */}
       <h1 className="text-24 font-semibold text-primary">
         {t(`greeting_${periodo}`)}, {nome}
       </h1>

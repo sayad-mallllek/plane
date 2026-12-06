@@ -1,12 +1,12 @@
 /**
- * Alerta de cliente sem resposta (SLA): o cliente escreveu por último e está
- * esperando o atendente há mais de 10 minutos.
+ * Unanswered-customer alert (SLA): the customer wrote last and has been
+ * waiting for the agent for more than 10 minutes.
  *
- * O atendente pode pausar o alerta de uma conversa (o cliente disse "vou
- * verificar e já volto"). A pausa vence sozinha em 40 minutos, como no SAC
- * (`popChatAt_pausar_alerta_semresp.php` + a limpeza em
- * `popChatAt_clientes_semresp.php`): esquecer uma pausa ligada deixaria o
- * cliente sem cobrança para sempre.
+ * The agent can pause the alert for a conversation (the customer said "I will
+ * check and get right back"). The pause expires on its own after 40 minutes, as in the SAC
+ * (`popChatAt_pausar_alerta_semresp.php` + the cleanup in
+ * `popChatAt_clientes_semresp.php`): forgetting an active pause would leave the
+ * customer unchased forever.
  */
 
 export const ESPERA_PARA_ALERTAR_MS = 10 * 60 * 1000;
@@ -18,7 +18,7 @@ type SessaoDoAlerta = {
   slaAlertPausedAt: Date | null;
 };
 
-/** Fim da pausa ainda em vigor, ou nulo quando não há pausa valendo. */
+/** End of the pause still in effect, or null when no pause is active. */
 export function readAlertaPausadoAte(pausadoEm: Date | null, agora: Date): Date | null {
   if (!pausadoEm) return null;
   const ate = new Date(pausadoEm.getTime() + PAUSA_DO_ALERTA_MS);

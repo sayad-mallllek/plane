@@ -5,20 +5,20 @@
  */
 
 /**
- * Presença do atendente no chat, do login até a saída.
+ * Agent presence in the chat, from login until exit.
  *
- * Antes a pessoa só ficava online depois de abrir a tela do chat pelo menos uma
- * vez, e quem nunca abria simplesmente não existia para a fila: o atendimento
- * ficava parado esperando alguém que estava ali o tempo todo. Agora a conexão
- * nasce junto com o espaço de trabalho, para todo mundo que pode atender.
+ * Before, a person only went online after opening the chat screen at least once,
+ * and whoever never opened it simply did not exist for the queue: service
+ * sat idle waiting for someone who was there all along. Now the connection
+ * is born together with the workspace, for everyone who can serve.
  *
- * Ficar online tem um preço: a fila passa a entregar conversa para quem não está
- * olhando o chat. Por isso o mesmo canal que dá a presença também traz o aviso,
- * com som, recado do navegador e um atalho para a tela.
+ * Being online has a price: the queue starts delivering conversations to someone who is not
+ * looking at the chat. That is why the same channel that gives presence also brings the notice,
+ * with sound, a browser alert and a shortcut to the screen.
  *
- * Quem não quer receber continua com as saídas de sempre, que são do SERVIDOR e
- * valem igual aqui: o status invisível do atendente e o horário de atendimento
- * do espaço. Esta conexão só informa que a pessoa está presente.
+ * Whoever does not want to receive keeps the usual exits, which belong to the SERVER and
+ * apply equally here: the agent's invisible status and the workspace
+ * service hours. This connection only reports that the person is present.
  */
 
 import Link from "next/link";
@@ -37,28 +37,28 @@ import { ChatService } from "@/services/chat.service";
 
 const chatService = new ChatService();
 
-/** O aviso fica na tela até ser fechado: atendimento não pode passar batido. */
+/** The notice stays on screen until dismissed: service cannot slip by unnoticed. */
 const AVISO_NAO_SOME_SOZINHO = 0;
 
 export function usePresencaDoAtendente(workspaceSlug: string | undefined) {
   const pathname = usePathname();
   const slug = workspaceSlug ?? "";
 
-  // Mesma ação que o chat-backend exige para entregar o ticket do WebSocket
-  // (`CHAT_ACTION.ATENDER` em `src/permissoes.ts`). Perguntar pelo número do
-  // papel aqui ignoraria a função configurada e as exceções por pessoa.
+  // Same action the chat-backend requires to hand out the WebSocket ticket
+  // (`CHAT_ACTION.ATENDER` in `src/permissoes.ts`). Asking by role
+  // number here would ignore the configured role and the per-person exceptions.
   const { can } = useMyWorkspaceActions(slug || undefined);
   const podeAtender = can("chat.atender");
   const [config, setConfig] = useState<{ api_url: string; ws_url: string; enabled: boolean } | null>(null);
 
-  // A rota muda o tempo todo; a conexão não pode cair a cada navegação, então o
-  // tratador lê a rota atual por referência.
+  // The route changes all the time; the connection must not drop on every navigation, so the
+  // handler reads the current route by reference.
   const pathnameRef = useRef(pathname);
   useEffect(() => {
     pathnameRef.current = pathname;
   }, [pathname]);
 
-  // Configuração do chat do espaço. Espaço sem chat não abre conexão nenhuma.
+  // Chat configuration of the workspace. A workspace without chat opens no connection at all.
   useEffect(() => {
     if (!slug || !podeAtender) {
       setConfig(null);
@@ -70,7 +70,7 @@ export function usePresencaDoAtendente(workspaceSlug: string | undefined) {
         const cfg = await chatService.getConfig(slug);
         if (valido) setConfig(cfg);
       } catch {
-        // Chat fora do ar não pode impedir o resto do sistema de abrir.
+        // Chat being down must not stop the rest of the system from opening.
         if (valido) setConfig(null);
       }
     })();
@@ -100,7 +100,7 @@ export function usePresencaDoAtendente(workspaceSlug: string | undefined) {
           timeout: AVISO_NAO_SOME_SOZINHO,
           actionItems: (
             <Link href={`/${slug}/chat/`} className="text-body-xs-medium text-primary underline">
-              Abrir o chat
+              Open the chat
             </Link>
           ),
         });

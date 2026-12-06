@@ -1,8 +1,8 @@
 /**
- * Service do mural de recados: publicação, edição, leitura, home, aviso
- * obrigatório e confirmação de leitura. A permissão (`mural.publish`) é
- * checada na rota; aqui chega só `canPublish`, que decide se recado inativo
- * existe para quem pergunta. Dependências injetadas para o teste unitário.
+ * Message board service: publishing, editing, reading, home, required
+ * notice and read confirmation. The permission (`mural.publish`) is
+ * checked in the route; only `canPublish` arrives here, which decides whether an inactive message
+ * exists for whoever asks. Dependencies injected for unit testing.
  */
 import type { MuralDao, MuralRecadoRow } from "@modules/mural/mural.dao";
 import { MuralNotFoundError, MuralValidationError } from "@modules/mural/mural.errors";
@@ -27,7 +27,7 @@ export type MuralContext = { workspaceId: string; slug: string; userId: string; 
 
 type Body = Record<string, unknown>;
 
-/** Lidos comuns que a home mostra além dos não lidos e dos fixados. */
+/** Ordinary read messages the home shows beyond the unread and the pinned ones. */
 const LIDOS_NA_HOME = 3;
 const POR_PAGINA = 20;
 
@@ -57,7 +57,7 @@ export function createMuralService({ dao, notify, publish, now }: MuralDeps) {
 
   const hydrateOne = async (ctx: MuralContext, recado: MuralRecadoRow) => (await hydrate(ctx, [recado]))[0];
 
-  /** Inativo só existe para quem publica; para os demais é como se não existisse. */
+  /** Inactive exists only for whoever publishes; for everyone else it is as if it did not exist. */
   const findVisible = async (ctx: MuralContext, id: string): Promise<MuralRecadoRow> => {
     const recado = await dao.findRecado(ctx.workspaceId, id);
     if (!recado || (!recado.isActive && !ctx.canPublish)) throw new MuralNotFoundError();
@@ -68,7 +68,7 @@ export function createMuralService({ dao, notify, publish, now }: MuralDeps) {
     if (!data.attachmentId) return;
     const [anexo] = await dao.findAnexos(ctx.workspaceId, [data.attachmentId]);
     if (anexo) return;
-    throw new MuralValidationError([{ path: "attachment_id", message: "Anexo não encontrado." }]);
+    throw new MuralValidationError([{ path: "attachment_id", message: "Attachment not found." }]);
   };
 
   const readInput = async (ctx: MuralContext, body: Body, partial: boolean): Promise<RecadoData> => {
@@ -116,7 +116,7 @@ export function createMuralService({ dao, notify, publish, now }: MuralDeps) {
       return hydrate(ctx, escolhidos);
     },
 
-    /** Obrigatórios vigentes que a pessoa ainda não confirmou, do mais antigo ao mais novo. */
+    /** Current required messages the person has not yet confirmed, from oldest to newest. */
     async pendingRequired(ctx: MuralContext) {
       const obrigatorios = await dao.findVigentes(ctx.workspaceId, now(), { isRequired: true });
       const lidos = await readSet(ctx, obrigatorios);
@@ -154,7 +154,7 @@ export function createMuralService({ dao, notify, publish, now }: MuralDeps) {
       await dao.saveLeitura(id, ctx.userId);
     },
 
-    /** Confirmação de leitura: membros ativos do espaço, separados em quem leu e quem não leu. */
+    /** Read confirmation: active workspace members, split into who read and who did not. */
     async readers(ctx: MuralContext, id: string) {
       await findVisible(ctx, id);
       const [membros, leituras] = await Promise.all([

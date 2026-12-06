@@ -1,8 +1,8 @@
 /**
- * Erros tipados dos módulos de ouvidoria, denúncia, currículos e lista de
- * e-mails. Carregam o status HTTP e, na validação, os campos recusados: o
- * tratador global (`buildErrorBody`) devolve `{ detail, errors: [{path, message}] }`
- * e a tela marca cada campo.
+ * Typed errors for the ombudsman, anonymous report, résumé and email list
+ * modules. They carry the HTTP status and, on validation, the rejected fields: the
+ * global handler (`buildErrorBody`) returns `{ detail, errors: [{path, message}] }`
+ * and the screen marks each field.
  */
 import type { FieldErrorItem } from "@utils/field-error";
 
@@ -17,7 +17,7 @@ export class DomainError extends Error {
 }
 
 export class NotFoundError extends DomainError {
-  constructor(message = "Registro não encontrado.") {
+  constructor(message = "Record not found.") {
     super(message, 404);
   }
 }
@@ -25,13 +25,13 @@ export class NotFoundError extends DomainError {
 export class FieldValidationError extends DomainError {
   constructor(
     readonly errors: FieldErrorItem[],
-    message = "Revise os campos informados."
+    message = "Review the fields provided."
   ) {
     super(message, 400);
   }
 }
 
-/** Levanta a validação quando houver campo recusado. */
+/** Raises the validation when there is a rejected field. */
 export function requireNoFieldErrors(errors: FieldErrorItem[], message?: string): void {
   if (!errors.length) return;
   throw new FieldValidationError(errors, message);

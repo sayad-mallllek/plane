@@ -1,7 +1,7 @@
 /**
- * Pausa do chat do site (`popChatAt_pausachat.php` + regra 12 do
- * `sac_chat_regrasupdate.php`): o atendente pausa porque o cliente precisa de
- * tempo; se ele não voltar em 3 dias, é abandono do tipo 4.
+ * Pause of the site chat (`popChatAt_pausachat.php` + rule 12 of
+ * `sac_chat_regrasupdate.php`): the agent pauses because the customer needs
+ * time; if they do not return within 3 days, it is abandonment of type 4.
  */
 
 export const PRAZO_DA_PAUSA_MS = 3 * 24 * 60 * 60 * 1000;

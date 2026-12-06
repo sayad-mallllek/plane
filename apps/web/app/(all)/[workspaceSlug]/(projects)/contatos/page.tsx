@@ -27,12 +27,12 @@ import entityContactService, { type TEntityContactFilters } from "@/services/ent
 type TSituacao = "todos" | "ativos" | "inativos";
 
 const SITUACOES: { value: TSituacao; label: string }[] = [
-  { value: "todos", label: "Ativos e inativos" },
-  { value: "ativos", label: "Somente ativos" },
-  { value: "inativos", label: "Somente inativos" },
+  { value: "todos", label: "Active and inactive" },
+  { value: "ativos", label: "Active only" },
+  { value: "inativos", label: "Inactive only" },
 ];
 
-/** `is_active` só entra na consulta quando o usuário escolhe um dos dois lados. */
+/** `is_active` only goes into the query when the user picks one of the two sides. */
 function toFiltroDeSituacao(situacao: TSituacao): boolean | undefined {
   if (situacao === "ativos") return true;
   if (situacao === "inativos") return false;
@@ -48,7 +48,7 @@ function SituacaoBadge({ ativo }: { ativo: boolean }) {
           : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
       }`}
     >
-      {ativo ? "Ativo" : "Inativo"}
+      {ativo ? "Active" : "Inactive"}
     </span>
   );
 }
@@ -56,10 +56,10 @@ function SituacaoBadge({ ativo }: { ativo: boolean }) {
 const POR_PAGINA = 50;
 
 /**
- * Célula de uma linha só. Nome de contato e razão social de órgão são longos
- * ("SERVICO AUTONOMO DE AGUA E ESGOTO DE BANDEIRANTES") — deixá-los quebrar
- * fazia a linha crescer e empurrava Situação e Ações para fora da tela. Corta
- * com reticências e mostra o texto inteiro ao passar o mouse.
+ * Single-line cell. Contact names and agency legal names are long
+ * ("SERVICO AUTONOMO DE AGUA E ESGOTO DE BANDEIRANTES"); letting them wrap
+ * made the row grow and pushed Status and Actions off screen. Truncates
+ * with an ellipsis and shows the full text on hover.
  */
 function CelulaTruncada({ texto, className }: { texto?: string | null; className?: string }) {
   if (!texto) return <td className={cn("text-secondary-text px-4 py-2.5", className)}>—</td>;
@@ -73,8 +73,8 @@ function CelulaTruncada({ texto, className }: { texto?: string | null; className
 }
 
 /**
- * Memoizada de propósito: sem isso, abrir um dropdown do filtro re-renderiza
- * todas as linhas da página — foi o que travava a tela com a lista inteira.
+ * Memoized on purpose: without it, opening a filter dropdown re-renders
+ * every row on the page, which is what froze the screen with the full list.
  */
 const LinhaDeContato = memo(function LinhaDeContato({
   slug,
@@ -104,7 +104,7 @@ const LinhaDeContato = memo(function LinhaDeContato({
           <button
             type="button"
             onClick={() => onEditar(contact)}
-            title="Editar contato"
+            title="Edit contact"
             className="text-secondary-text hover:bg-surface-3 rounded p-1 transition-colors hover:text-primary"
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -112,7 +112,7 @@ const LinhaDeContato = memo(function LinhaDeContato({
           <button
             type="button"
             onClick={() => onAlternar(contact)}
-            title={ativo ? "Desativar contato" : "Reativar contato"}
+            title={ativo ? "Deactivate contact" : "Reactivate contact"}
             className="text-secondary-text hover:bg-surface-3 rounded p-1 transition-colors hover:text-primary"
           >
             {ativo ? <ToggleRight className="h-3.5 w-3.5" /> : <ToggleLeft className="h-3.5 w-3.5" />}
@@ -149,8 +149,8 @@ function ContatosPage() {
     [buscaAdiada, entidadeId, tipoId, sistemaId, situacao]
   );
 
-  // Mudou o filtro, volta para a primeira página: o cursor da anterior aponta
-  // para uma consulta que não existe mais.
+  // Filter changed, go back to the first page: the previous cursor points
+  // to a query that no longer exists.
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   useEffect(() => setCursor(undefined), [filtros]);
 
@@ -173,22 +173,22 @@ function ContatosPage() {
         await entityContactService.update(slug, contact.id, { is_active: ativar });
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: ativar ? "Reativado" : "Desativado",
-          message: `${contact.name} foi ${ativar ? "reativado" : "desativado"}.`,
+          title: ativar ? "Reactivated" : "Deactivated",
+          message: `${contact.name} was ${ativar ? "reactivated" : "deactivated"}.`,
         });
         refetch();
       } catch (erro) {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro",
-          message: mensagemDeErro(erro, "Falha ao alterar a situação do contato."),
+          title: "Error",
+          message: mensagemDeErro(erro, "Failed to change the contact status."),
         });
       }
     },
     [slug, refetch]
   );
 
-  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Contatos` : "Contatos";
+  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Contacts` : "Contacts";
   const semFiltros =
     !filtros.search && !filtros.entity_id && !filtros.type_id && !filtros.project_id && situacao === "todos";
 
@@ -200,9 +200,9 @@ function ContatosPage() {
         <div className="flex items-center gap-2">
           <Contact className="h-5 w-5 text-secondary" />
           <div>
-            <h1 className="text-lg font-semibold">Contatos</h1>
+            <h1 className="text-lg font-semibold">Contacts</h1>
             <p className="text-13 text-secondary">
-              {total} contato{total !== 1 ? "s" : ""}
+              {total} contact{total !== 1 ? "s" : ""}
             </p>
           </div>
         </div>
@@ -213,7 +213,7 @@ function ContatosPage() {
             onClick={() => setTiposAbertos(true)}
             className="inline-flex items-center gap-1.5 rounded border border-subtle px-3 py-2 text-13 font-medium text-primary hover:bg-surface-2"
           >
-            Tipos de responsável
+            Contact types
           </button>
           <button
             type="button"
@@ -221,7 +221,7 @@ function ContatosPage() {
             className="inline-flex items-center gap-1.5 rounded bg-accent-primary px-3 py-2 text-13 font-medium text-white hover:bg-accent-primary/90"
           >
             <Plus className="h-4 w-4" />
-            Novo contato
+            New contact
           </button>
         </div>
       </div>
@@ -231,7 +231,7 @@ function ContatosPage() {
           <Search className="text-secondary-text h-3.5 w-3.5" />
           <input
             className="text-xs placeholder:text-secondary-text w-full border-none bg-transparent text-primary outline-none"
-            placeholder="Buscar por nome, e-mail ou telefone..."
+            placeholder="Search by name, email or phone..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
@@ -244,7 +244,7 @@ function ContatosPage() {
             label: entidade.name,
             descricao: [entidade.city, entidade.state].filter(Boolean).join("/"),
           }))}
-          opcaoVazia={{ value: "", label: "Todas as entidades" }}
+          opcaoVazia={{ value: "", label: "All entities" }}
           className="w-56"
           buttonClassName="h-8 text-xs"
         />
@@ -252,7 +252,7 @@ function ContatosPage() {
           value={tipoId}
           onChange={setTipoId}
           opcoes={types.map((tipo) => ({ value: tipo.id, label: tipo.name }))}
-          opcaoVazia={{ value: "", label: "Todos os tipos" }}
+          opcaoVazia={{ value: "", label: "All types" }}
           className="w-48"
           buttonClassName="h-8 text-xs"
         />
@@ -260,7 +260,7 @@ function ContatosPage() {
           value={sistemaId}
           onChange={setSistemaId}
           opcoes={sistemas}
-          opcaoVazia={{ value: "", label: "Todos os sistemas" }}
+          opcaoVazia={{ value: "", label: "All systems" }}
           className="w-48"
           buttonClassName="h-8 text-xs"
         />
@@ -276,12 +276,12 @@ function ContatosPage() {
       <div className="flex-1 overflow-y-auto p-6">
         {error && (
           <div className="rounded border border-subtle bg-surface-2 px-4 py-3 text-13 text-secondary">
-            Não foi possível carregar os contatos. Tente novamente em instantes.
+            Could not load the contacts. Try again shortly.
           </div>
         )}
 
         {!error && isLoading && contacts.length === 0 && (
-          <p className="text-sm py-8 text-center text-secondary">Carregando contatos...</p>
+          <p className="text-sm py-8 text-center text-secondary">Loading contacts...</p>
         )}
 
         {!error && !isLoading && contacts.length === 0 && (
@@ -289,26 +289,26 @@ function ContatosPage() {
             <Contact className="h-12 w-12 opacity-50" />
             <p className="text-sm">
               {semFiltros
-                ? 'Nenhum contato cadastrado. Clique em "Novo contato" para começar.'
-                : "Nenhum contato encontrado com os filtros atuais."}
+                ? 'No contacts registered. Click "New contact" to get started.'
+                : "No contacts found with the current filters."}
             </p>
           </div>
         )}
 
         {!error && contacts.length > 0 && (
           <div className="overflow-x-auto rounded-lg border border-subtle">
-            {/* `table-fixed` é o que segura as larguras: sem ele o navegador dá
-                à coluna Nome o espaço do maior texto e o resto sai da tela. */}
+            {/* `table-fixed` is what holds the widths: without it the browser gives
+                the Name column the space of the longest text and the rest overflows the screen. */}
             <table className="text-xs w-full min-w-225 table-fixed">
               <thead className="text-secondary-text bg-surface-2">
                 <tr>
-                  <th className="w-[20%] px-4 py-2.5 text-left font-medium">Nome</th>
-                  <th className="w-[12%] px-4 py-2.5 text-left font-medium">Tipo</th>
-                  <th className="w-[22%] px-4 py-2.5 text-left font-medium">Entidade</th>
-                  <th className="w-[11%] px-4 py-2.5 text-left font-medium">Telefone</th>
+                  <th className="w-[20%] px-4 py-2.5 text-left font-medium">Name</th>
+                  <th className="w-[12%] px-4 py-2.5 text-left font-medium">Type</th>
+                  <th className="w-[22%] px-4 py-2.5 text-left font-medium">Entity</th>
+                  <th className="w-[11%] px-4 py-2.5 text-left font-medium">Phone</th>
                   <th className="w-[17%] px-4 py-2.5 text-left font-medium">E-mail</th>
-                  <th className="w-[10%] px-4 py-2.5 text-left font-medium">Situação</th>
-                  <th className="w-[8%] px-4 py-2.5 text-right font-medium">Ações</th>
+                  <th className="w-[10%] px-4 py-2.5 text-left font-medium">Status</th>
+                  <th className="w-[8%] px-4 py-2.5 text-right font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-subtle">
@@ -339,7 +339,7 @@ function ContatosPage() {
                 className="inline-flex items-center gap-1 rounded border border-subtle px-2 py-1 enabled:hover:bg-surface-2 disabled:opacity-40"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
-                Anterior
+                Previous
               </button>
               <button
                 type="button"
@@ -347,7 +347,7 @@ function ContatosPage() {
                 onClick={() => setCursor(nextCursor ?? undefined)}
                 className="inline-flex items-center gap-1 rounded border border-subtle px-2 py-1 enabled:hover:bg-surface-2 disabled:opacity-40"
               >
-                Próxima
+                Next
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>

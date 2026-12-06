@@ -21,38 +21,38 @@ type Celula = string | number | null;
 type Secao = { titulo: string; colunas: string[]; linhas: Celula[][] };
 
 const texto = (valor: Celula) => (valor === null || valor === "" ? "—" : String(valor));
-const formatData = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR") : "—");
+const formatData = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-US") : "—");
 const toData = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
- * As tabelas do relatório, uma só definição para a tela e para a impressão
- * (a lista de colunas não se repete).
+ * The report tables, a single definition for the screen and for printing
+ * (the column list is not repeated).
  */
 function buildSecoes(r: RelatorioDeAtendimentos): Secao[] {
   return [
     {
-      titulo: "Por atendente",
-      colunas: ["Atendente", "Total", "Finalizados", "Abandonados", "Duração média (min)"],
+      titulo: "By agent",
+      colunas: ["Agent", "Total", "Completed", "Abandoned", "Average duration (min)"],
       linhas: r.por_atendente.map((a) => [a.name, a.total, a.finalizados, a.abandonados, a.duracao_media_min]),
     },
     {
-      titulo: "Tipo de abandono",
-      colunas: ["Tipo", "Total"],
+      titulo: "Abandonment type",
+      colunas: ["Type", "Total"],
       linhas: r.por_tipo_abandono.map((a) => [a.rotulo, a.total]),
     },
     {
-      titulo: "Por sistema",
-      colunas: ["Sistema", "Total", "Finalizados", "Abandonados"],
+      titulo: "By system",
+      colunas: ["System", "Total", "Completed", "Abandoned"],
       linhas: r.por_sistema.map((s) => [s.sistema, s.total, s.finalizados, s.abandonados]),
     },
     {
-      titulo: "Por dia da semana",
-      colunas: ["Dia", "Atendimentos"],
+      titulo: "By day of the week",
+      colunas: ["Day", "Services"],
       linhas: r.por_dia_da_semana.map((d) => [d.rotulo, d.total]),
     },
     {
-      titulo: "Por motivo",
-      colunas: ["Motivo", "Finalizados"],
+      titulo: "By reason",
+      colunas: ["Reason", "Completed"],
       linhas: r.por_motivo.map((m) => [m.motivo, m.total]),
     },
   ];
@@ -75,7 +75,7 @@ const ESTILO = {
 
 function Tabela({ secao, estilo }: { secao: Secao; estilo: keyof typeof ESTILO }) {
   const e = ESTILO[estilo];
-  if (secao.linhas.length === 0) return <p className="py-2 text-12 text-secondary">Nada no período.</p>;
+  if (secao.linhas.length === 0) return <p className="py-2 text-12 text-secondary">Nothing in the period.</p>;
   return (
     <table className={e.tabela}>
       <thead className={e.cabecalho}>
@@ -107,9 +107,9 @@ const CAIXA = "rounded-md border border-subtle bg-surface-2 px-2 py-1.5 text-13 
 type Props = { slug: string; apiUrl: string; projetos: { value: string; label: string }[] };
 
 /**
- * Relatórios de atendimento do chat (semanal por atendente, finalizados x
- * abandonados, tipo de abandono, por sistema, por dia da semana, por motivo) e
- * a consulta dos registros encerrados, com impressão.
+ * Chat service reports (weekly by agent, completed vs.
+ * abandoned, abandonment type, by system, by day of the week, by reason) and
+ * the query of closed records, with printing.
  */
 export function RelatoriosDeAtendimento({ slug, apiUrl, projetos }: Props) {
   const hoje = new Date();
@@ -127,13 +127,13 @@ export function RelatoriosDeAtendimento({ slug, apiUrl, projetos }: Props) {
     setFiltro((atual) => ({ ...atual, [campo]: valor || undefined }));
 
   const secoes = relatorio ? buildSecoes(relatorio) : [];
-  const periodo = `${filtro.from ?? ""} a ${filtro.to ?? ""}`;
+  const periodo = `${filtro.from ?? ""} to ${filtro.to ?? ""}`;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-12 text-secondary">
-          De
+          From
           <input
             type="date"
             value={filtro.from ?? ""}
@@ -142,7 +142,7 @@ export function RelatoriosDeAtendimento({ slug, apiUrl, projetos }: Props) {
           />
         </label>
         <label className="flex flex-col gap-1 text-12 text-secondary">
-          Até
+          Until
           <input
             type="date"
             value={filtro.to ?? ""}
@@ -154,28 +154,28 @@ export function RelatoriosDeAtendimento({ slug, apiUrl, projetos }: Props) {
           value={filtro.entity_id ?? ""}
           onChange={setCampo("entity_id")}
           opcoes={(entities ?? []).map((e) => ({ value: e.id, label: e.name }))}
-          opcaoVazia={{ value: "", label: "Todas as entidades" }}
-          searchPlaceholder="Buscar entidade"
+          opcaoVazia={{ value: "", label: "All entities" }}
+          searchPlaceholder="Search entity"
           className="w-52"
         />
         <SelectPesquisavel
           value={filtro.project_id ?? ""}
           onChange={setCampo("project_id")}
           opcoes={projetos}
-          opcaoVazia={{ value: "", label: "Todos os sistemas" }}
-          searchPlaceholder="Buscar sistema"
+          opcaoVazia={{ value: "", label: "All systems" }}
+          searchPlaceholder="Search system"
           className="w-44"
         />
         <SelectPesquisavel
           value={filtro.motivo ?? ""}
           onChange={setCampo("motivo")}
           opcoes={motivos.map((m) => ({ value: m.label, label: m.label }))}
-          opcaoVazia={{ value: "", label: "Todos os motivos" }}
+          opcaoVazia={{ value: "", label: "All reasons" }}
           className="w-40"
         />
         <PrintButton
           appearance="label"
-          documentTitle={`Relatório de atendimentos ${periodo}`}
+          documentTitle={`Service report ${periodo}`}
           auditEntity="chat_session"
           auditEntityId="relatorio"
           auditMetadata={{ ...filtro }}
@@ -183,15 +183,15 @@ export function RelatoriosDeAtendimento({ slug, apiUrl, projetos }: Props) {
         />
       </div>
 
-      {isLoading && <p className="text-13 text-secondary">Carregando relatório…</p>}
+      {isLoading && <p className="text-13 text-secondary">Loading report…</p>}
 
       {relatorio && (
         <>
           <div className="grid grid-cols-3 gap-3">
             {[
-              ["Atendimentos", relatorio.finalizacao.total],
-              ["Finalizados", relatorio.finalizacao.finalizados],
-              ["Abandonados", relatorio.finalizacao.abandonados],
+              ["Services", relatorio.finalizacao.total],
+              ["Completed", relatorio.finalizacao.finalizados],
+              ["Abandoned", relatorio.finalizacao.abandonados],
             ].map(([rotulo, valor]) => (
               <div key={rotulo} className="flex flex-col gap-1 rounded-xl border border-subtle p-4">
                 <span className="text-28 leading-none font-semibold">{valor}</span>
@@ -211,12 +211,12 @@ export function RelatoriosDeAtendimento({ slug, apiUrl, projetos }: Props) {
           </div>
 
           <PrintDocument
-            title="Relatório de atendimentos"
+            title="Service report"
             subtitle={periodo}
             meta={[
-              { label: "Atendimentos", value: String(relatorio.finalizacao.total) },
-              { label: "Finalizados", value: String(relatorio.finalizacao.finalizados) },
-              { label: "Abandonados", value: String(relatorio.finalizacao.abandonados) },
+              { label: "Services", value: String(relatorio.finalizacao.total) },
+              { label: "Completed", value: String(relatorio.finalizacao.finalizados) },
+              { label: "Abandoned", value: String(relatorio.finalizacao.abandonados) },
             ]}
           >
             {secoes.map((secao) => (
@@ -229,22 +229,22 @@ export function RelatoriosDeAtendimento({ slug, apiUrl, projetos }: Props) {
       )}
 
       <div>
-        <h4 className="mb-2 text-13 font-semibold">Registros de atendimento ({registros.length})</h4>
+        <h4 className="mb-2 text-13 font-semibold">Service records ({registros.length})</h4>
         <div className="overflow-x-auto rounded-xl border border-subtle">
           <table className="text-sm w-full">
             <thead className="bg-layer-2 text-12 text-secondary">
               <tr>
                 {[
-                  "Protocolo",
-                  "Encerrado em",
-                  "Cliente",
-                  "Entidade",
-                  "Sistema",
-                  "Motivo",
-                  "Funcionalidade",
-                  "Atendente",
-                  "Situação",
-                  "Chamado",
+                  "Protocol",
+                  "Closed at",
+                  "Customer",
+                  "Entity",
+                  "System",
+                  "Reason",
+                  "Feature",
+                  "Agent",
+                  "Situation",
+                  "Ticket",
                 ].map((c) => (
                   <th key={c} className="font-normal p-2 text-left">
                     {c}
@@ -267,7 +267,7 @@ export function RelatoriosDeAtendimento({ slug, apiUrl, projetos }: Props) {
                   <td className="p-2">{texto(r.close_reason)}</td>
                   <td className="p-2">{texto(r.close_module_name)}</td>
                   <td className="p-2">{texto(r.attendant_name)}</td>
-                  <td className="p-2">{r.abandonado ? `Abandono: ${r.abandono}` : "Finalizado"}</td>
+                  <td className="p-2">{r.abandonado ? `Abandoned: ${r.abandono}` : "Completed"}</td>
                   <td className="p-2">
                     {r.issue_label ? (
                       <Link href={`/${slug}/browse/${r.issue_label}/`} className="underline">
@@ -282,7 +282,7 @@ export function RelatoriosDeAtendimento({ slug, apiUrl, projetos }: Props) {
               {registros.length === 0 && (
                 <tr>
                   <td colSpan={10} className="p-4 text-center text-13 text-secondary">
-                    Nenhum atendimento encerrado no período.
+                    No ended service in the period.
                   </td>
                 </tr>
               )}

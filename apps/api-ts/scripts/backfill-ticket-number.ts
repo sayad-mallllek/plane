@@ -1,17 +1,17 @@
 /**
- * Numera os chamados que ficaram sem número anual ("12-2026").
+ * Numbers the tickets left without an annual number ("12-2026").
  *
- * A migração 20260922120000_numero_anual_e_nao_lido já faz isto uma vez, e o
- * gatilho de `issues` numera tudo o que entra depois. Este script é para o caso
- * de uma carga feita com o gatilho desligado (ou restauração parcial).
- * Idempotente: sem chamado pendente, não faz nada.
+ * The migration 20260922120000_numero_anual_e_nao_lido already does this once, and the
+ * `issues` trigger numbers everything that comes in afterwards. This script is for the case
+ * of a load done with the trigger off (or a partial restore).
+ * Idempotent: with no pending ticket, it does nothing.
  *
- * Uso:
+ * Usage:
  *   DATABASE_URL=postgresql://... bun run scripts/backfill-ticket-number.ts
  */
 import prisma from "@db";
 import { backfillNumerosDosChamados } from "@utils/numero-do-chamado";
 
 const numerados = await backfillNumerosDosChamados();
-console.log(`[backfill-ticket-number] ${numerados} chamado(s) numerado(s).`);
+console.log(`[backfill-ticket-number] ${numerados} ticket(s) numbered.`);
 await prisma.$disconnect();

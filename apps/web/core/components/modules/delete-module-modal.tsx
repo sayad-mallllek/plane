@@ -52,8 +52,8 @@ export const DeleteModuleModal = observer(function DeleteModuleModal(props: Prop
         handleClose();
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Sucesso!",
-          message: "Módulo excluído com sucesso.",
+          title: "Success!",
+          message: "Module deleted successfully.",
         });
       })
       .catch((errors) => {
@@ -76,12 +76,12 @@ export const DeleteModuleModal = observer(function DeleteModuleModal(props: Prop
       handleSubmit={handleDeletion}
       isSubmitting={isDeleteLoading}
       isOpen={isOpen}
-      title="Excluir módulo"
+      title="Delete module"
       content={
         <>
-          Tem certeza de que deseja excluir o módulo{" "}
-          <span className="font-medium break-all text-primary">{data?.name}</span>? Todos os dados relacionados ao
-          módulo serão removidos definitivamente. Esta ação não pode ser desfeita.
+          Are you sure you want to delete the module{" "}
+          <span className="font-medium break-all text-primary">{data?.name}</span>? All data related to the
+          module will be permanently removed. This action cannot be undone.
         </>
       }
     />

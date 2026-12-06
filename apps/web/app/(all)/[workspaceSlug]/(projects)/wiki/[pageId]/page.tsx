@@ -1,7 +1,7 @@
 /**
- * Página da wiki aberta no editor. É o mesmo `PageRoot` das páginas de
- * sistema (editor colaborativo, histórico de versões, anexos), falando com a
- * árvore do espaço: o `live` recebe `documentType: "workspace_page"`.
+ * Wiki page open in the editor. It is the same `PageRoot` as system pages
+ * (collaborative editor, version history, attachments), talking to the
+ * workspace tree: `live` receives `documentType: "workspace_page"`.
  */
 import { useCallback, useEffect, useMemo } from "react";
 import { observer } from "mobx-react";
@@ -59,8 +59,8 @@ function WikiPageDetails({ params }: Route.ComponentProps) {
       fetchEntity: fetchEntityCallback,
       fetchVersionDetails: async (versionPageId, versionId) =>
         await workspacePageService.fetchVersionById(workspaceSlug, versionPageId, versionId),
-      // A restauração troca o conteúdo no próprio editor (`PageRoot`), que o
-      // `live` grava; não há rota de restauração na API.
+      // Restoring swaps the content in the editor itself (`PageRoot`), which
+      // `live` saves; there is no restore route in the API.
       restoreVersion: async () => undefined,
       getRedirectionLink: (redirectPageId) =>
         redirectPageId ? `/${workspaceSlug}/wiki/${redirectPageId}` : `/${workspaceSlug}/wiki`,
@@ -102,7 +102,7 @@ function WikiPageDetails({ params }: Route.ComponentProps) {
     [workspaceSlug]
   );
 
-  // Página excluída (aqui ou em outra aba, pelo tempo real) volta para o início da wiki.
+  // A deleted page (here or in another tab, via real time) returns to the wiki home.
   useEffect(() => {
     if (page?.deleted_at && page?.id) router.push(pageRootHandlers.getRedirectionLink());
   }, [page?.deleted_at, page?.id, router, pageRootHandlers]);
@@ -117,10 +117,10 @@ function WikiPageDetails({ params }: Route.ComponentProps) {
   if (pageDetailsError || !canCurrentUserAccessPage || !page)
     return (
       <div className="flex h-full w-full flex-col items-center justify-center px-4">
-        <h3 className="text-center text-16 font-semibold">Página não encontrada</h3>
-        <p className="mt-3 text-center text-13 text-secondary">A página não existe ou você não tem acesso a ela.</p>
+        <h3 className="text-center text-16 font-semibold">Page not found</h3>
+        <p className="mt-3 text-center text-13 text-secondary">The page does not exist or you do not have access to it.</p>
         <Link href={`/${workspaceSlug}/wiki`} className={cn(getButtonStyling("secondary", "base"), "mt-5")}>
-          Voltar para a wiki
+          Back to the wiki
         </Link>
       </div>
     );

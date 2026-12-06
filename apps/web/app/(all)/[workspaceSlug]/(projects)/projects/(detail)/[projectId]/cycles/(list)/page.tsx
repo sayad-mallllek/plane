@@ -54,7 +54,7 @@ function ProjectCyclesPage({ params }: Route.ComponentProps) {
   const totalCycles = currentProjectCycleIds?.length ?? 0;
   const project = getProjectById(projectId);
   const pageTitle = project?.name ? `${project?.name} - ${t("common.cycles", { count: 2 })}` : undefined;
-  // Ligar ciclos é na tela de recursos do sistema (`project.settings`); criar ciclo é `cycle.manage`.
+  // Enabling cycles is done on the system features screen (`project.settings`); creating a cycle is `cycle.manage`.
   const canEditProjectFeatures = canInProject("project.settings", projectId);
   const canCreateCycle = canInProject("cycle.manage", projectId);
 

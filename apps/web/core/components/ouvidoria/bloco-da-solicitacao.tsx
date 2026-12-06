@@ -20,7 +20,7 @@ type TPropsDoModal = {
   onSubmit: (dados: TNovaSolicitacaoDaOuvidoria) => Promise<void>;
 };
 
-/** Escolhe o sistema e o atendente; o relato e a entidade vêm da ouvidoria. */
+/** Chooses the system and the agent; the report and the entity come from the ombudsman. */
 function ModalDeCriarSolicitacao({ slug, isOpen, onClose, onSubmit }: TPropsDoModal) {
   const { data: sistemas } = useSistemasParaSolicitacao(slug, isOpen);
   const { data: atendentes } = useAtendentes(slug, isOpen);
@@ -40,8 +40,8 @@ function ModalDeCriarSolicitacao({ slug, isOpen, onClose, onSubmit }: TPropsDoMo
       if (!recusa?.errors?.length)
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Solicitação não criada",
-          message: recusa?.detail ?? "Tente de novo.",
+          title: "Request not created",
+          message: recusa?.detail ?? "Try again.",
         });
     } finally {
       setIsEnviando(false);
@@ -51,32 +51,32 @@ function ModalDeCriarSolicitacao({ slug, isOpen, onClose, onSubmit }: TPropsDoMo
   return (
     <ModalCore isOpen={isOpen} handleClose={onClose} position={EModalPosition.CENTER} width={EModalWidth.XL}>
       <div className="space-y-3 p-5">
-        <h3 className="text-16 font-medium">Criar solicitação</h3>
-        <p className="text-13 text-secondary">O relato e a entidade vêm da ouvidoria. O atendente recebe no sino.</p>
+        <h3 className="text-16 font-medium">Create request</h3>
+        <p className="text-13 text-secondary">The report and the entity come from the ombudsman. The agent is notified in the bell.</p>
         <div>
           <SelectPesquisavel
-            label="Sistema"
+            label="System"
             value={projectId}
             onChange={setProjectId}
             opcoes={sistemas.map((s) => ({ value: s.id, label: s.name }))}
-            placeholder="Selecione o sistema"
+            placeholder="Select the system"
           />
           {erros.project_id && <span className="mt-1 block text-11 text-danger-primary">{erros.project_id}</span>}
         </div>
         <div>
           <SelectPesquisavel
-            label="Atendente"
+            label="Agent"
             value={atendenteId}
             onChange={setAtendenteId}
             opcoes={atendentes.map((a) => ({ value: a.id, label: a.display_name }))}
-            placeholder="Selecione quem vai atender"
+            placeholder="Select who will handle it"
           />
           {erros.atendente_id && <span className="mt-1 block text-11 text-danger-primary">{erros.atendente_id}</span>}
         </div>
       </div>
       <div className="flex flex-col-reverse gap-2 border-t-[0.5px] border-subtle px-5 py-4 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={onClose}>
-          Cancelar
+          Cancel
         </Button>
         <Button
           variant="primary"
@@ -84,7 +84,7 @@ function ModalDeCriarSolicitacao({ slug, isOpen, onClose, onSubmit }: TPropsDoMo
           loading={isEnviando}
           disabled={isEnviando || !projectId || !atendenteId}
         >
-          {isEnviando ? "Criando" : "Criar solicitação"}
+          {isEnviando ? "Creating" : "Create request"}
         </Button>
       </div>
     </ModalCore>
@@ -131,7 +131,7 @@ type TProps = {
   onAbrir: (solicitacao: SolicitacaoAberta) => void;
 };
 
-/** A solicitação da ouvidoria: o processo, ou o botão de criar para quem pode. */
+/** The ombudsman request: the process, or the create button for those who can. */
 export function BlocoDaSolicitacao({ slug, item, canCriar, onCriar, onAbrir }: TProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const bloco = readBlocoDaSolicitacao({ solicitacao: item.solicitacao, canCriar });
@@ -142,7 +142,7 @@ export function BlocoDaSolicitacao({ slug, item, canCriar, onCriar, onAbrir }: T
   return (
     <div className="mt-3">
       <button type="button" className={botaoSecundario} onClick={() => setIsModalOpen(true)}>
-        Criar solicitação
+        Create request
       </button>
       <ModalDeCriarSolicitacao
         slug={slug}
@@ -151,7 +151,7 @@ export function BlocoDaSolicitacao({ slug, item, canCriar, onCriar, onAbrir }: T
         onSubmit={async (dados) => {
           await onCriar(item.id, dados);
           setIsModalOpen(false);
-          setToast({ type: TOAST_TYPE.SUCCESS, title: "Solicitação criada", message: "O atendente foi avisado." });
+          setToast({ type: TOAST_TYPE.SUCCESS, title: "Request created", message: "The agent has been notified." });
         }}
       />
     </div>

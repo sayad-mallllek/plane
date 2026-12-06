@@ -15,7 +15,7 @@ import { groupTarefasPorPrazo } from "./painel-rules";
 import type { TChaveDoPrazo } from "./painel-rules";
 import { TarefaLinha } from "./tarefa-linha";
 
-/** Tom do título de cada grupo: só "Atrasados" chama atenção. */
+/** Tone of each group title: only "Overdue" draws attention. */
 const TOM_DO_GRUPO: Record<TChaveDoPrazo, string> = {
   hoje: "text-secondary",
   amanha: "text-secondary",
@@ -37,8 +37,8 @@ export function TarefasDaHome({ workspaceSlug }: { workspaceSlug: string }) {
       return (
         <VazioDoCartao
           icone={CalendarCheck}
-          titulo="Nenhum chamado com prazo"
-          detalhe="Os chamados com prazo em que você é responsável aparecem aqui."
+          titulo="No tickets with a due date"
+          detalhe="Tickets with a due date that you are responsible for show up here."
         />
       );
     return (
@@ -73,15 +73,15 @@ export function TarefasDaHome({ workspaceSlug }: { workspaceSlug: string }) {
 
   return (
     <CartaoDoPainel
-      titulo="Tarefas"
-      subtitulo="Seus chamados abertos com prazo"
+      titulo="Tasks"
+      subtitulo="Your open tickets with a due date"
       isAtualizando={isFetching && !isLoading}
       acao={
         <Link
           href={`/${workspaceSlug}/workspace-views/assigned/`}
           className="flex items-center gap-1 rounded text-12 text-accent-primary hover:underline focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none"
         >
-          Ver todos <ArrowRight aria-hidden className="size-3" />
+          View all <ArrowRight aria-hidden className="size-3" />
         </Link>
       }
     >

@@ -5,17 +5,17 @@
  */
 
 /**
- * A fila de chamados do portal concluídos que ainda não têm resposta ao cliente.
+ * The queue of concluded portal tickets that do not yet have a reply to the customer.
  *
- * A conclusão de um chamado acontece por muitos caminhos — arrastar no quadro,
- * trocar o estado no detalhe, no peek, na planilha, pela triagem, em massa.
- * Interceptar cada um deles seria deixar um de fora no dia seguinte, então NADA
- * é interceptado aqui: quem decide é o servidor, que sabe derivar a pendência
- * (origem portal + estado concluído + sem resposta + sem dispensa).
+ * Concluding a ticket happens through many paths — dragging on the board,
+ * changing the state in the detail, in the peek, in the spreadsheet, via triage, in bulk.
+ * Intercepting each of them would mean leaving one out the next day, so NOTHING
+ * is intercepted here: the server decides, and it knows how to derive the pending item
+ * (portal origin + concluded state + no reply + not dismissed).
  *
- * Este gancho só pergunta "tem algo a responder?" em dois momentos: ao abrir o
- * espaço de trabalho e sempre que o barramento de tempo real avisar que ESTE
- * usuário mexeu em algum chamado — o que todo caminho de conclusão publica.
+ * This hook only asks "is there something to reply to?" at two moments: when opening the
+ * workspace and whenever the realtime bus signals that THIS
+ * user touched some ticket — which every conclusion path publishes.
  */
 
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -25,8 +25,8 @@ import { useRealtimeRefetch } from "@/hooks/use-realtime";
 import { portalRespostaService, type TRespostaPendente } from "@/services/portal-resposta.service";
 
 export function useRespostaAoCliente(workspaceSlug: string | undefined) {
-  // Fechar a janela no "X" não resolve nada, mas também não pode reabrir a cada
-  // evento: o chamado continua pendente e volta a aparecer na próxima sessão.
+  // Closing the window with the "X" resolves nothing, but it also must not reopen on every
+  // event: the ticket stays pending and reappears in the next session.
   const [adiados, setAdiados] = useState<string[]>([]);
   const emVoo = useRef(false);
 
@@ -49,7 +49,7 @@ export function useRespostaAoCliente(workspaceSlug: string | undefined) {
     if (atual) setAdiados((anteriores) => [...anteriores, atual.issue_id]);
   }, [atual]);
 
-  /** Envia a resposta; `undefined` como texto significa concluir sem responder. */
+  /** Sends the reply; `undefined` as the text means finishing without replying. */
   const resolver = useCallback(
     async (texto?: string) => {
       if (!workspaceSlug || !atual || emVoo.current) return;

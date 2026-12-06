@@ -1,8 +1,8 @@
 /**
- * Pedido assinado ao backend de um plugin (G3): o mesmo envelope do proxy
- * `ALL /plugin-sdk/backend/*`, para o servidor do Plane chamar o plugin em nome
- * de alguém. O plugin confere a assinatura e confia nos cabeçalhos de
- * identidade e permissão; o navegador nunca vê a URL nem o segredo.
+ * Signed request to a plugin's backend (G3): the same envelope as the proxy
+ * `ALL /plugin-sdk/backend/*`, so the Plane server can call the plugin on
+ * someone's behalf. The plugin checks the signature and trusts the identity
+ * and permission headers; the browser never sees the URL or the secret.
  */
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { readBridgeSecret } from "@modules/plugin-sdk-gateway/bridge-secret";
@@ -24,13 +24,13 @@ export type RespostaDoPlugin =
   | { ok: true; resposta: Response; correlationId: string }
   | { ok: false; status: number; detail: string };
 
-const SEM_BACKEND = { ok: false, status: 400, detail: "O plugin não possui backend configurado." } as const;
+const SEM_BACKEND = { ok: false, status: 400, detail: "The plugin has no backend configured." } as const;
 const SEM_SEGREDO = {
   ok: false,
   status: 503,
-  detail: "A integração deste plugin está indisponível. Avise o administrador do sistema.",
+  detail: "This plugin's integration is unavailable. Notify the system administrator.",
 } as const;
-const INACESSIVEL = { ok: false, status: 502, detail: "Backend do plugin inacessível." } as const;
+const INACESSIVEL = { ok: false, status: 502, detail: "Plugin backend unreachable." } as const;
 
 const readBaseUrl = (manifest: unknown): string | undefined =>
   (manifest as { backend?: { baseUrl?: string } } | null)?.backend?.baseUrl;
@@ -41,7 +41,7 @@ export async function sendAoBackendDoPlugin(pedido: PedidoAoPlugin): Promise<Res
   const bridgeSecret = readBridgeSecret();
   if (!bridgeSecret) {
     console.error(
-      "[plugin-sdk] PLUGIN_BRIDGE_SECRET não configurado: o proxy para o backend do plugin está desligado."
+      "[plugin-sdk] PLUGIN_BRIDGE_SECRET is not configured: the proxy to the plugin backend is turned off."
     );
     return SEM_SEGREDO;
   }

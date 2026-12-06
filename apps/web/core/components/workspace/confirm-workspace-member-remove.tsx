@@ -63,9 +63,9 @@ export const ConfirmWorkspaceMemberRemove = observer(function ConfirmWorkspaceMe
                 </p>
               ) : (
                 <p className="text-body-xs-regular text-secondary">
-                  Tem certeza de que deseja remover o membro{" "}
-                  <span className="font-bold">{userDetails?.display_name}</span>? Ele deixará de ter acesso a este
-                  espaço de trabalho. Esta ação não pode ser desfeita.
+                  Are you sure you want to remove the member{" "}
+                  <span className="font-bold">{userDetails?.display_name}</span>? They will lose access to this
+                  workspace. This action cannot be undone.
                 </p>
               )}
             </div>

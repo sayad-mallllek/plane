@@ -1,12 +1,12 @@
 /**
- * Wiki do espaço de trabalho: regras puras da árvore de páginas.
+ * Workspace wiki: pure rules of the page tree.
  *
- * A API devolve a wiki inteira numa lista simples (`parent_id`, `sort_order`).
- * A hierarquia é montada aqui, uma vez, e toda tela (barra lateral, "mover
- * para", trilha de navegação) lê daqui, em vez de cada uma percorrer a lista.
+ * The API returns the whole wiki as a flat list (`parent_id`, `sort_order`).
+ * The hierarchy is built here, once, and every screen (sidebar, "move
+ * to", breadcrumb trail) reads from here, instead of each one walking the list.
  */
 
-/** O mínimo de uma página que a árvore precisa. */
+/** The minimum of a page that the tree needs. */
 export type TWikiTreePage = {
   id?: string | undefined;
   parent_id?: string | null;
@@ -18,14 +18,14 @@ export type TWikiTreeNode<T extends TWikiTreePage> = {
   children: TWikiTreeNode<T>[];
 };
 
-/** Posição de quem entra sem vizinhas, e o passo para antes/depois de uma ponta. */
+/** Position of someone entering with no siblings, and the step before/after an end. */
 const SORT_ORDER_INICIAL = 65_535;
 const SORT_ORDER_PASSO = 10_000;
 
 const bySortOrder = <T extends TWikiTreePage>(a: TWikiTreeNode<T>, b: TWikiTreeNode<T>) =>
   (a.page.sort_order ?? 0) - (b.page.sort_order ?? 0);
 
-/** A mãe é da lista e não leva a um ciclo (subindo pela mãe, a página não reaparece). */
+/** The parent is in the list and does not lead to a cycle (going up through the parent, the page does not reappear). */
 const hasMaeValida = <T extends TWikiTreePage>(page: T, porId: Map<string, T>): boolean => {
   const visitadas = new Set<string | undefined>([page.id]);
   let atual = page.parent_id ? porId.get(page.parent_id) : undefined;
@@ -38,8 +38,8 @@ const hasMaeValida = <T extends TWikiTreePage>(page: T, porId: Map<string, T>): 
 };
 
 /**
- * Monta a árvore. Página cuja mãe não veio na lista (arquivada, privada de
- * outra pessoa) ou que está num ciclo sobe para a raiz: some da tela é pior.
+ * Builds the tree. A page whose parent did not come in the list (archived, private to
+ * another person) or that is in a cycle goes up to the root: vanishing from the screen is worse.
  */
 export function buildWikiTree<T extends TWikiTreePage>(todas: T[]): TWikiTreeNode<T>[] {
   const pages = todas.filter((page) => !!page.id);
@@ -61,7 +61,7 @@ export function buildWikiTree<T extends TWikiTreePage>(todas: T[]): TWikiTreeNod
   return sortRecursivo(raiz);
 }
 
-/** `sort_order` para ficar entre duas vizinhas (qualquer uma pode faltar). */
+/** `sort_order` to sit between two siblings (either one may be missing). */
 export function getSortOrderBetween(antes: number | undefined, depois: number | undefined): number {
   if (antes !== undefined && depois !== undefined) return (antes + depois) / 2;
   if (antes !== undefined) return antes + SORT_ORDER_PASSO;
@@ -69,7 +69,7 @@ export function getSortOrderBetween(antes: number | undefined, depois: number | 
   return SORT_ORDER_INICIAL;
 }
 
-/** Ids da página e de todas as descendentes dela na lista. */
+/** Ids of the page and all its descendants in the list. */
 const getSubarvoreIds = <T extends TWikiTreePage>(pages: T[], pageId: string): Set<string | undefined> => {
   const ids = new Set<string | undefined>([pageId]);
   let cresceu = true;
@@ -85,13 +85,13 @@ const getSubarvoreIds = <T extends TWikiTreePage>(pages: T[], pageId: string): S
   return ids;
 };
 
-/** Destinos válidos de "mover para": tudo menos a própria página e a descendência. */
+/** Valid "move to" destinations: everything except the page itself and its descendants. */
 export function getWikiMoveTargets<T extends TWikiTreePage>(pages: T[], pageId: string): T[] {
   const bloqueadas = getSubarvoreIds(pages, pageId);
   return pages.filter((page) => !bloqueadas.has(page.id));
 }
 
-/** Ancestrais da página, do topo até a mãe direta (a trilha de navegação). */
+/** Ancestors of the page, from the top down to the direct parent (the breadcrumb trail). */
 export function getWikiPageAncestors<T extends TWikiTreePage>(pages: T[], pageId: string): T[] {
   const porId = new Map(pages.map((page) => [page.id, page]));
   const ancestrais: T[] = [];
@@ -106,8 +106,8 @@ export function getWikiPageAncestors<T extends TWikiTreePage>(pages: T[], pageId
 }
 
 /**
- * Endereço de uma página na tela: a de sistema abre no sistema (o atual,
- * quando ela está nele); a sem sistema é da wiki.
+ * Address of a page on screen: a system page opens in its system (the current one,
+ * when it is in it); one without a system belongs to the wiki.
  */
 export function getPaginaPath(args: {
   workspaceSlug: string;

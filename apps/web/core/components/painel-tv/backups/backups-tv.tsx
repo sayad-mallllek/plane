@@ -1,16 +1,16 @@
 /**
- * Painel de backups, no formato do relatório da intranet: primeiro quem está
- * sem backup, depois os envios do período com os quatro sinalizadores (banco,
- * FTP, erro de backup e erro de restauração).
+ * Backups panel, in the format of the intranet report: first who has
+ * no backup, then the submissions of the period with the four flags (database,
+ * FTP, backup error and restore error).
  *
- * Verde é "está bom", vermelho é "não está" — e cada um vem com a palavra ao
- * lado, porque a TV é olhada de longe e nem todo mundo separa as duas cores.
+ * Green is "good", red is "not good" - and each comes with the word
+ * beside it, because the TV is viewed from afar and not everyone tells the two colors apart.
  *
- * Duas vidas no mesmo componente:
- *  - na PAREDE (chave de painel, sem ninguém por perto) nada é clicável e as
- *    listas rolam sozinhas, como sempre foi;
- *  - com alguém USANDO (logado, ou `?interativo=1`) aparece a barra de filtros
- *    e cada linha entidade × sistema abre o histórico daquele backup.
+ * Two lives in the same component:
+ *  - on the WALL (panel key, nobody around) nothing is clickable and the
+ *    lists scroll by themselves, as it has always been;
+ *  - with someone USING it (logged in, or `?interativo=1`) the filter bar appears
+ *    and each entity × system row opens the history of that backup.
  */
 import { useMemo, useState } from "react";
 import { Database } from "lucide-react";
@@ -25,9 +25,9 @@ import { useHistoricoDeBackups, usePluginDeBackup, type CelulaDoBackup } from ".
 export type { TBackupEnviado, TPainelDeBackups } from "./backups-helpers";
 
 const ROTULO_DO_BANCO: Record<number, string> = {
-  0: "Não corrompido",
-  1: "Corrompido",
-  2: "Não foi para o FTP",
+  0: "Not corrupted",
+  1: "Corrupted",
+  2: "Did not go to FTP",
 };
 
 type Props = {
@@ -64,7 +64,7 @@ function Numero({ rotulo, valor, cor }: { rotulo: string; valor: number; cor?: s
   );
 }
 
-/** Na parede a linha é texto; para quem está usando, é botão. */
+/** On the wall the row is text; for whoever is using it, it is a button. */
 function Linha({
   aoAbrir,
   className,
@@ -126,19 +126,19 @@ export function BackupsDaTv({
 
       <div className="flex shrink-0 flex-wrap gap-3">
         <Numero
-          rotulo={`Sem backup há mais de ${painel.dias} dia(s)`}
+          rotulo={`No backup for more than ${painel.dias} day(s)`}
           valor={visivel.contadores.entidades_atrasadas}
           cor={visivel.contadores.entidades_atrasadas > 0 ? STATUS.critico : undefined}
         />
-        <Numero rotulo="Entidades que enviaram" valor={visivel.contadores.entidades_com_backup} />
-        <Numero rotulo="Backups recebidos" valor={visivel.contadores.backups_recebidos} />
+        <Numero rotulo="Entities that sent" valor={visivel.contadores.entidades_com_backup} />
+        <Numero rotulo="Backups received" valor={visivel.contadores.backups_recebidos} />
         <Numero
-          rotulo="Com problema"
+          rotulo="With issues"
           valor={visivel.contadores.com_problema}
           cor={visivel.contadores.com_problema > 0 ? STATUS.critico : undefined}
         />
-        <Numero rotulo="Maior atraso (dias)" valor={visivel.contadores.maior_atraso_dias} />
-        <Numero rotulo="Não fazem backup" valor={visivel.contadores.nao_fazem_backup} />
+        <Numero rotulo="Longest delay (days)" valor={visivel.contadores.maior_atraso_dias} />
+        <Numero rotulo="Do not back up" valor={visivel.contadores.nao_fazem_backup} />
         {painel.uf && (
           <div
             className="text-3xl flex items-center rounded-xl px-5 py-3 font-semibold"
@@ -151,14 +151,14 @@ export function BackupsDaTv({
 
       {semFonte && (
         <p className="text-xl shrink-0 rounded-xl px-4 py-3 text-white/60" style={{ backgroundColor: FUNDO_DO_CARTAO }}>
-          Sem dados de backup.
+          No backup data.
         </p>
       )}
 
       <div className="flex min-h-0 flex-1 gap-4">
         <section className="flex min-h-0 w-[34rem] shrink-0 flex-col rounded-2xl bg-white/5">
           <header className="flex items-center justify-between border-b border-white/10 px-4 py-2">
-            <h2 className="text-2xl font-semibold">Entidades sem backup</h2>
+            <h2 className="text-2xl font-semibold">Entities without backup</h2>
             <span className="text-2xl font-bold tabular-nums">{visivel.sem_backup.length}</span>
           </header>
           <ul
@@ -166,7 +166,7 @@ export function BackupsDaTv({
             className={`min-h-0 flex-1 space-y-1 p-2 ${interativo ? "overflow-y-auto" : "overflow-hidden"}`}
           >
             {visivel.sem_backup.length === 0 ? (
-              <li className="text-xl p-4 text-center text-white/40">Ninguém atrasado</li>
+              <li className="text-xl p-4 text-center text-white/40">Nobody overdue</li>
             ) : (
               visivel.sem_backup.map((entidade) => (
                 <Linha
@@ -179,14 +179,14 @@ export function BackupsDaTv({
                     <span className="font-mono text-xl text-white/50">{entidade.codigo ?? "—"}</span>
                     <span className="text-xl min-w-0 flex-1 truncate">{entidade.nome}</span>
                     <span className="text-lg shrink-0 font-semibold" style={{ color: STATUS.critico }}>
-                      {entidade.dias === null ? "Sem registro" : `${entidade.dias} dias`}
+                      {entidade.dias === null ? "No record" : `${entidade.dias} days`}
                     </span>
                   </div>
                   <div className="text-base flex items-baseline gap-4 text-white/50">
                     <span className="truncate">
-                      {[entidade.cidade, entidade.uf].filter(Boolean).join("/") || "sem cidade"}
+                      {[entidade.cidade, entidade.uf].filter(Boolean).join("/") || "no city"}
                     </span>
-                    <span>Último: {formatData(entidade.ultimo_em)}</span>
+                    <span>Last: {formatData(entidade.ultimo_em)}</span>
                     {entidade.expira_em && <span>Expira: {formatData(entidade.expira_em)}</span>}
                   </div>
                 </Linha>
@@ -198,14 +198,14 @@ export function BackupsDaTv({
         <section className="flex min-h-0 flex-1 flex-col rounded-2xl bg-white/5">
           <header className="flex items-center gap-2 border-b border-white/10 px-4 py-2">
             <Database className="size-6 text-white/60" aria-hidden />
-            <h2 className="text-2xl font-semibold">Backups enviados</h2>
+            <h2 className="text-2xl font-semibold">Backups sent</h2>
           </header>
           <ul
             ref={interativo ? undefined : enviados}
             className={`min-h-0 flex-1 space-y-2 p-3 ${interativo ? "overflow-y-auto" : "overflow-hidden"}`}
           >
             {visivel.enviados.length === 0 ? (
-              <li className="text-xl p-4 text-center text-white/40">Nenhum backup no período</li>
+              <li className="text-xl p-4 text-center text-white/40">No backups in the period</li>
             ) : (
               visivel.enviados.map((entidade) => (
                 <li key={entidade.id} className="rounded-xl p-3" style={{ backgroundColor: FUNDO_DO_CARTAO }}>
@@ -229,23 +229,23 @@ export function BackupsDaTv({
                           <span className="text-lg text-white/60">{backup.tamanho}</span>
                           <Sinal
                             ok={backup.corrompido === 0}
-                            rotulo="Banco"
-                            valor={ROTULO_DO_BANCO[backup.corrompido] ?? "Desconhecido"}
+                            rotulo="Database"
+                            valor={ROTULO_DO_BANCO[backup.corrompido] ?? "Unknown"}
                           />
                           <Sinal
                             ok={backup.envio_ftp}
                             rotulo="FTP"
-                            valor={backup.envio_ftp ? "Enviado" : "Não enviado"}
+                            valor={backup.envio_ftp ? "Sent" : "Not sent"}
                           />
                           <Sinal
                             ok={!backup.erro_backup}
-                            rotulo="Erro backup"
-                            valor={backup.erro_backup ? "Com erro" : "Sem erro"}
+                            rotulo="Backup error"
+                            valor={backup.erro_backup ? "With error" : "No error"}
                           />
                           <Sinal
                             ok={!backup.erro_restore}
-                            rotulo="Erro restore"
-                            valor={backup.erro_restore ? "Com erro" : "Sem erro"}
+                            rotulo="Restore error"
+                            valor={backup.erro_restore ? "With error" : "No error"}
                           />
                         </div>
                       </Linha>

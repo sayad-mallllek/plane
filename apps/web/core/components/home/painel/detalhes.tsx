@@ -35,7 +35,7 @@ function ListaDeDetalhes({ linhas }: { linhas: TLinhaDeDetalhe[] }) {
   );
 }
 
-/** Etiqueta curta de um sistema; o nome inteiro fica no título. */
+/** Short label of a system; the full name stays in the title. */
 function EtiquetaDeSistema({ texto, titulo }: { texto: string; titulo?: string }) {
   return (
     <span
@@ -47,7 +47,7 @@ function EtiquetaDeSistema({ texto, titulo }: { texto: string; titulo?: string }
   );
 }
 
-/** A API já resume: um texto quando a lista não cabe, senão até seis etiquetas e o "+N". */
+/** The API already summarizes: a text when the list does not fit, otherwise up to six labels and the "+N". */
 function SistemasDaPessoa({ resumo }: { resumo: TPerfilDaHome["sistemas_resumo"] }) {
   if (resumo.texto) return <>{resumo.texto}</>;
   if (!resumo.etiquetas.length) return <>{SEM_VALOR}</>;
@@ -61,24 +61,24 @@ function SistemasDaPessoa({ resumo }: { resumo: TPerfilDaHome["sistemas_resumo"]
   );
 }
 
-/** Linhas sem dado somem: melhor não mostrar do que mostrar um vazio. */
+/** Rows without data disappear: better to show nothing than an empty value. */
 const buildDetalhes = (perfil: TPerfilDaHome): TLinhaDeDetalhe[] =>
   [
-    { icone: CalendarDays, rotulo: "Entrou em", valor: perfil.entrou_em ? formatDataLonga(perfil.entrou_em) : null },
-    { icone: ShieldCheck, rotulo: "Papel", valor: perfil.papel },
-    { icone: Users, rotulo: "Equipe", valor: perfil.equipe },
+    { icone: CalendarDays, rotulo: "Joined", valor: perfil.entrou_em ? formatDataLonga(perfil.entrou_em) : null },
+    { icone: ShieldCheck, rotulo: "Role", valor: perfil.papel },
+    { icone: Users, rotulo: "Team", valor: perfil.equipe },
     {
       icone: Layers,
-      rotulo: "Sistemas em que atua",
+      rotulo: "Systems they work on",
       valor: <SistemasDaPessoa resumo={perfil.sistemas_resumo} />,
     },
-    { icone: Mail, rotulo: "E-mail", valor: perfil.email },
+    { icone: Mail, rotulo: "Email", valor: perfil.email },
   ].filter((linha) => linha.valor);
 
 export function DetalhesDaPessoa({ workspaceSlug }: { workspaceSlug: string }) {
   const { data: perfil, isLoading } = usePerfilDaHome(workspaceSlug);
   return (
-    <CartaoDoPainel titulo="Detalhes">
+    <CartaoDoPainel titulo="Details">
       {isLoading || !perfil ? <EsqueletoDoCartao linhas={5} /> : <ListaDeDetalhes linhas={buildDetalhes(perfil)} />}
     </CartaoDoPainel>
   );
@@ -88,14 +88,14 @@ const buildAcesso = (perfil: TPerfilDaHome, agora: Date): TLinhaDeDetalhe[] =>
   [
     {
       icone: Clock,
-      rotulo: "Último acesso",
+      rotulo: "Last access",
       valor: perfil.ultimo_acesso ? (
         <time dateTime={perfil.ultimo_acesso} title={formatDataLonga(perfil.ultimo_acesso)}>
           {formatTempoRelativo(perfil.ultimo_acesso, agora)}
         </time>
       ) : null,
     },
-    { icone: UserRound, rotulo: "Gestor", valor: perfil.gestor },
+    { icone: UserRound, rotulo: "Manager", valor: perfil.gestor },
   ].filter((linha) => linha.valor);
 
 export function AcessoDaPessoa({ workspaceSlug }: { workspaceSlug: string }) {
@@ -103,13 +103,13 @@ export function AcessoDaPessoa({ workspaceSlug }: { workspaceSlug: string }) {
   const linhas = perfil ? buildAcesso(perfil, new Date()) : [];
   if (!isLoading && !linhas.length) return null;
   return (
-    <CartaoDoPainel titulo="Atividade">
+    <CartaoDoPainel titulo="Activity">
       {isLoading ? <EsqueletoDoCartao linhas={2} /> : <ListaDeDetalhes linhas={linhas} />}
     </CartaoDoPainel>
   );
 }
 
-/** Widget "Detalhes" da grade: os detalhes da pessoa e, embaixo, o último acesso e o gestor. */
+/** "Details" widget of the grid: the person's details and, below, the last access and the manager. */
 export function DetalhesDaHome({ workspaceSlug }: { workspaceSlug: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-5 *:last:grow">

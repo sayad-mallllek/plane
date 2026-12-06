@@ -1,8 +1,8 @@
 /**
- * Os cinco porquês (Parte 2 da Aula 18-3), quando a causa raiz não está clara.
+ * The five whys (Part 2 of Lesson 18-3), when the root cause is not clear.
  *
- * O contrato diz que a lista só vem preenchida nesse caso — então lista vazia
- * é lista que não se desenha, nem como título.
+ * The contract says the list only comes filled in that case — so an empty list
+ * is a list that is not drawn, not even as a title.
  */
 import { cn } from "@plane/utils";
 
@@ -18,7 +18,7 @@ export const CincoPorques = (props: TCincoPorquesProps) => {
 
   return (
     <div className={cn("space-y-1.5", className)}>
-      <p className="text-11 font-medium text-tertiary">Cinco porquês</p>
+      <p className="text-11 font-medium text-tertiary">Five whys</p>
       <ol className="space-y-1">
         {porques.map((porque, indice) => (
           <li key={porque} className="flex gap-2 text-12 text-secondary">

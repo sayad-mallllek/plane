@@ -36,17 +36,17 @@ const VAZIO: THomeSummary = {
 };
 
 /**
- * Números da página inicial.
+ * Home page numbers.
  *
- * Uma requisição só para toda a faixa de indicadores — a home é a primeira tela
- * do dia e não pode abrir disparando uma dezena de chamadas.
+ * A single request for the whole indicator strip — the home is the first screen
+ * of the day and cannot open by firing a dozen calls.
  */
 class HomeSummaryService extends APIService {
   constructor() {
     super(API_BASE_URL);
   }
 
-  /** Falha vira zeros: um erro de rede não pode deixar a home em branco. */
+  /** Failure becomes zeros: a network error must not leave the home blank. */
   summary(workspaceSlug: string): Promise<THomeSummary> {
     return this.get(`/api/workspaces/${workspaceSlug}/home-summary/`)
       .then((r) => (r?.data as THomeSummary) ?? VAZIO)

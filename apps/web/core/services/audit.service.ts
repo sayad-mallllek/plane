@@ -4,16 +4,16 @@
  * See the LICENSE file for details.
  */
 
-// Trilha de auditoria (LGPD): consulta dos registros e envio dos eventos que só
-// acontecem no navegador (impressão, exportação de tela).
+// Audit trail (LGPD): querying the records and sending the events that only
+// happen in the browser (print, screen export).
 
 import { API_BASE_URL } from "@plane/constants";
 import { APIService } from "@/services/api.service";
 
 /**
- * Registro citado pela linha da trilha, já resolvido pelo backend: o rótulo é
- * o que a pessoa lê e `caminho` é a rota que abre o registro (null quando o
- * tipo não tem tela ou o registro foi removido).
+ * Record cited by the trail row, already resolved by the backend: the label is
+ * what the person reads and `caminho` is the route that opens the record (null when the
+ * type has no screen or the record was removed).
  */
 export type TRegistroDaAuditoria = {
   tipo: string;
@@ -50,14 +50,14 @@ export type TAuditFilters = {
   entity?: string;
   entity_id?: string;
   actor_id?: string;
-  /** Uma ou mais ações separadas por vírgula. */
+  /** One or more actions separated by commas. */
   action?: string;
   date_from?: string;
   date_to?: string;
   cursor?: string;
 };
 
-/** Ações que o navegador pode registrar por conta própria. */
+/** Actions the browser can record on its own. */
 export type TClientAuditAction = "print" | "export" | "download" | "view";
 
 function toQuery(filters: TAuditFilters = {}): string {
@@ -74,7 +74,7 @@ export class AuditService extends APIService {
     super(API_BASE_URL);
   }
 
-  /** Trilha completa do workspace (somente administradores). */
+  /** Full audit trail of the workspace (administrators only). */
   async list(workspaceSlug: string, filters: TAuditFilters = {}): Promise<TAuditLogPage> {
     return this.get(`/api/workspaces/${workspaceSlug}/audit-logs/${toQuery(filters)}`)
       .then((res) => res?.data)
@@ -83,7 +83,7 @@ export class AuditService extends APIService {
       });
   }
 
-  /** Os próprios acessos do usuário — direito de acesso do titular (LGPD). */
+  /** The user's own accesses — the data subject's right of access (LGPD). */
   async listMine(workspaceSlug: string, filters: TAuditFilters = {}): Promise<TAuditLogPage> {
     return this.get(`/api/workspaces/${workspaceSlug}/audit-logs/me/${toQuery(filters)}`)
       .then((res) => res?.data)
@@ -92,14 +92,14 @@ export class AuditService extends APIService {
       });
   }
 
-  /** URL do CSV — usada em link/download direto, preservando os filtros da tela. */
+  /** CSV URL — used for a direct link/download, preserving the screen filters. */
   exportUrl(workspaceSlug: string, filters: TAuditFilters = {}): string {
     return `${API_BASE_URL}/api/workspaces/${workspaceSlug}/audit-logs/export/${toQuery(filters)}`;
   }
 
   /**
-   * Registra um evento que só existe no cliente. Nunca deve quebrar a ação do
-   * usuário: uma falha de rede aqui não pode impedir a impressão.
+   * Records an event that only exists on the client. Must never break the user's
+   * action: a network failure here cannot prevent printing.
    */
   async record(
     workspaceSlug: string,

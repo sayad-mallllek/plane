@@ -23,21 +23,21 @@ import type { ICustomSelectItemProps, ICustomSelectProps } from "./helper";
 const DropdownContext = createContext<() => void>(() => {});
 
 /**
- * A partir de quantas opções a caixa de busca aparece sozinha.
+ * From how many options the search box appears on its own.
  *
- * Lista curta (prioridade, sim/não) não ganha nada com busca e só fica com um
- * campo a mais para o olho percorrer. O `searchable` força o comportamento nos
- * dois sentidos quando o chamador sabe melhor.
+ * A short list (priority, yes/no) gains nothing from search and only adds an
+ * extra field for the eye to scan. `searchable` forces the behavior either way
+ * when the caller knows better.
  */
 const MINIMO_PARA_BUSCA = 6;
 
 /**
- * Texto pesquisável de uma opção.
+ * Searchable text of an option.
  *
- * As opções do CustomSelect são JSX arbitrário (ícone + rótulo + contador), não
- * uma lista de `{value, label}`. Para filtrar sem obrigar todas as 34 telas que
- * usam este componente a mudar de API, o texto é extraído da própria árvore
- * renderizada. Quem tiver rótulo só em ícone pode passar `query` na opção.
+ * CustomSelect options are arbitrary JSX (icon + label + counter), not a list
+ * of `{value, label}`. To filter without forcing all 34 screens that use this
+ * component to change their API, the text is extracted from the rendered tree
+ * itself. Options with an icon-only label can pass `query` on the option.
  */
 const textoDoNo = (no: React.ReactNode): string => {
   if (no === null || no === undefined || typeof no === "boolean") return "";
@@ -65,7 +65,7 @@ function CustomSelect(props: ICustomSelectProps) {
     value,
     tabIndex,
     searchable,
-    searchPlaceholder = "Buscar",
+    searchPlaceholder = "Search",
     noResultsMessage = "Nada encontrado",
   } = props;
   // states
@@ -100,8 +100,8 @@ function CustomSelect(props: ICustomSelectProps) {
 
   const opcoes = React.Children.toArray(children).filter(React.isValidElement);
   const mostrarBusca = searchable ?? opcoes.length >= MINIMO_PARA_BUSCA;
-  // Sem busca ativa renderiza `children` como veio: opções não-elemento
-  // (separadores, strings) continuam aparecendo exatamente como antes.
+  // With no active search, render `children` as they came: non-element options
+  // (separators, strings) keep appearing exactly as before.
   const opcoesVisiveis = !busca
     ? children
     : opcoes.filter((opcao) => {
@@ -110,9 +110,9 @@ function CustomSelect(props: ICustomSelectProps) {
       });
   const vazio = busca !== "" && Array.isArray(opcoesVisiveis) && opcoesVisiveis.length === 0;
 
-  // `openDropdown` devolve o foco ao botão; sem trazê-lo para cá, abrir e
-  // começar a digitar não escreve em lugar nenhum. O portal só existe depois da
-  // renderização, então o foco vai num efeito.
+  // `openDropdown` returns focus to the button; without bringing it here, opening and
+  // typing writes nowhere. The portal only exists after rendering,
+  // so focus is set in an effect.
   useEffect(() => {
     if (isOpen && mostrarBusca) buscaRef.current?.focus();
   }, [isOpen, mostrarBusca]);
@@ -173,10 +173,10 @@ function CustomSelect(props: ICustomSelectProps) {
           createPortal(
             <Combobox.Options data-prevent-outside-click>
               <div
-                // Portal no body: precisa passar por cima do modal, que é
+                // Portal on body: it must sit above the modal, which is
                 // `fixed isolate z-100` (packages/propel/src/dialog/root.tsx).
-                // Com z menor o dropdown abre, fica no DOM e visível — mas
-                // pintado ATRÁS da janela, e o clique parece não fazer nada.
+                // With a lower z the dropdown opens, stays in the DOM and visible, but
+                // is painted BEHIND the window, and the click seems to do nothing.
                 className={cn(
                   "z-110 my-1 min-w-48 overflow-y-scroll rounded-md border-[0.5px] border-subtle-1 bg-surface-1 px-2 py-2.5 text-11 whitespace-nowrap focus:outline-none",
                   optionsClassName

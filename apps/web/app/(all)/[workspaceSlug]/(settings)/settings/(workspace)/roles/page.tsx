@@ -16,10 +16,10 @@ import { STATE_GROUP_LABELS, WORKFLOW_STATE_TEMPLATE } from "@/constants/workflo
 import rolesService, { type TWorkflowRole, type TRoleTransition } from "@/services/roles.service";
 
 /**
- * Seletor de etapa das transições.
+ * Stage selector for transitions.
  *
- * `CustomSelect` em vez do `<select>` nativo: o nativo ignora o tema e, no modo
- * escuro, abre com fundo branco e texto branco.
+ * `CustomSelect` instead of the native `<select>`: the native one ignores the theme and, in
+ * dark mode, opens with a white background and white text.
  */
 function EtapaSelect(props: {
   valor: string;
@@ -32,7 +32,7 @@ function EtapaSelect(props: {
     <CustomSelect
       value={valor}
       onChange={onChange}
-      label={<span className="truncate">{atual?.label ?? "Escolher etapa"}</span>}
+      label={<span className="truncate">{atual?.label ?? "Choose stage"}</span>}
       buttonClassName="h-7 w-56 rounded-md border border-subtle bg-surface-2 px-2 text-12 text-primary"
       maxHeight="lg"
       input
@@ -70,17 +70,17 @@ function CreateRoleModal({
 
   const submit = async () => {
     if (!name.trim()) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Nome é obrigatório." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Name is required." });
       return;
     }
     setSaving(true);
     try {
       await rolesService.create(slug, { name: name.trim(), level });
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Criada", message: "Função criada." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Created", message: "Role created." });
       onSaved();
       onClose();
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Falha ao criar função." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Failed to create role." });
     } finally {
       setSaving(false);
     }
@@ -91,14 +91,14 @@ function CreateRoleModal({
       <Dialog.Panel width={EDialogWidth.MD}>
         <div className="p-6">
           <div className="mb-5 flex items-center justify-between">
-            <Dialog.Title>Nova função</Dialog.Title>
+            <Dialog.Title>New role</Dialog.Title>
             <button onClick={onClose} className="text-secondary-text rounded p-1 hover:bg-surface-2">
               <X className="h-4 w-4" />
             </button>
           </div>
           <div className="space-y-3">
             <div>
-              <label className="text-xs text-secondary-text mb-1 block font-medium">Nome *</label>
+              <label className="text-xs text-secondary-text mb-1 block font-medium">Name *</label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -107,7 +107,7 @@ function CreateRoleModal({
             </div>
             <div>
               <label className="text-xs text-secondary-text mb-1 block font-medium">
-                Nível (hierarquia: 5 visualizador … 20 admin)
+                Level (hierarchy: 5 viewer … 20 admin)
               </label>
               <input
                 type="number"
@@ -119,10 +119,10 @@ function CreateRoleModal({
           </div>
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>
-              Cancelar
+              Cancel
             </Button>
             <Button variant="primary" loading={saving} onClick={submit}>
-              Criar
+              Create
             </Button>
           </div>
         </div>
@@ -134,8 +134,8 @@ function CreateRoleModal({
 const WorkspaceRolesPage = observer(() => {
   const { currentWorkspace } = useWorkspace();
   const slug = currentWorkspace?.slug ?? "";
-  // Catálogo e "quem pode editar" vêm da API: ação nova registrada no backend
-  // aparece aqui sozinha, com rótulo e grupo.
+  // Catalog and "who can edit" come from the API: a new action registered in the backend
+  // shows up here on its own, with label and group.
   const { data: catalog = [] } = useRoleActionCatalog(slug);
   const { can, isLoading: isMyActionsLoading } = useMyWorkspaceActions(slug);
   const grupos = useMemo(() => groupActionCatalog(catalog), [catalog]);
@@ -175,7 +175,7 @@ const WorkspaceRolesPage = observer(() => {
     setTransitions(selected.transitions);
   }, [selected]);
 
-  if (isMyActionsLoading) return <div className="text-sm text-secondary-text py-8 text-center">Carregando...</div>;
+  if (isMyActionsLoading) return <div className="text-sm text-secondary-text py-8 text-center">Loading...</div>;
   if (!canManage) return <NotAuthorizedView section="settings" />;
 
   const togglePerm = (key: string) =>
@@ -185,7 +185,7 @@ const WorkspaceRolesPage = observer(() => {
       return next;
     });
 
-  /** Marca ou desmarca um grupo inteiro de uma vez. */
+  /** Checks or unchecks a whole group at once. */
   const alternarGrupo = (acoes: string[], marcar: boolean) =>
     setPerms((prev) => {
       const next = new Set(prev);
@@ -198,10 +198,10 @@ const WorkspaceRolesPage = observer(() => {
     setSavingPerms(true);
     try {
       await rolesService.update(slug, selected.id, { permissions: [...perms] });
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Permissões atualizadas." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Permissions updated." });
       await load();
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Falha ao salvar permissões." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Failed to save permissions." });
     } finally {
       setSavingPerms(false);
     }
@@ -212,10 +212,10 @@ const WorkspaceRolesPage = observer(() => {
     setSavingTrans(true);
     try {
       await rolesService.setTransitions(slug, selected.id, transitions);
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Transições atualizadas." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Transitions updated." });
       await load();
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Falha ao salvar transições." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Failed to save transitions." });
     } finally {
       setSavingTrans(false);
     }
@@ -240,14 +240,14 @@ const WorkspaceRolesPage = observer(() => {
 
   const deleteRole = async (role: TWorkflowRole) => {
     if (role.is_system) return;
-    if (!confirm(`Excluir a função "${role.name}"?`)) return;
+    if (!confirm(`Delete the role "${role.name}"?`)) return;
     try {
       await rolesService.remove(slug, role.id);
       setSelectedId(null);
       await load();
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Excluída", message: "Função excluída." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Deleted", message: "Role deleted." });
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Falha ao excluir função." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Failed to delete role." });
     }
   };
 
@@ -262,30 +262,30 @@ const WorkspaceRolesPage = observer(() => {
 
   return (
     <SettingsContentWrapper>
-      <PageHead title="Funções e permissões" />
+      <PageHead title="Roles and permissions" />
       <CreateRoleModal slug={slug} open={createOpen} onClose={() => setCreateOpen(false)} onSaved={load} />
 
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between border-b border-subtle pb-3">
           <div>
             <h3 className="text-lg flex items-center gap-2 font-medium text-primary">
-              <Shield className="h-5 w-5" /> Funções e permissões
+              <Shield className="h-5 w-5" /> Roles and permissions
             </h3>
             <p className="text-xs text-secondary-text">
-              Crie funções, defina o que cada uma pode fazer e quais transições de etapa pode realizar. Para uma pessoa
-              específica, use as exceções por pessoa.
+              Create roles, define what each one can do and which stage transitions it can perform. For a specific
+              person, use the per-person exceptions.
             </p>
           </div>
           <Button variant="primary" prependIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
-            Nova função
+            New role
           </Button>
         </div>
 
         {loading ? (
-          <div className="text-sm text-secondary-text py-8 text-center">Carregando...</div>
+          <div className="text-sm text-secondary-text py-8 text-center">Loading...</div>
         ) : (
           <div className="flex gap-4">
-            {/* Lista de funções — ordenada pelo nível, que é a hierarquia real. */}
+            {/* Role list, ordered by level, which is the real hierarchy. */}
             <div className="w-64 shrink-0 space-y-1">
               {[...roles]
                 .sort((a, b) => a.level - b.level)
@@ -306,7 +306,7 @@ const WorkspaceRolesPage = observer(() => {
                         className={`grid size-7 shrink-0 place-items-center rounded-md text-11 font-semibold ${
                           ativa ? "bg-accent-primary text-white" : "bg-surface-3 text-secondary-text"
                         }`}
-                        title={`Nível ${r.level}`}
+                        title={`Level ${r.level}`}
                       >
                         {r.level}
                       </span>
@@ -317,8 +317,8 @@ const WorkspaceRolesPage = observer(() => {
                           {r.name}
                         </span>
                         <span className="block truncate text-11 text-tertiary">
-                          {r.permissions.length} permissã{r.permissions.length === 1 ? "o" : "es"}
-                          {r.is_system ? " · do sistema" : ""}
+                          {r.permissions.length} permission{r.permissions.length === 1 ? "" : "s"}
+                          {r.is_system ? " · system" : ""}
                         </span>
                       </span>
                     </button>
@@ -334,18 +334,18 @@ const WorkspaceRolesPage = observer(() => {
                     <p className="text-15 truncate font-medium text-primary">{selected.name}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <span className="bg-surface-3 text-secondary-text rounded px-1.5 py-0.5 text-11">
-                        nível {selected.level}
+                        level {selected.level}
                       </span>
                       <span className="bg-surface-3 font-mono text-secondary-text rounded px-1.5 py-0.5 text-11">
                         {selected.key}
                       </span>
                       {selected.is_system && (
                         <span className="bg-surface-3 text-secondary-text rounded px-1.5 py-0.5 text-11">
-                          função do sistema
+                          system role
                         </span>
                       )}
                       <span className="text-11 text-tertiary">
-                        {perms.size} de {catalog.length} permissões
+                        {perms.size} of {catalog.length} permissions
                       </span>
                     </div>
                   </div>
@@ -353,21 +353,21 @@ const WorkspaceRolesPage = observer(() => {
                     <button
                       onClick={() => deleteRole(selected)}
                       className="text-secondary-text hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 shrink-0 rounded p-1.5"
-                      title="Excluir função"
+                      title="Delete role"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}
                 </div>
 
-                {/* Permissões, agrupadas por assunto: a grade corrida de 28
-                    caixas não dizia o que era de chamado, de comentário ou de
-                    administração. */}
+                {/* Permissions, grouped by subject: the continuous grid of 28
+                    checkboxes did not say what belonged to tickets, comments or
+                    administration. */}
                 <section className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-13 font-semibold text-primary">Permissões</h4>
+                    <h4 className="text-13 font-semibold text-primary">Permissions</h4>
                     <Button variant="primary" size="sm" loading={savingPerms} onClick={savePerms}>
-                      Salvar permissões
+                      Save permissions
                     </Button>
                   </div>
 
@@ -388,7 +388,7 @@ const WorkspaceRolesPage = observer(() => {
                               onClick={() => alternarGrupo(chaves, !todasMarcadas)}
                               className="rounded px-1.5 py-0.5 text-11 text-accent-primary hover:bg-accent-subtle"
                             >
-                              {todasMarcadas ? "Desmarcar todas" : "Marcar todas"}
+                              {todasMarcadas ? "Uncheck all" : "Check all"}
                             </button>
                           </div>
                         </div>
@@ -416,7 +416,7 @@ const WorkspaceRolesPage = observer(() => {
                 {/* Transitions */}
                 <section>
                   <div className="mb-2 flex items-center justify-between">
-                    <h4 className="text-13 font-semibold text-primary">Transições de etapa permitidas</h4>
+                    <h4 className="text-13 font-semibold text-primary">Allowed stage transitions</h4>
                     <div className="flex gap-2">
                       <Button
                         variant="secondary"
@@ -424,20 +424,20 @@ const WorkspaceRolesPage = observer(() => {
                         prependIcon={<Plus className="h-3.5 w-3.5" />}
                         onClick={addTransition}
                       >
-                        Adicionar
+                        Add
                       </Button>
                       <Button variant="primary" size="sm" loading={savingTrans} onClick={saveTransitions}>
-                        Salvar transições
+                        Save transitions
                       </Button>
                     </div>
                   </div>
                   <div className="overflow-hidden rounded-lg border border-subtle">
                     <p className="text-secondary-text border-b border-subtle bg-surface-2 px-3 py-2 text-11">
-                      Sem nenhuma linha, esta função não move chamado por tabela — quem precisa de acesso total usa a
-                      permissão <strong className="text-primary">Mover para qualquer etapa</strong>.
+                      With no rows, this role does not move tickets by table; whoever needs full access uses the{" "}
+                      <strong className="text-primary">Move to any stage</strong> permission.
                     </p>
                     {transitions.length === 0 ? (
-                      <p className="px-3 py-6 text-center text-12 text-tertiary">Nenhuma transição definida.</p>
+                      <p className="px-3 py-6 text-center text-12 text-tertiary">No transitions defined.</p>
                     ) : (
                       transitions.map((t, idx) => (
                         <div
@@ -464,7 +464,7 @@ const WorkspaceRolesPage = observer(() => {
                           <button
                             onClick={() => removeTransition(idx)}
                             className="text-secondary-text hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 ml-auto rounded p-1"
-                            title="Remover transição"
+                            title="Remove transition"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -475,7 +475,7 @@ const WorkspaceRolesPage = observer(() => {
                 </section>
               </div>
             ) : (
-              <div className="text-sm text-secondary-text flex-1 py-8 text-center">Selecione uma função.</div>
+              <div className="text-sm text-secondary-text flex-1 py-8 text-center">Select a role.</div>
             )}
           </div>
         )}

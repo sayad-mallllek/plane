@@ -1,11 +1,11 @@
 /**
- * Cliente das rotas internas do api-ts (`/api/internal/chat/...`), com
- * autenticação de serviço: `X-Service-Token` = `CHAT_SERVICE_TOKEN`, o mesmo
- * segredo configurado no api-ts. Fala direto com o container
- * (`API_TS_INTERNAL_URL`), sem passar pelo proxy público.
+ * Client for the api-ts internal routes (`/api/internal/chat/...`), with
+ * service authentication: `X-Service-Token` = `CHAT_SERVICE_TOKEN`, the same
+ * secret configured in api-ts. Talks directly to the container
+ * (`API_TS_INTERNAL_URL`), without going through the public proxy.
  *
- * Nunca lança: rede fora do ar vira `status: 0`, e o destino decide o que
- * dizer ao cliente.
+ * Never throws: network down becomes `status: 0`, and the destination decides what
+ * to tell the customer.
  */
 
 export type RespostaDaApi = { status: number; body: unknown };
@@ -30,7 +30,7 @@ export function createApiTsClient({ baseUrl, token, fetch: doFetch = fetch }: Co
       });
       return { status: res.status, body: await res.json().catch(() => null) };
     } catch (e) {
-      console.error("[robo] api-ts fora do ar:", e);
+      console.error("[robo] api-ts down:", e);
       return { status: 0, body: null };
     }
   };

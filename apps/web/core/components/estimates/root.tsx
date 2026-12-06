@@ -74,7 +74,7 @@ export const EstimateRoot = observer(function EstimateRoot(props: TEstimateRoot)
               />
               {/* active estimates section */}
               <div className="mt-12 flex flex-col gap-y-4">
-                <SettingsHeading title="Lista de estimativas" variant="h6" />
+                <SettingsHeading title="Estimates list" variant="h6" />
                 <EstimateList
                   estimateIds={[currentActiveEstimateId]}
                   isAdmin={isAdmin}
@@ -105,11 +105,11 @@ export const EstimateRoot = observer(function EstimateRoot(props: TEstimateRoot)
           {archivedEstimateIds && archivedEstimateIds.length > 0 && (
             <div className="mt-12 flex flex-col gap-y-4">
               <SettingsHeading
-                title="Estimativas arquivadas"
+                title="Archived estimates"
                 description={
                   <>
-                    As estimativas passaram por mudanças. Estas são as estimativas que você tinha em versões
-                    anteriores e que não estavam em uso.
+                    Estimates have gone through changes. These are the estimates you had in previous versions
+                    that were not in use.
                   </>
                 }
                 variant="h6"

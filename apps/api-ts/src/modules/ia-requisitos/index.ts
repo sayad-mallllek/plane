@@ -1,31 +1,31 @@
 /**
- * IA de levantamento de requisitos — o "texto fantasma" do editor de chamados e
- * a análise do chamado no momento de salvar.
+ * Requirements-gathering AI — the "ghost text" of the ticket editor and
+ * the ticket analysis at save time.
  *
- * `POST /api/v1/workspaces/:slug/ia/sugestao-de-requisito/`  (enquanto digita)
- * `POST /api/v1/workspaces/:slug/ia/analise-de-chamado/`     (ao salvar)
- * `GET|PATCH /api/v1/workspaces/:slug/ia/configuracao/`      (o que cada espaço decide)
+ * `POST /api/v1/workspaces/:slug/ia/sugestao-de-requisito/`  (while typing)
+ * `POST /api/v1/workspaces/:slug/ia/analise-de-chamado/`     (on save)
+ * `GET|PATCH /api/v1/workspaces/:slug/ia/configuracao/`      (what each workspace decides)
  *
- * As duas primeiras recebem o que está sendo escrito, montam o contexto do
- * chamado (título, descrição, comentários recentes, tipo, projeto, entidade e o
- * texto extraído dos anexos), consultam o provedor de IA configurado e devolvem
- * o resultado.
+ * The first two receive what is being written, build the ticket context
+ * (title, description, recent comments, type, project, entity and the
+ * text extracted from attachments), query the configured AI provider and return
+ * the result.
  *
- * Quatro coisas que as rotas garantem, nesta ordem de importância:
+ * Four things the routes guarantee, in this order of importance:
  *
- *  1. **A credencial da IA nunca vai para o navegador.** Ela é lida da
- *     configuração do processo (`config.ts`) e só aparece no cabeçalho da
- *     chamada de saída. O frontend fala apenas com o Plane.
- *  2. **A IA nunca impede de trabalhar.** Serviço desligado, formato inválido,
- *     fora do ar, com erro ou lento demais → 200 com resposta vazia. Nenhum 500
- *     chega a quem está escrevendo. Vale inclusive para o modo `exigir`: quem
- *     bloqueia é a tela, com base na nota que CHEGOU — sem nota, não bloqueia.
- *  3. **Trilha LGPD.** O texto do chamado é conteúdo do cliente e está saindo
- *     para um serviço fora da aplicação: fica registrado que saiu, para onde e
- *     quanto — sem repetir o conteúdo dentro do log.
- *  4. **O provedor é trocável.** Quem escolhe a implementação é a fábrica em
- *     `provedores/`, pelo nome vindo da configuração. As rotas não conhecem
- *     nenhum protocolo de IA.
+ *  1. **The AI credential never goes to the browser.** It is read from the
+ *     process configuration (`config.ts`) and only appears in the header of the
+ *     outbound call. The frontend talks only to Plane.
+ *  2. **The AI never stops anyone from working.** Service off, invalid format,
+ *     down, errored or too slow → 200 with an empty response. No 500
+ *     reaches whoever is writing. This holds even for `exigir` mode: the screen
+ *     blocks, based on the score that ARRIVED — with no score, it does not block.
+ *  3. **LGPD trail.** The ticket text is customer content and is leaving
+ *     for a service outside the application: it is recorded that it left, where to and
+ *     how much — without repeating the content in the log.
+ *  4. **The provider is swappable.** The factory in `provedores/` chooses the
+ *     implementation, by the name coming from the configuration. The routes know
+ *     no AI protocol.
  */
 
 import prisma from "@db";
@@ -52,28 +52,28 @@ import {EProjectAction, requireProjectAnyAction, requireWorkspaceAction} from "@
 import {getWorkspaceOrFail, requireWorkspaceMember} from "@utils/workspace";
 import Elysia from "elysia";
 
-/** Quem pode abrir chamado no projeto — nada além disso é exigido. */
+/** Who can open a ticket in the project — nothing beyond that is required. */
 const PODE_ABRIR_CHAMADO = [EProjectAction.ISSUE_CREATE, EProjectAction.INTAKE_CREATE];
 
 /**
- * Tetos do texto que sai da aplicação. Generosos — a análise precisa do chamado
- * inteiro — mas existem: o corpo vem do navegador e ninguém garante o tamanho.
+ * Ceilings on the text leaving the application. Generous — the analysis needs the whole
+ * ticket — but they exist: the body comes from the browser and nobody guarantees the size.
  */
 const LIMITE = {titulo: 500, descricao: 20000, comentario: 10000} as const;
 
 /**
- * A forma que o frontend consome. Os nomes canônicos são os do contrato
- * (`sugestao`/`faltando`/`confianca`); `suggestion`/`missing` acompanham como
- * apelidos porque o pedido da tarefa nomeia os dois primeiros em inglês.
- * Quando um dos nomes cair em desuso, é só apagar as duas linhas.
+ * The shape the frontend consumes. The canonical names are those of the contract
+ * (`sugestao`/`faltando`/`confianca`); `suggestion`/`missing` come along as
+ * aliases because the task request names the first two in English.
+ * When one of the names falls out of use, just delete the two lines.
  */
 function corpoDaResposta(resposta: RespostaIa) {
   return {...resposta, suggestion: resposta.sugestao, missing: resposta.faltando};
 }
 
 /**
- * `analisado` diz por extenso o que `aceitacao: null` já diz: não houve nota.
- * A tela usa isso para decidir se bloqueia — sem nota, nunca bloqueia.
+ * `analisado` says explicitly what `aceitacao: null` already says: there was no score.
+ * The screen uses this to decide whether to block — with no score, it never blocks.
  */
 function corpoDaAnalise(analise: RespostaAnalise) {
   return {...analise, analisado: analise.aceitacao !== null};
@@ -87,7 +87,7 @@ type CorpoDoPedido = {
   issue_id?: unknown;
   tipo?: unknown;
   entity_id?: unknown;
-  /** O que a tela já tem em mãos; serve de reserva ao que o banco não sabe. */
+  /** What the screen already has at hand; serves as a fallback for what the database does not know. */
   contexto?: unknown;
 };
 
@@ -111,15 +111,15 @@ function recortado(valor: unknown, limite: number): string {
 }
 
 /**
- * O campo em edição, do ponto de vista da montagem do contexto.
+ * The field being edited, from the point of view of building the context.
  *
- * Na análise do chamado, título e descrição viajam no corpo do pedido: mandá-los
- * de novo dentro do contexto só duplicaria o texto. No comentário é o oposto —
- * o chamado salvo é justamente o contexto que falta.
+ * In the ticket analysis, title and description travel in the request body: sending them
+ * again inside the context would only duplicate the text. For a comment it is the opposite —
+ * the saved ticket is precisely the missing context.
  */
 const CAMPO_DE_CONTEXTO: Record<CampoAnalise, CampoIa> = {chamado: "titulo", comentario: "comentario"};
 
-/** O que sai da aplicação, contado — não copiado — para a trilha LGPD. */
+/** What leaves the application, counted — not copied — for the LGPD trail. */
 function trilhaDeSaida(opcoes: {
   provedor: ProvedorDeIa;
   cfg: ConfigIaRequisitos;
@@ -148,7 +148,7 @@ function trilhaDeSaida(opcoes: {
 export const iaRequisitosModule = new Elysia({prefix: "/workspaces/:slug"})
   .use(authPlugin)
 
-  // ── Texto fantasma, enquanto se escreve ────────────────────────────────────
+  // ── Ghost text, while writing ────────────────────────────────────
 
   .post("/ia/sugestao-de-requisito/", async ({params: {slug}, body, user, headers, set}) => {
     const b = (body ?? {}) as CorpoDoPedido;
@@ -156,30 +156,30 @@ export const iaRequisitosModule = new Elysia({prefix: "/workspaces/:slug"})
     const campo = normalizarCampo(b.campo);
     if (!campo) {
       set.status = 400;
-      return {detail: "campo deve ser titulo, descricao ou comentario."};
+      return {detail: "campo must be titulo, descricao or comentario."};
     }
     const ws = await getWorkspaceOrFail(slug);
 
-    // A caixa de comentário sabe o chamado; o modal de novo chamado sabe o
-    // projeto. Um dos dois basta — sem projeto não há permissão a conferir.
+    // The comment box knows the ticket; the new-ticket modal knows the
+    // project. Either one is enough — without a project there is no permission to check.
     const issueId = comoId(b.issue_id);
     const projectId = comoId(b.project_id) ?? (issueId ? await projetoDoChamado(ws.id, issueId) : null);
     if (!projectId) {
       set.status = 400;
-      return {detail: "project_id (ou issue_id de um chamado existente) é obrigatório."};
+      return {detail: "project_id (or issue_id of an existing ticket) is required."};
     }
 
-    // Permissão vale sempre, com ou sem IA configurada: quem não pode abrir
-    // chamado no projeto também não recebe ajuda para escrever um.
+    // Permission always applies, with or without AI configured: whoever cannot open
+    // a ticket in the project also gets no help writing one.
     await requireProjectAnyAction(ws.id, projectId, user.id, PODE_ABRIR_CHAMADO);
 
-    // Recurso desligado (ou formato inexistente): resposta vazia sem chamar
-    // ninguém e sem trilha — nada saiu da aplicação.
+    // Feature off (or nonexistent format): empty response without calling
+    // anyone and without a trail — nothing left the application.
     const cfg = configIaRequisitos();
     const provedor = cfg.ligada ? criarProvedor(cfg) : null;
     if (!provedor) return corpoDaResposta(RESPOSTA_VAZIA);
 
-    // O espaço de trabalho pode ter desligado só o texto fantasma.
+    // The workspace may have turned off just the ghost text.
     const doEspaco = await configDoEspaco(ws.id);
     if (!doEspaco.fantasma_ativo) return corpoDaResposta(RESPOSTA_VAZIA);
 
@@ -201,10 +201,10 @@ export const iaRequisitosModule = new Elysia({prefix: "/workspaces/:slug"})
         cfg,
       });
 
-      // LGPD: registra a saída do conteúdo, não o conteúdo. `export` é a ação do
-      // vocabulário fechado que significa "dado deixou a aplicação" — a tela de
-      // Auditoria já a exibe e filtra. O chamado ainda pode não existir; nesse
-      // caso o evento fica pendurado no projeto, com `chamado_id` nulo.
+      // LGPD: records the content leaving, not the content. `export` is the action of the
+      // closed vocabulary that means "data left the application" — the Audit
+      // screen already displays and filters it. The ticket may not exist yet; in that
+      // case the event hangs off the project, with a null `chamado_id`.
       recordAudit({
         workspaceId: ws.id,
         entity: AUDIT_ENTITIES.ISSUE,
@@ -226,13 +226,13 @@ export const iaRequisitosModule = new Elysia({prefix: "/workspaces/:slug"})
 
       return corpoDaResposta(await provedor.sugerir({campo, texto_atual: textoAtual, cursor, contexto}));
     } catch (e: any) {
-      // Nem uma falha nossa (banco, storage) pode virar 500 para quem digita.
-      console.error("[ia-requisitos] sugestão abortada:", e?.message ?? e);
+      // Not even a failure of ours (database, storage) may become a 500 for whoever is typing.
+      console.error("[ia-requisitos] suggestion aborted:", e?.message ?? e);
       return corpoDaResposta(RESPOSTA_VAZIA);
     }
   })
 
-  // ── Análise no salvar ──────────────────────────────────────────────────────
+  // ── Analysis on save ──────────────────────────────────────────────────────
 
   .post("/ia/analise-de-chamado/", async ({params: {slug}, body, user, headers, set}) => {
     const b = (body ?? {}) as CorpoDaAnalise;
@@ -240,7 +240,7 @@ export const iaRequisitosModule = new Elysia({prefix: "/workspaces/:slug"})
     const campo = normalizarCampoDeAnalise(b.campo);
     if (!campo) {
       set.status = 400;
-      return {detail: "campo deve ser chamado ou comentario."};
+      return {detail: "campo must be chamado or comentario."};
     }
     const ws = await getWorkspaceOrFail(slug);
 
@@ -248,11 +248,11 @@ export const iaRequisitosModule = new Elysia({prefix: "/workspaces/:slug"})
     const projectId = comoId(b.project_id) ?? (issueId ? await projetoDoChamado(ws.id, issueId) : null);
     if (!projectId) {
       set.status = 400;
-      return {detail: "project_id (ou issue_id de um chamado existente) é obrigatório."};
+      return {detail: "project_id (or issue_id of an existing ticket) is required."};
     }
 
-    // A mesma permissão da rota irmã: quem não pode abrir chamado no projeto
-    // também não manda o chamado para análise.
+    // The same permission as the sibling route: whoever cannot open a ticket in the project
+    // also cannot send the ticket for analysis.
     await requireProjectAnyAction(ws.id, projectId, user.id, PODE_ABRIR_CHAMADO);
 
     const cfg = configIaRequisitos();
@@ -267,8 +267,8 @@ export const iaRequisitosModule = new Elysia({prefix: "/workspaces/:slug"})
     const descricao = recortado(b.descricao, LIMITE.descricao);
     const comentario = recortado(b.comentario, LIMITE.comentario);
 
-    // Sem texto não há o que analisar, e mandar vazio ao modelo só gastaria o
-    // tempo de quem está esperando o botão de salvar voltar.
+    // Without text there is nothing to analyze, and sending an empty one to the model would only waste the
+    // time of whoever is waiting for the save button to come back.
     const enviado = campo === "comentario" ? comentario : `${titulo}${descricao}`;
     if (!enviado) return corpoDaAnalise(ANALISE_VAZIA);
 
@@ -305,24 +305,24 @@ export const iaRequisitosModule = new Elysia({prefix: "/workspaces/:slug"})
 
       return corpoDaAnalise(await provedor.analisar({campo, titulo, descricao, comentario, contexto}));
     } catch (e: any) {
-      // Salvar chamado não pode falhar porque a análise falhou.
-      console.error("[ia-requisitos] análise abortada:", e?.message ?? e);
+      // Saving a ticket cannot fail because the analysis failed.
+      console.error("[ia-requisitos] analysis aborted:", e?.message ?? e);
       return corpoDaAnalise(ANALISE_VAZIA);
     }
   })
 
-  // ── Configuração do espaço de trabalho ─────────────────────────────────────
-  // Leitura para qualquer membro: a tela precisa saber se mostra o texto
-  // fantasma, se analisa ao salvar e se desenha o medidor. Escrita só para quem
-  // administra o espaço, como nas demais configurações.
+  // ── Workspace configuration ─────────────────────────────────────
+  // Read for any member: the screen needs to know whether to show the ghost
+  // text, whether to analyze on save and whether to draw the gauge. Write only for whoever
+  // administers the workspace, as in the other settings.
 
   .get("/ia/configuracao/", async ({params: {slug}, user}) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);
     const doEspaco = await configDoEspaco(ws.id);
-    // `ia_disponivel` evita que a tela prometa um recurso que nunca vai
-    // responder (espaço com tudo ligado e nenhum provedor configurado no
-    // servidor). Diz apenas SE há provedor — nunca qual, onde, nem com que chave.
+    // `ia_disponivel` keeps the screen from promising a feature that will never
+    // respond (workspace with everything on and no provider configured on the
+    // server). It says only WHETHER there is a provider — never which, where, or with what key.
     return {...doEspaco, ia_disponivel: configIaRequisitos().ligada};
   })
 

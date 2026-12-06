@@ -14,9 +14,9 @@ type Props = {
 };
 
 /**
- * Ao lado de "Comentário": grava o comentário e pergunta para qual etapa o
- * chamado vai. A lista é a do seletor de etapa, já filtrada pelas transições
- * da função de quem está logado.
+ * Next to "Comment": saves the comment and asks which stage the
+ * ticket goes to. The list is the stage selector's, already filtered by the transitions
+ * of the logged-in user's role.
  */
 export const BotaoComentarEMovimentar = observer(function BotaoComentarEMovimentar(props: Props) {
   const { movimentacao, disabled, onEscolherEtapa } = props;

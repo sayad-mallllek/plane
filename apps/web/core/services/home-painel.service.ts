@@ -21,7 +21,7 @@ export type TSerieDeChamados = {
 export type TChamadoDoPainel = {
   id: string;
   name: string;
-  /** Número anual ("12-2026"); nulo enquanto o chamado não foi numerado. */
+  /** Annual number ("12-2026"); null while the ticket has not been numbered. */
   numero: string | null;
   sequence_id: number;
   project_id: string;
@@ -34,13 +34,13 @@ export type TTarefaDaHome = TChamadoDoPainel & {
   priority: string;
   target_date: string | null;
   state_name: string | null;
-  /** Etapa de conclusão do sistema: para onde o checkbox leva o chamado. */
+  /** System completion stage: where the checkbox takes the ticket. */
   completed_state_id: string | null;
-  /** A função da pessoa deixa levar o chamado à conclusão (a mesma regra do quadro). */
+  /** The person's role allows taking the ticket to completion (the same rule as the board). */
   pode_concluir: boolean;
 };
 
-/** Uma das quatro métricas do mês, já escolhida pelo papel e formatada pela API. */
+/** One of the four metrics of the month, already chosen by role and formatted by the API. */
 export type TMetricaDoMes = { rotulo: string; valor: string; complemento: string | null };
 
 export type TSistemaDoPainel = {
@@ -64,7 +64,7 @@ export type TPerfilDaHome = {
   equipe: string | null;
   entrou_em: string | null;
   sistemas: TSistemaDaPessoa[];
-  /** Resumo pronto: `texto` quando a lista não cabe; senão até seis etiquetas e o que sobra. */
+  /** Ready summary: `texto` when the list does not fit; otherwise up to six tags and the remainder. */
   sistemas_resumo: { texto: string | null; etiquetas: TSistemaDaPessoa[]; restantes: number };
   ultimo_acesso: string | null;
   gestor: string | null;
@@ -82,8 +82,8 @@ export type TEventoDaHome = {
 };
 
 /**
- * Painel da página inicial: cada cartão tem a sua rota, para carregar e
- * falhar sozinho, sem prender a tela inteira no cartão mais lento.
+ * Home page panel: each card has its own route, so it loads and
+ * fails on its own, without holding the whole screen on the slowest card.
  */
 class HomePainelService extends APIService {
   constructor() {

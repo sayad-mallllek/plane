@@ -90,17 +90,17 @@ async function resolveProject(
 }
 
 /**
- * Depois de gravar a mensagem do cliente do site: em atendimento, pode ser a
- * resposta à pergunta de inatividade; em pausa, retoma. Nos demais, é o robô.
+ * After saving the website client's message: in service, it may be the
+ * answer to the inactivity question; when paused, it resumes. In the rest, it is the bot.
  */
 const SEGUIMENTO_DO_CLIENTE: Record<string, (sessionId: string, texto: string) => Promise<unknown>> = {
   active: handleRespostaDeInatividade,
   paused: (sessionId) => resumeAtendimento(sessionId),
 };
 
-const SEM_PERMISSAO_PARA_ENCERRAR = "Você não tem permissão para encerrar atendimentos. Peça ao administrador.";
+const SEM_PERMISSAO_PARA_ENCERRAR = "You do not have permission to close conversations. Ask the administrator.";
 
-/** Desliga da conversa transferida quem não a enxerga mais (ver src/visibilidade.ts). */
+/** Detaches from the transferred conversation whoever can no longer see it (see src/visibilidade.ts). */
 async function detachQuemDeixouDeVer(
   sessao: { id: string; workspaceId: string; status: string; assignedAttendantId: string | null },
   userIds: Array<string | null>,
@@ -176,15 +176,15 @@ async function onWsMessage(
   if (!ctx.userId) return;
   const sessionId: string | undefined = msg.session_id ?? ctx.sessionId;
   if (type === "agent.open" && sessionId) {
-    // Só se liga à conversa quem a enxerga pela regra da lista: sem isso, quem
-    // transferiu (ou qualquer um com o id) seguia recebendo os eventos dela.
+    // Only whoever can see the conversation by the list rule attaches to it: without that, whoever
+    // transferred it (or anyone with the id) kept receiving its events.
     const sessao = await prisma.chatSession.findFirst({ where: { id: sessionId, workspaceId: ctx.workspaceId } });
     if (!sessao || !(await isSessaoVisivelPara(ctx.userId, sessao)))
       return reply({
         type: "error",
         action: "session.open",
         session_id: sessionId,
-        detail: "Atendimento não encontrado.",
+        detail: "Conversation not found.",
       });
     attachSession(ctx.id, sessionId);
     return;
@@ -197,7 +197,7 @@ async function onWsMessage(
   if (type === "agent.message" && sessionId) {
     const session = await prisma.chatSession.findUnique({ where: { id: sessionId } });
     if (!session) return;
-    // Ver a conversa de outro atendente não é responder por ele (src/atendente/escrita-regras.ts).
+    // Viewing another agent's conversation is not replying for them (src/atendente/escrita-regras.ts).
     if (isConversaDeOutroAtendente(session, ctx.userId))
       return reply({ type: "error", action: "message.send", session_id: sessionId, detail: SO_O_DONO_ESCREVE });
     await deliverOutbound(session as any, {
@@ -209,7 +209,7 @@ async function onWsMessage(
       mediaMime: msg.media_mime ?? null,
       mediaName: msg.media_name ?? null,
       replyToId: msg.reply_to_id ?? null,
-      // O atendente não escolhe enviar sem o nome: a mensagem sempre o leva.
+      // The agent does not choose to send without the name: the message always carries it.
     });
     return;
   }
@@ -241,7 +241,7 @@ async function onWsMessage(
     return;
   }
   if (type === "agent.close" && sessionId) {
-    // Mesma ação do `POST .../close/` (`chat.encerrar`); sem entidade, não encerra e o atendente é avisado.
+    // Same action as `POST .../close/` (`chat.encerrar`); without an entity, it does not close and the agent is warned.
     if (!(await hasChatAction(ctx.workspaceId, ctx.userId, CHAT_ACTION.ENCERRAR)))
       return reply({
         type: "error",
@@ -254,7 +254,7 @@ async function onWsMessage(
         type: "error",
         action: "session.close",
         session_id: sessionId,
-        detail: e instanceof EncerramentoError ? e.message : "Não foi possível encerrar.",
+        detail: e instanceof EncerramentoError ? e.message : "Could not close.",
       })
     );
   }
@@ -262,17 +262,17 @@ async function onWsMessage(
 
 // ── App ─────────────────────────────────────────────────────────────────────────
 /**
- * Uma falha solta não pode derrubar o atendimento inteiro.
+ * A stray failure must not bring down the whole service.
  *
- * O Bun encerra o processo numa rejeição não capturada. Bastou um timer tentar
- * encerrar uma sessão que já não existia para o chat sair do ar para todo mundo
- * — 502 em cima de conversas em andamento. Aqui o erro é registrado com o
- * contexto e o servidor continua de pé; a causa específica se corrige onde ela
- * está, mas o processo não morre por causa dela.
+ * Bun kills the process on an uncaught rejection. It took just one timer trying to
+ * close a session that no longer existed for the chat to go down for everyone
+ * — 502 on top of ongoing conversations. Here the error is logged with
+ * context and the server stays up; the specific cause is fixed where it
+ * lives, but the process does not die because of it.
  */
 for (const evento of ["unhandledRejection", "uncaughtException"] as const) {
   process.on(evento, (erro: unknown) => {
-    console.error(`[${evento}] o chat seguiu no ar apesar de:`, erro);
+    console.error(`[${evento}] chat stayed up despite:`, erro);
   });
 }
 
@@ -286,7 +286,7 @@ const app = new Elysia()
     }
     set.status = 500;
     console.error("[chat-error]", error);
-    return { detail: "Erro interno do servidor." };
+    return { detail: "Internal server error." };
   })
 
   .get("/health/", () => ({ status: "ok" }))
@@ -300,13 +300,13 @@ const app = new Elysia()
     const user = await resolveAttendant(headers);
     if (!user) {
       set.status = 401;
-      return { detail: "Não autenticado." };
+      return { detail: "Not authenticated." };
     }
-    // Só conecta como atendente quem atende neste espaço. Antes qualquer conta do
-    // Plane pedia ticket para qualquer slug e entrava na sala do atendimento.
+    // Only whoever serves in this workspace connects as an agent. Before, any Plane account
+    // asked for a ticket for any slug and entered the conversation room.
     if (!(await hasChatAction(slug, user.id, CHAT_ACTION.ATENDER))) {
       set.status = 403;
-      return { detail: "Você não atende no chat deste espaço de trabalho." };
+      return { detail: "You do not serve in the chat of this workspace." };
     }
     const ticket = await signWsTicket(user.id, slug);
     return { ticket };
@@ -355,11 +355,11 @@ const app = new Elysia()
     const b = (body as any) ?? {};
     if (!b.workspace_id) {
       set.status = 400;
-      return { detail: "workspace_id é obrigatório." };
+      return { detail: "workspace_id is required." };
     }
     const browserId = b.browser_id || randomUUID();
 
-    // Dados técnicos que o sistema que embute o widget mandou (versão, computador...).
+    // Technical data sent by the system that embeds the widget (version, computer...).
     const clientInfo = parseClientInfo(b.client_info);
     // Reuse an open session for this browser (reload returns to the same chat).
     let session = await prisma.chatSession.findFirst({
@@ -372,7 +372,7 @@ const app = new Elysia()
         data: { clientInfo: mergeClientInfo(session.clientInfo, clientInfo) },
       });
     if (!session) {
-      // Conversa nova pede e-mail e telefone; a retomada já os tem.
+      // A new conversation asks for email and phone; a resumed one already has them.
       const contato = parseContatoDoPrechat(b);
       if (!contato.ok) {
         set.status = 400;
@@ -398,7 +398,7 @@ const app = new Elysia()
           clientInfo,
         },
       });
-      // Native pre-chat: greet + enqueue. Quem atende é a fila que decide.
+      // Native pre-chat: greet + enqueue. The queue decides who serves.
       startNativeSession(session.id).catch((e) => console.error("[startNativeSession]", e));
     }
 
@@ -408,7 +408,7 @@ const app = new Elysia()
   })
 
   // ── History (no-reload load); client (token) or attendant (cookie) ──
-  // A equipe precisa atender no espaço da conversa e enxergá-la (src/acesso-a-sessao.ts).
+  // The team must serve in the conversation workspace and be able to see it (src/acesso-a-sessao.ts).
   .get("/sessions/:id/messages/", async ({ params: { id }, query, headers, set }) => {
     const autorizada = await authorizeSessaoPorId(id, (query as any)?.token, headers);
     if (isNegado(autorizada)) {
@@ -418,8 +418,8 @@ const app = new Elysia()
     const { sessao: session, acesso } = autorizada;
     const full = acesso.papel === "attendant"; // staff see deleted originals + edit history
     const messages = await prisma.chatMessage.findMany({ where: { sessionId: id }, orderBy: { createdAt: "asc" } });
-    // O cliente vê a própria avaliação (é ela que diz se o formulário já foi
-    // respondido); do lado da equipe, quem tem `chat.ver_avaliacao`.
+    // The client sees their own rating (it is what says whether the form was already
+    // answered); on the team side, whoever has `chat.ver_avaliacao`.
     const canVerAvaliacao = acesso.papel === "client" || (await hasVerAvaliacao(session.workspaceId, acesso.userId));
     return {
       session: applyVisaoDaAvaliacao(serializeSession(session), canVerAvaliacao),
@@ -428,7 +428,7 @@ const app = new Elysia()
   })
 
   // ── Read-only transcript of a chat (web `chat-view/[protocol]`) ──
-  // Só a equipe com `chat.atender` no espaço da conversa, sem a regra da lista: o link vem do chamado.
+  // Only the team with `chat.atender` in the conversation workspace, without the list rule: the link comes from the ticket.
   .get("/sessions/by-protocol/:protocol/", async ({ params: { protocol }, headers, set }) => {
     const autorizada = await authorizeTranscricao(protocol, headers);
     if (isNegado(autorizada)) {
@@ -440,7 +440,7 @@ const app = new Elysia()
       where: { sessionId: session.id },
       orderBy: { createdAt: "asc" },
     });
-    // LGPD: abrir a transcrição é acesso ao conteúdo da conversa do cliente.
+    // LGPD: opening the transcript is access to the client conversation content.
     recordChatAudit({
       workspaceSlug: session.workspaceId,
       sessionId: session.id,
@@ -462,13 +462,13 @@ const app = new Elysia()
     const user = await resolveAttendant(headers as any);
     if (!user) {
       set.status = 401;
-      return { detail: "Não autenticado." };
+      return { detail: "Not authenticated." };
     }
     const status = (query as any).status as string | undefined;
 
-    // Visibilidade pela matriz (src/visibilidade.ts): as próprias sempre, as dos
-    // outros com `chat.ver_todas` (inclusive as que a pessoa já transferiu), a
-    // fila e o robô com `chat.ver_fila`. A avaliação do cliente, só com
+    // Visibility by the matrix (src/visibilidade.ts): one's own always, others'
+    // with `chat.ver_todas` (including those the person already transferred), the
+    // queue and the bot with `chat.ver_fila`. The client rating, only with
     // `chat.ver_avaliacao`.
     const [verTodas, verFila, canVerAvaliacao] = await Promise.all([
       hasChatAction(slug, user.id, CHAT_ACTION.VER_TODAS),
@@ -477,16 +477,16 @@ const app = new Elysia()
     ]);
 
     const requested = status ? status.split(",") : null;
-    // A aba de encerrados mostra só o DIA CORRENTE: com o histórico do SAC são
-    // mais de cem mil conversas, e a lista virava um paredão onde o atendimento
-    // recém-fechado se perdia. Busca escrita ignora o recorte, para continuar
-    // achando protocolo antigo.
+    // The closed tab shows only the CURRENT DAY: with the service desk history there are
+    // over a hundred thousand conversations, and the list became a wall where the
+    // just-closed conversation got lost. Typed search ignores the cut, so it keeps
+    // finding old protocols.
     const busca = String((query as any).q ?? "").trim();
-    // Vale para QUALQUER consulta sem busca, não só para a aba de encerrados: a
-    // listagem traz no máximo 200 ordenadas por status, e "queued" vem depois de
-    // "closed" no alfabeto. Com cem mil encerradas, as conversas EM FILA eram
-    // empurradas para fora e a aba "Na fila" podia aparecer vazia com gente
-    // esperando.
+    // Applies to ANY query without search, not just the closed tab: the
+    // listing returns at most 200 ordered by status, and "queued" comes after
+    // "closed" alphabetically. With a hundred thousand closed, the QUEUED conversations were
+    // pushed out and the "Queued" tab could show up empty with people
+    // waiting.
     const desde = busca ? null : await inicioDoDiaNoFuso(slug);
     const recorteDeHoje = desde
       ? { OR: [{ status: { not: "closed" } }, { status: "closed", closedAt: { gte: desde } }] }
@@ -500,9 +500,9 @@ const app = new Elysia()
           ],
         }
       : {};
-    // `?channel=phone` (ligações) ou `?channel=whatsapp,native` (conversas).
+    // `?channel=phone` (calls) or `?channel=whatsapp,native` (conversations).
     const filtroDeCanal = parseChannelFilter((query as any).channel);
-    // Cada recorte pode trazer o próprio `OR`: juntos por `AND`, um não apaga o outro.
+    // Each cut may carry its own `OR`: joined by `AND`, one does not erase the other.
     const whereFilter = {
       workspaceId: slug,
       AND: [
@@ -516,10 +516,10 @@ const app = new Elysia()
     const sessions = await prisma.chatSession.findMany({
       where: whereFilter,
       include: { contact: true },
-      // `nulls: "last"` é o que faz a aba Encerrados mostrar o que acabou de ser
-      // encerrado. Sem isso o Postgres põe NULO primeiro na ordem decrescente, e
-      // as 13.202 conversas migradas do SAC sem `lastClientMessageAt` ocupavam as
-      // 200 vagas: quem encerrasse um atendimento não o encontrava mais.
+      // `nulls: "last"` is what makes the Closed tab show what was just
+      // closed. Without it Postgres puts NULL first in descending order, and
+      // the 13,202 conversations migrated from the service desk without `lastClientMessageAt` took up the
+      // 200 slots: whoever closed a conversation could not find it anymore.
       orderBy: [{ status: "asc" }, { lastClientMessageAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
       take: 200,
     });
@@ -544,13 +544,13 @@ const app = new Elysia()
         const preview = last
           ? last.text ||
             (last.type === "image"
-              ? "📷 Imagem"
+              ? "📷 Image"
               : last.type === "audio"
-                ? "🎤 Áudio"
+                ? "🎤 Audio"
                 : last.type === "video"
-                  ? "🎬 Vídeo"
+                  ? "🎬 Video"
                   : last.type === "file"
-                    ? "📎 Arquivo"
+                    ? "📎 File"
                     : "")
           : "";
         const serializada = applyVisaoDaAvaliacao(serializeSession(s), canVerAvaliacao);
@@ -567,7 +567,7 @@ const app = new Elysia()
 
   // ── Attendant: start a new WhatsApp chat from a contact ──
   .post("/workspaces/:slug/sessions/whatsapp/", async ({ params: { slug }, body, headers, set }) => {
-    // Iniciar conversa é atender neste espaço: antes qualquer conta do Plane falava pelo número de outro espaço.
+    // Starting a conversation is serving in this workspace: before, any Plane account spoke through another workspace's number.
     const acesso = await authorizeChat(slug, headers, CHAT_ACTION.ATENDER);
     if (isNegado(acesso)) {
       set.status = acesso.status;
@@ -577,7 +577,7 @@ const app = new Elysia()
     const contact = await prisma.contact.findFirst({ where: { workspaceId: slug, id: b.contact_id } });
     if (!contact?.phone) {
       set.status = 400;
-      return { detail: "Contato sem telefone." };
+      return { detail: "Contact has no phone." };
     }
     const protocol = await nextProtocol();
     const session = await prisma.chatSession.create({
@@ -605,18 +605,18 @@ const app = new Elysia()
   })
 
   // ── Attendants of a workspace (for the transfer picker) ──
-  // A lista é de quem ATENDE (papel Atendimento para cima), não de quem pode
-  // transferir: quem transfere é gestor, quem recebe é a equipe de atendimento.
+  // The list is of those who SERVE (Service role and up), not of who can
+  // transfer: whoever transfers is a manager, whoever receives is the service team.
   .get("/workspaces/:slug/attendants/", async ({ params: { slug }, headers, set }) => {
     const user = await resolveAttendant(headers);
     if (!user) {
       set.status = 401;
-      return { detail: "Não autenticado." };
+      return { detail: "Not authenticated." };
     }
     const members = await listAtendentes(slug);
     const online = new Set(connectedUserIds(slug));
     return {
-      results: members.map((m) => ({ user_id: m.id, name: m.name ?? "Atendente", online: online.has(m.id) })),
+      results: members.map((m) => ({ user_id: m.id, name: m.name ?? "Agent", online: online.has(m.id) })),
     };
   })
 
@@ -631,12 +631,12 @@ const app = new Elysia()
     const toUserId = String((body as any)?.to_user_id ?? "");
     if (!toUserId) {
       set.status = 400;
-      return { detail: "to_user_id é obrigatório." };
+      return { detail: "to_user_id is required." };
     }
     const session = await prisma.chatSession.findFirst({ where: { id, workspaceId: slug } });
     if (!session) {
       set.status = 404;
-      return { detail: "Atendimento não encontrado." };
+      return { detail: "Conversation not found." };
     }
 
     const updated = await prisma.chatSession.update({
@@ -650,18 +650,18 @@ const app = new Elysia()
       sessionId: id,
       sender: "system",
       type: "event",
-      text: `Atendimento transferido para ${toName}.`,
+      text: `Conversation transferred to ${toName}.`,
     });
     await deliverOutbound(updated as any, {
       sender: "system",
       type: "event",
-      text: `Você foi transferido(a) para o atendente ${toName}, que dará continuidade ao seu atendimento.`,
+      text: `You were transferred to agent ${toName}, who will continue your conversation.`,
     });
 
-    // Ao vivo: quem recebe ganha a conversa; quem atendia e quem transferiu a
-    // tiram da lista (src/transferencia.ts). O espaço inteiro recarrega a lista.
-    // A conversa leva entidade, sistema e responsável: o `update` acima só troca
-    // o dono, o cadastro continua na mesma linha.
+    // Live: whoever receives it gains the conversation; whoever served and whoever transferred it
+    // drop it from the list (src/transferencia.ts). The whole workspace reloads the list.
+    // The conversation carries entity, system and contact: the `update` above only swaps
+    // the owner, the record stays on the same row.
     buildAvisosDaTransferencia({
       sessionId: id,
       clientName: nomeDoCliente(updated),
@@ -669,8 +669,8 @@ const app = new Elysia()
       porUserId: acesso.userId,
       paraUserId: toUserId,
     }).forEach(({ userId, payload }) => sendToUser(userId, payload));
-    // Quem deixou de enxergar a conversa sai dela no socket: não recebe mais as
-    // mensagens nem os eventos (chamado aberto, encerramento) do novo dono.
+    // Whoever stopped seeing the conversation leaves it on the socket: no longer receives
+    // the messages or events (open ticket, closing) of the new owner.
     await detachQuemDeixouDeVer(updated, [session.assignedAttendantId, acesso.userId], toUserId);
     sendToWorkspace(slug, { type: "session.activity", session_id: id });
     sendToSession(id, { type: "session.assigned", session_id: id, attendant_id: toUserId });
@@ -680,7 +680,7 @@ const app = new Elysia()
 
   // ── Media upload / serve ──
   .post("/sessions/:id/upload/", async ({ params: { id }, query, headers, request, set }) => {
-    // Mesma regra do histórico: o cliente da conversa ou a equipe que a enxerga.
+    // Same rule as the history: the conversation client or the team that can see it.
     const autorizada = await authorizeSessaoPorId(id, (query as any)?.token, headers);
     if (isNegado(autorizada)) {
       set.status = autorizada.status;
@@ -690,7 +690,7 @@ const app = new Elysia()
     const file = form.get("file");
     if (!(file instanceof Blob)) {
       set.status = 400;
-      return { detail: "file é obrigatório." };
+      return { detail: "file is required." };
     }
     const key = `${id}/${randomUUID()}`;
     await saveMedia(key, file);
@@ -699,12 +699,12 @@ const app = new Elysia()
   .get("/media/*", async ({ params, query }) => {
     const key = (params as any)["*"];
     const res = await serveMedia(key, (query as any).mime);
-    return res ?? new Response("Não encontrado", { status: 404 });
+    return res ?? new Response("Not found", { status: 404 });
   })
 
   // ── Rating: native client form submits its score + comment here ──
-  // Só o cliente, pelo token da conversa: a equipe não grava nem sobrescreve a nota
-  // (o atendente nem a vê sem `chat.ver_avaliacao`). O WhatsApp grava pela resposta (src/rating.ts).
+  // Only the client, by the conversation token: the team neither writes nor overwrites the rating
+  // (the agent does not even see it without `chat.ver_avaliacao`). WhatsApp records it by the reply (src/rating.ts).
   .post("/sessions/:id/rate/", async ({ params: { id }, query, body, set }) => {
     if (!(await isClienteDaSessao(id, (query as any)?.token))) {
       set.status = SO_O_CLIENTE_AVALIA.status;
@@ -714,7 +714,7 @@ const app = new Elysia()
     const score = Number(b.score);
     if (!Number.isFinite(score) || score < 1 || score > 5) {
       set.status = 400;
-      return { detail: "A nota deve estar entre 1 e 5." };
+      return { detail: "The score must be between 1 and 5." };
     }
     const session = await submitRating(id, score, b.comment ?? null);
     return { ok: true, rating_score: session.ratingScore, rating_comment: session.ratingComment };
@@ -726,28 +726,28 @@ const app = new Elysia()
   // ── Z-API webhook (src/webhook/zapi.ts) ──
   .use(zapiWebhookModule)
 
-  // ── Ciclo de vida: encerrar, pausar, reenviar, chamado (src/ciclo-de-vida/rotas.ts) ──
+  // ── Lifecycle: close, pause, resend, ticket (src/ciclo-de-vida/rotas.ts) ──
   .use(cicloDeVidaModule)
 
-  // ── Relatórios de atendimento e registros (src/relatorios/rotas.ts) ──
+  // ── Attendance reports and records (src/relatorios/rotas.ts) ──
   .use(relatoriosModule)
 
   // ── Config & registries (bot, menu, flows, queues, schedules, contacts, provider) ──
   .use(configModule)
 
-  // ── Ligações do FreePBX (entrada do PBX, atendente, telefonia, relatório) ──
+  // ── FreePBX calls (PBX entry, agent, telephony, report) ──
   .use(ligacoesModule)
 
-  // ── Destinos do passo "ação" do robô (ouvidoria, currículo, e-mail) ──
+  // ── Destinations of the bot "action" step (ombudsman, résumé, email) ──
   .use(destinosModule)
-  // ── Disparo em massa (chat.disparo; o worker envia no ritmo configurado) ──
+  // ── Bulk messaging (chat.disparo; the worker sends at the configured pace) ──
   .use(disparoModule)
 
-  // ── Ferramentas do atendente e gestão: frases, chave, alerta, cadastro,
-  //    feriados, gerenciador e monitor (src/atendente/rotas.ts) ──
+  // ── Agent tools and management: phrases, key, alert, registration,
+  //    holidays, manager and monitor (src/atendente/rotas.ts) ──
   .use(atendenteModule)
 
-  // ── Painel de TV do atendimento (rota interna: quem chama é o api-ts) ──
+  // ── TV service panel (internal route: the caller is api-ts) ──
   .use(painelModule)
   .use(chamadoInternoModule)
 
@@ -877,7 +877,7 @@ startTimers();
 startDisparoWorker();
 console.log(`💬 chat-backend listening on :${PORT}`);
 
-/** A nota e o comentário do cliente saem só para quem tem `chat.ver_avaliacao`. */
+/** The rating and comment of the client go out only to whoever has `chat.ver_avaliacao`. */
 function hasVerAvaliacao(slug: string, userId: string): Promise<boolean> {
   return hasChatAction(slug, userId, CHAT_ACTION.VER_AVALIACAO);
 }

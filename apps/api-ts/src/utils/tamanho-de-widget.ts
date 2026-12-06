@@ -1,7 +1,7 @@
 /**
- * Tamanhos de um widget na grade da página inicial, em fração da largura. Fonte
- * única: vale para as preferências da pessoa e para o `defaultSize` que o
- * manifesto de um widget instalado declara.
+ * Sizes of a widget on the home page grid, as a fraction of the width. Single
+ * source: applies to the person's preferences and to the `defaultSize` that the
+ * manifest of an installed widget declares.
  */
 export const TAMANHOS_DE_WIDGET = ["1/3", "1/2", "2/3", "1/1"] as const;
 export type TamanhoDeWidget = (typeof TAMANHOS_DE_WIDGET)[number];

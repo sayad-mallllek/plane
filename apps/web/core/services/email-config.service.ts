@@ -9,7 +9,7 @@ import { APIService } from "@/services/api.service";
 
 export type TSmtpSecurity = "none" | "starttls" | "ssl";
 
-/** O que a tela lê. A senha nunca volta: só `has_password`. */
+/** What the screen reads. The password never comes back: only `has_password`. */
 export type TEmailConfig = {
   host: string;
   port: number;
@@ -18,7 +18,7 @@ export type TEmailConfig = {
   from_address: string;
   from_name: string;
   security: TSmtpSecurity;
-  /** De onde vem o SMTP em uso: desta tela, das variáveis do servidor ou de lugar nenhum. */
+  /** Where the SMTP in use comes from: this screen, the server variables or nowhere. */
   origin: "instance" | "env" | "none";
   is_configured: boolean;
 };
@@ -27,7 +27,7 @@ export type TEmailConfigPayload = {
   host: string;
   port: number;
   username: string;
-  /** Vazio mantém a senha gravada. */
+  /** Empty keeps the saved password. */
   password?: string;
   from_address: string;
   from_name: string;

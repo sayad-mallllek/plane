@@ -1,15 +1,15 @@
 /**
- * A solicitação volta para a triagem da Qualidade, com o motivo:
+ * The request goes back to Quality triage, with the reason:
  *
- *  - "Não atendido": o atendimento diz que o cliente não foi atendido depois
- *    que a Qualidade concluiu o chamado;
- *  - "Reabrir": o cliente não aceitou a recusa (23/11/2026).
+ *  - "Not served": Service says the customer was not served after
+ *    Quality completed the ticket;
+ *  - "Reopen": the customer did not accept the refusal (11/23/2026).
  *
- * Nos dois, o chamado volta para a Triagem e a solicitação para Pendente, o
- * motivo vira comentário e a Qualidade é avisada no sino. O chamado volta com
- * prioridade alta e marcado como devolvido (`devolvidoEm`): vem primeiro na
- * lista, com contorno e etiqueta, até a Qualidade decidir de novo. Regras em
- * `atendimento-da-solicitacao.rules.ts` e `reabertura-da-solicitacao.rules.ts`.
+ * In both, the ticket returns to Triage and the request to Pending, the
+ * reason becomes a comment and Quality is notified in the bell. The ticket returns with
+ * high priority and marked as returned (`devolvidoEm`): it comes first in the
+ * list, with an outline and a label, until Quality decides again. Rules in
+ * `atendimento-da-solicitacao.rules.ts` and `reabertura-da-solicitacao.rules.ts`.
  */
 import prisma from "@db";
 import { STATUS_PENDENTE, buildComentarioDoNaoAtendido } from "@modules/solicitacao/atendimento-da-solicitacao.rules";
@@ -22,7 +22,7 @@ import { findTriageState } from "@utils/intake";
 import { notifyQualidadeDoRetorno, type RetornoATriagem } from "@utils/notifications";
 import { publishRealtime } from "@utils/realtime";
 
-/** O comentário que cada retorno deixa no chamado. */
+/** The comment each return leaves on the ticket. */
 const COMENTARIO_DO_RETORNO: Record<RetornoATriagem, (motivo: MotivoEscrito) => MotivoEscrito> = {
   nao_atendido: buildComentarioDoNaoAtendido,
   reaberta: buildComentarioDaReabertura,
@@ -44,7 +44,7 @@ export async function saveRetornoATriagem(pedido: Retorno): Promise<void> {
     include: { state: { select: { group: true, name: true } } },
   });
   const triagem = await findTriageState(projectId);
-  if (!triagem) throw new Error("Sistema sem etapa de triagem.");
+  if (!triagem) throw new Error("System has no triage stage.");
   const comentario = COMENTARIO_DO_RETORNO[retorno](motivo);
   const prioridade = readPrioridadeDoDevolvido(antes.priority);
 
@@ -59,7 +59,7 @@ export async function saveRetornoATriagem(pedido: Retorno): Promise<void> {
         devolvidoEm: new Date(),
       },
     }),
-    // Volta a contar como resolvida não vista quando concluir de novo.
+    // Counts again as resolved and not seen once it is completed again.
     prisma.intakeIssue.updateMany({
       where: { issueId, deletedAt: null },
       data: { status: STATUS_PENDENTE, vistoPeloSolicitanteEm: null },

@@ -1,12 +1,12 @@
 /**
- * Resumo da página inicial.
+ * Home page summary.
  *
- * A home precisa de uma dezena de contagens (minhas, do setor, prazos, fila de
- * triagem). Buscar cada uma num endpoint diferente faria a tela abrir com dez
- * requisições e piscar número por número — aqui elas saem numa consulta só.
+ * The home needs a dozen counts (mine, the department's, due dates, triage
+ * queue). Fetching each from a different endpoint would make the screen open with ten
+ * requests and flicker number by number — here they come out in a single query.
  *
- * Tudo é contado dentro dos projetos de que o usuário participa: a home é a
- * visão pessoal do dia, não um painel do espaço de trabalho inteiro.
+ * Everything is counted within the projects the user takes part in: the home is the
+ * personal view of the day, not a dashboard of the whole workspace.
  */
 import { Elysia } from "elysia";
 import prisma from "@db";
@@ -23,14 +23,14 @@ import { createWidgetsService } from "@modules/home/widgets.service";
 const painel = createPainelService({ dao: painelDao, now: () => new Date() });
 const widgets = createWidgetsService({ dao: widgetsDao });
 
-/** O painel é sempre de quem está logado, dentro de um espaço de que ele é membro. */
+/** The dashboard is always the logged-in person's, within a workspace they are a member of. */
 async function readEscopo(slug: string, userId: string): Promise<EscopoDaPessoa> {
   const ws = await getWorkspaceOrFail(slug);
   await requireWorkspaceMember(ws.id, userId);
   return { workspaceId: ws.id, userId };
 }
 
-/** Grupos que representam trabalho ainda aberto. */
+/** Groups that represent work that is still open. */
 const GRUPOS_ABERTOS = ["backlog", "unstarted", "started", "triage"];
 
 export const homeModule = new Elysia({ prefix: "/workspaces/:slug" })
@@ -46,8 +46,8 @@ export const homeModule = new Elysia({ prefix: "/workspaces/:slug" })
     });
     const projectIds = meusProjetos.map((p) => p.projectId);
 
-    // Sem projeto não há o que contar — devolver zeros evita que a tela mostre
-    // "carregando" para sempre em conta recém-criada.
+    // Without a project there is nothing to count — returning zeros keeps the screen from showing
+    // "loading" forever on a freshly created account.
     if (projectIds.length === 0) {
       return {
         meus_abertos: 0,
@@ -64,8 +64,8 @@ export const homeModule = new Elysia({ prefix: "/workspaces/:slug" })
       };
     }
 
-    // `agora` é o corte de atraso: com prazo em horas, um chamado que vencia
-    // às 14h já está atrasado às 15h, ainda que o dia não tenha virado.
+    // `agora` is the overdue cutoff: with an hourly due date, a ticket that was due
+    // at 2pm is already overdue at 3pm, even if the day has not turned over.
     const agora = new Date();
     const amanha = inicioDeHoje(1);
     const seteDiasAtras = inicioDeHoje(-7);
@@ -88,12 +88,12 @@ export const homeModule = new Elysia({ prefix: "/workspaces/:slug" })
     ] = await Promise.all([
       prisma.issue.count({ where: { ...meus, ...abertos } }),
       prisma.issue.count({ where: { ...meus, ...abertos, targetDate: { lt: agora } } }),
-      // "Vence hoje" é o que AINDA vai vencer hoje. O que já passou da hora
-      // conta como atrasado — os dois números não podem somar o mesmo chamado.
+      // "Due today" is what is STILL going to fall due today. What has already passed the hour
+      // counts as overdue — the two numbers cannot sum the same ticket.
       prisma.issue.count({ where: { ...meus, ...abertos, targetDate: { gte: agora, lt: amanha } } }),
       prisma.issue.count({ where: { ...base, ...abertos, createdById: user.id } }),
       prisma.issue.count({ where: { ...base, state: { group: "triage" } } }),
-      // Convenção do intake: -2 pendente, -1 recusado, 0 adiado, 1 aceito, 2 duplicado.
+      // Intake convention: -2 pending, -1 rejected, 0 deferred, 1 accepted, 2 duplicate.
       prisma.intakeIssue.count({
         where: { workspaceId: ws.id, projectId: { in: projectIds }, deletedAt: null, status: { in: [-2, 0] } },
       }),
@@ -103,7 +103,7 @@ export const homeModule = new Elysia({ prefix: "/workspaces/:slug" })
       prisma.issue.groupBy({ by: ["stateId"], where: { ...meus, ...abertos }, _count: { id: true } }),
     ]);
 
-    // Os estados repetem por projeto; a home mostra por NOME, somando.
+    // States repeat per project; the home shows by NAME, summing.
     const estados = await prisma.state.findMany({
       where: { id: { in: etapas.map((e) => e.stateId!).filter(Boolean) } },
       select: { id: true, name: true, color: true, group: true },
@@ -139,7 +139,7 @@ export const homeModule = new Elysia({ prefix: "/workspaces/:slug" })
     };
   })
 
-  // ── Painel da home (W30): tudo do usuário logado, responsável ou criador ──────
+  // ── Home dashboard (W30): everything for the logged-in user, responsible or creator ──────
   .get("/home/serie-de-chamados/", async ({ params: { slug }, user, query }) =>
     painel.findSerie(await readEscopo(slug, user.id), readPeriodoDaSerie(query.periodo))
   )
@@ -156,7 +156,7 @@ export const homeModule = new Elysia({ prefix: "/workspaces/:slug" })
 
   .get("/home/perfil/", async ({ params: { slug }, user }) => painel.findPerfil(await readEscopo(slug, user.id)))
 
-  // ── Grade de widgets da home: ordem, tamanho e ligado/desligado por pessoa e espaço ──
+  // ── Home widget grid: order, size and on/off per person and workspace ──
   .get("/home-preferences/", async ({ params: { slug }, user }) => widgets.read(await readEscopo(slug, user.id)))
 
   .put("/home-preferences/", async ({ params: { slug }, user, body }) =>
@@ -167,7 +167,7 @@ export const homeModule = new Elysia({ prefix: "/workspaces/:slug" })
     painel.findAtividade(await readEscopo(slug, user.id), query.limit)
   )
 
-  /** Chamados meus que já passaram do prazo — a lista que a home destaca. */
+  /** My tickets that are already past due — the list the home highlights. */
   .get("/home-overdue/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);

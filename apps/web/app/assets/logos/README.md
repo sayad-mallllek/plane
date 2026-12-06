@@ -1,19 +1,19 @@
-# Marca — Avião
+# Brand — Avião
 
-Três arquivos, cada um para um contexto. Todos usam o mesmo gradiente
-(`#12315F` → `#2BA6E0`) e a mesma geometria de aeronave, então trocar de um para
-outro não muda a identidade.
+Three files, each for a context. All use the same gradient
+(`#12315F` → `#2BA6E0`) and the same aircraft geometry, so switching from one to
+another does not change the identity.
 
-| Arquivo | Onde usar |
+| File | Where to use |
 |---|---|
-| `aviao-mark.svg` | Marca completa: aeronave + rota de voo (ponto de partida e arco). Telas de carregamento, login, tela de instância indisponível. |
-| `aviao-icon.svg` | Só a silhueta, enquadramento justo. Favicon, sidebar, avatares — **abaixo de ~48px use esta**: os traços finos da rota viram ruído em tamanho pequeno. |
-| `aviao-horizontal.svg` | Marca + assinatura "Avião". Cabeçalhos e documentos impressos. O texto usa `currentColor`, então acompanha o tema claro/escuro sem precisar de duas versões. |
+| `aviao-mark.svg` | Full mark: aircraft + flight route (starting point and arc). Loading screens, login, instance-unavailable screen. |
+| `aviao-icon.svg` | Silhouette only, tight framing. Favicon, sidebar, avatars — **below ~48px use this one**: the route's thin strokes turn into noise at small sizes. |
+| `aviao-horizontal.svg` | Mark + "Avião" wordmark. Headers and printed documents. The text uses `currentColor`, so it follows the light/dark theme without needing two versions. |
 
 ## Favicons
 
-Gerados a partir de `aviao-icon.svg` (`apps/web/app/assets/favicon/`). Para
-regerar depois de alterar a marca:
+Generated from `aviao-icon.svg` (`apps/web/app/assets/favicon/`). To
+regenerate after changing the mark:
 
 ```bash
 for s in 16 32 180; do inkscape aviao-icon.svg -o fav-$s.png -w $s -h $s; done
@@ -21,16 +21,16 @@ inkscape aviao-icon.svg -o fav-48.png -w 48 -h 48
 convert fav-16.png fav-32.png fav-48.png favicon.ico
 ```
 
-> Os favicons anteriores eram cópias de 1,2 MB do PNG do logo antigo — em cada um
-> dos quatro tamanhos. Os atuais vão de 645 B a 15 KB.
+> The previous favicons were 1.2 MB copies of the old logo PNG — at each
+> of the four sizes. The current ones range from 645 B to 15 KB.
 
-## Animação de carregamento
+## Loading animation
 
-`core/components/common/plane-flight-loader.tsx` faz o avião cruzar a tela de
-ponta a ponta, com rastro e rota tracejada. É usado no `HydrateFallback` do
-`app/root.tsx` — a tela que aparece antes de a aplicação hidratar. As keyframes
-ficam em `styles/plane-loader.css` (CSS puro, para animar já no primeiro paint) e
-respeitam `prefers-reduced-motion`.
+`core/components/common/plane-flight-loader.tsx` makes the airplane cross the screen
+from end to end, with a trail and a dashed route. It is used in the `HydrateFallback` of
+`app/root.tsx` — the screen that appears before the application hydrates. The keyframes
+live in `styles/plane-loader.css` (plain CSS, to animate on the very first paint) and
+respect `prefers-reduced-motion`.
 
-Para carregamentos embutidos (painéis, modais) continue usando `LogoSpinner`, que
-mostra a marca com uma flutuação leve.
+For inline loading states (panels, modals) keep using `LogoSpinner`, which
+shows the mark with a light float.

@@ -1,9 +1,9 @@
 /**
- * A conversa do chat como HTML para a descrição do chamado.
+ * The chat conversation as HTML for the ticket description.
  *
- * O texto veio de quem escreveu no chat (inclusive o cliente, pelo WhatsApp),
- * então tudo é ESCAPADO: a descrição do chamado é renderizada como HTML no
- * editor, e um `<script>` digitado pelo cliente não pode virar marcação.
+ * The text came from whoever wrote in the chat (including the client, via WhatsApp),
+ * so everything is ESCAPED: the ticket description is rendered as HTML in the
+ * editor, and a `<script>` typed by the client must not become markup.
  */
 
 export type SessaoDoChat = {
@@ -28,16 +28,16 @@ export type MensagemDoChat = {
 const ESCAPE: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const escapeHtml = (texto: string): string => texto.replace(/[&<>"']/g, (c) => ESCAPE[c]!);
 
-const QUEM: Record<string, string> = { client: "Cliente", attendant: "Atendente", bot: "Robô", system: "Sistema" };
-const CANAL: Record<string, string> = { whatsapp: "WhatsApp", native: "Chat do site" };
+const QUEM: Record<string, string> = { client: "Client", attendant: "Agent", bot: "Bot", system: "System" };
+const CANAL: Record<string, string> = { whatsapp: "WhatsApp", native: "Site chat" };
 
 const formatHora = (d: Date) =>
-  d.toLocaleString("pt-BR", { timeZone: "America/Campo_Grande", dateStyle: "short", timeStyle: "short" });
+  d.toLocaleString("en-US", { timeZone: "America/Campo_Grande", dateStyle: "short", timeStyle: "short" });
 
 function describeConteudo(m: MensagemDoChat): string {
-  if (m.deleted_at) return "<em>(mensagem apagada)</em>";
+  if (m.deleted_at) return "<em>(message deleted)</em>";
   const texto = m.text ? escapeHtml(m.text).replace(/\n/g, "<br>") : "";
-  const arquivo = m.media_key ? `<em>Arquivo: ${escapeHtml(m.media_name || m.type)}</em>` : "";
+  const arquivo = m.media_key ? `<em>File: ${escapeHtml(m.media_name || m.type)}</em>` : "";
   return [arquivo, texto].filter(Boolean).join("<br>");
 }
 
@@ -51,10 +51,10 @@ export function buildTranscricaoHtml(
   mensagens: MensagemDoChat[],
   linkDaConversa?: string | null
 ) {
-  const cliente = escapeHtml(sessao.client_name || sessao.client_phone || "Cliente");
-  const link = linkDaConversa ? ` <a href="${escapeHtml(linkDaConversa)}">Abrir a conversa</a>` : "";
+  const cliente = escapeHtml(sessao.client_name || sessao.client_phone || "Client");
+  const link = linkDaConversa ? ` <a href="${escapeHtml(linkDaConversa)}">Open the conversation</a>` : "";
   const cabecalho =
-    `<p><strong>Atendimento pelo chat</strong>: protocolo ${escapeHtml(sessao.protocol)}, ` +
-    `${escapeHtml(CANAL[sessao.channel] ?? sessao.channel)}, cliente ${cliente}.${link}</p>`;
-  return `${cabecalho}<h3>Transcrição</h3>${mensagens.map(buildLinha).join("")}`;
+    `<p><strong>Support chat</strong>: protocol ${escapeHtml(sessao.protocol)}, ` +
+    `${escapeHtml(CANAL[sessao.channel] ?? sessao.channel)}, client ${cliente}.${link}</p>`;
+  return `${cabecalho}<h3>Transcript</h3>${mensagens.map(buildLinha).join("")}`;
 }

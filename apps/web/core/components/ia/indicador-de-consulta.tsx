@@ -9,20 +9,20 @@ import { CircularBarSpinner } from "@plane/ui";
 import { cn } from "@plane/utils";
 
 /**
- * "Consultando a IA…" — só quando a espera é perceptível.
+ * "Consulting the AI…" — only when the wait is noticeable.
  *
- * A consulta sai a cada pausa na digitação e costuma voltar em cerca de um
- * segundo. Mostrar o indicador imediatamente faria uma luzinha piscar sem parar
- * ao lado do campo, que é justamente o incômodo que acabamos de tirar do texto
- * fantasma. Por isso ele só aparece depois de meio segundo de espera: quem tem
- * resposta rápida nunca o vê; quem está esperando entende que o sistema não
- * travou.
+ * The query goes out at every pause in typing and usually comes back in about one
+ * second. Showing the indicator immediately would make a little light blink nonstop
+ * beside the field, which is precisely the annoyance we just removed from the ghost
+ * text. That is why it only appears after half a second of waiting: whoever gets a
+ * fast answer never sees it; whoever is waiting understands that the system did not
+ * freeze.
  */
 const ATRASO_MS = 500;
 
 type Props = {
   consultando: boolean;
-  /** `true` encolhe para só o girador, sem texto (cabe dentro de um campo). */
+  /** `true` shrinks to just the spinner, with no text (fits inside a field). */
   compacto?: boolean;
   className?: string;
 };
@@ -47,7 +47,7 @@ export const IndicadorDeConsulta = ({ consultando, compacto = false, className }
       className={cn("inline-flex items-center gap-1.5 text-11 text-secondary-text", className)}
     >
       <CircularBarSpinner height="12px" width="12px" />
-      {!compacto && "Consultando a IA…"}
+      {!compacto && "Consulting the AI…"}
     </span>
   );
 };

@@ -1,9 +1,9 @@
 /**
- * Os trechos prontos que a IA devolve na análise.
+ * The ready-made snippets the AI returns in the analysis.
  *
- * Sugestão que só pode ser lida obriga a redigitar; por isso cada trecho traz o
- * botão de colar, que joga o texto direto no editor de onde a análise saiu.
- * Sem `aoColar` os trechos continuam valendo como leitura — só não têm ação.
+ * A suggestion that can only be read forces retyping; that is why each snippet carries the
+ * paste button, which drops the text straight into the editor the analysis came from.
+ * Without `aoColar` the snippets are still valid as reading — they just have no action.
  */
 import { ClipboardPaste } from "lucide-react";
 // plane imports
@@ -11,20 +11,20 @@ import { cn } from "@plane/utils";
 
 type TSugestoesDaIaProps = {
   sugestoes: string[];
-  /** Recebe o trecho e o insere onde ele faz sentido (descrição, comentário). */
+  /** Receives the snippet and inserts it where it makes sense (description, comment). */
   aoColar?: (trecho: string) => void;
   rotuloColar?: string;
   className?: string;
 };
 
 export const SugestoesDaIa = (props: TSugestoesDaIaProps) => {
-  const { sugestoes, aoColar, rotuloColar = "Colar", className } = props;
+  const { sugestoes, aoColar, rotuloColar = "Paste", className } = props;
 
   if (sugestoes.length === 0) return null;
 
   return (
     <div className={cn("space-y-1.5", className)}>
-      <p className="text-11 font-medium text-tertiary">Trechos sugeridos</p>
+      <p className="text-11 font-medium text-tertiary">Suggested snippets</p>
       <ul className="space-y-1.5">
         {sugestoes.map((trecho) => (
           <li

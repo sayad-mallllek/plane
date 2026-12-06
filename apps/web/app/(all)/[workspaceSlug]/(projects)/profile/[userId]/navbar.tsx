@@ -12,7 +12,7 @@ import { useTranslation } from "@plane/i18n";
 import { Header, EHeaderVariant } from "@plane/ui";
 import { cn } from "@plane/utils";
 
-// O perfil é leitura: todo membro do espaço vê todas as abas.
+// The profile is read-only: every workspace member sees all the tabs.
 const PROFILE_TABS = [...PROFILE_VIEWER_TAB, ...PROFILE_ADMINS_TAB];
 
 export function ProfileNavbar() {

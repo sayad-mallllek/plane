@@ -47,7 +47,7 @@ export const FilterState = observer(function FilterState(props: Props) {
   return (
     <>
       <FilterHeader
-        title={`Estado${appliedFiltersCount > 0 ? ` (${appliedFiltersCount})` : ""}`}
+        title={`State${appliedFiltersCount > 0 ? ` (${appliedFiltersCount})` : ""}`}
         isPreviewEnabled={previewEnabled}
         handleIsPreviewEnabled={() => setPreviewEnabled(!previewEnabled)}
       />
@@ -78,12 +78,12 @@ export const FilterState = observer(function FilterState(props: Props) {
                     className="ml-8 text-11 font-medium text-accent-primary"
                     onClick={handleViewToggle}
                   >
-                    {itemsToRender === filteredOptions.length ? "Mostrar menos" : "Mostrar tudo"}
+                    {itemsToRender === filteredOptions.length ? "Show less" : "Show all"}
                   </button>
                 )}
               </>
             ) : (
-              <p className="text-11 text-placeholder italic">Nenhum resultado encontrado</p>
+              <p className="text-11 text-placeholder italic">No results found</p>
             )
           ) : (
             <Loader className="space-y-2">

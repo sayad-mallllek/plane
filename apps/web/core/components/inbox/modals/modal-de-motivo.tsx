@@ -6,11 +6,11 @@ import type { RegrasDoMotivo } from "@/components/inbox/modals/regras-do-motivo"
 import { EditorDeResposta } from "@/components/portal/editor-de-resposta";
 
 type Props = {
-  /** Muda a cada solicitação: o editor começa em branco e o texto não vai para o pedido errado. */
+  /** Changes with each request: the editor starts blank and the text does not go to the wrong request. */
   editorId: string;
   isOpen: boolean;
   onClose: () => void;
-  /** Envia o motivo (HTML do editor); a recusa do servidor volta como erro e aparece abaixo dele. */
+  /** Sends the reason (editor HTML); the server's refusal comes back as an error and shows below it. */
   onSubmit: (motivoHtml: string) => Promise<void>;
   regras: RegrasDoMotivo;
   titulo: string;
@@ -23,9 +23,9 @@ type Props = {
 const EDITOR_VAZIO = "<p></p>";
 
 /**
- * Decisão sobre a solicitação que exige o motivo (recusar, não atendido,
- * reabrir): o motivo vira comentário e vai para quem precisa agir, por isso é
- * escrito no editor de texto rico, como o comentário.
+ * Decision about the request that requires a reason (refuse, not served,
+ * reopen): the reason becomes a comment and goes to whoever needs to act, so it is
+ * written in the rich text editor, like the comment.
  */
 export function ModalDeMotivo(props: Props) {
   const { editorId, isOpen, onClose, onSubmit, regras, titulo, descricao, rotulo, placeholder, botao } = props;
@@ -67,7 +67,7 @@ export function ModalDeMotivo(props: Props) {
       </div>
       <div className="flex flex-col-reverse gap-2 border-t-[0.5px] border-subtle px-5 py-4 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={handleClose}>
-          Cancelar
+          Cancel
         </Button>
         <Button
           variant={botao.variante}

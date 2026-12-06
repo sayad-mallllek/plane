@@ -49,7 +49,7 @@ export const FilterLabels = observer(function FilterLabels(props: Props) {
   return (
     <>
       <FilterHeader
-        title={`Etiquetas${appliedFiltersCount > 0 ? ` (${appliedFiltersCount})` : ""}`}
+        title={`Labels${appliedFiltersCount > 0 ? ` (${appliedFiltersCount})` : ""}`}
         isPreviewEnabled={previewEnabled}
         handleIsPreviewEnabled={() => setPreviewEnabled(!previewEnabled)}
       />
@@ -73,12 +73,12 @@ export const FilterLabels = observer(function FilterLabels(props: Props) {
                     className="ml-8 text-11 font-medium text-accent-primary"
                     onClick={handleViewToggle}
                   >
-                    {itemsToRender === filteredOptions.length ? "Mostrar menos" : "Mostrar tudo"}
+                    {itemsToRender === filteredOptions.length ? "Show less" : "Show all"}
                   </button>
                 )}
               </>
             ) : (
-              <p className="text-11 text-placeholder italic">Nenhum resultado encontrado</p>
+              <p className="text-11 text-placeholder italic">No results found</p>
             )
           ) : (
             <Loader className="space-y-2">

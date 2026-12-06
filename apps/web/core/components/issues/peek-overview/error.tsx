@@ -25,7 +25,7 @@ export function IssuePeekOverviewError(props: TIssuePeekOverviewError) {
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden">
       <div className="flex flex-shrink-0 justify-start">
-        <Tooltip tooltipContent="Fechar a visualização rápida" isMobile={isMobile}>
+        <Tooltip tooltipContent="Close the quick view" isMobile={isMobile}>
           <button onClick={removeRoutePeekId} className="m-5 h-5 w-5">
             <MoveRight className="h-4 w-4 text-tertiary hover:text-secondary" />
           </button>
@@ -35,8 +35,8 @@ export function IssuePeekOverviewError(props: TIssuePeekOverviewError) {
       <div className="h-full w-full">
         <EmptyState
           image={emptyIssue ?? undefined}
-          title="O chamado não existe"
-          description="O chamado que você procura não existe, foi arquivado ou foi excluído."
+          title="The ticket does not exist"
+          description="The ticket you are looking for does not exist, was archived, or was deleted."
         />
       </div>
     </div>

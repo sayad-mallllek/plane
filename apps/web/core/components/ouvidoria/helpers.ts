@@ -4,12 +4,12 @@
  * See the LICENSE file for details.
  */
 
-// Regras puras das telas de ouvidoria, denúncia, currículos e lista de
-// e-mails, e do passo "ação" no editor de fluxos do robô. Contrato em
+// Pure rules for the ombudsman, anonymous report, résumé and email list
+// screens, and for the "action" step in the bot flow editor. Contract in
 // apps/api-ts/src/modules/{ouvidoria,denuncia,curriculo,contato-email} e
 // `.claude/ouvidoria-denuncia-curriculos.md`.
 
-/** Ações da matriz (`ACTION_CATALOG` do api-ts). Todas de Gestor e admin por padrão. */
+/** Matrix actions (`ACTION_CATALOG` of api-ts). All Manager and admin by default. */
 export const ACOES = {
   OUVIDORIA_READ: "ouvidoria.read",
   OUVIDORIA_CRIAR_SOLICITACAO: "ouvidoria.criar_solicitacao",
@@ -59,32 +59,32 @@ export const buildContatoEmailQuery = (f: TContatoEmailFiltros) =>
     ["include_members", f.isWithMembers ? "true" : ""],
   ]);
 
-/** Página 0 não leva cursor; as outras usam o formato `limite:página:0` da API. */
+/** Page 0 has no cursor; the others use the `limit:page:0` format of the API. */
 export const buildPaginaCursor = (porPagina: number, pagina: number) =>
   pagina ? `${porPagina}:${pagina}:0` : undefined;
 
-/** Endereço público da inscrição de currículo, para divulgar e para copiar. */
+/** Public address of the résumé submission page, to publish and to copy. */
 export const buildLinkDeInscricao = (origem: string, slug: string) =>
   `${origem.replace(/\/+$/, "")}/trabalhe-conosco?workspace=${encodeURIComponent(slug)}`;
 
-/** Origem gravada no currículo → palavra que a tela mostra. */
+/** Origin stored on the résumé → word the screen shows. */
 const ROTULO_DA_ORIGEM: Record<string, string> = { site: "Site", chat: "WhatsApp" };
 
 export const rotuloDaOrigem = (source: string | null | undefined) => ROTULO_DA_ORIGEM[source ?? ""] ?? "WhatsApp";
 
-/** Data e hora no fuso de quem está na tela. */
+/** Date and time in the time zone of whoever is on the screen. */
 export const formatDataHora = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
+  iso ? new Date(iso).toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" }) : "";
 
-/** `YYYY-MM-DD` (dia sem hora) em `dd/mm/aaaa`, sem passar por Date e sem fuso. */
+/** `YYYY-MM-DD` (day without time) as `dd/mm/yyyy`, without going through Date and without a time zone. */
 export const formatDia = (dia: string) => dia.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
 
-/** Separador aceito no campo CCO do Outlook e do Gmail. */
+/** Separator accepted in the BCC field of Outlook and Gmail. */
 export const formatEmailsParaCopiar = (emails: string[]) => emails.join("; ");
 
 export const isOuvidoriaEvent = (event: { entity: string }) => event.entity === "ouvidoria";
 
-// ── Passo "ação" do fluxo do robô ────────────────────────────────────────────
+// ── "Action" step of the bot flow ────────────────────────────────────────────
 
 export type TPassoDeAcao = {
   type: string;
@@ -101,7 +101,7 @@ export type TMudancaDoPasso =
 const withoutVazios = (mapa: Record<string, string>) =>
   Object.fromEntries(Object.entries(mapa).filter(([, valor]) => valor.trim()));
 
-/** Aplica uma mudança da tela ao passo. Trocar o destino zera o que era do anterior. */
+/** Applies a change from the screen to the step. Changing the destination clears what belonged to the previous one. */
 export function updatePassoDeAcao(passo: TPassoDeAcao, mudanca: TMudancaDoPasso): TPassoDeAcao {
   if ("destino" in mudanca) return { type: "action", destino: mudanca.destino, params: {}, prompts: {} };
   if ("param" in mudanca) return { ...passo, params: { ...passo.params, [mudanca.param[0]]: mudanca.param[1] } };

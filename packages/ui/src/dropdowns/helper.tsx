@@ -65,7 +65,7 @@ export interface ICustomSelectProps extends IDropdownProps {
   children: React.ReactNode;
   value: any;
   onChange: any;
-  /** Força a caixa de busca. Omitido, ela aparece sozinha em listas longas. */
+  /** Forces the search box. If omitted, it appears on its own in long lists. */
   searchable?: boolean;
   searchPlaceholder?: string;
   noResultsMessage?: string;
@@ -104,7 +104,7 @@ export interface ICustomSelectItemProps {
   children: React.ReactNode;
   value: any;
   className?: string;
-  /** Texto usado na busca. Sem ele, vale o texto renderizado da opção. */
+  /** Text used in search. Without it, the rendered text of the option applies. */
   query?: string;
 }
 

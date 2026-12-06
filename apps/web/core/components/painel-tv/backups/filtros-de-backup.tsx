@@ -1,9 +1,9 @@
 /**
- * Barra de filtros do painel de backups. Só aparece para quem está usando o
- * painel (logado, ou com `?interativo=1`): na parede ninguém clica em nada.
+ * Filter bar of the backups panel. It only appears to whoever is using the
+ * panel (logged in, or with `?interativo=1`): on the wall nobody clicks anything.
  *
- * Cada escolha vai para a URL, então o filtro que a infra montou se manda por
- * link e chega igual do outro lado.
+ * Each choice goes to the URL, so the filter the infra team built is sent by
+ * link and arrives the same on the other side.
  */
 import { Search, X } from "lucide-react";
 import { FUNDO_DO_CARTAO } from "../cores";
@@ -27,7 +27,7 @@ type Props = {
 
 const CAIXA = "rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-lg text-white";
 
-/** `<select>` cru: a página roda fora do layout do produto, sem os componentes dele. */
+/** Bare `<select>`: the page runs outside the product layout, without its components. */
 function Escolha({
   rotulo,
   valor,
@@ -65,19 +65,19 @@ export function FiltrosDeBackup({ filtros, dias, aoFiltrar, aoTrocarDias }: Prop
         <input
           type="search"
           className={`${CAIXA} w-72 pl-10`}
-          placeholder="Buscar entidade ou código"
+          placeholder="Search entity or code"
           value={filtros.entidade}
           onChange={(evento) => aoFiltrar({ entidade: evento.target.value })}
-          aria-label="Buscar entidade ou código"
+          aria-label="Search entity or code"
         />
       </div>
 
       <Escolha
-        rotulo="Sistema"
+        rotulo="System"
         valor={filtros.sistema === null ? "" : String(filtros.sistema)}
         aoMudar={(valor) => aoFiltrar({ sistema: valor === "" ? null : Number(valor) })}
       >
-        <option value="">Todos</option>
+        <option value="">All</option>
         {SISTEMAS_DO_BACKUP.map((sistema) => (
           <option key={sistema.codigo} value={sistema.codigo}>
             {sistema.nome}
@@ -86,11 +86,11 @@ export function FiltrosDeBackup({ filtros, dias, aoFiltrar, aoTrocarDias }: Prop
       </Escolha>
 
       <Escolha
-        rotulo="Situação"
+        rotulo="Status"
         valor={filtros.situacao ?? ""}
         aoMudar={(valor) => aoFiltrar({ situacao: isSituacaoDoBackup(valor) ? valor : null })}
       >
-        <option value="">Todas</option>
+        <option value="">All</option>
         {SITUACOES_DO_BACKUP.map((situacao) => (
           <option key={situacao} value={situacao}>
             {ROTULO_DA_SITUACAO[situacao]}
@@ -98,7 +98,7 @@ export function FiltrosDeBackup({ filtros, dias, aoFiltrar, aoTrocarDias }: Prop
         ))}
       </Escolha>
 
-      <Escolha rotulo="Ordem" valor={filtros.ordem} aoMudar={(valor) => aoFiltrar({ ordem: valor as OrdemDoBackup })}>
+      <Escolha rotulo="Sort" valor={filtros.ordem} aoMudar={(valor) => aoFiltrar({ ordem: valor as OrdemDoBackup })}>
         {ORDENS_DO_BACKUP.map((ordem) => (
           <option key={ordem} value={ordem}>
             {ROTULO_DA_ORDEM[ordem]}
@@ -107,7 +107,7 @@ export function FiltrosDeBackup({ filtros, dias, aoFiltrar, aoTrocarDias }: Prop
       </Escolha>
 
       <label className="flex items-center gap-2">
-        <span className="text-base text-white/60">Janela</span>
+        <span className="text-base text-white/60">Window</span>
         <input
           type="number"
           min={1}
@@ -115,9 +115,9 @@ export function FiltrosDeBackup({ filtros, dias, aoFiltrar, aoTrocarDias }: Prop
           className={`${CAIXA} w-24`}
           value={dias}
           onChange={(evento) => aoTrocarDias(Number(evento.target.value))}
-          aria-label="Janela em dias"
+          aria-label="Window in days"
         />
-        <span className="text-base text-white/60">dia(s)</span>
+        <span className="text-base text-white/60">day(s)</span>
       </label>
 
       {temFiltro && (
@@ -127,7 +127,7 @@ export function FiltrosDeBackup({ filtros, dias, aoFiltrar, aoTrocarDias }: Prop
           className="text-base flex items-center gap-1 rounded-lg border border-white/20 px-3 py-2 text-white/70 transition hover:text-white"
         >
           <X className="size-4" aria-hidden />
-          Limpar filtros
+          Clear filters
         </button>
       )}
     </div>

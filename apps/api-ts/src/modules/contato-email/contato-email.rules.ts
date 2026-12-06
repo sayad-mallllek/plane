@@ -1,9 +1,9 @@
 /**
- * Regras puras da lista de e-mails dos responsáveis (legado
- * `intra_responsavelemails.php`): filtros, opt-in, deduplicação e o CSV.
+ * Pure rules for the contacts email list (legacy
+ * `intra_responsavelemails.php`): filters, opt-in, deduplication and the CSV.
  *
- * Opt-in: só entra quem tem `receive_messages` ligado. É o campo que o
- * cadastro de Responsáveis já usa para "aceita receber mensagens".
+ * Opt-in: only those with `receive_messages` on are included. It is the field the
+ * Contacts registration already uses for "accepts messages".
  */
 import type { Prisma } from "@prisma/client";
 import { isEmailValido } from "@utils/email-valido";
@@ -21,7 +21,7 @@ export type EmailDaLista = { email: string; name: string; entity_name: string | 
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const ROTULO_DA_ORIGEM: Record<OrigemDoEmail, string> = { responsavel: "Responsável", interno: "Interno" };
+const ROTULO_DA_ORIGEM: Record<OrigemDoEmail, string> = { responsavel: "Contact", interno: "Internal" };
 
 export function readFiltrosDaLista(query: Record<string, unknown>): FiltrosDaLista {
   const entityId = String(query.entity_id ?? "");
@@ -55,7 +55,7 @@ export function buildContatoWhere(workspaceId: string, filtros: FiltrosDaLista):
   };
 }
 
-/** Primeira ocorrência de cada e-mail vence; e-mail inválido não entra na lista de disparo. */
+/** First occurrence of each email wins; an invalid email does not enter the bulk messaging list. */
 export function mergeEmails(itens: EmailDaLista[]): EmailDaLista[] {
   const porEmail = new Map<string, EmailDaLista>();
   for (const item of itens) {
@@ -71,11 +71,11 @@ const celula = (valor: string | null) => {
   return /[";\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
 };
 
-/** Marca de ordem de bytes: sem ela o Excel abre o UTF-8 como Latin-1 e estraga os acentos. */
+/** Byte order mark: without it Excel opens the UTF-8 as Latin-1 and garbles accents. */
 export const BOM = String.fromCharCode(0xfeff);
 
-/** CSV para o Excel em pt-BR: `;` como separador e BOM para os acentos. */
+/** CSV for Excel: `;` as separator and BOM for accents. */
 export function buildEmailsCsv(itens: EmailDaLista[]): string {
   const linhas = itens.map((i) => [i.email, i.name, i.entity_name, ROTULO_DA_ORIGEM[i.origem]].map(celula).join(";"));
-  return `${BOM}${["e-mail;nome;entidade;origem", ...linhas].join("\r\n")}\r\n`;
+  return `${BOM}${["email;name;entity;source", ...linhas].join("\r\n")}\r\n`;
 }

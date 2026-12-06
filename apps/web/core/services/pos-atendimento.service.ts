@@ -1,7 +1,7 @@
 /**
- * Pós-atendimento (`/workspaces/:slug/pos-atendimento/`). Contrato em
- * apps/api-ts/src/modules/pos-atendimento e `.claude/pos-atendimento.md`. Erros de
- * escrita sobem com o corpo da API (`{detail, errors}`) para a tela pôr cada um no campo.
+ * After-service follow-up (`/workspaces/:slug/pos-atendimento/`). Contract in
+ * apps/api-ts/src/modules/pos-atendimento and `.claude/pos-atendimento.md`. Write errors
+ * bubble up with the API body (`{detail, errors}`) so the screen can put each one in its field.
  */
 import { API_BASE_URL } from "@plane/constants";
 import type {

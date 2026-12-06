@@ -44,7 +44,7 @@ export const WorkspaceInvitationsListItem = observer(function WorkspaceInvitatio
   // derived values
   const invitationDetails = getWorkspaceInvitationDetails(invitationId);
   const currentWorkspaceMemberInfo = workspaceInfoBySlug(workspaceSlug.toString());
-  // Trocar a função do convite e removê-lo: o que as rotas de convite conferem (`workspace.invite`).
+  // Changing the invitation role and removing it: what the invitation routes check (`workspace.invite`).
   const canManageInvitation = can("workspace.invite");
 
   const handleRemoveInvitation = async () => {
@@ -54,15 +54,15 @@ export const WorkspaceInvitationsListItem = observer(function WorkspaceInvitatio
       await deleteMemberInvitation(workspaceSlug.toString(), invitationDetails.id);
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Sucesso!",
-        message: "Convite removido com sucesso.",
+        title: "Success!",
+        message: "Invitation removed successfully.",
       });
     } catch (err: unknown) {
       const error = err as { error?: string };
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: error?.error || "Algo deu errado. Tente novamente.",
+        title: "Error!",
+        message: error?.error || "Something went wrong. Please try again.",
       });
     }
   };
@@ -155,15 +155,15 @@ export const WorkspaceInvitationsListItem = observer(function WorkspaceInvitatio
                 const error = err as { error?: string };
                 setToast({
                   type: TOAST_TYPE.ERROR,
-                  title: "Erro!",
-                  message: error?.error || "Ocorreu um erro ao atualizar a função do membro. Tente novamente.",
+                  title: "Error!",
+                  message: error?.error || "An error occurred while updating the member role. Please try again.",
                 });
               });
             }}
             disabled={!canManageInvitation}
             placement="bottom-end"
           >
-            {/* As opções são o nível que será gravado no convite (dado), não uma decisão sobre quem convida. */}
+            {/* The options are the level that will be saved on the invitation (data), not a decision about who invites. */}
             {Object.keys(ROLE).map((key) => (
               <CustomSelect.Option key={key} value={parseInt(key, 10)}>
                 <>{ROLE[parseInt(key) as keyof typeof ROLE]}</>

@@ -35,7 +35,7 @@ export const DefaultWorkspaceViewQuickActions = observer(function DefaultWorkspa
       setToast({
         type: TOAST_TYPE.SUCCESS,
         title: "Link copiado!",
-        message: "Link da visualização copiado para a área de transferência.",
+        message: "View link copied to the clipboard.",
       });
     });
   const handleOpenInNewTab = () => window.open(`/${viewLink}`, "_blank");

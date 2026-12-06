@@ -33,7 +33,7 @@ const OPCOES = { revalidateOnFocus: false, keepPreviousData: true } as const;
 const refreshPorPrefixo = (prefixo: string) =>
   mutateGlobal((key) => typeof key === "string" && key.startsWith(prefixo));
 
-/** O que quem está logado pode fazer nestas telas (matriz de ações). */
+/** What the logged-in person can do on these screens (action matrix). */
 export function useOuvidoriaPermissoes(slug: string | undefined) {
   const { can, isLoading } = useMyWorkspaceActions(slug);
   return {
@@ -72,7 +72,7 @@ export function useOuvidoria(slug: string | undefined, filtros: TOuvidoriaFiltro
   return { data, error, isLoading, isFetching: isValidating, refetch: mutate, markLida, createSolicitacao };
 }
 
-/** Quem pode receber uma solicitação: a lista do seletor de atendente. */
+/** Who can receive a request: the agent picker list. */
 export function useAtendentes(slug: string | undefined, enabled: boolean) {
   const isPronto = !!slug && enabled;
   const { data, error, isLoading, isValidating, mutate } = useSWR(
@@ -83,7 +83,7 @@ export function useAtendentes(slug: string | undefined, enabled: boolean) {
   return { data: data ?? [], error, isLoading, isFetching: isValidating, refetch: mutate };
 }
 
-/** Contador do menu. Só pergunta à API quando a pessoa pode ler a ouvidoria. */
+/** Menu counter. Only asks the API when the person can read the ombudsman. */
 export function useOuvidoriaNaoLidas(slug: string | undefined, enabled: boolean) {
   useRealtimeRefetch(isOuvidoriaEvent, () => void refreshPorPrefixo(OUVIDORIA));
   const isPronto = !!slug && enabled;
@@ -95,7 +95,7 @@ export function useOuvidoriaNaoLidas(slug: string | undefined, enabled: boolean)
   return { count: data?.count ?? 0, data, error, isLoading, isFetching: isValidating, refetch: mutate };
 }
 
-// ── Denúncia ─────────────────────────────────────────────────────────────────
+// ── Anonymous report ─────────────────────────────────────────────────────────
 
 const DENUNCIAS = "DENUNCIAS_";
 
@@ -115,7 +115,7 @@ export function useDenuncias(slug: string | undefined, cursor: string | undefine
   return { data, error, isLoading, isFetching: isValidating, refetch: mutate, create };
 }
 
-// ── Currículos ───────────────────────────────────────────────────────────────
+// ── Résumés ──────────────────────────────────────────────────────────────────
 
 const CURRICULOS = "CURRICULOS_";
 
@@ -173,11 +173,11 @@ export function useConfigDeCurriculos(slug: string | undefined, enabled: boolean
   return { data, error, isLoading, isFetching: isValidating, refetch: mutate, save };
 }
 
-// ── Lista de e-mails dos responsáveis ───────────────────────────────────────
+// ── Managers' email list ───────────────────────────────────────────────
 
 /**
- * A lista só é gerada quando a pessoa pede (`gerada`): cada geração é uma
- * exportação de dado pessoal e entra na auditoria.
+ * The list is only generated when the person asks (`gerada`): each generation is an
+ * export of personal data and goes into the audit.
  */
 export function useListaDeEmails(slug: string | undefined, gerada: TContatoEmailFiltros | null) {
   const query = gerada ? buildContatoEmailQuery(gerada) : "";

@@ -1,5 +1,5 @@
-// Regras puras do token de redefinição de senha. Só o hash (SHA-256) vai para o
-// banco: quem lê a tabela não consegue usar o link. O token vale uma vez e expira.
+// Pure rules of the password reset token. Only the hash (SHA-256) goes to the
+// database: whoever reads the table cannot use the link. The token is single-use and expires.
 
 import { createHash, randomBytes } from "crypto";
 
@@ -30,7 +30,7 @@ export function readResetTokenState(row: ResetTokenRow | null, now: Date): Reset
   return "valid";
 }
 
-/** O link carrega o id do usuário em base64url (o `uidb64` que a tela já espera). */
+/** The link carries the user id in base64url (the `uidb64` the screen already expects). */
 export function encodeUid(id: string): string {
   return Buffer.from(id, "utf8").toString("base64url");
 }

@@ -30,9 +30,9 @@ import { buildInicioDaSolicitacao } from "@utils/intake";
 import { movimentacaoService } from "@modules/issue/movimentacao.service";
 
 /**
- * Views no formato que o frontend consome (`IProjectView`, snake_case, com
- * `project`/`workspace` em vez de `projectId`/`workspaceId`). Devolver o objeto
- * do Prisma cru faz a tela de views perder projeto, filtros e travamento.
+ * Views in the format the frontend consumes (`IProjectView`, snake_case, with
+ * `project`/`workspace` instead of `projectId`/`workspaceId`). Returning the raw Prisma object
+ * makes the views screen lose project, filters and locking.
  */
 function serializeView(v: any, isFavorite = false) {
   return {
@@ -62,7 +62,7 @@ function serializeView(v: any, isFavorite = false) {
   };
 }
 
-/** Bloco `*_detail` de usuário que o frontend espera (`IUserLite`). */
+/** User `*_detail` block the frontend expects (`IUserLite`). */
 function userLite(u: any) {
   return {
     id: u?.id ?? null,
@@ -76,9 +76,9 @@ function userLite(u: any) {
 }
 
 /**
- * O Django guarda a lista de projetos exportados no próprio registro
- * (ExporterHistory.project, um array). Aqui ela vive em `filters.project`;
- * jobs antigos só têm `projectId`, então os dois casos viram array.
+ * Django stores the list of exported projects in the record itself
+ * (ExporterHistory.project, an array). Here it lives in `filters.project`;
+ * old jobs only have `projectId`, so both cases become an array.
  */
 function exportedProjectIds(job: any): string[] {
   const fromFilters = (job.filters as any)?.project;
@@ -87,9 +87,9 @@ function exportedProjectIds(job: any): string[] {
 }
 
 /**
- * Histórico de exportação no formato da tela "Exportações anteriores"
- * (`IExportData`). `initiated_by_detail` nunca vem nulo: a tela desestrutura o
- * objeto direto e quebraria com null.
+ * Export history in the format of the "Previous exports" screen
+ * (`IExportData`). `initiated_by_detail` is never null: the screen destructures
+ * the object directly and would break with null.
  */
 function serializeExportJob(job: any, initiators: Map<string, any>) {
   return {
@@ -118,10 +118,10 @@ const USER_LITE_SELECT = {
   avatarUrl: true,
 } as const;
 
-/** Formatos aceitos na exportação — mesma lista do Django. */
+/** Formats accepted for export — same list as Django. */
 const EXPORT_PROVIDERS = ["csv", "xlsx", "json"];
 
-/** Ids das views que o usuário marcou como favoritas (tabela `user_favorites`). */
+/** Ids of the views the user marked as favorites (`user_favorites` table). */
 async function favoriteViewIds(workspaceId: string, userId: string, viewIds: string[]): Promise<Set<string>> {
   if (!viewIds.length) return new Set();
   const favorites = await prisma.userFavorite.findMany({
@@ -168,15 +168,15 @@ export const premiumModule = new Elysia()
       const b = body as any;
       if (!b.duration_minutes || !b.logged_date) {
         set.status = 400;
-        return { detail: "duration_minutes e logged_date são obrigatórios." };
+        return { detail: "duration_minutes and logged_date are required." };
       }
 
-      // Duração precisa virar inteiro positivo aqui: um "abc" gravado como NaN
-      // reaparece na tela como "NaNh NaNm".
+      // Duration must become a positive integer here: an "abc" stored as NaN
+      // reappears on screen as "NaNh NaNm".
       const minutos = Math.trunc(Number(b.duration_minutes));
       if (!Number.isFinite(minutos) || minutos <= 0) {
         set.status = 400;
-        return { detail: "duration_minutes deve ser um número de minutos maior que zero." };
+        return { detail: "duration_minutes must be a number of minutes greater than zero." };
       }
 
       const log = await prisma.issueTimeLog.create({
@@ -208,7 +208,7 @@ export const premiumModule = new Elysia()
         const minutos = Math.trunc(Number(b.duration_minutes));
         if (!Number.isFinite(minutos) || minutos <= 0) {
           set.status = 400;
-          return { detail: "duration_minutes deve ser um número de minutos maior que zero." };
+          return { detail: "duration_minutes must be a number of minutes greater than zero." };
         }
         data.durationMinutes = minutos;
       }
@@ -375,7 +375,7 @@ export const premiumModule = new Elysia()
     const b = body as any;
     if (!b.source) {
       set.status = 400;
-      return { detail: "source é obrigatório (jira|linear|asana|clickup|github|notion|confluence|csv)." };
+      return { detail: "source is required (jira|linear|asana|clickup|github|notion|confluence|csv)." };
     }
     const job = await prisma.importJob.create({
       data: {
@@ -403,12 +403,12 @@ export const premiumModule = new Elysia()
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.ISSUE_EXPORT);
     const b = body as any;
-    // A tela de exportação manda {provider, project: string[], multiple};
-    // chamadas internas mais antigas mandam {format, project_id}.
+    // The export screen sends {provider, project: string[], multiple};
+    // older internal calls send {format, project_id}.
     const provider = b.provider ?? b.format ?? "csv";
     if (!EXPORT_PROVIDERS.includes(provider)) {
       set.status = 400;
-      return { detail: `Formato '${provider}' não suportado. Use csv, xlsx ou json.` };
+      return { detail: `Format '${provider}' is not supported. Use csv, xlsx or json.` };
     }
     const projectIds: string[] = Array.isArray(b.project) ? b.project : b.project_id ? [b.project_id] : [];
     const job = await prisma.exportJob.create({
@@ -416,8 +416,8 @@ export const premiumModule = new Elysia()
         workspaceId: ws.id,
         projectId: projectIds[0] ?? null,
         format: provider,
-        // `project` fica nos filtros porque a exportação é de vários projetos e
-        // a coluna projectId só guarda um.
+        // `project` stays in the filters because the export covers several projects and
+        // the projectId column only holds one.
         filters: {
           ...(b.filters ?? {}),
           project: projectIds,
@@ -434,13 +434,13 @@ export const premiumModule = new Elysia()
   })
 
   /**
-   * Histórico de exportações (Django: ExportIssuesEndpoint.get). A tela
-   * "Exportações anteriores" pagina por cursor e mostra quem exportou, quantos
-   * projetos, o formato, o status e o link de download.
+   * Export history (Django: ExportIssuesEndpoint.get). The screen
+   * "Previous exports" paginates by cursor and shows who exported, how many
+   * projects, the format, the status and the download link.
    */
   .get("/workspaces/:slug/export-issues/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
-    // O histórico traz o link de download do que foi exportado: mesma ação.
+    // The history carries the download link of what was exported: same action.
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.ISSUE_EXPORT);
     const where = { workspaceId: ws.id };
     const page = await paginate({
@@ -457,8 +457,8 @@ export const premiumModule = new Elysia()
         return jobs.map((j) => serializeExportJob(j, byId));
       },
     });
-    // O paginador do Django devolve também count/total_pages/extra_stats, e o
-    // tipo IExportServiceResponse do frontend os declara.
+    // The Django paginator also returns count/total_pages/extra_stats, and the
+    // IExportServiceResponse type in the frontend declares them.
     const limitPorPagina = Number(page.next_cursor.split(":")[0]) || 100;
     return {
       ...page,
@@ -500,7 +500,7 @@ export const premiumModule = new Elysia()
     const b = body as any;
     if (!b.name) {
       set.status = 400;
-      return { detail: "O nome é obrigatório." };
+      return { detail: "Name is required." };
     }
     const type = await prisma.issueType.create({
       data: {
@@ -535,7 +535,7 @@ export const premiumModule = new Elysia()
     const b = body as any;
     if (!b.name || !b.property_type) {
       set.status = 400;
-      return { detail: "name e property_type são obrigatórios." };
+      return { detail: "name and property_type are required." };
     }
     const prop = await prisma.issueProperty.create({
       data: {
@@ -592,7 +592,7 @@ export const premiumModule = new Elysia()
       } catch (e: any) {
         if (e?.code === "P2002") {
           set.status = 409;
-          return { detail: "Você já reagiu." };
+          return { detail: "You already reacted." };
         }
         throw e;
       }
@@ -633,7 +633,7 @@ export const premiumModule = new Elysia()
       } catch (e: any) {
         if (e?.code === "P2002") {
           set.status = 409;
-          return { detail: "Você já votou." };
+          return { detail: "You already voted." };
         }
         throw e;
       }
@@ -680,7 +680,7 @@ export const premiumModule = new Elysia()
       } catch (e: any) {
         if (e?.code === "P2002") {
           set.status = 409;
-          return { detail: "Você já está inscrito." };
+          return { detail: "You are already subscribed." };
         }
         throw e;
       }
@@ -688,11 +688,11 @@ export const premiumModule = new Elysia()
   )
 
   /**
-   * Situação da inscrição do usuário atual.
+   * Current user subscription status.
    *
-   * O frontend consulta este GET para desenhar o sino do chamado como "seguindo"
-   * ou "não seguindo". Ele não existia: a chamada dava 404 e o botão mostrava
-   * sempre o mesmo estado, independentemente da inscrição.
+   * The frontend queries this GET to draw the ticket bell as "following"
+   * or "not following". It did not exist: the call returned 404 and the button always showed
+   * the same state, regardless of the subscription.
    */
   .get(
     "/workspaces/:slug/projects/:project_id/issues/:issue_id/subscribe/",
@@ -706,7 +706,7 @@ export const premiumModule = new Elysia()
     }
   )
 
-  /** Cancelar a inscrição pelo mesmo caminho de criá-la, como o frontend faz. */
+  /** Cancel the subscription via the same path used to create it, as the frontend does. */
   .delete(
     "/workspaces/:slug/projects/:project_id/issues/:issue_id/subscribe/",
     async ({ params: { slug, project_id, issue_id }, user, set }) => {
@@ -740,9 +740,9 @@ export const premiumModule = new Elysia()
   // ─────────────────────────────────────────────────────────────────────────
 
   /**
-   * Ajuste de datas em massa — é o que a linha do tempo usa ao arrastar várias
-   * barras de uma vez. Não tinha sido migrado: cada arrasto múltiplo dava 404 e
-   * as datas não gravavam.
+   * Bulk date adjustment — it is what the timeline uses when dragging several
+   * bars at once. It had not been migrated: each multi-drag returned 404 and
+   * the dates were not saved.
    */
   .post(
     "/workspaces/:slug/projects/:project_id/issue-dates/",
@@ -756,7 +756,7 @@ export const premiumModule = new Elysia()
       }>;
       if (!Array.isArray(updates) || updates.length === 0) {
         set.status = 400;
-        return { detail: "Informe ao menos uma alteração em `updates`." };
+        return { detail: "Provide at least one change in `updates`." };
       }
       for (const u of updates) {
         if (!u?.id) continue;
@@ -773,9 +773,9 @@ export const premiumModule = new Elysia()
   )
 
   /**
-   * Lixeira do projeto: chamados com exclusão lógica, para consulta e
-   * recuperação. A listagem normal filtra `deletedAt: null`, então sem esta
-   * rota não havia como enxergá-los.
+   * Project trash: soft-deleted tickets, for lookup and
+   * recovery. The normal listing filters `deletedAt: null`, so without this
+   * route there was no way to see them.
    */
   .get("/workspaces/:slug/projects/:project_id/deleted-issues/", async ({ params: { slug, project_id }, user }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -796,15 +796,15 @@ export const premiumModule = new Elysia()
       const { role } = await requireProjectAction(ws.id, project_id, user.id, EProjectAction.ISSUE_EDIT_ALL);
 
       const b = body as any;
-      // Em lote não há "antes" por chamado: mandar prioridade já é alterá-la. E
-      // mover em lote pula a matriz de transições (canTransition é por chamado),
-      // então só quem move para qualquer etapa pode.
+      // In bulk there is no per-ticket "before": sending priority already means changing it. And
+      // bulk moving skips the transition matrix (canTransition is per ticket),
+      // so only someone who can move to any stage can.
       if (b.priority !== undefined) requireRoleAction(role, EProjectAction.ISSUE_PRIORITY);
       if (b.state !== undefined) requireRoleAction(role, EProjectAction.STATE_MOVE_UNRESTRICTED);
       const issueIds: string[] = b.issue_ids ?? [];
       if (!issueIds.length) {
         set.status = 400;
-        return { detail: "issue_ids é obrigatório." };
+        return { detail: "issue_ids is required." };
       }
 
       const data: any = { updatedById: user.id };
@@ -812,8 +812,8 @@ export const premiumModule = new Elysia()
       if (b.priority !== undefined) data.priority = b.priority;
       if (b.target_date !== undefined) data.targetDate = vencimentoRecebido(b.target_date);
 
-      // Etapa de antes, para a mudança em massa entrar no histórico como a do PATCH:
-      // os marcos dos relatórios e a data de conclusão leem esse histórico.
+      // Previous stage, so the bulk change enters history like the PATCH one:
+      // report milestones and the completion date read that history.
       const antes =
         b.state !== undefined
           ? await prisma.issue.findMany({
@@ -822,7 +822,7 @@ export const premiumModule = new Elysia()
             })
           : [];
 
-      // Mesma regra do PATCH: quem troca a etapa precisa ter comentado em CADA chamado.
+      // Same rule as PATCH: whoever changes the stage must have commented on EACH ticket.
       await movimentacaoService.requireComentarioAntesDeMover({
         issueIds: antes.filter((c) => c.stateId !== b.state).map((c) => c.id),
         userId: user.id,
@@ -835,9 +835,9 @@ export const premiumModule = new Elysia()
         data,
       });
 
-      // Um chamado por vez, pela sincronização idempotente (@utils/vinculos-do-chamado):
-      // carimbar em lote com o mesmo deleted_at colidia com a chave única.
-      // Mudar o estado em massa também fecha (ou reabre) as solicitações de origem.
+      // One ticket at a time, via idempotent sync (@utils/vinculos-do-chamado):
+      // stamping in bulk with the same deleted_at collided with the unique key.
+      // Changing state in bulk also closes (or reopens) the origin requests.
       const etapaNova =
         b.state !== undefined
           ? await prisma.state.findFirst({ where: { id: b.state }, select: { group: true, name: true } })
@@ -932,7 +932,7 @@ export const premiumModule = new Elysia()
     const b = body as any;
     if (!b.name) {
       set.status = 400;
-      return { detail: "O nome é obrigatório." };
+      return { detail: "Name is required." };
     }
     const view = await prisma.issueView.create({
       data: {
@@ -975,7 +975,7 @@ export const premiumModule = new Elysia()
     const b = body as any;
     if (!b.name) {
       set.status = 400;
-      return { detail: "O nome é obrigatório." };
+      return { detail: "Name is required." };
     }
     const view = await prisma.issueView.create({
       data: {
@@ -995,11 +995,11 @@ export const premiumModule = new Elysia()
   })
 
   /**
-   * Detalhe, edição e remoção de uma visualização — inclusive no caminho com
-   * projeto, que é o que o frontend usa.
+   * Detail, edit and removal of a view — including on the path with a
+   * project, which is what the frontend uses.
    *
-   * Só existiam as versões de espaço de trabalho: abrir, renomear ou excluir
-   * uma visualização salva DENTRO de um sistema devolvia 404.
+   * Only the workspace versions existed: opening, renaming or deleting
+   * a view saved INSIDE a system returned 404.
    */
   .get("/workspaces/:slug/views/:view_id/", async ({ params: { slug, view_id }, user, set }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -1007,7 +1007,7 @@ export const premiumModule = new Elysia()
     const view = await prisma.issueView.findFirst({ where: { id: view_id, workspaceId: ws.id, deletedAt: null } });
     if (!view) {
       set.status = 404;
-      return { detail: "Visualização não encontrada." };
+      return { detail: "View not found." };
     }
     const favoritas = await favoriteViewIds(ws.id, user.id, [view.id]);
     return serializeView(view, favoritas.has(view.id));
@@ -1021,7 +1021,7 @@ export const premiumModule = new Elysia()
       const view = await prisma.issueView.findFirst({ where: { id: view_id, projectId: project_id, deletedAt: null } });
       if (!view) {
         set.status = 404;
-        return { detail: "Visualização não encontrada." };
+        return { detail: "View not found." };
       }
       const favoritas = await favoriteViewIds(ws.id, user.id, [view.id]);
       return serializeView(view, favoritas.has(view.id));
@@ -1043,7 +1043,7 @@ export const premiumModule = new Elysia()
       const { count } = await prisma.issueView.updateMany({ where: { id: view_id, projectId: project_id }, data });
       if (!count) {
         set.status = 404;
-        return { detail: "Visualização não encontrada." };
+        return { detail: "View not found." };
       }
       return serializeView(await prisma.issueView.findUnique({ where: { id: view_id } }));
     }
@@ -1085,12 +1085,12 @@ export const premiumModule = new Elysia()
   })
 
   // ─────────────────────────────────────────────────────────────────────────
-  // VIEWS FAVORITAS DO USUÁRIO
-  // Django: IssueViewFavoriteViewSet. Grava na mesma tabela dos demais
-  // favoritos (user_favorites, entity_type = "view"), então a barra lateral e
-  // estas rotas enxergam sempre o mesmo registro.
-  // Diferente do Django, basta ser membro do projeto: favoritar é preferência
-  // pessoal, como já acontece em /workspaces/:slug/user-favorites/.
+  // USER FAVORITE VIEWS
+  // Django: IssueViewFavoriteViewSet. Writes to the same table as the other
+  // favorites (user_favorites, entity_type = "view"), so the sidebar and
+  // these routes always see the same record.
+  // Unlike Django, being a project member is enough: favoriting is a
+  // personal preference, as already happens in /workspaces/:slug/user-favorites/.
   // ─────────────────────────────────────────────────────────────────────────
 
   .get(
@@ -1136,17 +1136,17 @@ export const premiumModule = new Elysia()
       const viewId = (body as any)?.view;
       if (!viewId) {
         set.status = 400;
-        return { detail: "O campo `view` é obrigatório." };
+        return { detail: "The `view` field is required." };
       }
 
       const view = await prisma.issueView.findFirst({ where: { id: viewId, projectId: project_id, deletedAt: null } });
       if (!view) {
         set.status = 404;
-        return { detail: "Visualização não encontrada." };
+      return { detail: "View not found." };
       }
 
-      // Favoritar duas vezes não pode duplicar a linha: a barra lateral mostraria
-      // a mesma view repetida e o desfavoritar deixaria sobra.
+      // Favoriting twice must not duplicate the row: the sidebar would show
+      // the same view repeated and unfavoriting would leave a leftover.
       const jaFavorita = await prisma.userFavorite.findFirst({
         where: { workspaceId: ws.id, userId: user.id, entityType: "view", entityId: viewId, deletedAt: null },
       });
@@ -1170,7 +1170,7 @@ export const premiumModule = new Elysia()
       });
       if (!count) {
         set.status = 404;
-        return { detail: "Favorito não encontrado." };
+      return { detail: "Favorite not found." };
       }
       set.status = 204;
       return null;

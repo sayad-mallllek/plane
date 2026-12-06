@@ -1,6 +1,6 @@
 /**
- * Hooks da wiki do espaço. As telas não chamam serviço nem store direto:
- * leem daqui a árvore, as arquivadas, a busca e o que a pessoa pode fazer.
+ * Hooks for the workspace wiki. Screens do not call the service or store directly:
+ * they read the tree, archived pages, search, and what the user can do from here.
  */
 import { useEffect } from "react";
 import useSWR from "swr";
@@ -11,18 +11,18 @@ import { EPageStoreType, usePageStore } from "@/plane-web/hooks/store";
 
 export const WIKI_STORE = EPageStoreType.WORKSPACE;
 
-/** Espera de digitação antes de consultar a busca da wiki. */
+/** Typing delay before querying the wiki search. */
 const ESPERA_DA_BUSCA_MS = 300;
 
 /**
- * O que a pessoa pode na wiki (`wiki.view`, `wiki.edit`, `page.manage.all`).
- * Leva as ações ao store, que as páginas consultam para decidir o que mostrar.
+ * What the user can do in the wiki (`wiki.view`, `wiki.edit`, `page.manage.all`).
+ * Brings the actions into the store, which pages query to decide what to show.
  */
 export function useWikiAcoes(workspaceSlug: string | undefined) {
   const { setMinhasAcoes, canCurrentUserViewWiki, canCurrentUserEditWiki } = usePageStore(WIKI_STORE);
   const { data, isLoading, error } = useMyWorkspaceActions(workspaceSlug);
 
-  // Sincroniza o store com a resposta da API; não é carga de dado.
+  // Syncs the store with the API response; this is not data loading.
   useEffect(() => {
     setMinhasAcoes(data?.permissions ?? []);
   }, [data, setMinhasAcoes]);
@@ -30,7 +30,7 @@ export function useWikiAcoes(workspaceSlug: string | undefined) {
   return { canView: canCurrentUserViewWiki, canEdit: canCurrentUserEditWiki, isLoading: isLoading || !data, error };
 }
 
-/** A árvore da wiki (páginas ativas que a pessoa enxerga). */
+/** The wiki tree (active pages the user can see). */
 export function useWikiTree(workspaceSlug: string | undefined, enabled = true) {
   const { fetchTree, treePages } = usePageStore(WIKI_STORE);
   const chave = workspaceSlug && enabled ? `WIKI_TREE_${workspaceSlug}` : null;
@@ -40,7 +40,7 @@ export function useWikiTree(workspaceSlug: string | undefined, enabled = true) {
   return { data: treePages, error, isLoading, isFetching: isValidating, refetch: mutate };
 }
 
-/** Páginas arquivadas da wiki, carregadas só quando a seção é aberta. */
+/** Archived wiki pages, loaded only when the section is opened. */
 export function useWikiArchived(workspaceSlug: string | undefined, enabled: boolean) {
   const { fetchArchived, archivedPages } = usePageStore(WIKI_STORE);
   const chave = workspaceSlug && enabled ? `WIKI_ARCHIVED_${workspaceSlug}` : null;
@@ -48,7 +48,7 @@ export function useWikiArchived(workspaceSlug: string | undefined, enabled: bool
   return { data: archivedPages, error, isLoading, isFetching: isValidating, refetch: mutate };
 }
 
-/** Busca no título e no texto das páginas da wiki. */
+/** Search in the title and text of wiki pages. */
 export function useWikiSearch(workspaceSlug: string | undefined, termo: string) {
   const { service } = usePageStore(WIKI_STORE);
   const termoFinal = useDebounce(termo.trim(), ESPERA_DA_BUSCA_MS);

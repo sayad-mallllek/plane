@@ -32,7 +32,7 @@ const SidebarDropdownItem = observer(function SidebarDropdownItem(props: TProps)
   const { workspaceSlug } = useParams();
   // hooks
   const { t } = useTranslation();
-  // Os atalhos só aparecem no espaço ativo: só ele busca a matriz de ações.
+  // Shortcuts only show in the active workspace: only it fetches the action matrix.
   const isActiveWorkspace = workspace.id === activeWorkspace?.id;
   const { can } = useMyWorkspaceActions(isActiveWorkspace ? workspace.slug : undefined);
 

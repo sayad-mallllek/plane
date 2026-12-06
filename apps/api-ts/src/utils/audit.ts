@@ -1,22 +1,22 @@
 /**
- * Trilha de auditoria (LGPD).
+ * Audit trail (LGPD).
  *
- * A LGPD exige que o tratamento de dados pessoais seja rastreável: quem acessou,
- * o quê, quando e de onde. Aqui registramos tanto ESCRITAS quanto LEITURAS de
- * dados pessoais (abrir/visualizar um chamado, ver dados de um membro, imprimir,
- * exportar), porque acesso também é tratamento.
+ * LGPD requires that the processing of personal data be traceable: who accessed,
+ * what, when and from where. Here we record both WRITES and READS of
+ * personal data (opening/viewing a ticket, viewing member data, printing,
+ * exporting), because access is also processing.
  *
- * Princípios:
- *  - **Nunca quebrar a requisição**: falha ao gravar log não pode derrubar a
- *    operação do usuário; erros são apenas reportados no console.
- *  - **Nunca gravar o dado sensível em si**: guardamos identificadores e o
- *    diff de campos, não o conteúdo pessoal (a fonte continua sendo o registro).
- *  - **Assíncrono**: a gravação não bloqueia a resposta.
+ * Principles:
+ *  - **Never break the request**: a failure to write the log must not take down the
+ *    user's operation; errors are only reported to the console.
+ *  - **Never store the sensitive data itself**: we keep identifiers and the
+ *    field diff, not the personal content (the source remains the record).
+ *  - **Asynchronous**: writing does not block the response.
  */
 
 import prisma from "@db";
 
-/** Vocabulário fechado de ações — evita `action` escrito de N formas diferentes. */
+/** Closed vocabulary of actions — prevents `action` being written in N different ways. */
 export const AUDIT_ACTIONS = {
   VIEW: "view",
   LIST: "list",
@@ -39,13 +39,13 @@ export const AUDIT_ACTIONS = {
   UNFREEZE: "unfreeze",
   PASSWORD_CHANGE: "password_change",
   PASSWORD_RESET_REQUEST: "password_reset_request",
-  // Envio de mensagem para fora (disparo em massa do chat, Status do WhatsApp).
+  // Sending a message outside (bulk messaging from chat, WhatsApp Status).
   SEND: "send",
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
 
-/** Entidades auditadas (usado também para filtrar a consulta). */
+/** Audited entities (also used to filter the query). */
 export const AUDIT_ENTITIES = {
   ISSUE: "issue",
   INTAKE: "intake",
@@ -56,7 +56,7 @@ export const AUDIT_ENTITIES = {
   MEMBER: "member",
   USER: "user",
   ENTITY: "entity",
-  // Responsáveis: dado pessoal de terceiro (nome, e-mail, telefone, nascimento).
+  // Contacts: third-party personal data (name, email, phone, birth date).
   ENTITY_CONTACT: "entity_contact",
   ENTITY_CONTACT_TYPE: "entity_contact_type",
   TECHNICAL_VISIT: "technical_visit",
@@ -65,15 +65,15 @@ export const AUDIT_ENTITIES = {
   MODULE: "module",
   REPORT: "report",
   CHAT_SESSION: "chat_session",
-  // Disparo em massa do chat (gravado pelo chat-backend, src/disparo/).
+  // Chat bulk messaging (written by chat-backend, src/disparo/).
   CHAT_DISPARO: "chat_disparo",
   AUDIT_LOG: "audit_log",
-  // Chave de API de painel de TV (W18): credencial de leitura sem login.
+  // TV panel API key (W18): read credential without login.
   PANEL_KEY: "panel_key",
   OUVIDORIA: "ouvidoria",
   CURRICULO: "curriculo",
-  // Denúncia NÃO entra aqui: nada da denúncia vai para a trilha, para que a
-  // anônima não possa ser correlacionada com quem estava logado.
+  // Anonymous report is NOT here: nothing from the report goes to the trail, so the
+  // anonymous one cannot be correlated with who was logged in.
 } as const;
 
 export type AuditEntity = (typeof AUDIT_ENTITIES)[keyof typeof AUDIT_ENTITIES];
@@ -86,11 +86,11 @@ export type AuditInput = {
   entityId: string;
   action: string;
   actor?: AuditActor;
-  /** Diferença aplicada (só nomes de campo e valores curtos). */
+  /** Applied difference (only field names and short values). */
   changes?: Record<string, unknown>;
-  /** Contexto extra: projeto, origem da tela, motivo, quantidade impressa… */
+  /** Extra context: project, screen origin, reason, quantity printed… */
   metadata?: Record<string, unknown>;
-  /** Headers da requisição, para extrair IP e user-agent. */
+  /** Request headers, to extract IP and user-agent. */
   headers?: Record<string, string | undefined> | Headers;
 };
 
@@ -101,8 +101,8 @@ function headerValue(headers: AuditInput["headers"], key: string): string | unde
 }
 
 /**
- * IP real do cliente. Atrás do nginx/proxy o socket é sempre o do proxy, então o
- * primeiro endereço de `x-forwarded-for` é o que importa.
+ * Real client IP. Behind nginx/proxy the socket is always the proxy's, so the
+ * first address of `x-forwarded-for` is what matters.
  */
 export function clientIp(headers: AuditInput["headers"]): string | null {
   const forwarded = headerValue(headers, "x-forwarded-for");
@@ -110,7 +110,7 @@ export function clientIp(headers: AuditInput["headers"]): string | null {
   return headerValue(headers, "x-real-ip") ?? null;
 }
 
-/** Corta valores longos: a trilha guarda o QUE mudou, não o conteúdo inteiro. */
+/** Truncates long values: the trail keeps WHAT changed, not the whole content. */
 function trim(value: unknown, maxLen = 500): unknown {
   if (typeof value !== "string") return value;
   return value.length > maxLen ? `${value.slice(0, maxLen)}…` : value;
@@ -124,8 +124,8 @@ function trimAll(obj: Record<string, unknown> | undefined): Record<string, unkno
 }
 
 /**
- * Grava um evento de auditoria. Não use `await` no caminho da requisição — a
- * função já engole os próprios erros e devolve uma promise resolvida.
+ * Writes an audit event. Do not `await` it in the request path — the
+ * function already swallows its own errors and returns a resolved promise.
  */
 export function recordAudit(input: AuditInput): Promise<void> {
   const userAgent = headerValue(input.headers, "user-agent");
@@ -148,19 +148,19 @@ export function recordAudit(input: AuditInput): Promise<void> {
     })
     .then(() => undefined)
     .catch((e) => {
-      // Auditoria nunca pode derrubar a operação do usuário.
-      console.error("[audit] falha ao registrar evento:", e);
+      // Auditing must never take down the user's operation.
+      console.error("[audit] failed to record event:", e);
     });
 }
 
-/** Açúcar para leituras (o caso mais comum e mais fácil de esquecer). */
+/** Sugar for reads (the most common case and the easiest to forget). */
 export function recordView(args: Omit<AuditInput, "action" | "changes"> & { changes?: never }): Promise<void> {
   return recordAudit({ ...args, action: AUDIT_ACTIONS.VIEW });
 }
 
 /**
- * Diff enxuto para gravar em `changes`: apenas os campos que realmente mudaram,
- * no formato `{campo: {de, para}}`.
+ * Lean diff to store in `changes`: only the fields that really changed,
+ * in the format `{campo: {de, para}}`.
  */
 export function auditDiff(
   before: Record<string, any>,
@@ -179,8 +179,8 @@ export function auditDiff(
 }
 
 /**
- * @param registro descrição legível do que foi auditado (ver
- * `@modules/audit/registro`): sem ela a tela só teria o uuid.
+ * @param registro human-readable description of what was audited (see
+ * `@modules/audit/registro`): without it the screen would only have the uuid.
  */
 export function serializeAuditLog(log: any, registro: unknown = null) {
   return {

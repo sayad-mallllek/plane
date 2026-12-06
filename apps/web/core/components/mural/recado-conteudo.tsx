@@ -16,18 +16,18 @@ import type { TMuralRecado } from "@/services/mural.service";
 
 type Props = { workspaceSlug: string; recado: TMuralRecado };
 
-/** Linha de autoria: quem publicou e quando. */
+/** Byline: who published it and when. */
 export function MuralRecadoAutoria({ recado }: { recado: TMuralRecado }) {
   const quando = `${renderFormattedDate(recado.published_at) ?? ""} ${renderFormattedTime(recado.published_at)}`;
   return (
     <p className="text-11 text-tertiary">
-      {recado.author?.display_name ?? "Autor removido"} · {quando}
-      {recado.expires_at && ` · válido até ${renderFormattedDate(recado.expires_at)}`}
+      {recado.author?.display_name ?? "Removed author"} · {quando}
+      {recado.expires_at && ` · valid until ${renderFormattedDate(recado.expires_at)}`}
     </p>
   );
 }
 
-/** Texto rico do recado (somente leitura) e o anexo, quando houver. */
+/** Rich text of the message (read-only) and the attachment, when there is one. */
 export const MuralRecadoConteudo = observer(function MuralRecadoConteudo({ workspaceSlug, recado }: Props) {
   const { getWorkspaceBySlug } = useWorkspace();
   const workspaceId = getWorkspaceBySlug(workspaceSlug)?.id ?? "";

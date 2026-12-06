@@ -24,7 +24,7 @@ export const SidebarWorkspaceMenu = observer(function SidebarWorkspaceMenu() {
   // derived values
   const isWorkspaceMenuOpen = !!storedValue;
 
-  // Sem `action`: todo membro do espaço vê (tela de leitura).
+  // No `action`: every workspace member sees it (read-only screen).
   const SIDEBAR_WORKSPACE_MENU_ITEMS = [
     {
       key: "projects",

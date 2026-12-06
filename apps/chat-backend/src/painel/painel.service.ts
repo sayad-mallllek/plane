@@ -1,13 +1,13 @@
 /**
- * Painel de TV do atendimento: as seis abas do `chatger` do SAC e a lateral de
- * atendentes (só quem está em alguma fila), montados para uma tela de parede.
+ * Support TV panel: the six `chatger` tabs of the SAC and the agent sidebar
+ * (only who is in some queue), assembled for a wall screen.
  *
- * Duas leituras (conversas do dia + conversas abertas) e agregação em memória,
- * como o monitor ao vivo já faz. Ligação (`channel = "phone"`) fica de fora: do
- * outro lado não há ninguém digitando, e a TV mede espera de conversa.
+ * Two reads (the day's conversations + open conversations) and in-memory aggregation,
+ * as the live monitor already does. A call (`channel = "phone"`) is left out: on the
+ * other end nobody is typing, and the TV measures conversation wait.
  *
- * A porta de entrada é interna (`src/painel/rotas.ts`): quem chama é o api-ts,
- * que já autenticou a chave do painel.
+ * The entry point is internal (`src/painel/rotas.ts`): the caller is api-ts,
+ * which has already authenticated the panel key.
  */
 
 import prisma from "@db";
@@ -53,8 +53,8 @@ const CAMPOS = {
 type Linha = Prisma.ChatSessionGetPayload<{ select: typeof CAMPOS }>;
 
 /**
- * As conversas que o painel mostra: as que estão vivas agora (em qualquer
- * situação) e as que encerraram HOJE, no fuso do espaço.
+ * The conversations the panel shows: those alive right now (in any
+ * state) and those that closed TODAY, in the space time zone.
  */
 function findConversas(slug: string, inicioDoDia: Date): Promise<Linha[]> {
   return prisma.chatSession.findMany({
@@ -101,9 +101,9 @@ function serializeLinha(linha: Linha, aba: AbaDoPainel, nomes: Nomes, agora: Dat
 }
 
 /**
- * Quem é membro de alguma fila do espaço. É esta a equipe da lateral da TV: a
- * fila é o que faz a conversa chegar em alguém, e a tela de parede mostra quem
- * atende de verdade, não a lista de todo mundo que tem a permissão.
+ * Who is a member of some queue of the space. This is the sidebar team on the TV: the
+ * queue is what makes a conversation reach someone, and the wall screen shows who
+ * actually serves, not the list of everyone who has the permission.
  */
 async function findAtendentesEmFila(slug: string): Promise<Set<string>> {
   const membros = await prisma.queueMember.findMany({
@@ -115,7 +115,7 @@ async function findAtendentesEmFila(slug: string): Promise<Set<string>> {
 
 const soma = (mapa: Map<string, number>, id: string) => mapa.set(id, (mapa.get(id) ?? 0) + 1);
 
-/** Quantas conversas cada atendente tem na mão, e em quantas o cliente espera. */
+/** How many conversations each agent has in hand, and in how many the customer waits. */
 function countPorAtendente(linhas: Linha[]) {
   const emAtendimento = new Map<string, number>();
   const aguardando = new Map<string, number>();

@@ -1,6 +1,6 @@
 /**
- * Contrato do pós-atendimento (apps/api-ts/src/modules/pos-atendimento). Um tipo
- * só para tela, serviço e impressão.
+ * After-service follow-up contract (apps/api-ts/src/modules/pos-atendimento). One type
+ * only for screen, service and print.
  */
 
 export type TPosOrigem = "issue" | "visit";

@@ -1,13 +1,13 @@
 /**
- * Rotas do pós-atendimento. Finas: resolvem o espaço, exigem a ação da matriz e
- * delegam ao service. Ver `.claude/pos-atendimento.md`.
+ * After-service follow-up routes. Thin: they resolve the workspace, require the matrix action and
+ * delegate to the service. See `.claude/pos-atendimento.md`.
  *
- * - fila: `posatendimento.record` OU `posatendimento.verify`;
- * - registrar: `posatendimento.record`; verificar: `posatendimento.verify`;
- * - painel do detalhe: qualquer membro que enxergue o chamado ou a visita;
- * - relatório de satisfação: `report.view`.
+ * - queue: `posatendimento.record` OR `posatendimento.verify`;
+ * - record: `posatendimento.record`; verify: `posatendimento.verify`;
+ * - detail panel: any member who can see the ticket or the visit;
+ * - satisfaction report: `report.view`.
  *
- * Os chamados são sempre recortados pelos sistemas de que a pessoa participa.
+ * Tickets are always scoped to the systems the person takes part in.
  */
 import { Elysia } from "elysia";
 import { authPlugin } from "@middleware/auth";
@@ -29,7 +29,7 @@ type Body = Record<string, unknown>;
 
 const QUEM_USA_A_FILA = [EProjectAction.POSATENDIMENTO_RECORD, EProjectAction.POSATENDIMENTO_VERIFY];
 
-/** Monta o contexto depois que a guarda passou: `guard` devolve a função efetiva (ou null, só membro). */
+/** Builds the context after the guard passed: `guard` returns the effective role (or null, member only). */
 async function buildContext(
   slug: string,
   userId: string,
@@ -63,7 +63,7 @@ const memberContext = (slug: string, userId: string) =>
     return null;
   });
 
-/** Registrar devolve 201 com o pós gravado. */
+/** Recording returns 201 with the saved follow-up. */
 async function recordPos(
   set: { status?: number | string },
   slug: string,

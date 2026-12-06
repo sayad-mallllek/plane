@@ -28,7 +28,7 @@ export function EmojiPicker(props: TCustomEmojiPicker) {
     onChange,
     placement = "bottom-start",
     searchDisabled = false,
-    searchPlaceholder = "Buscar",
+    searchPlaceholder = "Search",
     iconType = "lucide",
     side = "bottom",
     align = "start",

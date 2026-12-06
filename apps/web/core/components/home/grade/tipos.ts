@@ -7,7 +7,7 @@
 import type { ComponentType } from "react";
 import type { TTamanhoDeWidget } from "@/components/home/grade/grade-rules";
 
-/** O que a grade entrega a todo widget, nativo ou instalado. */
+/** What the grid hands to every widget, native or installed. */
 export type TPropsDoWidget = {
   workspaceSlug: string;
   userId: string;
@@ -16,17 +16,17 @@ export type TPropsDoWidget = {
 };
 
 /**
- * Contrato de um widget da home. Nativo (registrado em `catalogo.ts`) e
- * instalado do marketplace (montado de `widget:<id>`) têm a MESMA forma: a
- * grade move, liga, desliga e redimensiona os dois do mesmo jeito. A altura é
- * livre: cada widget ocupa o que o conteúdo pede.
+ * Contract of a home widget. Native (registered in `catalogo.ts`) and
+ * installed from the marketplace (mounted from `widget:<id>`) have the SAME shape: the
+ * grid moves, turns on, turns off and resizes both the same way. The height is
+ * free: each widget takes what its content asks for.
  */
 export type TWidgetDaHome = {
   chave: string;
   titulo: string;
   descricao: string;
   tamanhoPadrao: TTamanhoDeWidget;
-  /** `meu`: widget que a própria pessoa enviou, só na home dela. */
+  /** `meu`: widget the person uploaded themselves, only on their own home. */
   origem: "nativo" | "instalado" | "meu";
   componente: ComponentType<TPropsDoWidget>;
 };

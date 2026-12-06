@@ -186,8 +186,8 @@ export type IEditorProps = {
   extendedEditorProps: IEditorPropsExtended;
   workItemIdentifier?: string | null;
   /**
-   * Itens a mais no menu "/" (ex.: "Banco"). No editor rico entram junto dos
-   * itens de sempre; no editor de comentário, que não tinha "/", são os únicos.
+   * Extra items in the "/" menu (e.g. "Database"). In the rich editor they join the
+   * usual items; in the comment editor, which had no "/", they are the only ones.
    */
   slashCommandAdditionalOptions?: TSlashCommandExtraOption[];
 };

@@ -1,12 +1,12 @@
 /**
- * Fim do dia (`zapi/cron.php` do SAC): no horário configurado (ou no fim do
- * expediente), as conversas de WhatsApp ainda abertas são encerradas com aviso
- * ao cliente. Só o WhatsApp: o chat do site fecha junto com a janela, e a
- * ligação (W06) não é conversa escrita.
+ * End of day (`zapi/cron.php` of the SAC): at the configured time (or at the end of
+ * business hours), still-open WhatsApp conversations are closed with a notice
+ * to the customer. WhatsApp only: the site chat closes together with the window, and the
+ * call (W06) is not a written conversation.
  *
- * Idempotente sem guardar estado: só encerra o que foi aberto ANTES do corte de
- * hoje. Quem escreve depois do corte abre conversa nova e fica para o corte de
- * amanhã; reiniciar o processo não repete nada.
+ * Idempotent without keeping state: it only closes what was opened BEFORE today's
+ * cutoff. Whoever writes after the cutoff opens a new conversation and waits for tomorrow's
+ * cutoff; restarting the process repeats nothing.
  */
 
 import prisma from "@db";
@@ -47,7 +47,7 @@ async function closeDoEspaco(
   );
 }
 
-/** Uma passada do timer. `workspaceId` restringe a um espaço (testes). */
+/** One pass of the timer. `workspaceId` restricts to one space (tests). */
 export async function runFimDoDia(agora = new Date(), workspaceId?: string) {
   const espacos = await prisma.botConfig.findMany({
     where: { endOfDayEnabled: true, ...(workspaceId ? { workspaceId } : {}) },

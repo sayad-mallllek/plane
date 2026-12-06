@@ -1,6 +1,6 @@
 /**
- * Descobre a configuração que decide quais links a pessoa vê e entrega o
- * contexto pronto para `buildLinksUteis`. O catálogo em si é puro.
+ * Discovers the configuration that decides which links the person sees and hands over the
+ * ready context for `buildLinksUteis`. The catalog itself is pure.
  */
 import { curriculoService } from "@modules/curriculo";
 import { findSistemasDoEspaco } from "@modules/links-uteis/links-uteis.dao";
@@ -26,7 +26,7 @@ export async function readLinksUteis(
     isInscricaoAberta: curriculo.site_enabled === true,
     isChatLigado: chat.enabled,
     canConfigurarChat,
-    // permissao-estrutural: o god mode é da instância, fora do espaço.
+    // permissao-estrutural: god mode belongs to the instance, outside the workspace.
     isAdminDaInstancia: user.isInstanceAdmin || user.isSuperuser,
     sistemas,
   });

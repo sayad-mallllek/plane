@@ -97,23 +97,23 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
 
   const issue = inboxIssue?.issue;
   // derived values
-  // Triar (aceitar, recusar, adiar, duplicar) é a ação `intake.review` da
-  // matriz, a mesma que o servidor confere: nada de nível fixo de papel aqui.
+  // Triaging (accept, refuse, postpone, duplicate) is the `intake.review` action of the
+  // matrix, the same one the server checks: no fixed role level here.
   const { can } = useMyWorkspaceActions(workspaceSlug);
   const podeTriar = isTriagemPermitida({ can, status: inboxIssue?.status, priority: issue?.priority });
   const isCreator = issue?.created_by === currentUser?.id;
-  // Excluir: quem exclui qualquer chamado, ou quem abriu este.
+  // Delete: whoever deletes any ticket, or whoever opened this one.
   const canDelete = can("issue.delete.all") || isCreator;
-  // O menu de mais ações reúne triagem e exclusão.
+  // The more-actions menu gathers triage and deletion.
   const isAllowed = podeTriar || can(ACAO_DE_TRIAGEM) || canDelete;
   const canMarkAsDuplicate = podeTriar;
   const canMarkAsAccepted = podeTriar;
   const canMarkAsDeclined = podeTriar;
-  // Quem chegou até os botões já passou pela matriz; o guard por clique fica só
-  // como rede para o caso de a configuração mudar com a tela aberta.
+  // Whoever reached the buttons already passed the matrix; the per-click guard stays only
+  // as a net for the case of the configuration changing while the screen is open.
   const isProjectAdmin = podeTriar;
   const isAcceptedOrDeclined = inboxIssue?.status ? [-1, 1, 2, 3].includes(inboxIssue.status) : undefined;
-  // ── "Atendido" / "Não atendido": a Qualidade concluiu, o atendimento confirma ──
+  // ── "Served" / "Not served": Quality completed, service confirms ──
   const { getStateById } = useProjectState();
   const canConfirmarAtendimento = isConfirmacaoDoAtendimento({
     status: inboxIssue?.status,
@@ -121,7 +121,7 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
     isQuemAbriu: isCreator,
     can,
   });
-  // Recusada que o cliente não aceitou: quem abriu, o Atendimento ou quem tria reabre.
+  // Refused one that the client did not accept: whoever opened it, Service or whoever triages reopens.
   const canReabrir = isReaberturaPermitida({ status: inboxIssue?.status, isQuemAbriu: isCreator, can });
   // days left for snooze
   const numberOfDaysLeft = findHowManyDaysLeft(inboxIssue?.snoozed_till);
@@ -156,8 +156,8 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
     handleRedirection(nextOrPreviousIssueId);
   };
 
-  // A recusa do servidor (motivo curto, função sem permissão) sobe para o modal
-  // mostrar no campo; só a recusa aceita fecha e segue para a próxima.
+  // The server's refusal (short reason, role without permission) goes up to the modal
+  // to show in the field; only an accepted refusal closes and moves on to the next.
   const handleInboxIssueDecline = async (motivoHtml: string) => {
     const nextOrPreviousIssueId = redirectIssue();
     await inboxIssue?.declineInboxIssue(motivoHtml);
@@ -165,36 +165,36 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
     handleRedirection(nextOrPreviousIssueId);
   };
 
-  // "Atendido": closes the accepted chamado (moves it to the Closed tab).
+  // "Served": closes the accepted ticket (moves it to the Closed tab).
   const handleMarkFulfilled = async () => {
     try {
       await inboxIssue?.updateInboxIssueStatus(EInboxIssueStatus.FULFILLED);
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Solicitação atendida",
-        message: "A solicitação foi marcada como atendida.",
+        title: "Request served",
+        message: "The request was marked as served.",
       });
     } catch (err: unknown) {
       const error = err as { detail?: string };
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
-        message: error?.detail || "Não foi possível marcar como atendido.",
+        title: "Error",
+        message: error?.detail || "Could not mark as served.",
       });
     }
   };
 
-  // No atendimento (portal, ouvidoria): o Atendimento encaminha ou encerra.
+  // In service (portal, ombudsman): Service forwards or closes.
   const canDecidirNoAtendimento = isDecisaoNoAtendimento({ status: inboxIssue?.status, can });
   const handleEncaminhar = async () => {
     try {
       await inboxIssue?.sendParaATriagem();
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Encaminhada para a triagem", message: "A Qualidade foi avisada." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Forwarded to triage", message: "Quality was notified." });
     } catch (err: unknown) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Não foi possível encaminhar",
-        message: (err as { detail?: string })?.detail ?? "Tente de novo.",
+        title: "Could not forward",
+        message: (err as { detail?: string })?.detail ?? "Try again.",
       });
     }
   };
@@ -203,25 +203,25 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
     setEncerrarModal(false);
     setToast({
       type: TOAST_TYPE.SUCCESS,
-      title: "Encerrada no atendimento",
-      message: "Quem pediu recebeu a resposta.",
+      title: "Closed in service",
+      message: "The requester received the reply.",
     });
   };
 
-  // "Não atendido": o chamado volta para a triagem com o motivo. A recusa do
-  // servidor sobe para o modal mostrar no campo.
+  // "Not served": the ticket goes back to triage with the reason. The server's
+  // refusal goes up to the modal to show in the field.
   const handleNaoAtendido = async (motivoHtml: string) => {
     await inboxIssue?.markNaoAtendido(motivoHtml);
     setNaoAtendidoModal(false);
-    setToast({ type: TOAST_TYPE.SUCCESS, title: "Devolvida para a triagem", message: "A Qualidade foi avisada." });
+    setToast({ type: TOAST_TYPE.SUCCESS, title: "Returned to triage", message: "Quality was notified." });
   };
 
-  // Reabrir: a recusada volta para a triagem com o motivo. A recusa do servidor
-  // sobe para o modal mostrar abaixo do editor.
+  // Reopen: the refused one goes back to triage with the reason. The server's refusal
+  // goes up to the modal to show below the editor.
   const handleReabrir = async (motivoHtml: string) => {
     await inboxIssue?.reopenInboxIssue(motivoHtml);
     setReabrirModal(false);
-    setToast({ type: TOAST_TYPE.SUCCESS, title: "Solicitação reaberta", message: "A Qualidade foi avisada." });
+    setToast({ type: TOAST_TYPE.SUCCESS, title: "Request reopened", message: "Quality was notified." });
   };
 
   const handleInboxIssueSnooze = async (date: Date) => {
@@ -295,7 +295,7 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
     else {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Permissão negada",
+        title: "Permission denied",
         message: errorMessage,
       });
     }
@@ -407,14 +407,14 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
                 variant="secondary"
                 size="lg"
                 icon={ChevronUpIcon}
-                aria-label="Solicitação anterior"
+                aria-label="Previous request"
                 onClick={() => handleInboxIssueNavigation("prev")}
               />
               <IconButton
                 variant="secondary"
                 size="lg"
                 icon={ChevronDownIcon}
-                aria-label="Próxima solicitação"
+                aria-label="Next request"
                 onClick={() => handleInboxIssueNavigation("next")}
               />
             </div>
@@ -460,10 +460,10 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
             {canDecidirNoAtendimento && (
               <div className="flex items-center gap-2">
                 <Button variant="primary" size="lg" onClick={() => void handleEncaminhar()}>
-                  Encaminhar para a triagem
+                  Forward to triage
                 </Button>
                 <Button variant="secondary" size="lg" onClick={() => setEncerrarModal(true)}>
-                  Encerrar no atendimento
+                  Close in service
                 </Button>
               </div>
             )}
@@ -472,18 +472,18 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
               <div className="flex items-center gap-2">
                 <Button variant="primary" size="lg" onClick={handleMarkFulfilled}>
                   <CheckCircleFilledIcon className="size-4 shrink-0" />
-                  Atendido
+                  Served
                 </Button>
                 <Button variant="secondary" size="lg" onClick={() => setNaoAtendidoModal(true)}>
                   <CloseCircleFilledIcon className="size-4 shrink-0 text-danger-secondary" />
-                  Não atendido
+                  Not served
                 </Button>
               </div>
             )}
 
             {canReabrir && (
               <Button variant="secondary" size="lg" onClick={() => setReabrirModal(true)}>
-                Reabrir
+                Reopen
               </Button>
             )}
 
@@ -535,7 +535,7 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
                           handleActionWithPermission(
                             isProjectAdmin,
                             () => setSelectDuplicateIssue(true),
-                            "Sua função não permite marcar a solicitação como duplicada."
+                            "Your role does not allow marking the request as a duplicate."
                           )
                         }
                       >

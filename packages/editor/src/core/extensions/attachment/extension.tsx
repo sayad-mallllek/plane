@@ -1,7 +1,7 @@
 /**
- * Bloco de anexo com visualização: comando de inserção (menu "/" e arquivo
- * solto no editor) e o cartão do arquivo. O envio usa o mesmo `fileHandler` das
- * imagens (`upload` devolve o id do arquivo no armazenamento).
+ * Attachment block with a view: insert command ("/" menu and file
+ * dropped into the editor) and the file card. Upload uses the same `fileHandler` as
+ * images (`upload` returns the file id in storage).
  */
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { v4 as uuidv4 } from "uuid";

@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-// Links úteis: os endereços que a equipe passa para cliente, candidato e TV,
-// reunidos num lugar só. Os endereços são montados com a ORIGEM desta tela,
-// para o link copiado abrir também fora daqui.
+// Useful links: the addresses the team hands to clients, candidates and the TV,
+// gathered in one place. Addresses are built from this screen's ORIGIN,
+// so the copied link also opens from outside.
 
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
@@ -27,19 +27,19 @@ function LinksUteisPage() {
   const { grupos, error, isLoading } = useLinksUteis(slug);
   const origem = readOrigem();
 
-  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Links úteis` : "Links úteis";
+  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Useful links` : "Useful links";
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       <PageHead title={pageTitle} />
       <CabecalhoDaPagina
         icone={<Link2 className="h-5 w-5 text-secondary" />}
-        titulo="Links úteis"
-        subtitulo="Endereços prontos para passar ao cliente, ao candidato e à TV da sala."
+        titulo="Useful links"
+        subtitulo="Ready-made addresses to hand to the client, the candidate and the room TV."
       />
 
       <div className="flex-1 space-y-6 overflow-y-auto p-6">
-        {error && <AvisoDaPagina>Não foi possível carregar os links. Tente de novo em instantes.</AvisoDaPagina>}
+        {error && <AvisoDaPagina>Could not load the links. Try again shortly.</AvisoDaPagina>}
         {isLoading && <div className="h-40 animate-pulse rounded-lg border border-subtle bg-surface-2" />}
 
         {grupos.map((grupo) => (

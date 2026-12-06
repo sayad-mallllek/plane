@@ -1,13 +1,13 @@
-// Congelar e descongelar. Uma estratégia por tipo de alvo; o histórico (quem,
-// quando, por quê) é comum e fica em freeze_events.
+// Freeze and unfreeze. One strategy per target type; the history (who,
+// when, why) is common and lives in freeze_events.
 //
-//  - entity:  a entidade do espaço. Desliga junto os contatos e as contas do
-//             portal que estavam ligados e grava QUAIS foram; descongelar religa
-//             só esses (quem já estava inativo antes continua inativo).
-//  - member:  o vínculo da pessoa com UM espaço. A conta segue entrando e os
-//             outros espaços não mudam.
-//  - account: a conta inteira (admin da instância). Bloqueia o login e derruba
-//             as sessões; não pertence a espaço nenhum.
+//  - entity:  the workspace entity. Also switches off the contacts and portal
+//             accounts that were on and records WHICH ones; unfreezing switches
+//             on only those (whoever was already inactive stays inactive).
+//  - member:  the person's link to ONE workspace. The account can still sign in and the
+//             other workspaces do not change.
+//  - account: the whole account (instance admin). Blocks login and drops
+//             the sessions; it does not belong to any workspace.
 
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
@@ -25,7 +25,7 @@ export type FreezeAffected = { contact_ids?: string[]; portal_account_ids?: stri
 
 export type FreezeRequest = {
   kind: FreezeSubjectKind;
-  /** Nulo no congelamento da conta. */
+  /** Null when freezing the account. */
   workspaceId: string | null;
   subjectId: string;
   actorId: string;
@@ -33,27 +33,27 @@ export type FreezeRequest = {
 };
 
 type FreezeStrategy = {
-  /** Confere que o alvo existe e pode ser congelado por quem pediu. */
+  /** Checks that the target exists and can be frozen by the requester. */
   require: (request: FreezeRequest) => Promise<void>;
-  /** Marca como congelado; devolve `null` se já estava congelado. */
+  /** Marks as frozen; returns `null` if it was already frozen. */
   freeze: (tx: Tx, request: FreezeRequest) => Promise<FreezeAffected | null>;
-  /** Tira o congelamento; devolve `false` se não estava congelado. */
+  /** Removes the freeze; returns `false` if it was not frozen. */
   unfreeze: (tx: Tx, request: FreezeRequest, affected: FreezeAffected) => Promise<boolean>;
 };
 
 export const MAX_REASON_LENGTH = 500;
 
-const ALREADY_FROZEN = { status: 409, message: "Já está congelado." };
-const NOT_FROZEN = { status: 409, message: "Não está congelado." };
+const ALREADY_FROZEN = { status: 409, message: "Already frozen." };
+const NOT_FROZEN = { status: 409, message: "Not frozen." };
 
-// ── Entidade ──────────────────────────────────────────────────────────────────
+// ── Entity ────────────────────────────────────────────────────────────────────
 
 async function requireEntity({ workspaceId, subjectId }: FreezeRequest) {
   const entity = await prisma.entity.findFirst({
     where: { id: subjectId, workspaceId: workspaceId ?? undefined, deletedAt: null },
     select: { id: true },
   });
-  if (!entity) throw { status: 404, message: "Entidade não encontrada." };
+  if (!entity) throw { status: 404, message: "Entity not found." };
 }
 
 async function freezeEntity(tx: Tx, { subjectId: entityId, reason }: FreezeRequest): Promise<FreezeAffected | null> {
@@ -94,10 +94,10 @@ async function unfreezeEntity(tx: Tx, { subjectId: entityId }: FreezeRequest, af
   return true;
 }
 
-// ── Vínculo com o espaço ──────────────────────────────────────────────────────
+// ── Workspace link ────────────────────────────────────────────────────────────
 
 function requireNotSelf({ subjectId, actorId }: FreezeRequest) {
-  if (subjectId === actorId) throw createFieldError("member", "Você não pode congelar o próprio usuário.");
+  if (subjectId === actorId) throw createFieldError("member", "You cannot freeze your own user.");
 }
 
 async function requireMember(request: FreezeRequest) {
@@ -106,7 +106,7 @@ async function requireMember(request: FreezeRequest) {
     where: { workspaceId: request.workspaceId ?? undefined, memberId: request.subjectId, deletedAt: null },
     select: { id: true },
   });
-  if (!member) throw { status: 404, message: "Membro não encontrado." };
+  if (!member) throw { status: 404, message: "Member not found." };
 }
 
 async function freezeMember(tx: Tx, { workspaceId, subjectId, reason }: FreezeRequest) {
@@ -125,7 +125,7 @@ async function unfreezeMember(tx: Tx, { workspaceId, subjectId }: FreezeRequest)
   return cleared.count > 0;
 }
 
-// ── Conta inteira ─────────────────────────────────────────────────────────────
+// ── Whole account ─────────────────────────────────────────────────────────────
 
 async function requireAccount(request: FreezeRequest) {
   requireNotSelf(request);
@@ -133,12 +133,12 @@ async function requireAccount(request: FreezeRequest) {
     where: { id: request.subjectId, deletedAt: null },
     select: { id: true },
   });
-  if (!user) throw { status: 404, message: "Usuário não encontrado." };
+  if (!user) throw { status: 404, message: "User not found." };
 }
 
 async function freezeAccount(tx: Tx, { subjectId, reason }: FreezeRequest) {
   const now = new Date();
-  // `tokenUpdatedAt` derruba na hora todas as sessões abertas (ver utils/session.ts).
+  // `tokenUpdatedAt` immediately drops all open sessions (see utils/session.ts).
   const marked = await tx.user.updateMany({
     where: { id: subjectId, frozenAt: null },
     data: { frozenAt: now, frozenReason: reason, isActive: false, tokenUpdatedAt: now },
@@ -163,9 +163,9 @@ const STRATEGIES: Record<FreezeSubjectKind, FreezeStrategy> = {
 export function readFreezeReason(value: unknown, required: boolean): string | null {
   const reason = String(value ?? "").trim();
   if (reason.length > MAX_REASON_LENGTH) {
-    throw createFieldError("reason", `O motivo pode ter até ${MAX_REASON_LENGTH} caracteres.`);
+    throw createFieldError("reason", `The reason can be up to ${MAX_REASON_LENGTH} characters.`);
   }
-  if (!reason && required) throw createFieldError("reason", "Informe o motivo do congelamento.");
+  if (!reason && required) throw createFieldError("reason", "Provide the reason for the freeze.");
   return reason || null;
 }
 
@@ -219,7 +219,7 @@ export async function applyUnfreeze(request: FreezeRequest): Promise<FreezeAffec
   });
 }
 
-/** Histórico do alvo, do mais novo para o mais antigo, com o nome de quem fez. */
+/** History of the target, newest to oldest, with the name of who did it. */
 export async function listFreezeEvents(workspaceId: string | null, kind: FreezeSubjectKind, subjectId: string) {
   const events = await prisma.freezeEvent.findMany({
     where: { workspaceId, subjectKind: kind, subjectId },

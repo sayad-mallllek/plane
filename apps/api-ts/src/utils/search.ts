@@ -33,12 +33,12 @@ export const ISSUE_FTS_DOC = `to_tsvector('${PT_FTS_CONFIG}', coalesce(name,'') 
 export const ISSUE_FTS_DOC_I = `to_tsvector('${PT_FTS_CONFIG}', coalesce(i.name,'') || ' ' || coalesce(i.description_stripped,'') || ' ' || coalesce(i.legacy_ticket_number,''))`;
 
 /**
- * Documento só do título (alias `i`), usado no RANQUEAMENTO — nunca no filtro.
+ * Title-only document (alias `i`), used for RANKING — never for filtering.
  *
- * Ranquear pelo documento completo obriga o Postgres a montar o `tsvector` de
- * título + descrição de cada linha encontrada: numa busca ampla ("erro", 20 mil
- * chamados) isso sozinho custava ~3 s. O título é curto, cabe no orçamento e é o
- * sinal que o usuário realmente espera ver no topo.
+ * Ranking by the full document forces Postgres to build the `tsvector` of
+ * title + description of every matched row: on a broad search ("erro", 20 thousand
+ * tickets) that alone cost ~3 s. The title is short, fits the budget and is
+ * the signal the user really expects to see at the top.
  */
 export const ISSUE_TITLE_DOC_I = `to_tsvector('${PT_FTS_CONFIG}', coalesce(i.name,''))`;
 
@@ -46,15 +46,15 @@ export const ISSUE_TITLE_DOC_I = `to_tsvector('${PT_FTS_CONFIG}', coalesce(i.nam
 export const COMMENT_FTS_DOC_C = `to_tsvector('${PT_FTS_CONFIG}', coalesce(c.comment_stripped,''))`;
 
 /**
- * Grafia canônica de um número de chamado legado, ou null quando o termo não
- * tem cara de número legado.
+ * Canonical notation of a legacy ticket number, or null when the term does not
+ * look like a legacy number.
  *
- * O SAC gravava "500-2026", mas quem procura digita do jeito que lembra:
- * "500/2026", "500 2026", "500.2026" ou "5002026". Traduzir para a grafia
- * gravada deixa a busca casar pelo índice de trigrama, sem varrer a tabela.
+ * The service desk stored "500-2026", but whoever searches types it the way they remember:
+ * "500/2026", "500 2026", "500.2026" or "5002026". Translating to the
+ * stored notation lets the search match through the trigram index, without scanning the table.
  *
- * Devolve null quando a grafia digitada já é a canônica — aí não há busca extra
- * a fazer.
+ * Returns null when the typed notation is already the canonical one — then there is no extra search
+ * to do.
  */
 export function grafiaCanonicaDoNumeroLegado(termo: string): string | null {
   const limpo = termo.trim();
@@ -65,8 +65,8 @@ export function grafiaCanonicaDoNumeroLegado(termo: string): string | null {
     return canonica === limpo ? null : canonica;
   }
 
-  // "5002026" → "500-2026". Só quando os quatro últimos dígitos são um ano
-  // plausível; caso contrário é um número solto e não se deve inventar hífen.
+  // "5002026" → "500-2026". Only when the last four digits are a plausible
+  // year; otherwise it is a loose number and a hyphen must not be invented.
   const coladas = /^(\d{1,6})(\d{4})$/.exec(limpo);
   if (coladas) {
     const ano = Number(coladas[2]);
@@ -77,12 +77,12 @@ export function grafiaCanonicaDoNumeroLegado(termo: string): string | null {
 }
 
 /**
- * Chave composta "IDENTIFICADOR-sequencial" ("ALMOXA-954"), ou null quando o
- * termo não tem essa cara.
+ * Composite key "IDENTIFIER-sequence" ("ALMOXA-954"), or null when the
+ * term does not look like that.
  *
- * É assim que o chamado aparece na tela, nos links e nos e-mails, então é assim
- * que a pessoa copia e cola. Aceita as grafias que gente digita: minúscula
- * ("almoxa-954"), com espaço ("ALMOXA 954"), com sublinhado ou barra.
+ * That is how the ticket appears on screen, in links and in emails, so that is how
+ * the person copies and pastes it. Accepts the notations people type: lowercase
+ * ("almoxa-954"), with a space ("ALMOXA 954"), with an underscore or slash.
  */
 export function chaveDoChamado(termo: string): { identificador: string; sequencial: number } | null {
   const casou = /^([A-Za-z][A-Za-z0-9]*)[-\s_/]+(\d{1,10})$/.exec(termo.trim());
@@ -90,14 +90,14 @@ export function chaveDoChamado(termo: string): { identificador: string; sequenci
   return { identificador: casou[1], sequencial: Number(casou[2]) };
 }
 
-/** Uma linha de chamado devolvida por {@link findChamados}. */
+/** A ticket row returned by {@link findChamados}. */
 export type ChamadoEncontrado = {
   id: string;
   name: string;
   sequence_id: number;
   priority: string;
   legacy_ticket_number: string | null;
-  /** Número anual "12-2026" (ver @utils/numero-do-chamado). */
+  /** Yearly number "12-2026" (see @utils/numero-do-chamado). */
   ticket_number: string | null;
   state_group: string | null;
   state_name: string | null;
@@ -107,40 +107,40 @@ export type ChamadoEncontrado = {
 };
 
 /**
- * A busca de chamados do espaço de trabalho — **a única**.
+ * The workspace ticket search — **the only one**.
  *
- * Existiam duas: esta, completa, atrás de `/global-search/`, e uma segunda,
- * curta, dentro de `/search/` (a que a paleta ⌘K usa), que só olhava o título e
- * o número legado. Por causa disso, procurar "ALMOXA-954" na paleta não achava
- * nada enquanto a mesma busca em `/global-search/` devolvia o chamado no topo.
- * Duas implementações da mesma pergunta é o defeito; as rotas agora chamam esta
- * função e só mudam o formato da resposta.
+ * There used to be two: this one, complete, behind `/global-search/`, and a second,
+ * short one, inside `/search/` (the one the ⌘K palette uses), which only looked at the title and
+ * the legacy number. Because of that, searching "ALMOXA-954" in the palette found
+ * nothing while the same search on `/global-search/` returned the ticket at the top.
+ * Two implementations of the same question is the defect; the routes now call this
+ * function and only change the response format.
  *
- * A consulta é escrita como UNIÃO de buscas independentes, uma por índice, e
- * NÃO como um `OR` gigante. O motivo é o plano de execução: um `OR` que mistura
- * colunas diferentes e um `EXISTS` em comentários não é conversível em varredura
- * por índice, então o Postgres varria as 51 mil linhas de `issues` calculando
- * `to_tsvector` em cada uma — 13 s a 23 s por busca. Com a união, cada braço
- * entra pelo seu GIN (idx_issues_fts, idx_issues_name_trgm,
- * idx_issues_legacy_trgm, idx_comments_fts, idx_issues_project_sequence) e o
- * mesmo resultado sai em dezenas de milissegundos.
+ * The query is written as a UNION of independent searches, one per index, and
+ * NOT as a giant `OR`. The reason is the execution plan: an `OR` mixing different
+ * columns and an `EXISTS` on comments cannot be converted into an index scan,
+ * so Postgres scanned all 51 thousand `issues` rows computing
+ * `to_tsvector` on each — 13 s to 23 s per search. With the union, each arm
+ * goes in through its own GIN (idx_issues_fts, idx_issues_name_trgm,
+ * idx_issues_legacy_trgm, idx_comments_fts, idx_issues_project_sequence) and the
+ * same result comes out in tens of milliseconds.
  *
- * Braços:
- *  - título + descrição + número legado, com radical e sem acento (FTS)
- *  - título com tolerância a erro de digitação (trigrama)
- *  - número do chamado legado, como a pessoa digita ("500-2026")
- *  - corpo dos comentários (FTS)
- *  - chave composta "ALMOXA-954", quando o termo tem essa cara
- *  - número anual "12-2026", quando o termo tem essa cara
+ * Arms:
+ *  - title + description + legacy number, stemmed and accent-insensitive (FTS)
+ *  - title with typo tolerance (trigram)
+ *  - legacy ticket number, as the person types it ("500-2026")
+ *  - comment body (FTS)
+ *  - composite key "ALMOXA-954", when the term looks like that
+ *  - yearly number "12-2026", when the term looks like that
  *
- * O trigrama de comentário (`comment_stripped % q`) foi retirado de propósito:
- * medido em produção, custava de 3 s a 8 s e não trazia praticamente nada —
- * similaridade de um termo curto contra um comentário longo quase nunca passa
- * do limiar.
+ * The comment trigram (`comment_stripped % q`) was removed on purpose:
+ * measured in production, it cost 3 s to 8 s and brought practically nothing —
+ * similarity of a short term against a long comment almost never passes
+ * the threshold.
  *
- * @param workspaceId espaço de trabalho ao qual a busca é restrita.
- * @param termo o que a pessoa digitou, já sem o "#" decorativo.
- * @param limite teto de linhas; a ordenação é a do servidor e deve ser mantida.
+ * @param workspaceId workspace to which the search is restricted.
+ * @param termo what the person typed, already without the decorative "#".
+ * @param limite row cap; the ordering is the server's and must be kept.
  */
 export async function findChamados(workspaceId: string, termo: string, limite: number): Promise<ChamadoEncontrado[]> {
   const q = termo.trim().replace(/^#/, "");
@@ -160,7 +160,7 @@ export async function findChamados(workspaceId: string, termo: string, limite: n
     ? Prisma.sql`+ (CASE WHEN upper(p.identifier) = upper(${chave.identificador}) AND i.sequence_id = ${chave.sequencial} THEN 100 ELSE 0 END)`
     : Prisma.empty;
 
-  // "500/2026", "500 2026" e "5002026" procuram o "500-2026" que está gravado.
+  // "500/2026", "500 2026" and "5002026" look for the "500-2026" that is stored.
   const grafiaCanonica = grafiaCanonicaDoNumeroLegado(q);
   const varianteLegadaBranch = grafiaCanonica
     ? Prisma.sql`
@@ -173,7 +173,7 @@ export async function findChamados(workspaceId: string, termo: string, limite: n
     ? Prisma.sql`+ (CASE WHEN i.legacy_ticket_number = ${grafiaCanonica} THEN 100 ELSE 0 END)`
     : Prisma.empty;
 
-  // "12-2026", "12/2026", "122026": o número anual, pelo índice
+  // "12-2026", "12/2026", "122026": the yearly number, through the index
   // (workspace_id, ticket_year, ticket_sequence).
   const numero = parseNumeroDoChamado(q);
   const numeroBranch = numero
@@ -241,18 +241,18 @@ export async function findChamados(workspaceId: string, termo: string, limite: n
 }
 
 /**
- * Documento pesquisável de uma página (alias `p`): título + texto. Precisa ser
- * idêntico, byte a byte, à expressão de `idx_pages_fts` para o índice valer.
+ * Searchable document of a page (alias `p`): title + text. It must be
+ * identical, byte for byte, to the expression of `idx_pages_fts` for the index to apply.
  */
 export const PAGE_FTS_DOC_P = `to_tsvector('${PT_FTS_CONFIG}', coalesce(p.name,'') || ' ' || coalesce(p.description_stripped,''))`;
 
-/** A mesma expressão sem alias, usada na criação do índice. */
+/** The same expression without alias, used in index creation. */
 const PAGE_FTS_DOC = PAGE_FTS_DOC_P.replace(/p\./g, "");
 
-/** Tamanho do trecho do texto devolvido junto de cada página encontrada. */
+/** Size of the text snippet returned along with each page found. */
 const TAMANHO_DO_TRECHO = 160;
 
-/** Uma página devolvida por {@link findPaginas}. */
+/** A page returned by {@link findPaginas}. */
 export type PaginaEncontrada = {
   id: string;
   name: string;
@@ -263,16 +263,16 @@ export type PaginaEncontrada = {
 };
 
 /**
- * Busca de páginas do espaço de trabalho: a wiki e as páginas de sistema.
+ * Workspace page search: the wiki and system pages.
  *
- * É a fonte única da busca dentro da wiki, da paleta ⌘K (`/search/`) e da busca
- * global (`/global-search/`). Quem chama diz o que a pessoa enxerga:
- *  - `includeWiki`: páginas sem sistema vinculado (quem tem `wiki.view`);
- *  - `projectIds`: páginas vinculadas a estes sistemas (os de que ela participa).
- * Página privada de outra pessoa, arquivada ou excluída nunca aparece.
+ * It is the single source of search inside the wiki, the ⌘K palette (`/search/`) and the
+ * global search (`/global-search/`). Whoever calls says what the person sees:
+ *  - `includeWiki`: pages with no linked system (whoever has `wiki.view`);
+ *  - `projectIds`: pages linked to these systems (the ones they participate in).
+ * Another person's private page, archived or deleted never appears.
  *
- * Braços, como na busca de chamados: texto com radical e sem acento (FTS) e
- * título com tolerância a erro de digitação (trigrama e ILIKE).
+ * Arms, as in the ticket search: text stemmed and accent-insensitive (FTS) and
+ * title with typo tolerance (trigram and ILIKE).
  */
 export async function findPaginas(params: {
   workspaceId: string;
@@ -321,8 +321,8 @@ export async function findPaginas(params: {
 }
 
 /**
- * Páginas que ESTA pessoa pode achar: as da wiki, se ela tem `wiki.view`, e as
- * dos sistemas de que participa. É o recorte da paleta e da busca global.
+ * Pages THIS person can find: the wiki ones, if they have `wiki.view`, and those
+ * of the systems they participate in. It is the cut for the palette and the global search.
  */
 export async function findPaginasDaPessoa(params: {
   workspaceId: string;
@@ -361,10 +361,10 @@ const STATEMENTS: string[] = [
   // Comment full-text + trigram so matches inside conversations surface too.
   `CREATE INDEX IF NOT EXISTS idx_comments_fts ON issue_comments USING gin (to_tsvector('${PT_FTS_CONFIG}', coalesce(comment_stripped,''))) WHERE deleted_at IS NULL`,
   `CREATE INDEX IF NOT EXISTS idx_comments_trgm ON issue_comments USING gin (comment_stripped gin_trgm_ops)`,
-  // Resolução de "ESIC-150" → chamado (rota /browse/ e busca por identificador).
-  // Sem ele, cada link de notificação aberto varre a tabela inteira de chamados.
+  // Resolution of "ESIC-150" → ticket (/browse/ route and search by identifier).
+  // Without it, every notification link opened scans the whole ticket table.
   `CREATE INDEX IF NOT EXISTS idx_issues_project_sequence ON issues (project_id, sequence_id)`,
-  // Busca de páginas (wiki e sistemas): título + texto, e título com erro de digitação.
+  // Search for pages (wiki and systems): title + text, and title with typo.
   `CREATE INDEX IF NOT EXISTS idx_pages_fts ON pages USING gin (${PAGE_FTS_DOC}) WHERE deleted_at IS NULL`,
   `CREATE INDEX IF NOT EXISTS idx_pages_name_trgm ON pages USING gin (name gin_trgm_ops)`,
 ];

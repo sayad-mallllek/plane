@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Painel de TV em tela cheia: `/:workspaceSlug/painel/:painel`.
+ * Full-screen TV panel: `/:workspaceSlug/painel/:painel`.
  *
- * Fica FORA do layout do espaço de propósito: a TV abre esta URL sem login do
- * Plane, com a chave do painel em `?key=`. Quem já está logado no espaço abre
- * sem chave nenhuma, seja qual for o papel.
+ * It lives OUTSIDE the workspace layout on purpose: the TV opens this URL without a Plane
+ * login, with the panel key in `?key=`. Anyone already logged in to the workspace opens it
+ * with no key at all, whatever the role.
  */
 import { useParams } from "next/navigation";
 import { PageHead } from "@/components/core/page-title";
@@ -19,7 +19,7 @@ function PainelDeTvPage() {
 
   if (!isPainelDaTv(painel)) {
     return (
-      <ErroDoPainel mensagem="Painel desconhecido" detalhe="Confira o endereço do painel na tela de Relatórios." />
+      <ErroDoPainel mensagem="Unknown panel" detalhe="Check the panel address on the Reports screen." />
     );
   }
 

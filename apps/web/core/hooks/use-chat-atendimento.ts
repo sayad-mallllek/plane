@@ -14,7 +14,7 @@ const moduleService = new ModuleService();
 
 const OPCOES = { revalidateOnFocus: false } as const;
 
-/** Catálogo de tipos de motivo do encerramento (config do chat). */
+/** Catalog of closing-reason types (chat config). */
 export const useChatMotivos = (apiUrl: string | undefined, slug: string) => {
   const { data, error, isLoading, isValidating, mutate } = useSWR(
     apiUrl && slug ? ["CHAT_MOTIVOS", apiUrl, slug] : null,
@@ -24,7 +24,7 @@ export const useChatMotivos = (apiUrl: string | undefined, slug: string) => {
   return { motivos: data?.results ?? [], data, error, isLoading, isFetching: isValidating, refetch: mutate };
 };
 
-/** Módulos do sistema: a "funcionalidade" do encerramento e do chamado. */
+/** System modules: the "feature" of the closing and of the ticket. */
 export const useModulosDoSistema = (slug: string, projectId: string | null | undefined) => {
   const { data, error, isLoading, isValidating, mutate } = useSWR<IModule[]>(
     slug && projectId ? ["MODULOS_DO_SISTEMA", slug, projectId] : null,

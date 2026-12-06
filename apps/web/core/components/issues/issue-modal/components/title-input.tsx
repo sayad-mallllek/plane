@@ -50,7 +50,7 @@ export const IssueTitleInput = observer(function IssueTitleInput(props: TIssueTi
   const { t } = useTranslation();
   // texto fantasma da IA de requisitos
   const nome = useWatch({ control, name: "name" }) ?? "";
-  // Seletores da modal: viajam no contexto para não serem cobrados no texto.
+  // Modal selectors: they travel in the context so they are not charged to the text.
   const prioridade = useWatch({ control, name: "priority" }) ?? undefined;
   const prazo = useWatch({ control, name: "target_date" }) ?? undefined;
   const tipo = useTipoDeRequisito(useWatch({ control, name: "label_ids" }));

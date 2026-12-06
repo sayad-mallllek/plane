@@ -1,7 +1,7 @@
 /**
- * A solicitação abre numa gaveta à direita da lista global, sem sair da tela
- * (23/11/2026); antes o clique levava para a triagem do sistema. A gaveta
- * alterna para tela cheia e volta.
+ * The request opens in a drawer to the right of the global list, without leaving the screen
+ * (11/23/2026); before, the click took you to the system's triage. The drawer
+ * toggles to full screen and back.
  */
 export type ModoDaGaveta = "lateral" | "tela-cheia";
 
@@ -18,6 +18,6 @@ export type SolicitacaoAberta = { projectId: string; issueId: string };
 
 type LinhaDaLista = { project: { id: string } | null; issue: { id: string } | null };
 
-/** O que a gaveta abre a partir da linha clicada; linha incompleta não abre. */
+/** What the drawer opens from the clicked row; an incomplete row does not open. */
 export const buildSolicitacaoAberta = (linha: LinhaDaLista): SolicitacaoAberta | null =>
   linha.project && linha.issue ? { projectId: linha.project.id, issueId: linha.issue.id } : null;

@@ -5,17 +5,17 @@
  */
 
 /**
- * Decisão dos atalhos de pessoa: **Meus chamados** (`assignee_id`) e
- * **Abertos por mim** (`created_by_id`).
+ * Person shortcut decision: **My tickets** (`assignee_id`) and
+ * **Opened by me** (`created_by_id`).
  *
- * Os dois ligam/desligam o usuário atual numa condição **sem apagar o resto do
- * filtro** — é o que permite combinar "chamados do meu setor" com "só os meus".
- * A regra tem cantos que quebram a listagem em silêncio (uma condição com lista
- * vazia devolve zero chamados, não "sem filtro"), então ela vive aqui, longe do
- * React, e é testada.
+ * Both toggle the current user in a condition **without erasing the rest of the
+ * filter**, which is what allows combining "tickets of my department" with "only mine".
+ * The rule has corners that break the listing silently (a condition with an empty list
+ * returns zero tickets, not "no filter"), so it lives here, away from
+ * React, and is tested.
  */
 
-/** Propriedades que os atalhos manipulam. */
+/** Properties the shortcuts manipulate. */
 export const PESSOA_FILTER_PROPERTY = {
   ASSIGNEE: "assignee_id",
   CREATED_BY: "created_by_id",
@@ -23,7 +23,7 @@ export const PESSOA_FILTER_PROPERTY = {
 
 export type TPessoaFilterProperty = (typeof PESSOA_FILTER_PROPERTY)[keyof typeof PESSOA_FILTER_PROPERTY];
 
-/** O que o componente deve fazer com a condição. */
+/** What the component should do with the condition. */
 export type TPessoaFilterAction =
   | { type: "add"; values: string[] }
   | { type: "update"; values: string[] }
@@ -31,7 +31,7 @@ export type TPessoaFilterAction =
   | { type: "noop" };
 
 export const toPessoaList = (value: unknown): string[] => {
-  // `String(undefined)` vira "undefined" (verdadeiro): descartar ANTES de converter.
+  // `String(undefined)` becomes "undefined" (truthy): discard BEFORE converting.
   if (Array.isArray(value)) return value.filter((v) => v !== undefined && v !== null && v !== "").map(String);
   if (value === undefined || value === null || value === "") return [];
   return [String(value)];
@@ -41,8 +41,8 @@ export const isCurrentUserSelected = (values: string[], currentUserId: string | 
   !!currentUserId && values.includes(currentUserId);
 
 /**
- * @param values Pessoas já filtradas (vazio quando não há condição).
- * @param hasCondition Se a condição existe no filtro.
+ * @param values People already filtered (empty when there is no condition).
+ * @param hasCondition Whether the condition exists in the filter.
  */
 export const resolvePessoaFilterAction = (
   values: string[],
@@ -58,11 +58,11 @@ export const resolvePessoaFilterAction = (
   }
 
   const restante = values.filter((id) => id !== currentUserId);
-  // Condição vazia não é "sem filtro": a listagem devolveria zero chamados.
+  // An empty condition is not "no filter": the listing would return zero tickets.
   return restante.length === 0 ? { type: "remove" } : { type: "update", values: restante };
 };
 
-// Nomes antigos, mantidos porque a versão anterior só tratava responsáveis.
+// Old names, kept because the previous version only handled assignees.
 export const toAssigneeList = toPessoaList;
 export const isAssignedToCurrentUser = isCurrentUserSelected;
 export const resolveMyWorkItemsAction = resolvePessoaFilterAction;

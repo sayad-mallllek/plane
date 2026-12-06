@@ -14,7 +14,7 @@ import { cn } from "@plane/utils";
 import { DescriptionVersionsDropdown } from "./dropdown";
 import { DescriptionVersionsModal } from "./modal";
 
-/** Uma edição registrada: quando e por quem. */
+/** A recorded edit: when and by whom. */
 export type TEdicaoDoChamado = {
   at: Date;
   byDisplayName: string | undefined;
@@ -26,10 +26,10 @@ export type TDescriptionVersionEntityInformation = {
   id: string;
   isRestoreDisabled: boolean;
   /**
-   * Última edição registrada na trilha de atividades (título ou descrição),
-   * quando houve. O histórico de versões só enxerga a descrição, e só a partir
-   * da primeira gravação; sem isto a linha "Última edição por…" ignoraria quem
-   * renomeou o chamado e anunciaria a criação como se fosse edição.
+   * Last edit recorded in the activity trail (title or description),
+   * when there was one. The version history only sees the description, and only from
+   * the first save on; without this the "Last edited by…" line would ignore whoever
+   * renamed the ticket and would announce the creation as if it were an edit.
    */
   lastEdit?: TEdicaoDoChamado;
 };

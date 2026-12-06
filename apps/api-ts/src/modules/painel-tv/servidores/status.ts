@@ -1,20 +1,20 @@
 /**
- * Situação do servidor de cada entidade no painel do mapa (marcador vermelho
- * quando o servidor está fora).
+ * Server status of each entity on the map panel (red marker
+ * when the server is down).
  *
- * Quem sabe disso é o gateway dos bservers (`~/dev/js/qsSocket`), o mesmo que o
- * socketMonitor mostra na aba "Conexões". Aqui só existe o CONTRATO e a regra
- * pura; a conversa com o gateway fica em `status.gateway.ts`.
+ * Who knows this is the bservers gateway (`~/dev/js/qsSocket`), the same one the
+ * socketMonitor shows in the "Connections" tab. Here there is only the CONTRACT and the pure
+ * rule; the conversation with the gateway lives in `status.gateway.ts`.
  *
- * Entidade que o gateway NÃO conhece fica sem informação (`null`), nunca
- * "offline": marcador vermelho é acusação, e acusar por falta de dado é pior
- * que não dizer nada.
+ * An entity the gateway does NOT know stays without information (`null`), never
+ * "offline": a red marker is an accusation, and accusing for lack of data is worse
+ * than saying nothing.
  */
 
 import type { EntidadeParaBackup } from "@modules/painel-tv/backups/fonte";
 
 export type StatusDoServidor = {
-  /** Id da entidade NO PLANE. */
+  /** Entity id IN PLANE. */
   entityId: string;
   online: boolean;
   conexoes: number;
@@ -24,15 +24,15 @@ export interface FonteDeStatusDeServidor {
   findStatus(entidades: EntidadeParaBackup[], agora: Date): Promise<StatusDoServidor[]>;
 }
 
-/** Sem gateway configurado: nenhuma entidade recebe cor de status. */
+/** No gateway configured: no entity gets a status color. */
 export const FONTE_DE_STATUS_VAZIA: FonteDeStatusDeServidor = {
   findStatus: async () => [],
 };
 
 /**
- * Uma conexão como o gateway a descreve. A administração (`clients.list`) diz
- * `connected`; a lista do monitor (`getAll`) diz `status` ("healthy"/"down").
- * Aceitar os dois deixa a fonte livre para trocar de porta sem mexer na regra.
+ * A connection as the gateway describes it. The administration (`clients.list`) says
+ * `connected`; the monitor list (`getAll`) says `status` ("healthy"/"down").
+ * Accepting both leaves the source free to switch ports without touching the rule.
  */
 export type ConexaoDoGateway = {
   entCodigo: unknown;
@@ -51,16 +51,16 @@ export const isConexaoAberta = (conexao: ConexaoDoGateway): boolean =>
 type EntradaDoStatus = {
   conexoes: ConexaoDoGateway[];
   entidades: EntidadeParaBackup[];
-  /** Id legado da entidade no Plane → código dela no SAC (o `entCodigo` do gateway). */
+  /** Legacy entity id in Plane to its code in the SAC (the gateway `entCodigo`). */
   sacPorLegado: Map<number, number>;
 };
 
 const codigoDaConexao = (conexao: ConexaoDoGateway): string => String(conexao.entCodigo ?? "").trim();
 
 /**
- * Online = o gateway tem ao menos uma conexão ABERTA daquela entidade. O
- * monitor (a tela de operação) também é uma conexão e não conta: ele não é o
- * servidor do cliente.
+ * Online = the gateway has at least one OPEN connection from that entity. The
+ * monitor (the operations screen) is also a connection and does not count: it is not the
+ * customer's server.
  */
 export function buildStatusDasEntidades({ conexoes, entidades, sacPorLegado }: EntradaDoStatus): StatusDoServidor[] {
   const porCodigo = new Map<string, ConexaoDoGateway[]>();

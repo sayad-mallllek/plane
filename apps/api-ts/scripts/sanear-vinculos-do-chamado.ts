@@ -1,25 +1,25 @@
 /**
- * Saneamento das etiquetas/responsáveis duplicados de um chamado.
+ * Cleanup of duplicated labels/assignees of a ticket.
  *
- * Antes da correção, cada troca de etiqueta apagava logicamente TODAS as linhas
- * do chamado e recriava as escolhidas, deixando resíduo em issue_labels: a
- * mesma etiqueta com uma linha viva e uma (ou mais) apagada. Como a chave única
- * é (issue_id, label_id, deleted_at), a troca seguinte tentava carimbar as duas
- * com o mesmo deleted_at e o Postgres respondia
- * {"detail":"Registro já existe."} — o chamado travava para adicionar E remover.
- * O mesmo vale para issue_assignees (issue_id, assignee_id, deleted_at).
+ * Before the fix, each label change logically deleted ALL the rows
+ * of the ticket and recreated the chosen ones, leaving residue in issue_labels: the
+ * same label with one live row and one (or more) deleted. Since the unique key
+ * is (issue_id, label_id, deleted_at), the next change tried to stamp both
+ * with the same deleted_at and Postgres answered
+ * {"detail":"Record already exists."} — the ticket got stuck for adding AND removing.
+ * The same applies to issue_assignees (issue_id, assignee_id, deleted_at).
  *
- * Este script deixa NO MÁXIMO UMA linha por par: mantém a viva; se não houver
- * viva, mantém a apagada mais recente. Só remove linhas redundantes — nenhum
- * vínculo vivo é perdido.
+ * This script leaves AT MOST ONE row per pair: it keeps the live one; if there is no
+ * live one, it keeps the most recent deleted one. It only removes redundant rows — no
+ * live link is lost.
  *
- * Idempotente: rodar de novo sem duplicidade não faz nada.
+ * Idempotent: running again without duplicates does nothing.
  *
- * Uso:
+ * Usage:
  *   DATABASE_URL=postgresql://... bun run scripts/sanear-vinculos-do-chamado.ts
  *
- * Opções (variáveis de ambiente):
- *   DRY_RUN=true   - Só relata o que seria removido, não escreve nada
+ * Options (environment variables):
+ *   DRY_RUN=true   - Only reports what would be removed, writes nothing
  */
 
 import {PrismaPg} from "@prisma/adapter-pg";
@@ -41,8 +41,8 @@ function log(msg: string) {
 }
 
 /**
- * Ordem de preferência dentro do par: a linha viva primeiro; entre apagadas, a
- * mais recente. Da segunda posição em diante é resíduo.
+ * Order of preference within the pair: the live row first; among deleted ones, the
+ * most recent. From the second position on it is residue.
  */
 function residuos(tabela: string, coluna: string) {
   return `
@@ -64,30 +64,30 @@ async function sanear(tabela: string, coluna: string) {
      WHERE id IN (${residuos(tabela, coluna)})`,
   );
 
-  log(`${tabela}: ${count} linha(s) redundante(s) em ${chamados} chamado(s)`);
+  log(`${tabela}: ${count} redundant row(s) in ${chamados} ticket(s)`);
   if (DRY_RUN || count === 0n) return Number(count);
 
   const removidas = await prisma.$executeRawUnsafe(
     `DELETE FROM ${tabela} WHERE id IN (${residuos(tabela, coluna)})`,
   );
-  log(`${tabela}: ${removidas} linha(s) removida(s)`);
+  log(`${tabela}: ${removidas} row(s) removed`);
   return removidas;
 }
 
 async function main() {
-  log(`Iniciando${DRY_RUN ? " (SIMULAÇÃO)" : ""}`);
+  log(`Starting${DRY_RUN ? " (SIMULATION)" : ""}`);
 
   let total = 0;
   for (const {nome, coluna} of TABELAS) total += await sanear(nome, coluna);
 
-  log(`Pronto. ${total} linha(s) ${DRY_RUN ? "seriam removidas" : "removidas"}.`);
-  if (DRY_RUN) log("⚠️  SIMULAÇÃO — nada foi escrito");
+  log(`Done. ${total} row(s) ${DRY_RUN ? "would be removed" : "removed"}.`);
+  if (DRY_RUN) log("⚠️  SIMULATION — nothing was written");
 
   await prisma.$disconnect();
   await pool.end();
 }
 
 main().catch((e) => {
-  console.error("Saneamento falhou:", e);
+  console.error("Cleanup failed:", e);
   process.exit(1);
 });

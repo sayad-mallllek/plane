@@ -41,16 +41,16 @@ type Props = {
 };
 
 const FILTROS_DO_ITEM = [
-  { value: "", label: "Todos os telefones" },
-  { value: "enviado", label: "Enviados" },
-  { value: "falhou", label: "Com falha" },
-  { value: "pendente", label: "Na fila" },
-  { value: "cancelado", label: "Cancelados" },
+  { value: "", label: "All phones" },
+  { value: "enviado", label: "Sent" },
+  { value: "falhou", label: "Failed" },
+  { value: "pendente", label: "Queued" },
+  { value: "cancelado", label: "Canceled" },
 ];
 
 const TIPOS = Object.fromEntries(ENTITY_TYPES.map((t) => [t.value, t.label]));
 
-/** Nomes para descrever os filtros gravados em cada envio. */
+/** Names to describe the filters saved in each send. */
 function useNomesDosFiltros(slug: string) {
   const { entities } = useEntities(slug);
   const { workspaceProjectIds, getProjectById } = useProject();
@@ -71,7 +71,7 @@ function Progresso({ execucao }: { execucao: ExecucaoDeDisparo }) {
         <div className="h-full bg-accent-primary" style={{ width: `${percentual}%` }} />
       </div>
       <div className="mt-1 text-11 text-tertiary">
-        {execucao.resumo.enviado} enviado(s), {execucao.resumo.falhou} com falha
+        {execucao.resumo.enviado} sent, {execucao.resumo.falhou} failed
       </div>
     </div>
   );
@@ -94,21 +94,21 @@ const DetalheDoEnvio = observer(function DetalheDoEnvio({
   const itens = (data?.itens ?? []).filter((i) => !status || i.status === status);
 
   const onCancel = async () => {
-    if (!window.confirm("Cancelar o envio? Quem ainda não recebeu fica sem a mensagem.")) return;
+    if (!window.confirm("Cancel the send? Whoever has not received it yet will not get the message.")) return;
     try {
       await api.cancel(slug, execucaoId);
       void refetch();
     } catch (e) {
-      toastErro(e, "Não foi possível cancelar o envio.");
+      toastErro(e, "Could not cancel the send.");
     }
   };
 
-  if (isLoading || !data) return <p className="text-13 text-tertiary">Carregando…</p>;
+  if (isLoading || !data) return <p className="text-13 text-tertiary">Loading…</p>;
 
   return (
     <div className="space-y-4">
       <button onClick={onVoltar} className={`${BOTAO_SECUNDARIO} flex items-center gap-1`}>
-        <ArrowLeft className="h-3.5 w-3.5" /> Voltar
+        <ArrowLeft className="h-3.5 w-3.5" /> Back
       </button>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -117,13 +117,13 @@ const DetalheDoEnvio = observer(function DetalheDoEnvio({
             {formatDataHora(data.created_at)} por {data.created_by_name} · {describeFiltros(data.filtros, nomes)}
           </p>
           <p className="text-12 text-tertiary">
-            {statusDoEnvioLabel(data.status)} · {data.total} destinatário(s) · {data.without_telefone} sem telefone ·{" "}
+            {statusDoEnvioLabel(data.status)} · {data.total} recipient(s) · {data.without_telefone} without a phone ·{" "}
             {data.repetidos} repetido(s)
           </p>
         </div>
         {data.status === "em_andamento" && (
           <button onClick={() => void onCancel()} className={BOTAO_SECUNDARIO}>
-            Cancelar envio
+            Cancel send
           </button>
         )}
       </div>
@@ -134,11 +134,11 @@ const DetalheDoEnvio = observer(function DetalheDoEnvio({
       <table className={TABELA}>
         <thead className={CABECALHO}>
           <tr>
-            <th className={CELULA}>Telefone</th>
-            <th className={CELULA}>Responsável</th>
-            <th className={CELULA}>Entidade</th>
-            <th className={CELULA}>Situação</th>
-            <th className={CELULA}>Quando</th>
+            <th className={CELULA}>Phone</th>
+            <th className={CELULA}>Responsible</th>
+            <th className={CELULA}>Entity</th>
+            <th className={CELULA}>Status</th>
+            <th className={CELULA}>When</th>
           </tr>
         </thead>
         <tbody>
@@ -174,20 +174,20 @@ export const AbaHistorico = observer(function AbaHistorico({
     return (
       <DetalheDoEnvio slug={slug} apiUrl={apiUrl} execucaoId={execucaoId} onVoltar={() => onExecucaoChange(null)} />
     );
-  if (isLoading) return <p className="text-13 text-tertiary">Carregando…</p>;
-  if (!execucoes.length) return <p className="text-13 text-tertiary">Nenhum envio ainda.</p>;
+  if (isLoading) return <p className="text-13 text-tertiary">Loading…</p>;
+  if (!execucoes.length) return <p className="text-13 text-tertiary">No sends yet.</p>;
 
   return (
     <table className={TABELA}>
       <thead className={CABECALHO}>
         <tr>
-          <th className={CELULA}>Quando</th>
-          <th className={CELULA}>Mensagem</th>
-          <th className={CELULA}>Quem enviou</th>
-          <th className={CELULA}>Para</th>
-          <th className={CELULA}>Destinatários</th>
-          <th className={CELULA}>Andamento</th>
-          <th className={CELULA}>Situação</th>
+          <th className={CELULA}>When</th>
+          <th className={CELULA}>Message</th>
+          <th className={CELULA}>Sent by</th>
+          <th className={CELULA}>To</th>
+          <th className={CELULA}>Recipients</th>
+          <th className={CELULA}>Progress</th>
+          <th className={CELULA}>Status</th>
         </tr>
       </thead>
       <tbody>

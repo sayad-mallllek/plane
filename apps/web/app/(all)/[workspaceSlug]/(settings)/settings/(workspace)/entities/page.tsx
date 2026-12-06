@@ -18,10 +18,10 @@ import { useAllEntities } from "@/hooks/use-entities";
 type TStatusFilter = "all" | "active" | "inactive" | "frozen";
 
 const STATUS_FILTERS: { value: TStatusFilter; label: string }[] = [
-  { value: "all", label: "Todas as situações" },
-  { value: "active", label: "Ativas" },
-  { value: "inactive", label: "Inativas" },
-  { value: "frozen", label: "Congeladas" },
+  { value: "all", label: "All statuses" },
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+  { value: "frozen", label: "Frozen" },
 ];
 
 const STATUS_MATCHERS: Record<TStatusFilter, (e: TEntity) => boolean> = {
@@ -34,15 +34,15 @@ const STATUS_MATCHERS: Record<TStatusFilter, (e: TEntity) => boolean> = {
 type TStatusBadge = { label: string; className: string };
 
 const BADGE_FROZEN: TStatusBadge = {
-  label: "Congelada",
+  label: "Frozen",
   className: "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300",
 };
 const BADGE_ACTIVE: TStatusBadge = {
-  label: "Ativa",
+  label: "Active",
   className: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
 };
 const BADGE_INACTIVE: TStatusBadge = {
-  label: "Inativa",
+  label: "Inactive",
   className: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
 };
 
@@ -64,7 +64,7 @@ const WorkspaceEntitiesPage = observer(function WorkspaceEntitiesPage({ params }
   const { entities, isLoading, refetch } = useAllEntities(workspaceSlug);
 
   const canManageEntities = can("entity.manage");
-  // Congelar é ação própria; sincronizar membros é o que o POST /projects/sync-members/ confere.
+  // Freezing is its own action; syncing members is what POST /projects/sync-members/ checks.
   const canFreezeEntity = can("entity.freeze");
   const canSyncMembers = can("workspace.members");
 
@@ -76,18 +76,18 @@ const WorkspaceEntitiesPage = observer(function WorkspaceEntitiesPage({ params }
   const [syncing, setSyncing] = useState(false);
 
   const handleDelete = async (entityId: string) => {
-    if (!confirm("Confirmar exclusão desta entidade?")) return;
+    if (!confirm("Confirm deletion of this entity?")) return;
     try {
       await entityService.remove(workspaceSlug, entityId);
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Excluído", message: "Entidade removida." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Deleted", message: "Entity removed." });
       await refetch();
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Não foi possível excluir a entidade." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Could not delete the entity." });
     }
   };
 
   const handleSyncMembers = async () => {
-    if (!confirm("Isso vai adicionar todos os membros do workspace a todos os projetos. Continuar?")) return;
+    if (!confirm("This will add all workspace members to all projects. Continue?")) return;
     setSyncing(true);
     try {
       const res = await fetch(`/api/workspaces/${workspaceSlug}/projects/sync-members/`, {
@@ -97,11 +97,11 @@ const WorkspaceEntitiesPage = observer(function WorkspaceEntitiesPage({ params }
       const data = await res.json();
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Sincronizado",
-        message: `${data.synced_projects} projetos e ${data.synced_members} membros sincronizados.`,
+        title: "Synced",
+        message: `${data.synced_projects} projects and ${data.synced_members} members synced.`,
       });
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Falha ao sincronizar membros." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Failed to sync members." });
     } finally {
       setSyncing(false);
     }
@@ -123,12 +123,12 @@ const WorkspaceEntitiesPage = observer(function WorkspaceEntitiesPage({ params }
         <div className="flex h-full items-center justify-between">
           <div className="flex items-center gap-2">
             <Building2 className="h-5 w-5 text-secondary" />
-            <h3 className="text-lg font-semibold">Entidades</h3>
+            <h3 className="text-lg font-semibold">Entities</h3>
           </div>
           <div className="flex items-center gap-2">
             {canSyncMembers && (
               <Button variant="secondary" size="lg" onClick={handleSyncMembers} loading={syncing}>
-                Sincronizar Membros
+                Sync Members
               </Button>
             )}
             <Button variant="primary" size="lg" onClick={() => setModal({ open: true, entity: null })}>
@@ -138,7 +138,7 @@ const WorkspaceEntitiesPage = observer(function WorkspaceEntitiesPage({ params }
         </div>
       }
     >
-      <PageHead title={`${currentWorkspace?.name ?? ""} - Entidades`} />
+      <PageHead title={`${currentWorkspace?.name ?? ""} - Entities`} />
 
       <EntityFormModal
         entity={modal.entity}
@@ -168,7 +168,7 @@ const WorkspaceEntitiesPage = observer(function WorkspaceEntitiesPage({ params }
             <Search className="h-3.5 w-3.5 text-secondary" />
             <input
               className="text-xs w-full border-none bg-transparent text-primary outline-none placeholder:text-secondary"
-              placeholder="Buscar por nome, cidade ou CNPJ..."
+              placeholder="Search by name, city or CNPJ..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -177,7 +177,7 @@ const WorkspaceEntitiesPage = observer(function WorkspaceEntitiesPage({ params }
             value={filterType ?? ""}
             onChange={(valor) => setFilterType(valor !== "" ? Number(valor) : null)}
             opcoes={ENTITY_TYPES}
-            opcaoVazia={{ value: "", label: "Todos os tipos" }}
+            opcaoVazia={{ value: "", label: "All types" }}
             className="w-44"
             buttonClassName="h-8 text-xs"
           />
@@ -190,27 +190,27 @@ const WorkspaceEntitiesPage = observer(function WorkspaceEntitiesPage({ params }
           />
         </div>
 
-        <p className="text-xs text-secondary">{filtered.length} entidade(s)</p>
+        <p className="text-xs text-secondary">{filtered.length} entity(ies)</p>
 
         {isLoading ? (
-          <div className="text-sm py-8 text-center text-secondary">Carregando...</div>
+          <div className="text-sm py-8 text-center text-secondary">Loading...</div>
         ) : filtered.length === 0 ? (
           <div className="text-sm py-8 text-center text-secondary">
             {entities.length === 0
-              ? 'Nenhuma entidade cadastrada. Clique em "Nova Entidade" para começar.'
-              : "Nenhuma entidade encontrada com os filtros atuais."}
+              ? 'No entity registered. Click "New entity" to get started.'
+              : "No entity found with the current filters."}
           </div>
         ) : (
           <div className="overflow-hidden rounded-lg border border-subtle">
             <table className="text-xs w-full">
               <thead className="bg-surface-2 text-secondary">
                 <tr>
-                  <th className="px-4 py-2.5 text-left font-medium">Nome</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Tipo</th>
+                  <th className="px-4 py-2.5 text-left font-medium">Name</th>
+                  <th className="px-4 py-2.5 text-left font-medium">Type</th>
                   <th className="px-4 py-2.5 text-left font-medium">Cidade/UF</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Contato</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Situação</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Ações</th>
+                  <th className="px-4 py-2.5 text-left font-medium">Contact</th>
+                  <th className="px-4 py-2.5 text-left font-medium">Status</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-subtle">
@@ -239,7 +239,7 @@ const WorkspaceEntitiesPage = observer(function WorkspaceEntitiesPage({ params }
                             type="button"
                             onClick={() => setModal({ open: true, entity })}
                             className="hover:bg-surface-3 rounded p-1 text-secondary transition-colors hover:text-primary"
-                            title="Editar"
+                            title="Edit"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -248,7 +248,7 @@ const WorkspaceEntitiesPage = observer(function WorkspaceEntitiesPage({ params }
                               type="button"
                               onClick={() => setFreezeTarget(entity)}
                               className="hover:bg-surface-3 rounded p-1 text-secondary transition-colors hover:text-primary"
-                              title={entity.is_frozen ? "Descongelar" : "Congelar"}
+                              title={entity.is_frozen ? "Unfreeze" : "Freeze"}
                             >
                               <FreezeIcon className="h-3.5 w-3.5" />
                             </button>
@@ -257,7 +257,7 @@ const WorkspaceEntitiesPage = observer(function WorkspaceEntitiesPage({ params }
                             type="button"
                             onClick={() => handleDelete(entity.id)}
                             className="hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 rounded p-1 text-secondary transition-colors"
-                            title="Excluir"
+                            title="Delete"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>

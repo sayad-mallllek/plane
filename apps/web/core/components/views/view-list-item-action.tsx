@@ -55,7 +55,7 @@ export const ViewListItemAction = observer(function ViewListItemAction(props: Pr
   );
 
   // derived values
-  // Só gate da estrela de favorito: preferência pessoal, basta participar do sistema.
+  // Only gates the favorite star: personal preference, being part of the system is enough.
   const isEditingAllowed = canDoInProject(undefined, workspaceSlug?.toString(), projectId?.toString());
 
   const access = view.access;

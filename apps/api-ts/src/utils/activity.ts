@@ -52,8 +52,8 @@ export function diffChange(field: string, oldValue: any, newValue: any, comment?
 type EtapaAnterior = { stateId: string | null; state?: { name: string } | null } | null;
 
 /**
- * Mudança de etapa no formato que o quadro grava (`state`, nome antigo e novo).
- * `null` quando a etapa não mudou.
+ * Stage change in the format the board records (`state`, old and new name).
+ * `null` when the stage did not change.
  */
 export async function buildMudancaDeEtapa(
   antes: EtapaAnterior,

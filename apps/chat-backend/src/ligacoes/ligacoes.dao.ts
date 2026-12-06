@@ -1,9 +1,9 @@
 /**
- * DAO das ligações: só acesso a dados. Toda regra (quem pode, em que situação a
- * ligação entra, o que é obrigatório) vive em `ligacoes.service.ts`.
+ * DAO for calls: data access only. Every rule (who can, in which state the
+ * call enters, what is required) lives in `ligacoes.service.ts`.
  *
- * `workspaceId` do chat é o SLUG do espaço; as tabelas do api-ts (`projects`,
- * `issues`, `entity_contacts`) são lidas por SQL, como no resto do chat.
+ * The chat `workspaceId` is the space SLUG; the api-ts tables (`projects`,
+ * `issues`, `entity_contacts`) are read via SQL, as in the rest of the chat.
  */
 
 import prisma from "@db";
@@ -23,7 +23,7 @@ export const findLigacaoByCallId = (slug: string, callId: string) =>
 type NovaSessao = Parameters<typeof prisma.chatSession.create>[0]["data"];
 type NovaLigacao = Omit<Parameters<typeof prisma.chatLigacao.create>[0]["data"], "session" | "sessionId">;
 
-/** Sessão e ligação nascem juntas: se o call_id já existe, nenhuma das duas fica. */
+/** Session and call are born together: if the call_id already exists, neither is kept. */
 export const createSessaoComLigacao = (sessao: NovaSessao, ligacao: NovaLigacao) =>
   prisma.$transaction(async (tx) => {
     const criada = await tx.chatSession.create({ data: sessao });
@@ -37,7 +37,7 @@ export const updateLigacao = (id: string, data: Parameters<typeof prisma.chatLig
 export const updateSessao = (id: string, data: Parameters<typeof prisma.chatSession.update>[0]["data"]) =>
   prisma.chatSession.update({ where: { id }, data });
 
-// ── Configuração ──────────────────────────────────────────────────────────────
+// ── Configuration ─────────────────────────────────────────────────────────────
 
 export const findTelefoniaConfig = (slug: string) =>
   prisma.chatTelefoniaConfig.findUnique({ where: { workspaceId: slug } });
@@ -52,7 +52,7 @@ export const saveTokenHash = (slug: string, tokenHash: string | null, tokenLast4
 export const listRamais = (slug: string) =>
   prisma.chatRamal.findMany({ where: { workspaceId: slug }, orderBy: { extension: "asc" } });
 
-/** A lista é SUBSTITUÍDA por inteiro: é assim que a tela salva. */
+/** The list is REPLACED entirely: that is how the screen saves. */
 export const replaceRamais = (slug: string, ramais: Ramal[]) =>
   prisma.$transaction([
     prisma.chatRamal.deleteMany({ where: { workspaceId: slug } }),
@@ -64,7 +64,7 @@ export const replaceRamais = (slug: string, ramais: Ramal[]) =>
 export const findRamal = (slug: string, extension: string) =>
   prisma.chatRamal.findUnique({ where: { workspaceId_extension: { workspaceId: slug, extension } } });
 
-// ── Tabelas do api-ts ─────────────────────────────────────────────────────────
+// ── api-ts tables ─────────────────────────────────────────────────────────────
 
 export type ProjetoDoEspaco = { id: string; identifier: string; name: string };
 
@@ -79,7 +79,7 @@ export async function findProjetoDoEspaco(slug: string, projectId: string): Prom
 
 export type ChamadoDoEspaco = { id: string; projectId: string; label: string };
 
-/** O número exibido do chamado é `IDENTIFICADOR-sequencial`, como no Plane. */
+/** The displayed ticket number is `IDENTIFIER-sequential`, as in Plane. */
 export async function findChamadoDoEspaco(slug: string, issueId: string): Promise<ChamadoDoEspaco | null> {
   const linhas = (await prisma.$queryRaw`
     SELECT i.id::text AS id, i.project_id::text AS "projectId", p.identifier || '-' || i.sequence_id AS label
@@ -102,11 +102,11 @@ export async function findEntidadesDosResponsaveis(contactIds: string[]): Promis
      WHERE ec.id::text = ANY(${contactIds}::text[])`) as EntidadeDoResponsavel[];
 }
 
-// ── Histórico e relatório ─────────────────────────────────────────────────────
+// ── History and report ────────────────────────────────────────────────────────
 
 const HISTORICO_LIMITE = 50;
 
-/** Conversas e ligações da mesma pessoa: pelo cadastro ou por qualquer forma do telefone. */
+/** Conversations and calls of the same person: by record or by any form of the phone. */
 export const findHistoricoDoCliente = (slug: string, filtro: { entityContactId: string | null; phones: string[] }) =>
   prisma.chatSession.findMany({
     where: {

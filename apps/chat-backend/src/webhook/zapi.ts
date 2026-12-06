@@ -1,10 +1,10 @@
 /**
- * Webhook da Z-API (`/providers/zapi/webhook/:slug/`): tudo que o cliente faz no
- * WhatsApp chega por aqui.
+ * Z-API webhook (`/providers/zapi/webhook/:slug/`): everything the customer does on
+ * WhatsApp arrives through here.
  *
- * Saiu do `index.ts` para caber inteiro num lugar: token do espaço, descarte de
- * mensagem velha, edição/remoção, reação, chamada perdida, pesquisa de
- * satisfação, pergunta de inatividade e retomada da pausa.
+ * It left `index.ts` to fit entirely in one place: space token, discarding of
+ * old messages, edit/removal, reaction, missed call, satisfaction
+ * survey, inactivity question and pause resume.
  */
 
 import { Elysia } from "elysia";
@@ -21,9 +21,9 @@ import { handleRatingReply, isRespostaDaAvaliacao } from "@/rating";
 import { isMensagemAntiga, isWebhookAutorizado } from "@/webhook/regras";
 
 const OK = { ok: true } as const;
-const AVISO_DE_CHAMADA_PERDIDA = "O cliente tentou ligar pelo WhatsApp e a chamada não foi atendida.";
+const AVISO_DE_CHAMADA_PERDIDA = "The customer tried to call via WhatsApp and the call was not answered.";
 
-/** Conversa escrita aberta deste telefone. `phone` é a ligação do W06: outra coisa. */
+/** Open written conversation of this phone. `phone` is the W06 call: something else. */
 const findSessaoAberta = (slug: string, phone: string) =>
   prisma.chatSession.findFirst({
     where: { workspaceId: slug, channel: "whatsapp", clientPhone: phone, status: { not: "closed" } },
@@ -40,14 +40,14 @@ async function handleReacao(slug: string, inbound: InboundMessage) {
     sessionId: sessao.id,
     sender: "client",
     type: "text",
-    text: `Reagiu com ${inbound.reaction?.emoji ?? ""}`.trim(),
+    text: `Reacted with ${inbound.reaction?.emoji ?? ""}`.trim(),
     senderName: inbound.senderName ?? sessao.clientName ?? null,
     replyToId: reagida?.id ?? null,
     externalId: inbound.externalId ?? null,
   });
 }
 
-/** Sem conversa aberta, a chamada perdida não abre uma: o robô responderia a quem só ligou. */
+/** With no open conversation, the missed call does not open one: the bot would answer someone who only called. */
 async function handleChamadaPerdida(slug: string, inbound: InboundMessage) {
   const sessao = await findSessaoAberta(slug, inbound.phone);
   if (!sessao) return;
@@ -61,8 +61,8 @@ async function findOrCreateSessao(slug: string, inbound: InboundMessage) {
       data: { workspaceId: slug, phone: inbound.phone, name: inbound.senderName ?? null },
     });
 
-  // Aberta, OU recém-encerrada ainda esperando a nota: a resposta "5" continua a
-  // pesquisa em vez de abrir conversa nova com o robô.
+  // Open, OR recently closed and still awaiting the rating: the reply "5" continues the
+  // survey instead of opening a new conversation with the bot.
   const existente = await prisma.chatSession.findFirst({
     where: {
       workspaceId: slug,
@@ -93,7 +93,7 @@ async function findOrCreateSessao(slug: string, inbound: InboundMessage) {
 
 type Sessao = Awaited<ReturnType<typeof findOrCreateSessao>>["sessao"];
 
-/** O que acontece depois de a mensagem do cliente estar gravada, pela situação da conversa. */
+/** What happens after the customer's message is stored, by the conversation state. */
 const SEGUIMENTO: Record<string, (sessao: Sessao, texto: string, isNova: boolean) => Promise<unknown>> = {
   closed: (sessao, texto) => handleRatingReply(sessao, texto),
   active: (sessao, texto) => handleRespostaDeInatividade(sessao.id, texto),
@@ -105,8 +105,8 @@ const followBot = (sessao: Sessao, texto: string, isNova: boolean) =>
 
 async function handleMensagem(slug: string, inbound: InboundMessage) {
   const { sessao, contact, isNova } = await findOrCreateSessao(slug, inbound);
-  // A nota e o comentário da pesquisa não viram mensagem da conversa: só saem
-  // para quem tem `chat.ver_avaliacao` (src/rating.ts).
+  // The rating and the survey comment do not become a conversation message: they only go out
+  // to whoever has `chat.ver_avaliacao` (src/rating.ts).
   if (isRespostaDaAvaliacao(sessao, inbound.text ?? "")) {
     await handleRatingReply(sessao, inbound.text ?? "");
     return;
@@ -124,7 +124,7 @@ async function handleMensagem(slug: string, inbound: InboundMessage) {
     mediaKey: inbound.mediaUrl ? `ext:${inbound.mediaUrl}` : null,
   });
   await (SEGUIMENTO[sessao.status] ?? followBot)(sessao, inbound.text ?? "", isNova);
-  // Depois do robô: é ele que identifica o responsável pelo telefone.
+  // After the bot: it is the one that identifies the requester by phone.
   void refreshFotoDaSessao(sessao.id, inbound.photoUrl);
 }
 
@@ -135,7 +135,7 @@ const TRATAMENTO_POR_TIPO: Partial<
   call_missed: handleChamadaPerdida,
 };
 
-/** Edição/remoção feita pelo cliente: altera a mensagem existente, não cria outra. */
+/** Edit/removal made by the customer: changes the existing message, not creating another. */
 async function applyMutacao(provider: WhatsAppProvider, body: unknown): Promise<boolean> {
   const mutation = provider.parseWebhookMutation(body);
   if (!mutation) return false;
@@ -159,7 +159,7 @@ export const zapiWebhookModule = new Elysia().post(
     });
     if (!autorizado) {
       set.status = 401;
-      return { detail: "Token do webhook inválido." };
+      return { detail: "Invalid webhook token." };
     }
     if (await applyMutacao(resolved.provider, body)) return OK;
 

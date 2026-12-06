@@ -102,8 +102,8 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
   .use(authPlugin)
 
   // ── List projects (plain array — frontend expects IPartialProject[]) ─────────
-  // Admin e Gestor de Projeto veem TODOS os sistemas (isParticipanteDeTodoSistema).
-  // Os demais veem só os de que são membros ativos.
+  // Admin and Project Manager see ALL systems (isParticipanteDeTodoSistema).
+  // Others only see those where they are active members.
 
   .get("/", async ({ params: { slug }, user }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -123,7 +123,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
       }),
     ]);
     const roleMap = Object.fromEntries(myMemberships.map((m) => [m.projectId, m.role]));
-    // Quem participa de todo sistema leva o nível do espaço onde não tem vínculo gravado.
+    // Whoever takes part in every system gets the workspace level where they have no stored link.
     return projects.map((p) => formatProject(p, roleMap[p.id] ?? (isAdmin ? wsMember.role : undefined)));
   })
 
@@ -156,11 +156,11 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
     const b = body as any;
     if (!b.name) {
       set.status = 400;
-      return { detail: "O nome é obrigatório." };
+      return { detail: "Name is required." };
     }
     if (!b.identifier) {
       set.status = 400;
-      return { detail: "O identificador é obrigatório." };
+      return { detail: "Identifier is required." };
     }
 
     const exists = await prisma.project.findFirst({
@@ -168,7 +168,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
     });
     if (exists) {
       set.status = 409;
-      return { detail: "Já existe um projeto com este identificador." };
+      return { detail: "A project with this identifier already exists." };
     }
 
     const project = await prisma.$transaction(async (tx) => {
@@ -215,7 +215,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
 
       return p;
     });
-    // Sistema novo nasce com todo o time (participacao-em-todo-sistema).
+    // A new system is born with the whole team (participacao-em-todo-sistema).
     await syncParticipacaoEmTodoSistema(ws.id);
 
     set.status = 201;
@@ -291,11 +291,11 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
     return null;
   })
 
-  // ── Arquivar / restaurar projeto ────────────────────────────────────────────
-  // Espelha ProjectArchiveUnarchiveEndpoint do Django: arquivar carimba
-  // `archived_at` e tira o projeto dos favoritos; restaurar limpa a data.
-  // O projeto arquivado continua em /projects/details/ (é de lá que a tela de
-  // arquivados se alimenta) e sai de /projects/, usada pelos seletores.
+  // ── Archive / restore project ───────────────────────────────────────────────
+  // Mirrors Django's ProjectArchiveUnarchiveEndpoint: archiving stamps
+  // `archived_at` and removes the project from favorites; restoring clears the date.
+  // The archived project remains in /projects/details/ (that is where the archived
+  // screen is fed from) and leaves /projects/, used by the pickers.
 
   .post("/:project_id/archive/", async ({ params: { slug, project_id }, user, set }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -358,8 +358,8 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
     const members: Array<{ member_id: string; role: number }> = Array.isArray(b) ? b : (b.members ?? [b]);
     const results = [];
     for (const m of members) {
-      // A unique de project_members inclui deleted_at, então não existe a chave
-      // composta `projectId_memberId` que um upsert exigiria — busca e decide.
+      // The unique on project_members includes deleted_at, so there is no
+      // composite key `projectId_memberId` that an upsert would require — look up and decide.
       const existing = await prisma.projectMember.findFirst({
         where: { projectId: project.id, memberId: m.member_id, deletedAt: null },
         select: { id: true },
@@ -379,7 +379,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
             },
           });
       results.push({ id: created.id, member: created.memberId, role: created.role, original_role: created.role });
-      // LGPD: alteração de acesso a dados de um projeto.
+      // LGPD: change of access to a project's data.
       recordAudit({
         workspaceId: ws.id,
         entity: AUDIT_ENTITIES.MEMBER,
@@ -402,7 +402,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
     });
     if (!m) {
       set.status = 404;
-      return { detail: "Não encontrado." };
+      return { detail: "Not found." };
     }
     return { id: m.id, member: m.memberId, role: m.role, original_role: m.role, created_at: m.createdAt.toISOString() };
   })
@@ -419,7 +419,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
     });
     return updated
       ? { id: updated.id, member: updated.memberId, role: updated.role, original_role: updated.role }
-      : { detail: "Não encontrado." };
+      : { detail: "Not found." };
   })
 
   .delete("/:project_id/members/:pk/", async ({ params: { slug, project_id, pk }, user, set }) => {
@@ -445,18 +445,18 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
   })
 
   // ── Project member me (two aliases: /members/me/ and /project-members/me/) ──
-  // Admin e Gestor de Projeto respondem com o nível do espaço mesmo sem vínculo.
+  // Admin and Project Manager answer with the workspace level even without a link.
 
   .get("/:project_id/members/me/", async ({ params: { slug, project_id }, user }) => {
     const ws = await getWorkspaceOrFail(slug);
-    // Sem vínculo gravado, `member` é o sintético de quem participa de todo sistema.
+    // Without a stored link, `member` is the synthetic one of whoever takes part in every system.
     const { member: m } = await getProjectOrFail(ws.id, project_id, user.id);
     return { id: m.id, member: m.memberId, role: m.role, original_role: m.role, created_at: m.createdAt.toISOString() };
   })
 
   .get("/:project_id/project-members/me/", async ({ params: { slug, project_id }, user }) => {
     const ws = await getWorkspaceOrFail(slug);
-    // Sem vínculo gravado, `member` é o sintético de quem participa de todo sistema.
+    // Without a stored link, `member` is the synthetic one of whoever takes part in every system.
     const { member: m } = await getProjectOrFail(ws.id, project_id, user.id);
     return { id: m.id, member: m.memberId, role: m.role, original_role: m.role, created_at: m.createdAt.toISOString() };
   })
@@ -546,9 +546,9 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
       : null;
 
     // Use IntakeIssue as primary source so closed (declined/accepted) items are also visible
-    // `issue.deletedAt: null` além do próprio: apagar o chamado deixava a
-    // solicitação viva numa fila que ninguém consegue atender, porque o chamado
-    // por trás dela não existe mais.
+    // `issue.deletedAt: null` besides the own one: deleting the ticket left the
+    // request alive in a queue nobody can handle, because the ticket
+    // behind it no longer exists.
     const iiWhere: any = { projectId: project_id, deletedAt: null, issue: { deletedAt: null } };
     if (statusFilter) iiWhere.status = { in: statusFilter };
 
@@ -609,9 +609,9 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
 
   .post("/:project_id/inbox-issues/", async ({ params: { slug, project_id }, body, user, set, headers }) => {
     const ws = await getWorkspaceOrFail(slug);
-    // Como a abertura pela conversa do chat: o Atendimento abre solicitação para
-    // QUALQUER sistema do espaço, sem vínculo com ele. A triagem é de quem recebe
-    // o pedido, não de quem o abre.
+    // Like opening through the chat conversation: Support opens a request for
+    // ANY system of the workspace, with no link to it. Triage belongs to whoever receives
+    // the request, not to whoever opens it.
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.INTAKE_CREATE);
     await requireSistemaDoEspaco(project_id, ws.id);
     const b = (body as any).issue ?? (body as any);
@@ -637,7 +637,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
       workspaceId: ws.id,
       projectId: project_id,
       user,
-      name: b.name ?? "Novo chamado",
+      name: b.name ?? "New ticket",
       priority: b.priority ?? "none",
       ...(b.description_html !== undefined ? { descriptionHtml: String(b.description_html) } : {}),
       entityId: referencias.entityId,
@@ -672,13 +672,13 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
       });
       if (!issue) {
         set.status = 404;
-        return { detail: "Não encontrado." };
+        return { detail: "Not found." };
       }
       const ii = await prisma.intakeIssue.findFirst({ where: { issueId: inbox_id, deletedAt: null } });
       const stateGroup = issue.state?.group ?? "triage";
       const derivedStatus = stateGroup === "triage" ? -2 : stateGroup === "cancelled" ? -1 : 1;
       const status = ii ? ii.status : derivedStatus;
-      // LGPD: visualização de solicitação.
+      // LGPD: request viewing.
       recordAudit({
         workspaceId: ws.id,
         entity: AUDIT_ENTITIES.INTAKE,
@@ -705,21 +705,21 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
         include: { state: { select: { group: true, name: true } } },
       });
 
-      // Decidir o destino do pedido é de quem tria, ou, no urgente, de quem tem
-      // `intake.review_urgent` (vale a prioridade gravada, não a do corpo).
-      // Recusar exige o motivo, que vai para quem abriu (ver
+      // Deciding the request destination belongs to whoever triages, or, for urgent, to whoever has
+      // `intake.review_urgent` (the stored priority counts, not the body's).
+      // Refusing requires the reason, which goes to whoever opened it (see
       // modules/solicitacao/recusa-da-solicitacao).
       if (isDecisaoDaTriagem(b))
         await requireProjectAnyAction(ws.id, project_id, user.id, readAcoesQueDecidemATriagem(antes?.priority));
       const motivoDaRecusa = isRecusa(b) ? readMotivoDaRecusa(b) : null;
 
-      // A triagem também reescreve o corpo — o Qualidade limpa o relato do
-      // cliente. O que era antes fica gravado. Ver @utils/versoes-da-descricao.
+      // Triage also rewrites the body — Quality cleans up the customer's
+      // report. What was there before stays stored. See @utils/versoes-da-descricao.
       const abriuVersao = await registrarVersaoDaDescricao({ antes, corpo: issuePatch, autorId: user.id });
 
-      // FULFILLED (3) = "atendido": fecha a solicitação. Marca quem abriu o chamado
-      // ou quem tria (`intake.review`, pela matriz de ações, como a tela decide), e
-      // só depois que o chamado está concluído. Aceita (1) segue na aba Abertas.
+      // FULFILLED (3) = "fulfilled": closes the request. Marked by whoever opened the ticket
+      // or whoever triages (`intake.review`, by the action matrix, as the screen decides), and
+      // only after the ticket is completed. Accepted (1) stays in the Open tab.
       if (b.status === 3) {
         const role = await resolveMemberRole(ws.id, callerMember as any);
         if (!isQuemConfirmaAtendimento({ isQuemAbriu: antes?.createdById === user.id, role })) {
@@ -733,7 +733,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
       }
 
       const issueData: any = {};
-      // A Qualidade decidiu de novo: o chamado deixa de ser o devolvido da lista.
+      // Quality decided again: the ticket is no longer the returned one in the list.
       if (isDecisaoDaTriagem(b)) issueData.devolvidoEm = null;
       if (issuePatch.name !== undefined) issueData.name = issuePatch.name;
       if (issuePatch.state_id !== undefined) issueData.stateId = issuePatch.state_id;
@@ -751,7 +751,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
         issueData.descriptionHtml = issuePatch.description_html;
         issueData.descriptionStripped = (issuePatch.description_html ?? "").replace(/<[^>]+>/g, "");
       }
-      // O JSON do editor acompanha o HTML; ver o PATCH do chamado.
+      // The editor JSON follows the HTML; see the ticket PATCH.
       const descricaoJson =
         issuePatch.description_json !== undefined ? issuePatch.description_json : issuePatch.description;
       if (descricaoJson !== undefined) issueData.descriptionJson = descricaoJson;
@@ -786,8 +786,8 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
       delete issueData._labelIds;
       delete issueData._assigneeIds;
 
-      // Quem alterou o chamado fica gravado — o título pode ser mexido por
-      // terceiro, mas nunca de forma anônima.
+      // Whoever changed the ticket stays recorded — the title can be touched by a
+      // third party, but never anonymously.
       const alterouOChamado = Object.keys(issueData).length > 0;
       if (alterouOChamado) issueData.updatedById = user.id;
 
@@ -795,16 +795,16 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
         ? await prisma.issue.update({ where: { id: inbox_id }, data: issueData })
         : await prisma.issue.findFirst({ where: { id: inbox_id } });
 
-      // Título e descrição editados entram no histórico do chamado, no mesmo
-      // padrão do PATCH principal (campos `name`/`description`, com autor).
+      // Edited title and description enter the ticket history, in the same
+      // pattern as the main PATCH (`name`/`description` fields, with author).
       if (antes) {
         const mudancas: ActivityChange[] = [];
         const mudancaDeTitulo =
           issuePatch.name !== undefined ? diffChange("name", antes.name, issuePatch.name, "updated the name") : null;
         if (mudancaDeTitulo) mudancas.push(mudancaDeTitulo);
         if (abriuVersao) mudancas.push({ field: "description", comment: "updated the description" });
-        // A decisão da triagem move o chamado de etapa: o rastro é o mesmo do
-        // quadro, para a solicitação e o chamado mostrarem a mesma atividade.
+        // The triage decision moves the ticket to another stage: the trail is the same as the
+        // board's, so the request and the ticket show the same activity.
         const mudancaDeEtapa = await buildMudancaDeEtapa(antes, issue?.stateId ?? null);
         if (mudancaDeEtapa) mudancas.push(mudancaDeEtapa);
         if (mudancas.length) {
@@ -818,7 +818,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
       const escopoDoVinculo = { issueId: inbox_id, workspaceId: ws.id, projectId: project_id };
       if (labelIds !== undefined) await sincronizarEtiquetas(escopoDoVinculo, labelIds);
       if (assigneeIds !== undefined) await sincronizarResponsaveis(escopoDoVinculo, assigneeIds);
-      // Aceitar leva o chamado para Em Análise: quem aceitou passa a responder por ele.
+      // Accepting moves the ticket to Em Análise: whoever accepted becomes responsible for it.
       if (b.status === 1) await addResponsavel(escopoDoVinculo, user.id);
 
       // Update or create IntakeIssue to persist status, snoozeTill, duplicateOf
@@ -832,7 +832,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
         const existing = await prisma.intakeIssue.findFirst({ where: { issueId: inbox_id, deletedAt: null } });
         if (existing) {
           ii = await prisma.intakeIssue.update({ where: { id: existing.id }, data: iiData });
-          // Atendido: guarda o desfecho (o último comentário) junto da confirmação.
+          // Fulfilled: stores the outcome (the last comment) along with the confirmation.
           if (b.status === 3 && existing.status !== 3) {
             await saveAtendimentoDaSolicitacao({
               issueId: inbox_id,
@@ -875,7 +875,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
           project_id: (issue as any).projectId,
           description_html: (issue as any).descriptionHtml ?? "<p></p>",
           priority: (issue as any).priority,
-          // O aceite inclui quem aceitou: a tela atualiza o chamado com esta lista.
+          // The acceptance includes whoever accepted: the screen updates the ticket with this list.
           assignee_ids: responsaveis.map((r) => r.assigneeId),
         },
       };
@@ -897,7 +897,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
         actor: user.id,
       });
       publishRealtime(ws.id, { entity: "issue", action: "update", project_id, id: inbox_id, actor: user.id });
-      // LGPD: triagem da solicitação (aceite/recusa/snooze) muda o destino do pedido.
+      // LGPD: triage of the request (accept/decline/snooze) changes the request destination.
       recordAudit({
         workspaceId: ws.id,
         entity: AUDIT_ENTITIES.INTAKE,
@@ -1030,9 +1030,9 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
     return { status: !taken };
   })
 
-  // ── Todo membro ativo em todo sistema (participacao-em-todo-sistema) ──────────
-  // Refaz o que faltar: membro que entrou por um caminho que não sincroniza,
-  // dado importado. Idempotente.
+  // ── Every active member in every system (participacao-em-todo-sistema) ────────
+  // Redoes whatever is missing: a member who came in through a path that does not sync,
+  // imported data. Idempotent.
 
   .post("/sync-members/", async ({ params: { slug }, user }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -1110,14 +1110,14 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
       const b = body as any;
       if (!b.reaction) {
         set.status = 400;
-        return { detail: "reaction é obrigatório." };
+      return { detail: "reaction is required." };
       }
       const existing = await prisma.commentReaction.findFirst({
         where: { commentId: comment_id, actorId: user.id, reaction: b.reaction, deletedAt: null },
       });
       if (existing) {
         set.status = 409;
-        return { detail: "Você já reagiu." };
+      return { detail: "You already reacted." };
       }
       const r = await prisma.commentReaction.create({
         data: {

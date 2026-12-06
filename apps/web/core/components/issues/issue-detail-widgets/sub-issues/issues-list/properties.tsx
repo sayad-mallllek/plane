@@ -143,7 +143,7 @@ export const SubIssuesListItemProperties = observer(function SubIssuesListItemPr
           <DateRangeDropdown
             value={{
               from: getDate(issue.start_date) || undefined,
-              // `getDateTime` no prazo: é o único dos dois que pode ter hora.
+              // `getDateTime` on the due date: it is the only one of the two that can have a time.
               to: getDateTime(issue.target_date) || undefined,
             }}
             placement="top-end"

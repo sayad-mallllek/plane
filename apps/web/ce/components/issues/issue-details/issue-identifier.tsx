@@ -29,14 +29,14 @@ export const IssueIdentifier = observer(function IssueIdentifier(props: TIssueId
   const issueSequenceId = isUsingStoreData ? issue?.sequence_id : props.issueSequenceId;
   const shouldRenderIssueID = displayProperties ? displayProperties.key : true;
 
-  // O ícone do sistema só acompanha o código nas visualizações do ESPAÇO
-  // ("Todos os chamados"), onde cada linha é de um sistema diferente e o
-  // desenho identifica antes da sigla. Dentro de um sistema, e na tela do
-  // chamado, ele seria a mesma figura repetida em toda linha.
+  // The system icon only accompanies the code in WORKSPACE views
+  // ("All tickets"), where each row belongs to a different system and the
+  // icon identifies it before the code. Inside a system, and on the ticket
+  // screen, it would be the same picture repeated on every row.
   const pathname = usePathname();
   const isVisaoDoEspaco = pathname?.includes("/workspace-views/") ?? false;
   const logoDoSistema = isVisaoDoEspaco ? getProjectById(projectId)?.logo_props : undefined;
-  // A sigla é gerada na importação ("RECUR1") e sozinha não diz qual é o sistema.
+  // The prefix is generated on import ("RECUR1") and alone does not say which system it is.
   const nomeDoSistema = getProjectById(projectId)?.name;
 
   if (!shouldRenderIssueID) return null;

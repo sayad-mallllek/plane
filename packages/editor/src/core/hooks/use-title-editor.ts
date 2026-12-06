@@ -64,7 +64,7 @@ export const useTitleEditor = (props: TUseTitleEditorProps) => {
         ...TitleExtensions,
         ...(extensions ?? []),
         Placeholder.configure({
-          placeholder: () => "Sem título",
+          placeholder: () => "Untitled",
           includeChildren: true,
           showOnlyWhenEditable: false,
         }),

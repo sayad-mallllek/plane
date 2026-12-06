@@ -22,56 +22,56 @@ const errorCodeMessages: {
 } = {
   // admin
   [EAdminAuthErrorCodes.ADMIN_ALREADY_EXIST]: {
-    title: `Administrador já existe`,
-    message: () => `Administrador já existe. Tente novamente.`,
+    title: `Admin already exists`,
+    message: () => `Admin already exists. Please try again.`,
   },
   [EAdminAuthErrorCodes.REQUIRED_ADMIN_EMAIL_PASSWORD_FIRST_NAME]: {
-    title: `E-mail, senha e nome são obrigatórios`,
-    message: () => `E-mail, senha e nome são obrigatórios. Tente novamente.`,
+    title: `Email, password and name are required`,
+    message: () => `Email, password and name are required. Please try again.`,
   },
   [EAdminAuthErrorCodes.INVALID_ADMIN_EMAIL]: {
-    title: `E-mail de administrador inválido`,
-    message: () => `E-mail de administrador inválido. Tente novamente.`,
+    title: `Invalid admin email`,
+    message: () => `Invalid admin email. Please try again.`,
   },
   [EAdminAuthErrorCodes.INVALID_ADMIN_PASSWORD]: {
-    title: `Senha de administrador inválida`,
-    message: () => `Senha de administrador inválida. Tente novamente.`,
+    title: `Invalid admin password`,
+    message: () => `Invalid admin password. Please try again.`,
   },
   [EAdminAuthErrorCodes.REQUIRED_ADMIN_EMAIL_PASSWORD]: {
-    title: `E-mail e senha são obrigatórios`,
-    message: () => `E-mail e senha são obrigatórios. Tente novamente.`,
+    title: `Email and password are required`,
+    message: () => `Email and password are required. Please try again.`,
   },
   [EAdminAuthErrorCodes.ADMIN_AUTHENTICATION_FAILED]: {
-    title: `Falha na autenticação`,
-    message: () => `Falha na autenticação. Tente novamente.`,
+    title: `Authentication failed`,
+    message: () => `Authentication failed. Please try again.`,
   },
   [EAdminAuthErrorCodes.ADMIN_USER_ALREADY_EXIST]: {
-    title: `Usuário administrador já existe`,
+    title: `Admin user already exists`,
     message: () => (
       <div>
-        O usuário administrador já existe.&nbsp;
+        The admin user already exists.&nbsp;
         <Link className="font-medium underline underline-offset-4 transition-all hover:font-bold" href={`/admin`}>
-          Entrar
+          Sign in
         </Link>
         &nbsp;agora.
       </div>
     ),
   },
   [EAdminAuthErrorCodes.ADMIN_USER_DOES_NOT_EXIST]: {
-    title: `Usuário administrador não encontrado`,
+    title: `Admin user not found`,
     message: () => (
       <div>
-        O usuário administrador não existe.&nbsp;
+        The admin user does not exist.&nbsp;
         <Link className="font-medium underline underline-offset-4 transition-all hover:font-bold" href={`/admin`}>
-          Entrar
+          Sign in
         </Link>
         &nbsp;agora.
       </div>
     ),
   },
   [EAdminAuthErrorCodes.ADMIN_USER_DEACTIVATED]: {
-    title: `Conta de usuário desativada`,
-    message: () => `Conta de usuário desativada. Entre em contato com ${SUPPORT_EMAIL ? SUPPORT_EMAIL : "o administrador"}.`,
+    title: `User account disabled`,
+    message: () => `User account disabled. Contact ${SUPPORT_EMAIL ? SUPPORT_EMAIL : "the administrator"}.`,
   },
 };
 
@@ -92,8 +92,8 @@ export const authErrorHandler = (errorCode: EAdminAuthErrorCodes, email?: string
     return {
       type: EErrorAlertType.BANNER_ALERT,
       code: errorCode,
-      title: errorCodeMessages[errorCode]?.title || "Erro",
-      message: errorCodeMessages[errorCode]?.message(email) || "Algo deu errado. Tente novamente.",
+      title: errorCodeMessages[errorCode]?.title || "Error",
+      message: errorCodeMessages[errorCode]?.message(email) || "Something went wrong. Please try again.",
     };
 
   return undefined;

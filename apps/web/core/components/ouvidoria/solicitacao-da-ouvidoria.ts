@@ -1,7 +1,7 @@
 /**
- * A solicitação criada a partir de uma ouvidoria, como a tela da ouvidoria a
- * mostra: o processo (criada, encaminhada, etapas, atendida) ou o botão de
- * criar. Regras do servidor em
+ * The request created from an ombudsman case, as the ombudsman screen
+ * shows it: the process (created, forwarded, steps, handled) or the
+ * create button. Server rules in
  * `apps/api-ts/src/modules/ouvidoria/solicitacao-da-ouvidoria.rules.ts`.
  */
 export type TEventoDoProcesso = { evento: string; em: string };

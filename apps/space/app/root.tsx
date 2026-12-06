@@ -24,8 +24,8 @@ import interVariableWoff2 from "@fontsource-variable/inter/files/inter-latin-wgh
 import "@fontsource/material-symbols-rounded";
 import "@fontsource/ibm-plex-mono";
 
-const APP_TITLE = "Avião Publish | Torne seus quadros do Avião públicos com um clique";
-const APP_DESCRIPTION = "O Avião Publish é uma ferramenta de gestão de feedback de clientes.";
+const APP_TITLE = "Avião Publish | Make your Avião boards public with one click";
+const APP_DESCRIPTION = "Avião Publish is a customer feedback management tool.";
 
 export const links: Route.LinksFunction = () => [
   { rel: "apple-touch-icon", sizes: "180x180", href: appleTouchIcon },

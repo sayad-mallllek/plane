@@ -140,7 +140,7 @@ export class UserStore implements IUserStore {
         this.isAuthenticated = false;
         this.error = {
           status: "user-fetch-error",
-          message: "Falha ao buscar o usuário atual",
+          message: "Failed to fetch current user",
         };
       });
       throw error;
@@ -173,7 +173,7 @@ export class UserStore implements IUserStore {
       runInAction(() => {
         this.error = {
           status: "user-update-error",
-          message: "Falha ao atualizar o usuário atual",
+          message: "Failed to update current user",
         };
       });
       throw error;
@@ -199,7 +199,7 @@ export class UserStore implements IUserStore {
       runInAction(() => {
         this.error = {
           status: "user-update-error",
-          message: "Falha ao atualizar o usuário atual",
+          message: "Failed to update current user",
         };
       });
       throw error;
@@ -266,7 +266,7 @@ export class UserStore implements IUserStore {
     const slug = this.store.router.workspaceSlug || "";
 
     const allWorkspaceProjectRoles = this.permission.getProjectRolesByWorkspaceSlug(slug);
-    // Criar chamado: issue.create da função (vale em todo sistema), só nos sistemas de que a pessoa participa.
+    // Create ticket: the role's issue.create (applies in every system), only in the systems the person takes part in.
     if (!this.permission.canDo("issue.create", slug)) return {};
 
     const userPermissions =

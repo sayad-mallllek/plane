@@ -1,9 +1,9 @@
 /**
- * Configuração chave/valor de um plugin (Configurações > Plugins).
+ * Key/value configuration of a plugin (Settings > Plugins).
  *
- * O formulário é desenhado a partir do `configSchema` do manifesto, pela rota
- * de configuração do gateway do SDK. Campo secreto volta mascarado: deixar em
- * branco mantém o valor que já estava gravado.
+ * The form is drawn from the manifest's `configSchema`, via the SDK gateway's
+ * configuration route. A secret field comes back masked: leaving it
+ * blank keeps the value that was already stored.
  */
 import { useEffect, useState } from "react";
 import { Button } from "@plane/propel/button";
@@ -22,7 +22,7 @@ type Props = {
 
 const agruparPorGrupo = (campos: TCampoDeConfiguracao[]): Record<string, TCampoDeConfiguracao[]> =>
   campos.reduce<Record<string, TCampoDeConfiguracao[]>>((acc, campo) => {
-    (acc[campo.group ?? "Geral"] ??= []).push(campo);
+    (acc[campo.group ?? "General"] ??= []).push(campo);
     return acc;
   }, {});
 
@@ -62,7 +62,7 @@ function Campo({
           value={String(valor ?? "")}
           onChange={onChange}
           opcoes={(campo.options ?? []).map((o) => ({ value: o.value, label: o.label }))}
-          opcaoVazia={{ value: "", label: "Sem escolha" }}
+          opcaoVazia={{ value: "", label: "No selection" }}
         />
         {campo.description && <p className="mt-1 text-12 text-secondary">{campo.description}</p>}
       </div>
@@ -77,7 +77,7 @@ function Campo({
         id={`config-${campo.key}`}
         type={secreto ? "password" : campo.type === "number" ? "number" : "text"}
         value={secreto && valor === "***" ? "" : String(valor ?? "")}
-        placeholder={secreto && valor === "***" ? "Preenchido. Deixe vazio para manter." : undefined}
+        placeholder={secreto && valor === "***" ? "Filled in. Leave empty to keep." : undefined}
         onChange={(e) => onChange(campo.type === "number" ? Number(e.target.value) : e.target.value)}
         className="w-full"
       />
@@ -95,11 +95,11 @@ export function ConfiguracaoDoPlugin({ workspaceSlug, pluginId, ligado }: Props)
     if (configuracao) setValores(configuracao.values);
   }, [configuracao]);
 
-  if (!ligado) return <p className="py-4 text-13 text-secondary">Ligue o plugin para configurar.</p>;
-  if (isLoading) return <p className="py-4 text-13 text-secondary">Carregando configuração…</p>;
-  if (error) return <p className="text-danger py-4 text-13">Não foi possível carregar a configuração.</p>;
+  if (!ligado) return <p className="py-4 text-13 text-secondary">Turn the plugin on to configure it.</p>;
+  if (isLoading) return <p className="py-4 text-13 text-secondary">Loading configuration…</p>;
+  if (error) return <p className="text-danger py-4 text-13">Could not load the configuration.</p>;
   if (!configuracao || configuracao.schema.length === 0) {
-    return <p className="py-4 text-13 text-secondary">Este plugin não tem configuração.</p>;
+    return <p className="py-4 text-13 text-secondary">This plugin has no configuration.</p>;
   }
 
   const salvar = async () => {
@@ -107,12 +107,12 @@ export function ConfiguracaoDoPlugin({ workspaceSlug, pluginId, ligado }: Props)
     try {
       await pluginsService.saveConfig(workspaceSlug, pluginId, valores);
       await refetch();
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Configuração salva" });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Configuration saved" });
     } catch (erro) {
       const doCampo = readErrosDeCampo(erro);
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Não deu para salvar",
+        title: "Could not save",
         message: doCampo[""] ?? Object.values(doCampo)[0],
       });
     } finally {
@@ -136,7 +136,7 @@ export function ConfiguracaoDoPlugin({ workspaceSlug, pluginId, ligado }: Props)
         </div>
       ))}
       <Button onClick={salvar} loading={salvando} disabled={salvando}>
-        Salvar configuração
+        Save configuration
       </Button>
     </div>
   );

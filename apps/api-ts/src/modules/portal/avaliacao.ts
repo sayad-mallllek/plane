@@ -1,12 +1,12 @@
 /**
- * A avaliação que o cliente faz ao concluir, nos dois formatos: o do portal
- * (chaves em português, como o resto de `/portal/api`) e o da equipe, lido no
- * detalhe do chamado (snake_case do `/api/v1`).
+ * The rating the customer gives on completion, in both formats: the portal's
+ * (Portuguese keys, like the rest of `/portal/api`) and the team's, read in the
+ * ticket detail (snake_case from `/api/v1`).
  */
 
 import { EXPECTATIVAS, NOTAS_DE_ATENDIMENTO } from "@modules/portal/regras-do-cliente";
 
-/** Só a vigente: reabrir marca a anterior como substituída. */
+/** Only the current one: reopening marks the previous one as superseded. */
 export const AVALIACAO_VIGENTE_INCLUDE = {
   where: { supersededAt: null },
   orderBy: { createdAt: "desc" },

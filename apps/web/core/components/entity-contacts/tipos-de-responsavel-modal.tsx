@@ -44,21 +44,21 @@ function LinhaDoTipo(props: {
           value={nome}
           onChange={(e) => setNome(e.target.value)}
           className={INPUT_CLASS}
-          aria-label="Nome do tipo"
+          aria-label="Type name"
         />
       ) : (
         <span className={`flex-1 ${tipo.is_active ? "text-primary" : "text-placeholder line-through"}`}>
           {tipo.name}
         </span>
       )}
-      <label className="flex items-center gap-1 text-12 text-secondary" title="Contato deste tipo usa o sistema">
+      <label className="flex items-center gap-1 text-12 text-secondary" title="Contacts of this type use the system">
         <input
           type="checkbox"
           checked={Boolean(tipo.is_system_user)}
           onChange={(e) => onSave(tipo.id, { is_system_user: e.target.checked })}
           className="accent-accent-primary h-3.5 w-3.5"
         />
-        Usuário do sistema
+        System user
       </label>
       <label className="flex items-center gap-1 text-12 text-secondary">
         <input
@@ -67,17 +67,17 @@ function LinhaDoTipo(props: {
           onChange={(e) => onSave(tipo.id, { is_active: e.target.checked })}
           className="accent-accent-primary h-3.5 w-3.5"
         />
-        Ativo
+        Active
       </label>
       {editando ? (
-        <button type="button" onClick={salvarNome} title="Salvar" className="hover:bg-surface-3 rounded p-1">
+        <button type="button" onClick={salvarNome} title="Save" className="hover:bg-surface-3 rounded p-1">
           <Check className="h-3.5 w-3.5" />
         </button>
       ) : (
         <button
           type="button"
           onClick={() => setEditando(true)}
-          title="Renomear"
+          title="Rename"
           className="hover:bg-surface-3 rounded p-1"
         >
           <Pencil className="h-3.5 w-3.5" />
@@ -86,7 +86,7 @@ function LinhaDoTipo(props: {
       <button
         type="button"
         onClick={() => onRemove(tipo)}
-        title="Excluir"
+        title="Delete"
         className="hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 rounded p-1 text-secondary"
       >
         <Trash2 className="h-3.5 w-3.5" />
@@ -95,18 +95,18 @@ function LinhaDoTipo(props: {
   );
 }
 
-/** Cadastro dos tipos de responsável (Prefeito, Secretário, Técnico de TI...). */
+/** Registration of contact types (Mayor, Secretary, IT Technician...). */
 export function TiposDeResponsavelModal({ open, onClose, workspaceSlug }: Props) {
   const { types, refetch } = useEntityContactTypes(open ? workspaceSlug : undefined);
   const [novo, setNovo] = useState("");
   const [erroNovo, setErroNovo] = useState<string | null>(null);
 
   const showError = (erro: unknown) =>
-    setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: mensagemDeErro(erro, "Não foi possível salvar.") });
+    setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: mensagemDeErro(erro, "Could not save.") });
 
   const onCreate = async () => {
     if (!novo.trim()) {
-      setErroNovo("Informe o nome.");
+      setErroNovo("Enter the name.");
       return;
     }
     try {
@@ -115,7 +115,7 @@ export function TiposDeResponsavelModal({ open, onClose, workspaceSlug }: Props)
       setErroNovo(null);
       await refetch();
     } catch (erro) {
-      setErroNovo(mensagemDeErro(erro, "Não foi possível criar o tipo."));
+      setErroNovo(mensagemDeErro(erro, "Could not create the type."));
     }
   };
 
@@ -129,7 +129,7 @@ export function TiposDeResponsavelModal({ open, onClose, workspaceSlug }: Props)
   };
 
   const onRemove = async (tipo: TEntityContactType) => {
-    if (!window.confirm(`Excluir o tipo "${tipo.name}"? Os contatos deste tipo ficam sem tipo.`)) return;
+    if (!window.confirm(`Delete the type "${tipo.name}"? Contacts of this type are left without a type.`)) return;
     try {
       await entityContactService.destroyType(workspaceSlug, tipo.id);
       await refetch();
@@ -143,7 +143,7 @@ export function TiposDeResponsavelModal({ open, onClose, workspaceSlug }: Props)
       <Dialog.Panel width={EDialogWidth.XL}>
         <div className="space-y-4 p-6">
           <div className="flex items-center justify-between">
-            <Dialog.Title>Tipos de responsável</Dialog.Title>
+            <Dialog.Title>Contact types</Dialog.Title>
             <button type="button" onClick={onClose} className="rounded p-1 text-secondary hover:bg-surface-2">
               <X className="h-4 w-4" />
             </button>
@@ -159,11 +159,11 @@ export function TiposDeResponsavelModal({ open, onClose, workspaceSlug }: Props)
                 }}
                 onKeyDown={(e) => e.key === "Enter" && onCreate()}
                 className={INPUT_CLASS}
-                placeholder="Novo tipo, por exemplo: Secretário de Finanças"
-                aria-label="Nome do novo tipo"
+                placeholder="New type, for example: Finance Secretary"
+                aria-label="New type name"
               />
               <Button variant="primary" size="lg" onClick={onCreate}>
-                <Plus className="mr-1 h-4 w-4" /> Adicionar
+                <Plus className="mr-1 h-4 w-4" /> Add
               </Button>
             </div>
             {erroNovo && <p className="mt-1 text-12 text-danger-primary">{erroNovo}</p>}
@@ -171,7 +171,7 @@ export function TiposDeResponsavelModal({ open, onClose, workspaceSlug }: Props)
 
           <ul className="max-h-96 divide-y divide-subtle overflow-y-auto rounded border border-subtle">
             {types.length === 0 && (
-              <li className="px-3 py-4 text-center text-13 text-secondary">Nenhum tipo cadastrado.</li>
+              <li className="px-3 py-4 text-center text-13 text-secondary">No types registered.</li>
             )}
             {types.map((tipo) => (
               <LinhaDoTipo key={tipo.id} tipo={tipo} onSave={onSave} onRemove={onRemove} />

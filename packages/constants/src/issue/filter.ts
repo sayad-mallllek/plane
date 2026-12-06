@@ -199,8 +199,8 @@ export const ISSUE_DISPLAY_FILTERS_BY_PAGE: TIssueFiltersToDisplayByPageType = {
       list: {
         display_properties: ISSUE_DISPLAY_PROPERTIES_KEYS,
         display_filters: {
-          // Visão de todos os sistemas: agrupa por ETAPA (o nome do estado, igual
-          // em todos), não pelo id de estado de cada sistema.
+          // All-systems view: groups by STAGE (the state name, the same
+          // in all), not by the state id of each system.
           group_by: ["state_detail.name", "priority", "project", "labels", "assignees", "created_by", null],
           order_by: ["sort_order", "-created_at", "-updated_at", "start_date", "-priority", "target_date"],
           type: ["active", "backlog"],

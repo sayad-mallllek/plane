@@ -17,7 +17,7 @@ import { useMember } from "@/hooks/store/use-member";
 import { DescriptionVersionsDropdownItem } from "./dropdown-item";
 import type { TDescriptionVersionEntityInformation, TEdicaoDoChamado } from "./root";
 
-/** A mais recente entre duas edições, quando existem. */
+/** The most recent of two edits, when they exist. */
 const maisRecente = (a: TEdicaoDoChamado | undefined, b: TEdicaoDoChamado | undefined) => {
   if (!a || !b) return a ?? b;
   return a.at > b.at ? a : b;
@@ -36,10 +36,10 @@ export const DescriptionVersionsDropdown = observer(function DescriptionVersions
   const { getUserDetails } = useMember();
   // derived values
   const latestVersion = versions?.[0];
-  // Duas fontes para "quem mexeu por último": a versão mais recente da
-  // descrição e a trilha de atividades (que também vê a troca de título). Vale
-  // a mais recente das duas; a criação do chamado só entra quando não houve
-  // edição nenhuma — anunciá-la como "última edição" seria mentira.
+  // Two sources for "who changed it last": the most recent version of the
+  // description and the activity trail (which also sees the title change). The
+  // most recent of the two wins; the ticket creation only counts when there was
+  // no edit at all, because announcing it as "last edit" would be a lie.
   const versionEdit = latestVersion
     ? {
         at: new Date(latestVersion.last_saved_at ?? latestVersion.created_at),

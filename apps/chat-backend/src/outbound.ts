@@ -11,7 +11,7 @@ import { sendToSession } from "@/ws/hub";
 
 const PUBLIC_URL = (process.env.CHAT_PUBLIC_URL || "").replace(/\/$/, "");
 
-const SEM_PROVEDOR = "WhatsApp não configurado ou desativado.";
+const SEM_PROVEDOR = "WhatsApp not configured or disabled.";
 const LIMITE_DO_ERRO = 500;
 
 export type ChatSessionLike = {
@@ -23,7 +23,7 @@ export type ChatSessionLike = {
 
 type Mensagem = Awaited<ReturnType<typeof persistAndBroadcast>>;
 
-/** Manda ao WhatsApp o que já está gravado. Devolve o id do provedor. */
+/** Sends to WhatsApp what is already saved. Returns the provider id. */
 async function forwardToWhatsapp(session: ChatSessionLike, message: Mensagem, whatsappText: string | null) {
   const resolved = await getProvider(session.workspaceId);
   if (!resolved) throw new Error(SEM_PROVEDOR);
@@ -40,7 +40,7 @@ async function forwardToWhatsapp(session: ChatSessionLike, message: Mensagem, wh
   return resolved.provider.sendText(session.clientPhone!, whatsappText);
 }
 
-/** O atendente precisa ver na hora que a mensagem não chegou, e poder reenviar. */
+/** The agent needs to see right away that the message did not arrive, and be able to resend. */
 function broadcastStatus(message: Mensagem) {
   sendToSession(
     message.sessionId,
@@ -50,10 +50,10 @@ function broadcastStatus(message: Mensagem) {
 }
 
 /**
- * Tenta a entrega e grava o resultado na própria mensagem: `sent` com o id do
- * provedor (sem ele não há como editar/apagar no WhatsApp depois) ou `failed`
- * com o motivo. Antes a falha só ia para o log e o atendente achava que o
- * cliente tinha recebido.
+ * Attempts delivery and saves the result on the message itself: `sent` with the
+ * provider id (without it there is no way to edit/delete on WhatsApp later) or `failed`
+ * with the reason. Before, the failure only went to the log and the agent thought the
+ * client had received it.
  */
 async function deliverToWhatsapp(
   session: ChatSessionLike,
@@ -85,9 +85,9 @@ async function deliverToWhatsapp(
 const isWhatsapp = (session: ChatSessionLike) => session.channel === "whatsapp" && Boolean(session.clientPhone);
 
 /**
- * O texto do WhatsApp para a mensagem gravada: nome do atendente em negrito no
- * começo (o WhatsApp não tem rótulo de remetente), salvo quando ele pediu para
- * enviar sem o nome. O corpo por tipo fica em src/atendente/whatsapp-texto.ts.
+ * The WhatsApp text for the saved message: agent name in bold at the
+ * start (WhatsApp has no sender label), except when they chose to
+ * send without the name. The body by type lives in src/atendente/whatsapp-texto.ts.
  */
 async function buildTextoDoWhatsapp(m: {
   sender: string;
@@ -112,7 +112,7 @@ export async function deliverOutbound(session: ChatSessionLike, args: Omit<SendA
   return deliverToWhatsapp(session, message, await buildTextoDoWhatsapp(message));
 }
 
-/** Reenvia uma mensagem que falhou. Nula quando a mensagem não existe ou não falhou. */
+/** Resends a message that failed. Null when the message does not exist or did not fail. */
 export async function resendMessage(messageId: string) {
   const message = await prisma.chatMessage.findUnique({ where: { id: messageId }, include: { session: true } });
   if (!message || message.status !== "failed" || !isWhatsapp(message.session)) return null;

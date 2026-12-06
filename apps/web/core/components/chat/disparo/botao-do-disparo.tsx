@@ -11,7 +11,7 @@ import { Megaphone } from "lucide-react";
 import { ACAO_DO_DISPARO } from "@/components/chat/disparo/disparo-helpers";
 import { useMyWorkspaceActions } from "@/hooks/use-workflow-role";
 
-/** Atalho do cabeçalho do atendimento. Só aparece para quem tem `chat.disparo`. */
+/** Shortcut in the service header. Only shows for whoever has `chat.disparo`. */
 export function BotaoDoDisparo({ slug }: { slug: string }) {
   const { can } = useMyWorkspaceActions(slug);
   if (!can(ACAO_DO_DISPARO)) return null;
@@ -19,7 +19,7 @@ export function BotaoDoDisparo({ slug }: { slug: string }) {
     <Link
       href={`/${slug}/chat/disparo`}
       className="rounded-md p-1.5 text-secondary transition-colors hover:bg-layer-2 hover:text-primary"
-      title="Disparo de mensagens"
+      title="Bulk messaging"
     >
       <Megaphone className="h-4 w-4" />
     </Link>

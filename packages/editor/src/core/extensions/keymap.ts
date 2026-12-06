@@ -114,13 +114,13 @@ export const CustomKeymap = Extension.create({
   },
   addKeyboardShortcuts() {
     return {
-      // Ctrl+A seleciona o documento inteiro, de primeira.
+      // Ctrl+A selects the whole document, on the first press.
       //
-      // O comportamento original era de dois toques: o primeiro selecionava só
-      // o parágrafo e o segundo o texto todo. É engenhoso e ninguém espera —
-      // quem aperta Ctrl+A num editor quer tudo, como em qualquer outro lugar.
-      // A seleção por limites de nó continua disponível como comando
-      // (`selectTextWithinNodeBoundaries`) para quem precisar dela.
+      // The original behavior took two presses: the first selected only
+      // the paragraph and the second the whole text. It is clever and nobody expects it —
+      // whoever presses Ctrl+A in an editor wants everything, as anywhere else.
+      // Selection by node boundaries remains available as a command
+      // (`selectTextWithinNodeBoundaries`) for whoever needs it.
       "Mod-a": ({ editor }) => {
         editor.commands.selectAll();
         return true;

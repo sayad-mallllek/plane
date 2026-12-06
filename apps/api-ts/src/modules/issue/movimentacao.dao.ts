@@ -1,9 +1,9 @@
 /**
- * DAO da movimentação do chamado: só lê os marcos que a regra compara. Toda
- * decisão vive em `movimentacao.rules.ts`.
+ * DAO of ticket movement: only reads the milestones the rule compares. Every
+ * decision lives in `movimentacao.rules.ts`.
  *
- * A última mudança de etapa vem do histórico (`issue_activities`, campo
- * "state"), que o PATCH e a ação em lote gravam a cada troca.
+ * The last stage change comes from the history (`issue_activities`, field
+ * "state"), which the PATCH and the bulk action record on every change.
  */
 import prisma from "@db";
 import type { MarcosDaMovimentacao } from "@modules/issue/movimentacao.rules";

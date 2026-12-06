@@ -61,7 +61,7 @@ export const ProjectSettingsMemberDefaults = observer(function ProjectSettingsMe
 
   const { currentProjectDetails, fetchProjectDetails, updateProject } = useProject();
   // derived values
-  // Líder, responsável padrão e acesso de convidado são gravados no PATCH do sistema (`project.settings`).
+  // Lead, default assignee, and guest access are saved in the system PATCH (`project.settings`).
   const isAdmin = canInProject("project.settings", currentProjectDetails?.id);
   // form info
   const { reset, control } = useForm<IProject>({ defaultValues });
@@ -134,7 +134,7 @@ export const ProjectSettingsMemberDefaults = observer(function ProjectSettingsMe
 
   return (
     <div className="my-6 flex flex-col gap-y-6">
-      <DefaultSettingItem title="Líder do projeto" description="Selecione o líder do projeto.">
+      <DefaultSettingItem title="Project lead" description="Select the project lead.">
         {currentProjectDetails ? (
           <Controller
             control={control}
@@ -155,7 +155,7 @@ export const ProjectSettingsMemberDefaults = observer(function ProjectSettingsMe
           </Loader>
         )}
       </DefaultSettingItem>
-      <DefaultSettingItem title="Responsável padrão" description="Selecione o responsável padrão do projeto.">
+      <DefaultSettingItem title="Default assignee" description="Select the default assignee of the project.">
         {currentProjectDetails ? (
           <Controller
             control={control}
@@ -178,8 +178,8 @@ export const ProjectSettingsMemberDefaults = observer(function ProjectSettingsMe
       </DefaultSettingItem>
       {currentProjectDetails && (
         <DefaultSettingItem
-          title="Acesso de convidado"
-          description="Isso permitirá que convidados tenham acesso de visualização a todos os chamados do projeto."
+          title="Guest access"
+          description="This will allow guests to have view access to all tickets in the project."
         >
           <div className="flex items-center justify-end">
             <ToggleSwitch

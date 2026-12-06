@@ -8,8 +8,8 @@ import referenciaJson from "@mateusseiboth/widgets-aviao/referencia.json";
 import type { TReferencia } from "@mateusseiboth/widgets-aviao/referencia-tipos";
 
 /**
- * A referência do SDK de widgets, gerada do código do pacote
- * (`packages/widget-sdk/scripts/gerar-referencia.ts`). A página não escreve
- * documentação à mão: tudo o que mostra de API sai daqui.
+ * The widget SDK reference, generated from the package code
+ * (`packages/widget-sdk/scripts/gerar-referencia.ts`). The page does not write
+ * documentation by hand: everything it shows about the API comes from here.
  */
 export const referencia: TReferencia = referenciaJson as TReferencia;

@@ -143,7 +143,7 @@ const KanbanIssueDetailsBlock = observer(function KanbanIssueDetailsBlock(props:
           </div>
         </div>
       )}
-      {/* Número anual do chamado (e o legado, quando for outro) */}
+      {/* Yearly ticket number (and the legacy one, when different) */}
       <NumerosDoChamado issue={issue} className="mt-1" />
 
       <IssueProperties
@@ -278,10 +278,10 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
           else {
             setToast({
               type: TOAST_TYPE.WARNING,
-              title: "Não é possível mover o chamado",
+              title: "Cannot move the ticket",
               message: !canEditIssueProperties
-                ? "Você não tem permissão para mover este chamado"
-                : "Arrastar e soltar está desativado para o agrupamento atual",
+                ? "You do not have permission to move this ticket"
+                : "Drag and drop is disabled for the current grouping",
             });
           }
         }}
@@ -293,7 +293,7 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
           className={cn(
             "block w-full rounded-lg border border-subtle bg-layer-2 p-3 text-13 shadow-raised-100 outline-[0.5px] outline-transparent transition-all hover:border-strong hover:shadow-raised-200",
             { "hover:cursor-pointer": isDragAllowed },
-            // Cliente parado ou devolvido à Qualidade: o card se destaca no quadro.
+            // Stalled client or returned to Quality: the card stands out on the board.
             { "border-2 border-priority-urgent hover:border-priority-urgent": isChamadoEmDestaque(issue) },
             { "border border-accent-strong hover:border-accent-strong": getIsIssuePeeked(issue.id) },
             { "z-[100] bg-layer-1": isCurrentBlockDragging }

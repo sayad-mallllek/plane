@@ -63,9 +63,9 @@ export function AlertModalCore(props: Props) {
     position = EModalPosition.CENTER,
     primaryButtonText = {
       loading: "Excluindo",
-      default: "Excluir",
+      default: "Delete",
     },
-    secondaryButtonText = "Cancelar",
+    secondaryButtonText = "Cancel",
     title,
     variant = "danger",
     width = EModalWidth.XL,

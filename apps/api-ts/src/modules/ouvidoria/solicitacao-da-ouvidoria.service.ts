@@ -1,8 +1,8 @@
 /**
- * Cria a solicitação a partir de uma ouvidoria: nasce No atendimento,
- * atribuída ao atendente escolhido, com o relato da ouvidoria na descrição e a
- * entidade dela. A ouvidoria guarda o vínculo e passa a mostrar o processo.
- * Regras em `solicitacao-da-ouvidoria.rules.ts`.
+ * Creates the request from an ombudsman record: it starts In service (No atendimento),
+ * assigned to the chosen agent, with the ombudsman report in the description and its
+ * entity. The ombudsman record keeps the link and now shows the process.
+ * Rules in `solicitacao-da-ouvidoria.rules.ts`.
  */
 import prisma from "@db";
 import { ouvidoriaDao } from "@modules/ouvidoria/ouvidoria.dao";
@@ -26,7 +26,7 @@ type Pedido = {
   headers?: Record<string, string | undefined>;
 };
 
-/** O atendente precisa ser membro ativo do espaço com a ação de abrir solicitação. */
+/** The agent must be an active workspace member with the action to open a request. */
 const isAtendenteValido = async (workspaceId: string, atendenteId: unknown): Promise<boolean> => {
   if (typeof atendenteId !== "string" || !isUuid(atendenteId)) return false;
   const membro = await prisma.workspaceMember.findFirst({
@@ -39,11 +39,11 @@ const isAtendenteValido = async (workspaceId: string, atendenteId: unknown): Pro
 export async function createSolicitacaoDaOuvidoria(pedido: Pedido): Promise<{ issue_id: string }> {
   const { workspaceId, ouvidoriaId, user, corpo, headers } = pedido;
   const ouvidoria = await ouvidoriaDao.findOne(workspaceId, ouvidoriaId);
-  if (!ouvidoria) throw new NotFoundError("Registro da ouvidoria não encontrado.");
+  if (!ouvidoria) throw new NotFoundError("Ombudsman record not found.");
   if (ouvidoria.solicitacaoIssueId) throw new DomainError(MENSAGEM_JA_TEM_SOLICITACAO, 409);
 
   const projectId = typeof corpo.project_id === "string" ? corpo.project_id : "";
-  if (!isUuid(projectId)) throw createFieldError("project_id", "Escolha o sistema.");
+  if (!isUuid(projectId)) throw createFieldError("project_id", "Choose the system.");
   await requireSistemaDoEspaco(projectId, workspaceId);
   requireAtendente(await isAtendenteValido(workspaceId, corpo.atendente_id));
 

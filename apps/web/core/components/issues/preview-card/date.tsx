@@ -34,7 +34,7 @@ export function WorkItemPreviewCardDate(props: Props) {
         >
           <CalendarDays className="size-3 shrink-0" />
           <span>
-            {/* Só o prazo pode ter hora; sem hora marcada sai idêntico a antes. */}
+            {/* Only the due date can have a time; without a set time it comes out identical to before. */}
             {renderFormattedDate(startDate)} - {renderFormattedDateTime(targetDate)}
           </span>
         </div>

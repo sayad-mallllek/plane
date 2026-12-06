@@ -1,10 +1,10 @@
 /**
- * Consulta em lotes para listas grandes de ids.
+ * Batched queries for large id lists.
  *
- * Um `where: { id: { in: ids } }` com dezenas de milhares de ids estoura o
- * limite de parâmetros do Postgres (o Prisma devolve P2029). Com "situação =
- * todos" os relatórios passam de 50 mil chamados, então toda consulta por lista
- * de ids entra por aqui.
+ * A `where: { id: { in: ids } }` with tens of thousands of ids blows past the
+ * Postgres parameter limit (Prisma returns P2029). With "situation =
+ * all" the reports exceed 50 thousand tickets, so every query by list
+ * of ids goes through here.
  */
 
 export const TAMANHO_DO_LOTE = 5_000;

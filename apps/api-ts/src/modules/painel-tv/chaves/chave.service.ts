@@ -1,13 +1,13 @@
 /**
- * Service das chaves de API dos painéis de TV: criação (o valor aparece uma
- * vez), revogação, listagem e a autenticação de cada requisição do painel.
+ * Service for the TV panel API keys: creation (the value appears once),
+ * revocation, listing and the authentication of each panel request.
  *
- * A comparação é pelo HASH, nunca pelo valor: o banco não guarda a chave. Erro
- * de chave é sempre o mesmo, `ChaveDePainelInvalidaError` — dizer "existe, mas
- * está revogada" ajudaria quem está tentando adivinhar.
+ * The comparison is by HASH, never by value: the database does not store the key. A key
+ * error is always the same, `ChaveDePainelInvalidaError`; saying "it exists, but
+ * it is revoked" would help whoever is trying to guess.
  *
- * Dependências injetadas (DAO, auditoria, relógio, limitador) para o teste
- * unitário rodar sem banco.
+ * Injected dependencies (DAO, audit, clock, limiter) so the unit test
+ * runs without a database.
  */
 
 import { AUDIT_ACTIONS, type AuditInput } from "@utils/audit";
@@ -30,7 +30,7 @@ import {
 
 export const ENTIDADE_AUDITADA = "panel_key";
 
-/** Folga alta: a TV recarrega a cada minuto e a cada mudança de chamado. */
+/** Generous limit: the TV reloads every minute and on every ticket change. */
 const LIMITE_POR_MINUTO = 120;
 
 export type ChaveDeps = {
@@ -49,7 +49,7 @@ export type ChaveContexto = {
 
 export type PedidoDoPainel = {
   valor: string | null;
-  /** `null` só para o "quem sou eu" da página, que ainda não escolheu painel. */
+  /** `null` only for the page "who am I", which has not chosen a panel yet. */
   painel: PainelDaChave | null;
   workspaceId: string;
   ip: string;
@@ -89,7 +89,7 @@ export function createChaveService({ dao, audit, now, rateLimit }: ChaveDeps) {
       return { results: chaves.map(serializeChave) };
     },
 
-    /** O valor em claro sai daqui e nunca mais: só o hash é gravado. */
+    /** The plain value leaves here and never again: only the hash is stored. */
     async create(ctx: ChaveContexto, body: Record<string, unknown>) {
       const { data, erros } = parseChaveInput(body);
       if (erros.length) throw new ValidacaoDaChaveError(erros);
@@ -114,11 +114,11 @@ export function createChaveService({ dao, audit, now, rateLimit }: ChaveDeps) {
       return serializeChave(revogada);
     },
 
-    /** Porta de entrada de toda rota de painel. Devolve a chave ou recusa. */
+    /** Entry point of every panel route. Returns the key or refuses. */
     async authenticate({ valor, painel, workspaceId, ip }: PedidoDoPainel): Promise<ChaveAutenticada> {
       if (!valor) throw new ChaveDePainelInvalidaError();
-      // Limite por IP primeiro: chave errada em rajada não pode custar uma ida
-      // ao banco por tentativa.
+      // IP limit first: a burst of wrong keys cannot cost a trip
+      // to the database per attempt.
       if (!rateLimit(`painel-ip:${ip}`, LIMITE_POR_MINUTO, 60_000)) throw new MuitasRequisicoesDoPainelError();
 
       const chave = await dao.findPorHash(hashChave(valor));

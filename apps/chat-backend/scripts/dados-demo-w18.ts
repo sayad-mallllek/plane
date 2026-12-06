@@ -1,6 +1,6 @@
 /**
- * Conversas de demonstração do painel do atendimento (W18), no banco plane_w18.
- * Só para a conferência no navegador.
+ * Demo conversations for the service panel (W18), in the plane_w18 database.
+ * Only for checking in the browser.
  */
 import prisma from "@db";
 
@@ -28,7 +28,7 @@ const CONVERSAS: Demo[] = [
     minutosAtras: 42,
     ultimaDoCliente: 4,
     ultimaDoAtendente: 9,
-    cliente: "Maria da Prefeitura",
+    cliente: "Maria from City Hall",
     telefone: "5567999990001",
     sistema: "SIART",
   },
@@ -37,26 +37,26 @@ const CONVERSAS: Demo[] = [
     minutosAtras: 25,
     ultimaDoCliente: 2,
     ultimaDoAtendente: 18,
-    cliente: "João do RH",
+    cliente: "João from HR",
     telefone: "5567999990002",
     sistema: "ARH",
   },
-  { status: "active", minutosAtras: 12, cliente: "Ana da Câmara", telefone: "5567999990003", sistema: "Contabilidade" },
-  { status: "active", minutosAtras: 6, cliente: "Carlos do Almoxarifado", telefone: "5567999990004", sistema: "SIART" },
+  { status: "active", minutosAtras: 12, cliente: "Ana from the City Council", telefone: "5567999990003", sistema: "Accounting" },
+  { status: "active", minutosAtras: 6, cliente: "Carlos from Stockroom", telefone: "5567999990004", sistema: "SIART" },
   {
     status: "queued",
     minutosAtras: 3,
-    cliente: "Pedro da Tesouraria",
+    cliente: "Pedro from Treasury",
     telefone: "5567999990005",
-    sistema: "Contabilidade",
+    sistema: "Accounting",
   },
-  { status: "queued", minutosAtras: 21, cliente: "Luciana do Protocolo", telefone: "5567999990006", sistema: "SIART" },
-  { status: "bot", minutosAtras: 1, cliente: "Visitante do site", telefone: "5567999990007", sistema: "ARH" },
+  { status: "queued", minutosAtras: 21, cliente: "Luciana from Records", telefone: "5567999990006", sistema: "SIART" },
+  { status: "bot", minutosAtras: 1, cliente: "Website visitor", telefone: "5567999990007", sistema: "ARH" },
   {
     status: "paused",
     minutosAtras: 90,
     pausadaHa: 35,
-    cliente: "Rita da Saúde",
+    cliente: "Rita from Health",
     telefone: "5567999990008",
     sistema: "ARH",
   },
@@ -65,7 +65,7 @@ const CONVERSAS: Demo[] = [
     endKind: "inatividade",
     minutosAtras: 220,
     fechadaHa: 60,
-    cliente: "Marcos do Patrimônio",
+    cliente: "Marcos from Asset Management",
     telefone: "5567999990009",
     sistema: "SIART",
   },
@@ -74,16 +74,16 @@ const CONVERSAS: Demo[] = [
     endKind: "cliente_saiu",
     minutosAtras: 180,
     fechadaHa: 100,
-    cliente: "Beatriz da Educação",
+    cliente: "Beatriz from Education",
     telefone: "5567999990010",
-    sistema: "Contabilidade",
+    sistema: "Accounting",
   },
   {
     status: "closed",
     endKind: "atendente",
     minutosAtras: 300,
     fechadaHa: 140,
-    cliente: "Fernando das Obras",
+    cliente: "Fernando from Public Works",
     telefone: "5567999990011",
     sistema: "SIART",
   },
@@ -100,7 +100,7 @@ async function main() {
 
   const jaTem = await prisma.chatSession.count({ where: { workspaceId: SLUG } });
   if (jaTem >= CONVERSAS.length) {
-    console.log(`[demo-chat] ${jaTem} conversas já existem; nada a criar.`);
+    console.log(`[demo-chat] ${jaTem} conversations already exist; nothing to create.`);
     return;
   }
 
@@ -126,7 +126,7 @@ async function main() {
       } as never,
     });
   }
-  console.log(`[demo-chat] ${CONVERSAS.length} conversas criadas.`);
+  console.log(`[demo-chat] ${CONVERSAS.length} conversations created.`);
 }
 
 main()

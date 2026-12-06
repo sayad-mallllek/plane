@@ -1,7 +1,7 @@
 /**
- * Imagens coladas no complemento sobem antes de o chamado existir, como arquivo
- * do sistema escolhido. Depois de criar, a rota em lote (a mesma que o modal de
- * chamado usa) passa os arquivos para o chamado novo.
+ * Images pasted into the details are uploaded before the ticket exists, as a file
+ * of the chosen system. After creating it, the bulk route (the same one the ticket
+ * modal uses) moves the files to the new ticket.
  */
 import { FileService } from "@/services/file.service";
 

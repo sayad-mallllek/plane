@@ -34,8 +34,8 @@ export function ProfileWorkload({ stateDistribution }: Props) {
                   }}
                 />
                 <div className="flex-col space-y-1">
-                  {/* O rótulo de STATE_GROUPS já está em português; os dois
-                      casos escritos à mão devolviam a tela para o inglês. */}
+                  {/* The STATE_GROUPS label is already localized; the two
+                      hand-written cases used to bring the screen back to another language. */}
                   <span className="text-13 text-placeholder">{STATE_GROUPS[group.state_group].label}</span>
                   <p className="text-18 font-semibold">{group.state_count}</p>
                 </div>

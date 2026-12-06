@@ -246,7 +246,7 @@ export class IssueDetailStore implements IIssueDetailStore {
       return res;
     } catch (error) {
       console.log("Error in uploading comment asset:", error);
-      throw new Error("Falha ao enviar o arquivo. Tente novamente mais tarde.");
+      throw new Error("Failed to upload the file. Please try again later.");
     }
   };
 
@@ -263,7 +263,7 @@ export class IssueDetailStore implements IIssueDetailStore {
       return res;
     } catch (error) {
       console.log("Error in uploading comment asset:", error);
-      throw new Error("Falha ao enviar o arquivo. Tente novamente mais tarde.");
+      throw new Error("Failed to upload the file. Please try again later.");
     }
   };
 

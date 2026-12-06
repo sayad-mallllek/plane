@@ -37,9 +37,9 @@ export default function MoreScreen() {
   const [reindexing, setReindexing] = useState(false);
 
   const themeOptions: { value: ThemeMode; label: string }[] = [
-    { value: "light", label: "Claro" },
-    { value: "dark", label: "Escuro" },
-    { value: "system", label: "Sistema" },
+    { value: "light", label: "Light" },
+    { value: "dark", label: "Dark" },
+    { value: "system", label: "System" },
   ];
 
   const reindex = async () => {
@@ -47,9 +47,9 @@ export default function MoreScreen() {
     setReindexing(true);
     try {
       await endpoints.search.reindex(activeWorkspace.slug);
-      Alert.alert("Pronto", "Índices de busca atualizados.");
+      Alert.alert("Done", "Search indexes updated.");
     } catch {
-      Alert.alert("Erro", "Não foi possível reindexar.");
+      Alert.alert("Error", "Could not reindex.");
     } finally {
       setReindexing(false);
     }
@@ -73,25 +73,25 @@ export default function MoreScreen() {
           <Row align="space-between">
             <Text weight="medium">{activeWorkspace?.name ?? "—"}</Text>
             <Row gap={4}>
-              <Text variant="tertiary">trocar</Text>
+              <Text variant="tertiary">switch</Text>
               <ChevronRight size={14} color={colors.textTertiary} />
             </Row>
           </Row>
         </Card>
       </Pressable>
 
-      <Text variant="heading">Navegação</Text>
+      <Text variant="heading">Navigation</Text>
       <Card style={{ paddingVertical: 0 }}>
-        <NavRow icon={Search} label="Buscar" onPress={() => router.push("/search")} />
+        <NavRow icon={Search} label="Search" onPress={() => router.push("/search")} />
         <Divider />
-        <NavRow icon={Bell} label="Notificações" onPress={() => router.push("/notifications")} />
+        <NavRow icon={Bell} label="Notifications" onPress={() => router.push("/notifications")} />
         <Divider />
-        <NavRow icon={Building2} label="Entidades" onPress={() => router.push("/entities")} />
+        <NavRow icon={Building2} label="Entities" onPress={() => router.push("/entities")} />
         <Divider />
         <NavRow icon={FileText} label="Wiki" onPress={() => router.push("/wiki")} />
       </Card>
 
-      <Text variant="heading">Sincronização</Text>
+      <Text variant="heading">Sync</Text>
       <Card>
         <Row align="space-between">
           <Text variant="secondary">Status</Text>
@@ -99,13 +99,13 @@ export default function MoreScreen() {
         </Row>
         <Divider />
         <Row align="space-between">
-          <Text variant="secondary">Pendentes</Text>
+          <Text variant="secondary">Pending</Text>
           {pendingCount > 0 ? <SyncBadge compact /> : <Text>0</Text>}
         </Row>
-        {pendingCount > 0 ? <Button title={syncing ? "Sincronizando…" : "Sincronizar agora"} variant="secondary" onPress={syncNow} loading={syncing} /> : null}
+        {pendingCount > 0 ? <Button title={syncing ? "Syncing…" : "Sync now"} variant="secondary" onPress={syncNow} loading={syncing} /> : null}
       </Card>
 
-      <Text variant="heading">Aparência</Text>
+      <Text variant="heading">Appearance</Text>
       <Row gap={spacing.sm}>
         {themeOptions.map((o) => {
           const active = preference === o.value;
@@ -123,17 +123,17 @@ export default function MoreScreen() {
 
       {isAdmin && can("reindexSearch") ? (
         <>
-          <Text variant="heading">Administração</Text>
-          <Button title="Reindexar busca" variant="secondary" onPress={reindex} loading={reindexing} />
+          <Text variant="heading">Administration</Text>
+          <Button title="Reindex search" variant="secondary" onPress={reindex} loading={reindexing} />
         </>
       ) : null}
 
       <View style={{ height: spacing.lg }} />
-      <Button title="Sair" variant="danger" onPress={signOut} />
+      <Button title="Sign out" variant="danger" onPress={signOut} />
 
       <OptionSheet
         visible={wsSheet}
-        title="Trocar workspace"
+        title="Switch workspace"
         selected={activeWorkspace?.slug}
         onSelect={(v) => setActiveWorkspace(String(v))}
         onClose={() => setWsSheet(false)}

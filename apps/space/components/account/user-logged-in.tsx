@@ -31,13 +31,13 @@ export const UserLoggedIn = observer(function UserLoggedIn() {
         <div className="text-center">
           <div className="mx-auto grid size-32 place-items-center rounded-full bg-layer-1 md:size-52">
             <div className="grid size-16 place-items-center md:size-32">
-              <img src={UserLoggedInImage} alt="Usuário já conectado" className="h-full w-full object-cover" />
+              <img src={UserLoggedInImage} alt="User already signed in" className="h-full w-full object-cover" />
             </div>
           </div>
-          <h1 className="mt-8 text-18 font-semibold md:mt-12 md:text-24">Ótimo! Falta apenas um passo.</h1>
+          <h1 className="mt-8 text-18 font-semibold md:mt-12 md:text-24">Great! Just one more step.</h1>
           <p className="mt-2 text-13 md:mt-4 md:text-14">
-            Informe na barra de endereços do navegador a URL pública ou o link da visualização ou página que você
-            deseja acessar.
+            Enter the public URL or the link of the view or page you want to access
+            in your browser address bar.
           </p>
         </div>
       </div>

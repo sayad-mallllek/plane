@@ -1,10 +1,10 @@
 /**
- * Autenticação das rotas internas (`/internal/*`), que só o api-ts chama: o
- * segredo `CHAT_SERVICE_TOKEN` é compartilhado pelos dois processos e viaja no
- * cabeçalho `X-Service-Token`.
+ * Authentication of internal routes (`/internal/*`), which only api-ts calls: the
+ * secret `CHAT_SERVICE_TOKEN` is shared by both processes and travels in the
+ * `X-Service-Token` header.
  *
- * Sem o segredo configurado a rota fica DESLIGADA (503): token vazio nunca vale
- * como token.
+ * Without the secret configured the route is OFF (503): an empty token is never
+ * valid as a token.
  */
 
 import { timingSafeEqual } from "crypto";
@@ -22,14 +22,14 @@ export function isServiceTokenValid(recebido: string | undefined, esperado: stri
 type Set = { status?: number | string };
 export type Recusa = { detail: string };
 
-/** A recusa do pedido (e o status em `set`), ou nulo quando o serviço se identificou. */
+/** The request refusal (and the status in `set`), or null when the service identified itself. */
 export function refuseServicoSemCredencial(headers: Record<string, string | undefined>, set: Set): Recusa | null {
   const esperado = process.env.CHAT_SERVICE_TOKEN?.trim();
   if (!esperado) {
     set.status = 503;
-    return { detail: "Integração de serviço não configurada." };
+    return { detail: "Service integration not configured." };
   }
   if (isServiceTokenValid(headers[SERVICE_TOKEN_HEADER], esperado)) return null;
   set.status = 401;
-  return { detail: "Credencial de serviço inválida." };
+  return { detail: "Invalid service credential." };
 }

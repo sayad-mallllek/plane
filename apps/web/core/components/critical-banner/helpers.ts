@@ -14,16 +14,16 @@ const isEventoDeChamado = (event: RealtimeEvent) => event.entity === "issue";
 const isChamadoNaFaixa = (event: RealtimeEvent, idsNaFaixa: readonly string[]) =>
   Boolean(event.id) && idsNaFaixa.includes(event.id as string);
 
-// O publicador que não manda a prioridade (portal, triagem) não diz se o chamado
-// é urgente; na dúvida a faixa busca de novo, que é barato.
+// // A publisher that does not send the priority (portal, triage) does not say whether the ticket
+// // is urgent; when in doubt the banner fetches again, which is cheap.
 const isPrioridadeDesconhecida = (event: RealtimeEvent) => event.priority === undefined || event.priority === null;
 
 const isChamadoUrgente = (event: RealtimeEvent) => isPrioridadeUrgente(event.priority);
 
 /**
- * O evento pode mudar a faixa de urgentes? Chamado que já está na faixa pode ter
- * saído (prioridade baixou, etapa concluída, apagado); chamado de fora só entra
- * se for urgente.
+ * Can the event change the urgent banner? A ticket already in the banner may have
+ * left (priority lowered, stage completed, deleted); a ticket from outside only enters
+ * if it is urgent.
  */
 export const isEventoDaFaixaDeUrgentes = (event: RealtimeEvent, idsNaFaixa: readonly string[]) =>
   isEventoDeChamado(event) &&
@@ -31,20 +31,20 @@ export const isEventoDaFaixaDeUrgentes = (event: RealtimeEvent, idsNaFaixa: read
 
 type UrgenteNaFaixa = { state: { name: string } | null; setor: string | null };
 
-/** Onde o chamado está: a etapa e o setor, para quem abriu saber com quem está o pedido. */
+/** Where the ticket is: the stage and the department, so whoever opened it knows who has the request. */
 export const buildOndeEstaNaFaixa = (urgente: UrgenteNaFaixa): string =>
   [urgente.state?.name, urgente.setor].filter(Boolean).join(" · ");
 
 type UrgenteComDestino = { id: string; project: { id: string } | null; solicitacao_status: number | null };
 
-/** Aceita (1) ou atendida (3): o pedido já virou trabalho e o clique vai ao chamado. */
+/** Accepted (1) or served (3): the request has already become work and the click goes to the ticket. */
 const STATUS_JA_ACEITOS: ReadonlySet<number> = new Set([1, 3]);
 
 const isSolicitacaoAguardando = (status: number | null): boolean => status !== null && !STATUS_JA_ACEITOS.has(status);
 
 /**
- * Para onde o clique da faixa leva: à solicitação (aceitar ou recusar) enquanto
- * ela não foi aceita; ao chamado depois disso, ou quando ele nasceu sem solicitação.
+ * Where the banner click leads: to the request (accept or refuse) while
+ * it has not been accepted; to the ticket after that, or when it was born without a request.
  */
 export const buildDestinoNaFaixa = (urgente: UrgenteComDestino, workspaceSlug: string): string =>
   isSolicitacaoAguardando(urgente.solicitacao_status)

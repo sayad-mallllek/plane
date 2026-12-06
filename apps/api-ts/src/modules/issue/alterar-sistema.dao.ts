@@ -1,10 +1,10 @@
 /**
- * DAO do "Alterar sistema": lê o chamado inteiro e grava a mudança. As leituras
- * usam o cliente global; a gravação recebe o `tx` da transação do service, para
- * que o chamado novo, o antigo cancelado, a relação e o histórico entrem juntos
- * ou não entrem.
+ * DAO of "Change system": reads the whole ticket and writes the change. Reads
+ * use the global client; the write receives the service transaction's `tx`, so
+ * that the new ticket, the cancelled old one, the relation and the history go in together
+ * or not at all.
  *
- * Toda decisão (etapa, etiquetas, recusas) vive em `alterar-sistema.rules.ts`.
+ * Every decision (stage, labels, refusals) lives in `alterar-sistema.rules.ts`.
  */
 import { randomUUID } from "crypto";
 import type { Prisma } from "@prisma/client";
@@ -50,7 +50,7 @@ export const findEtiquetasDoSistema = (projectId: string) =>
 export const findIdentificadorDoSistema = async (projectId: string) =>
   (await prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { identifier: true } })).identifier;
 
-/** Os arquivos dos anexos. Anexo migrado do SAC pode guardar um caminho em vez do id do arquivo. */
+/** The attachment files. An attachment migrated from the service desk may store a path instead of the file id. */
 export const findArquivosDosAnexos = (assets: string[]) => {
   const ids = assets.filter((a) => UUID.test(a));
   return ids.length ? prisma.fileAsset.findMany({ where: { id: { in: ids } } }) : Promise.resolve([]);
@@ -73,7 +73,7 @@ export type Mudanca = {
   intakeDoDestinoId: string | null;
   relacao: string;
   atorId: string;
-  /** Histórico de cada lado; a sequência do novo só existe dentro da transação. */
+  /** History of each side; the new one's sequence only exists inside the transaction. */
   buildHistorico: (sequenceIdDoNovo: number) => { antigo: ActivityChange[]; novo: ActivityChange[] };
 };
 
@@ -96,7 +96,7 @@ const createChamadoNovo = async (tx: Tx, m: Mudanca, sequenceId: number) => {
       startDate: a.startDate,
       targetDate: a.targetDate,
       legacyTicketNumber: a.legacyTicketNumber,
-      // O número anual vai junto: é o número que o cliente conhece.
+      // The yearly number goes along: it is the number the customer knows.
       ticketSequence: a.ticketSequence,
       ticketYear: a.ticketYear,
       externalSource: a.externalSource,
@@ -139,7 +139,7 @@ async function saveResponsaveis(tx: Tx, m: Mudanca, issueId: string) {
   });
 }
 
-/** Comentários com autor, data e visibilidade originais; a resposta continua presa ao pai copiado. */
+/** Comments with original author, date and visibility; the reply stays tied to the copied parent. */
 async function saveComentarios(tx: Tx, m: Mudanca, issueId: string) {
   const comentarios = m.antigo.comments;
   if (!comentarios.length) return;
@@ -183,16 +183,16 @@ async function saveVersoes(tx: Tx, m: Mudanca, issueId: string) {
       startDate: v.startDate,
       targetDate: v.targetDate,
       isDraft: v.isDraft,
-      // A etapa gravada na versão é do sistema antigo: no destino não diz nada.
+      // The stage stored in the version belongs to the old system: at the destination it means nothing.
       stateId: null,
     })),
   });
 }
 
 /**
- * Anexos: registro novo para cada um, e arquivo novo quando o anexo aponta para
- * um `file_assets`. O binário é copiado DEPOIS da transação (storage não volta
- * atrás num rollback); por isso a função devolve os pares a copiar.
+ * Attachments: a new record for each one, and a new file when the attachment points to
+ * a `file_assets`. The binary is copied AFTER the transaction (storage does not roll
+ * back); so the function returns the pairs to copy.
  */
 async function saveAnexos(tx: Tx, m: Mudanca, issueId: string): Promise<CopiaDeArquivo[]> {
   const arquivoPorId = new Map(m.arquivos.map((f) => [f.id, f]));
@@ -235,7 +235,7 @@ async function saveAnexos(tx: Tx, m: Mudanca, issueId: string): Promise<CopiaDeA
   return copias;
 }
 
-/** O antigo vai para Cancelados e aponta para o novo. A conversa do chat passa a ser do novo. */
+/** The old one goes to "Cancelados" and points to the new one. The chat conversation becomes the new one's. */
 const saveAntigoCancelado = (tx: Tx, m: Mudanca, novoId: string) =>
   tx.issue.update({
     where: { id: m.antigo.id },
@@ -248,7 +248,7 @@ const saveAntigoCancelado = (tx: Tx, m: Mudanca, novoId: string) =>
     },
   });
 
-/** A solicitação de origem e o pedido do portal acompanham o chamado novo. */
+/** The originating request and the portal request follow the new ticket. */
 async function moveSolicitacao(tx: Tx, m: Mudanca, novoId: string) {
   await tx.intakeIssue.updateMany({
     where: { issueId: m.antigo.id, deletedAt: null },
@@ -297,7 +297,7 @@ async function saveHistorico(tx: Tx, m: Mudanca, novo: { id: string; sequenceId:
   });
 }
 
-/** Grava a mudança inteira na transação recebida. */
+/** Writes the whole change in the transaction received. */
 export async function saveMudanca(tx: Tx, m: Mudanca) {
   const sequenceId = await nextSequenceId(tx, m.destinoId);
   const novo = await createChamadoNovo(tx, m, sequenceId);

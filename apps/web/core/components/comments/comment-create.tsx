@@ -44,7 +44,7 @@ type TCommentCreate = {
   showToolbarInitially?: boolean;
   projectId?: string;
   onSubmitCallback?: (elementId: string) => void;
-  /** Liga o "Comentar e movimentar" (só no chamado, fora da triagem). */
+  /** Turns on "Comment and move" (only on the ticket, outside triage). */
   movimentacao?: TMovimentacaoDoComentario;
 };
 
@@ -107,7 +107,7 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
     contexto: contextoDoChamado,
   });
   const { extensoes } = useTextoFantasmaEditor(sugestao);
-  // análise ao enviar — só roda quando `analise_em_comentarios` estiver ligada
+  // analysis on send — only runs when `analise_em_comentarios` is on
   const analise = useAnaliseDeChamado({
     workspaceSlug,
     campo: "comentario",
@@ -124,15 +124,15 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
     analise.descartar();
   };
 
-  /** `true` = o comentário foi gravado. Falha ou painel da IA mantêm o texto no editor. */
+  /** `true` = the comment was saved. A failure or the AI panel keeps the text in the editor. */
   const saveComentario = async (formData: Partial<TIssueComment>): Promise<boolean> => {
-    // `false` = o painel apareceu; o próximo envio segue (ou, no modo `exigir`,
-    // reanalisa depois da correção). Falha ou resposta vazia nunca seguram.
+    // `false` = the panel appeared; the next send proceeds (or, in `exigir` mode,
+    // re-analyzes after the fix). A failure or empty response never holds it back.
     comentariosEmProcessamento.start(entityId);
     try {
       if (!(await analise.liberarSalvamento())) return false;
       const comment = await activityOperations.createComment(formData);
-      // Gravou: limpa já, senão uma falha nos anexos deixaria o texto para reenviar em dobro.
+      // Saved: clear right away, otherwise a failure on the attachments would leave the text to be resent twice.
       clearEditor();
       if (comment?.id) onSubmitCallback?.(comment.id);
       if (uploadedAssetIds.length > 0) {
@@ -169,13 +169,13 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
       );
     })();
 
-  // O peek pergunta antes de fechar com texto não enviado (ver comentariosEmProcessamento).
+  // The peek asks before closing with unsent text (see comentariosEmProcessamento).
   useEffect(() => {
     comentariosEmProcessamento.setRascunho(entityId, !isEmpty);
   }, [entityId, isEmpty]);
   useEffect(() => () => comentariosEmProcessamento.setRascunho(entityId, false), [entityId]);
 
-  // Fechar a aba com texto não enviado ou no meio do envio perde o comentário: o navegador pergunta antes.
+  // Closing the tab with unsent text or mid-send loses the comment: the browser asks first.
   useEffect(() => {
     if (isEmpty && !isSubmitting) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -266,14 +266,14 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
           analisando={analise.analisando}
           aoReanalisar={analise.reanalisar}
           aoColar={colarTrechoNoEditor(editorRef)}
-          rotuloColar="Colar no comentário"
+          rotuloColar="Paste into comment"
           className="mx-2 mt-2"
         />
       )}
       {isSubmitting && (
         <p role="status" className="mx-2 mt-2 flex items-center gap-2 text-body-xs-medium text-accent-primary">
           <Loader className="size-4 shrink-0 animate-spin" />
-          Processando o comentário. Aguarde antes de fechar.
+          Processing the comment. Wait before closing.
         </p>
       )}
       <div className="flex items-center justify-end gap-2 px-2 pb-2">

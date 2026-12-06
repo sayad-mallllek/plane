@@ -87,11 +87,11 @@ function StoragePage() {
     if (!workspaceSlug) return;
     if (form.useS3) {
       if (!form.endpoint.trim() || !form.bucket.trim() || !form.access_key.trim()) {
-        setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Informe endpoint, bucket e access key." });
+        setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Enter the endpoint, bucket and access key." });
         return;
       }
       if (!form.secret_key.trim() && !hasSecret) {
-        setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Informe a secret key." });
+        setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Enter the secret key." });
         return;
       }
     }
@@ -106,12 +106,12 @@ function StoragePage() {
         // Only send the secret when the admin typed a new one.
         ...(form.secret_key.trim() ? { secret_key: form.secret_key.trim() } : {}),
       });
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Configuração de armazenamento atualizada." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Storage configuration updated." });
       setForm((f) => ({ ...f, secret_key: "" }));
       await mutate();
     } catch (err: unknown) {
       const error = err as { detail?: string };
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: error?.detail || "Não foi possível salvar." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: error?.detail || "Could not save." });
     } finally {
       setIsSaving(false);
     }
@@ -122,18 +122,18 @@ function StoragePage() {
       <PageHead title={pageTitle} />
       <SettingsHeading
         title={t("workspace_settings.settings.storage.title")}
-        description="Defina onde os anexos e arquivos são armazenados. Por padrão usa o armazenamento local; ative o S3 para usar um provedor compatível (Magalu Cloud, AWS, MinIO)."
+        description="Define where attachments and files are stored. By default it uses local storage; enable S3 to use a compatible provider (Magalu Cloud, AWS, MinIO)."
       />
 
       {isLoading ? (
-        <div className="py-6 text-sm text-secondary">Carregando…</div>
+        <div className="py-6 text-sm text-secondary">Loading…</div>
       ) : (
         <div className="flex max-w-2xl flex-col gap-5 py-2">
           <div className="flex items-center justify-between rounded-md border border-subtle p-3">
             <div>
-              <p className="text-sm font-medium text-primary">Usar armazenamento S3</p>
+              <p className="text-sm font-medium text-primary">Use S3 storage</p>
               <p className="text-13 text-secondary">
-                Desligado: arquivos ficam no disco local do servidor. Ligado: usa o bucket S3 configurado abaixo.
+                Off: files stay on the local disk of the server. On: uses the S3 bucket configured below.
               </p>
             </div>
             <ToggleSwitch value={form.useS3} onChange={(v: boolean) => set("useS3", v)} />
@@ -152,7 +152,7 @@ function StoragePage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-secondary">Região</label>
+                <label className="mb-1 block text-sm font-medium text-secondary">Region</label>
                 <Input
                   type="text"
                   value={form.region}
@@ -187,7 +187,7 @@ function StoragePage() {
                   type="password"
                   value={form.secret_key}
                   onChange={(e) => set("secret_key", e.target.value)}
-                  placeholder={hasSecret ? "•••••••• (mantém a atual se vazio)" : "Secret key"}
+                  placeholder={hasSecret ? "•••••••• (keeps the current one if empty)" : "Secret key"}
                   className="w-full"
                 />
               </div>
@@ -196,7 +196,7 @@ function StoragePage() {
 
           <div>
             <Button variant="primary" size="sm" onClick={handleSave} loading={isSaving}>
-              {isSaving ? "Salvando…" : "Salvar"}
+              {isSaving ? "Saving…" : "Save"}
             </Button>
           </div>
         </div>

@@ -1,13 +1,13 @@
 /**
- * Sintético semanal do SAC (`chamados_semanais_sintetico.php` e
- * `listar_relatorio_semanal.php`): matriz responsável × sistema × tipo.
+ * Service desk weekly summary (`chamados_semanais_sintetico.php` and
+ * `listar_relatorio_semanal.php`): assignee × system × type matrix.
  *
- *  - concluídos: chamados do responsável cujo marco "finalizado TI" caiu no período;
- *  - pendentes: chamados do responsável em aberto que ainda não saíram do TI, isto é,
- *    em aberto e fora de "Em Teste" (retrato de agora, como no legado);
- *  - interações: comentários do responsável no período, pelo sistema do chamado.
+ *  - completed: tickets of the assignee whose "IT finished" milestone fell in the period;
+ *  - pending: open tickets of the assignee that have not left IT yet, that is,
+ *    open and outside "Em Teste" (snapshot of now, as in the legacy system);
+ *  - interactions: comments by the assignee in the period, by the ticket's system.
  *
- * Chamado com mais de um responsável conta para cada um. Puro.
+ * A ticket with more than one assignee counts for each one. Pure.
  */
 import { STATE } from "@utils/permissions";
 import { GRUPOS_ENCERRADOS } from "@modules/reports/marcos/marcos";

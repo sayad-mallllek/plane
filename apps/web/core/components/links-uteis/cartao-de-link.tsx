@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-// Um cartão = um endereço. O link só aparece quando existe de verdade: sem a
-// configuração que ele exige, o cartão traz o aviso no lugar do link.
+// One card = one address. The link only shows when it really exists: without the
+// configuration it requires, the card shows the notice in place of the link.
 
 import { useState } from "react";
 import { Copy, ExternalLink } from "lucide-react";
@@ -17,7 +17,7 @@ const campoClasse = "rounded border border-subtle bg-surface-1 px-2 py-1 text-13
 
 type TCampoProps = { campo: TCampoDoLink; valor: string; onChange: (valor: string) => void };
 
-/** Campo com lista fechada (os sistemas do espaço). */
+/** Field with a closed list (the workspace systems). */
 function CampoComLista({ campo, valor, onChange }: TCampoProps) {
   return (
     <select aria-label={campo.rotulo} className={campoClasse} value={valor} onChange={(e) => onChange(e.target.value)}>
@@ -30,7 +30,7 @@ function CampoComLista({ campo, valor, onChange }: TCampoProps) {
   );
 }
 
-/** Campo digitado (o protocolo do atendimento). */
+/** Typed field (the service protocol). */
 function CampoLivre({ campo, valor, onChange }: TCampoProps) {
   return (
     <input
@@ -43,7 +43,7 @@ function CampoLivre({ campo, valor, onChange }: TCampoProps) {
   );
 }
 
-/** Strategy do campo: lista quando a API manda opções, digitação quando não manda. */
+/** Field strategy: list when the API sends options, typing when it does not. */
 const CAMPOS = { lista: CampoComLista, livre: CampoLivre };
 
 const readTipoDoCampo = (campo: TCampoDoLink) => (campo.opcoes.length > 0 ? "lista" : "livre");
@@ -51,12 +51,12 @@ const readTipoDoCampo = (campo: TCampoDoLink) => (campo.opcoes.length > 0 ? "lis
 async function copiar(endereco: string) {
   try {
     await navigator.clipboard.writeText(endereco);
-    setToast({ type: TOAST_TYPE.SUCCESS, title: "Copiado", message: "O endereço está na área de transferência." });
+    setToast({ type: TOAST_TYPE.SUCCESS, title: "Copied", message: "The address is on the clipboard." });
   } catch {
     setToast({
       type: TOAST_TYPE.ERROR,
-      title: "Não deu para copiar",
-      message: "Selecione o endereço na tela e copie.",
+      title: "Could not copy",
+      message: "Select the address on screen and copy it.",
     });
   }
 }
@@ -78,7 +78,7 @@ function EnderecoDoCartao({ cartao, origem }: Props) {
       )}
 
       <p className="font-mono truncate rounded border border-subtle bg-surface-2 px-2 py-1.5 text-12 text-secondary">
-        {endereco || `Informe ${cartao.campo?.rotulo.toLowerCase() ?? "o valor"} para montar o endereço.`}
+        {endereco || `Enter ${cartao.campo?.rotulo.toLowerCase() ?? "the value"} to build the address.`}
       </p>
 
       <div className="flex items-center gap-2">
@@ -89,7 +89,7 @@ function EnderecoDoCartao({ cartao, origem }: Props) {
           className="flex items-center gap-1 rounded border border-subtle px-2 py-1 text-12 hover:bg-surface-2 disabled:opacity-50"
         >
           <Copy className="h-3.5 w-3.5" />
-          Copiar
+          Copy
         </button>
         <a
           href={endereco || undefined}
@@ -99,7 +99,7 @@ function EnderecoDoCartao({ cartao, origem }: Props) {
           className="flex items-center gap-1 rounded border border-subtle px-2 py-1 text-12 hover:bg-surface-2 aria-disabled:pointer-events-none aria-disabled:opacity-50"
         >
           <ExternalLink className="h-3.5 w-3.5" />
-          Abrir em nova aba
+          Open in new tab
         </a>
       </div>
     </div>

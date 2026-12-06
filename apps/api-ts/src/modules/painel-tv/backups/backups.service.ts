@@ -1,10 +1,10 @@
 /**
- * Painel de TV dos backups: junta as entidades do espaço (com o código delas no
- * SAC) com o que a fonte de backups sabe, e devolve as duas listas do relatório
- * legado.
+ * Backups TV panel: joins the workspace entities (with their service desk code) with what the
+ * backup source knows, and returns the two lists of the legacy
+ * report.
  *
- * A fonte é INJETADA: sem `LEGACY_BACKUP_DB_URL`, ela devolve listas vazias e o
- * painel aparece dizendo "Sem dados de backup" em vez de quebrar.
+ * The source is INJECTED: without `LEGACY_BACKUP_DB_URL`, it returns empty lists and the
+ * panel shows "No backup data" instead of breaking.
  */
 
 import { FONTE_VAZIA, type EntidadeParaBackup, type FonteDeBackups } from "@modules/painel-tv/backups/fonte";
@@ -29,7 +29,7 @@ export type BackupsDeps = { fonte: FonteDeBackups; now: () => Date };
 
 const padrao: BackupsDeps = { fonte: createFonteDeBackups(), now: () => new Date() };
 
-/** `?dias=` do painel: inteiro de 1 a 30; qualquer outra coisa vale o padrão. */
+/** The panel's `?dias=`: integer from 1 to 30; anything else gets the default. */
 export function readDiasDoPainel(valor: unknown): number {
   const dias = Number(valor);
   if (!Number.isFinite(dias) || dias < 1) return DIAS_PADRAO;
@@ -61,7 +61,7 @@ export async function findPainelDeBackups(
 
   const doPainel: EntidadeDoBackup[] = entidades.map((e) => ({
     id: e.id,
-    // O backup fala o código do SAC desktop, não o id legado da intranet.
+    // The backup speaks the desktop service desk code, not the intranet legacy id.
     codigo: e.sacCode,
     nome: e.name,
     cidade: e.city,
@@ -75,7 +75,7 @@ export async function findPainelDeBackups(
   };
 }
 
-/** Só para teste: fonte vazia, sem MySQL. */
+/** For tests only: empty source, no MySQL. */
 export const DEPS_SEM_FONTE: Pick<BackupsDeps, "fonte"> = { fonte: FONTE_VAZIA };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -99,11 +99,11 @@ const serializeEnvioDetalhado = (envio: EnvioDetalhado) => ({
 });
 
 /**
- * Histórico de uma entidade (e, se pedido, de um sistema só): o detalhe que a
- * gaveta do painel interativo abre ao clicar numa célula entidade × sistema.
+ * History of an entity (and, if requested, of a single system): the detail that the
+ * interactive panel's drawer opens when clicking an entity × system cell.
  *
- * Parâmetro recusado volta no CAMPO (`errors: [{ path, message }]`), porque a
- * barra de filtros precisa saber onde marcar o erro.
+ * A rejected parameter comes back on the FIELD (`errors: [{ path, message }]`), because the
+ * filter bar needs to know where to mark the error.
  */
 export async function findHistoricoDeBackups(
   workspaceId: string,
@@ -115,8 +115,8 @@ export async function findHistoricoDeBackups(
   const sistema = readSistemaDoHistorico(consulta.sistema);
 
   const erros = [
-    ...(UUID.test(entidadeId) ? [] : [{ path: "entidade", message: "Informe a entidade do backup." }]),
-    ...(sistema === "invalido" ? [{ path: "sistema", message: "Escolha um dos sistemas do painel." }] : []),
+    ...(UUID.test(entidadeId) ? [] : [{ path: "entidade", message: "Enter the backup entity." }]),
+    ...(sistema === "invalido" ? [{ path: "sistema", message: "Choose one of the panel systems." }] : []),
   ];
   if (erros.length) throw new ValidacaoDoHistoricoError(erros);
 

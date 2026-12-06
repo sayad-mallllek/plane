@@ -22,7 +22,7 @@ export type TTaskPayload = {
   text_input: string;
 };
 
-/** O que a tela sabe do chamado e manda junto para a IA se situar. */
+/** What the screen knows about the ticket and sends along so the AI can get oriented. */
 export type TContextoDaMelhoria = {
   issue_title?: string;
   project_name?: string;
@@ -32,7 +32,7 @@ export type TContextoDaMelhoria = {
   previous_comments?: string[];
 };
 
-/** Onde o botão está: dá ao servidor o contexto do banco e a permissão. */
+/** Where the button is: gives the server the bank context and the permission. */
 export type TAlvoDaMelhoria = {
   campo?: "descricao" | "comentario";
   project_id?: string;
@@ -40,35 +40,35 @@ export type TAlvoDaMelhoria = {
 };
 
 /**
- * As suspeitas da guarda do servidor — Parte 3 do contrato em
- * `.claude/CONTRATO_IA_REQUISITOS.md`. Elas **informam, não vetam**: a proposta
- * chega inteira e é o autor quem decide. "A IA pode ter perdido 4.2.1" é o que
- * permite decidir; um aviso genérico não seria.
+ * The server guard's suspicions — Part 3 of the contract in
+ * `.claude/CONTRATO_IA_REQUISITOS.md`. They **inform, not veto**: the proposal
+ * arrives whole and the author decides. "The AI may have lost 4.2.1" is what
+ * allows deciding; a generic warning would not.
  */
 export type TAvisosDeMelhoria = {
-  /** Trechos do original que podem não ter sobrevivido à reescrita. */
+  /** Excerpts of the original that may not have survived the rewrite. */
   perdidos: string[];
-  /** Dados que só aparecem na proposta. */
+  /** Data that only appears in the proposal. */
   inventados: string[];
 };
 
-/** A nota do checklist antes e depois. Referência para escolher, não veredito. */
+/** The checklist score before and after. A reference for choosing, not a verdict. */
 export type TAceitacaoDaMelhoria = {
   antes: number;
   depois: number;
 };
 
 export type TMelhoriaDeTexto = {
-  /** O HTML que saiu do editor, como o servidor o recebeu. */
+  /** The HTML that came out of the editor, as the server received it. */
   original: string;
-  /** A proposta da IA. Vazia quando o modelo não produziu nada. */
+  /** The AI proposal. Empty when the model produced nothing. */
   proposta: string;
   /**
-   * Por que não houve proposta, nas palavras do servidor — ele é quem sabe se a
-   * IA calou ou se devolveu o texto igual. `null` quando houve proposta.
+   * Why there was no proposal, in the server's words — it is the one that knows whether the
+   * AI stayed silent or returned the same text. `null` when there was a proposal.
    */
   motivo: string | null;
-  /** `null` quando o provedor não sabe dizer — e aí a tela não reserva espaço. */
+  /** `null` when the provider cannot say — and then the screen reserves no space. */
   avisos: TAvisosDeMelhoria | null;
   aceitacao: TAceitacaoDaMelhoria | null;
 };
@@ -84,8 +84,8 @@ const comoListaDeTextos = (valor: unknown): string[] =>
     : [];
 
 /**
- * `Number(null)` e `Number("")` valem zero: sem conferir o tipo antes, "não veio
- * nota" viraria "nota zero" — e zero é uma acusação, não uma ausência.
+ * `Number(null)` and `Number("")` are zero: without checking the type first, "no
+ * score came" would become "score zero" — and zero is an accusation, not an absence.
  */
 const comoNota = (valor: unknown): number | null => {
   if (typeof valor !== "number" && typeof valor !== "string") return null;
@@ -94,7 +94,7 @@ const comoNota = (valor: unknown): number | null => {
   return Math.min(Math.max(Math.round(bruto), 0), 100);
 };
 
-/** Sem nenhuma suspeita a lista não existe: nada de bloco vazio na tela. */
+/** Without any suspicion the list does not exist: no empty block on screen. */
 const lerAvisos = (corpo: Record<string, unknown>): TAvisosDeMelhoria | null => {
   const bruto = comoObjeto(corpo.avisos);
   const perdidos = comoListaDeTextos(bruto.perdidos);
@@ -103,7 +103,7 @@ const lerAvisos = (corpo: Record<string, unknown>): TAvisosDeMelhoria | null => 
   return { perdidos, inventados };
 };
 
-/** Uma nota só, sem a outra, não é comparação — e comparação é o que se mostra. */
+/** One score without the other is not a comparison — and a comparison is what gets shown. */
 const lerAceitacao = (corpo: Record<string, unknown>): TAceitacaoDaMelhoria | null => {
   const bruto = comoObjeto(corpo.aceitacao);
   const antes = comoNota(bruto.antes);
@@ -113,9 +113,9 @@ const lerAceitacao = (corpo: Record<string, unknown>): TAceitacaoDaMelhoria | nu
 };
 
 /**
- * `mudou: false` é o caso honesto de o modelo não ter produzido nada, e manda
- * no que vier junto: proposta vazia é o que a tela precisa saber para dizer a
- * verdade em vez de anunciar uma atualização que não houve.
+ * `mudou: false` is the honest case of the model producing nothing, and it takes
+ * precedence over whatever comes with it: an empty proposal is what the screen needs to know to tell
+ * the truth instead of announcing an update that did not happen.
  */
 const lerProposta = (corpo: Record<string, unknown>): string => {
   if (corpo.mudou === false) return "";
@@ -133,10 +133,10 @@ const normalizarMelhoria = (dados: unknown, enviado: string): TMelhoriaDeTexto =
   };
 };
 
-/** A IA não produziu proposta nenhuma. */
+/** The AI produced no proposal at all. */
 export const semProposta = (melhoria: TMelhoriaDeTexto): boolean => melhoria.proposta.trim().length === 0;
 
-/** Produziu, e é o mesmo texto — o defeito que originou a comparação lado a lado. */
+/** It produced one, and it is the same text — the defect that originated the side-by-side comparison. */
 export const propostaIdentica = (melhoria: TMelhoriaDeTexto): boolean =>
   melhoria.proposta.trim() === melhoria.original.trim();
 
@@ -167,18 +167,18 @@ export class AIService extends APIService {
   }
 
   /**
-   * Pede a proposta da IA para o texto que está no editor.
+   * Asks for the AI proposal for the text in the editor.
    *
-   * **Não substitui nada**: devolve o original e a proposta lado a lado, com as
-   * suspeitas da guarda e a nota antes/depois quando o provedor souber dizer.
-   * Quem decide é o autor, na comparação — a rota só propõe.
+   * **Replaces nothing**: returns the original and the proposal side by side, with the
+   * guard's suspicions and the before/after score when the provider can say.
+   * The author decides, in the comparison — the route only proposes.
    */
   async improveText(
     workspaceSlug: string,
     content: string,
     context?: TContextoDaMelhoria,
-    // Com os ids o servidor monta o contexto do banco (inclusive anexos) e
-    // confere a permissão do projeto; sem eles, sobra só o que a tela sabe.
+    // With the ids the server builds the bank context (including attachments) and
+    // checks the project permission; without them, only what the screen knows is left.
     alvo?: TAlvoDaMelhoria
   ): Promise<TMelhoriaDeTexto> {
     return this.post(`/api/workspaces/${workspaceSlug}/ai-assistant/improve-text/`, {

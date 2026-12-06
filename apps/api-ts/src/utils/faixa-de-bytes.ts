@@ -1,15 +1,15 @@
 /**
- * Entrega de arquivo em pedaços (`Range: bytes=...`, RFC 9110).
+ * Chunked file delivery (`Range: bytes=...`, RFC 9110).
  *
- * Sem isso o servidor mandava o arquivo inteiro a cada pedido: o player não
- * conseguia avançar o vídeo para outro ponto e o Safari se recusava a tocar
- * (ele exige a resposta 206). Uma faixa só por pedido; pedidos com várias
- * faixas recebem o arquivo inteiro, o que a norma permite.
+ * Without this the server sent the whole file on every request: the player could not
+ * seek the video to another point and Safari refused to play
+ * (it requires the 206 response). One range per request; requests with several
+ * ranges get the whole file, which the spec allows.
  */
 
 export type Faixa = { inicio: number; fim: number };
 
-/** O pedido de faixa pode ser atendido (`Faixa`), não pode (`"fora"`) ou não existe (`null`). */
+/** The range request can be served (`Faixa`), cannot (`"fora"`) or does not exist (`null`). */
 export type FaixaPedida = Faixa | "fora" | null;
 
 type Fonte = { size: number; slice: (inicio?: number, fim?: number) => Blob };
@@ -21,7 +21,7 @@ type Leitor = (a: number, b: number, tamanho: number) => FaixaPedida;
 const toFaixa = (inicio: number, fim: number, tamanho: number): FaixaPedida =>
   inicio > fim || inicio >= tamanho ? "fora" : { inicio, fim: Math.min(fim, tamanho - 1) };
 
-/** Por forma: `a-b`, `a-` (até o fim) e `-n` (os últimos n bytes). */
+/** By form: `a-b`, `a-` (to the end) and `-n` (the last n bytes). */
 const LEITOR_POR_FORMA: Record<string, Leitor> = {
   completa: (a, b, tamanho) => toFaixa(a, b, tamanho),
   aberta: (a, _b, tamanho) => toFaixa(a, tamanho - 1, tamanho),
@@ -43,8 +43,8 @@ export function parseFaixa(cabecalho: string | null | undefined, tamanho: number
 }
 
 /**
- * O pedido que conta como acesso ao arquivo (auditoria LGPD): o inteiro ou o
- * que começa do primeiro byte. Os demais são o player buscando o resto.
+ * The request that counts as file access (LGPD audit): the whole file or the
+ * one that starts at the first byte. The others are the player fetching the rest.
  */
 export const isInicioDoArquivo = (cabecalho: string | null | undefined): boolean =>
   !cabecalho || cabecalho.trim().startsWith("bytes=0-");
@@ -52,9 +52,9 @@ export const isInicioDoArquivo = (cabecalho: string | null | undefined): boolean
 const CACHE = "public, max-age=31536000";
 
 /**
- * Teto de cada pedaço. O pedaço é lido em memória (o corpo de `S3File.slice`
- * servido pelo Bun ignora o fim e mandava o resto do arquivo), então ele tem
- * tamanho limitado; o player pede o próximo sozinho, como a norma permite.
+ * Cap of each chunk. The chunk is read into memory (the body of `S3File.slice`
+ * served by Bun ignores the end and used to send the rest of the file), so it has a
+ * limited size; the player asks for the next one on its own, as the spec allows.
  */
 export const FAIXA_MAXIMA = 8 * 1024 * 1024;
 

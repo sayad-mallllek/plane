@@ -7,11 +7,11 @@ import * as visitas from "@modules/technical-visit/visit.service";
 import { Elysia } from "elysia";
 import { EProjectAction, requireWorkspaceAction } from "@utils/permission-checks";
 
-// Rotas da visita técnica: leem a requisição, exigem a ação da matriz e chamam o
-// service. Quem pode mexer em quê DENTRO da visita (técnico dono, quem gerencia)
-// é decidido em `visit-access.ts`; ver `.claude/visitas-tecnicas.md`.
+// Technical visit routes: read the request, require the matrix action and call the
+// service. Who can change what INSIDE the visit (owner technician, managers)
+// is decided in `visit-access.ts`; see `.claude/visitas-tecnicas.md`.
 
-/** Escrita na visita: exige `visit.manage` e devolve o contexto para o service. */
+/** Write on the visit: requires `visit.manage` and returns the context for the service. */
 async function requireEscrita(slug: string, userId: string) {
   const ws = await getWorkspaceOrFail(slug);
   const role = await requireWorkspaceAction(ws.id, userId, EProjectAction.VISIT_MANAGE);
@@ -24,7 +24,7 @@ async function requireLeitura(slug: string, userId: string) {
   return ws;
 }
 
-/** `filename*` aceita acento; `filename` fica para navegador antigo. */
+/** `filename*` accepts accents; `filename` is for old browsers. */
 const buildContentDisposition = (nome: string) =>
   `attachment; filename="${nome.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "")}"; filename*=UTF-8''${encodeURIComponent(nome)}`;
 
@@ -133,7 +133,7 @@ export const technicalVisitModule = new Elysia({ prefix: "/workspaces/:slug/tech
     return null;
   })
 
-  // ── Chamados vinculados ───────────────────────────────────────────────────────
+  // ── Linked tickets ───────────────────────────────────────────────────────
   .post("/:visit_id/issues/", async ({ params: { slug, visit_id }, body, user, set }) => {
     const ctx = await requireEscrita(slug, user.id);
     const visita = await visitas.linkChamado(ctx, visit_id, (body as any)?.issue_id);
@@ -148,7 +148,7 @@ export const technicalVisitModule = new Elysia({ prefix: "/workspaces/:slug/tech
     return null;
   })
 
-  // ── Anexo do relatório ────────────────────────────────────────────────────────
+  // ── Report attachment ────────────────────────────────────────────────────
   .post("/:visit_id/attachments/", async ({ params: { slug, visit_id }, body, user, set }) => {
     const ctx = await requireEscrita(slug, user.id);
     const visita = await visitas.addAnexo(ctx, visit_id, (body as any)?.file);
@@ -161,7 +161,7 @@ export const technicalVisitModule = new Elysia({ prefix: "/workspaces/:slug/tech
     async ({ params: { slug, visit_id, attachment_id }, user, request }) => {
       const ws = await requireLeitura(slug, user.id);
       const { resposta, nome } = await visitas.readAnexo(ws.id, visit_id, attachment_id);
-      // LGPD: o relatório assinado traz nome e assinatura de quem recebeu o técnico.
+      // LGPD: the signed report carries the name and signature of whoever received the technician.
       void recordAudit({
         workspaceId: ws.id,
         entity: AUDIT_ENTITIES.TECHNICAL_VISIT,

@@ -1,7 +1,7 @@
 /**
- * Formulário do pós-atendimento (o `popFinalPos.php` do SAC): expectativa,
- * classificação, meio de contato, observação e, só na visita, se o problema foi
- * resolvido. Erro da API volta para o campo.
+ * After-service follow-up form (the SAC's `popFinalPos.php`): expectation,
+ * rating, contact channel, note and, for visits only, whether the problem was
+ * resolved. An API error goes back to the field.
  */
 import { useState } from "react";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
@@ -43,7 +43,7 @@ export function PosAtendimentoModal({ workspaceSlug, origem, alvoId, titulo, onC
     setSaving(true);
     try {
       const pos = await posAtendimentoService.record(workspaceSlug, origem, alvoId, buildPosPayload(form, origem));
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Pós-atendimento registrado." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "After-service follow-up recorded." });
       void refreshPosAtendimento();
       onSaved?.(pos);
       onClose();
@@ -51,7 +51,7 @@ export function PosAtendimentoModal({ workspaceSlug, origem, alvoId, titulo, onC
       setErrors(mapVisitErrors(erro));
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Não foi possível registrar o pós-atendimento.",
+        title: "Could not record the after-service follow-up.",
         message: (erro as TPosApiError)?.detail,
       });
     } finally {
@@ -62,7 +62,7 @@ export function PosAtendimentoModal({ workspaceSlug, origem, alvoId, titulo, onC
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="shadow-xl max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-surface-1 p-6">
-        <h2 className="text-base mb-1 font-semibold">Pós-atendimento</h2>
+        <h2 className="text-base mb-1 font-semibold">After-service follow-up</h2>
         <p className="mb-4 text-12 text-secondary">{titulo}</p>
         <form onSubmit={onSubmit} className="space-y-4">
           <OpcoesRadio
@@ -101,7 +101,7 @@ export function PosAtendimentoModal({ workspaceSlug, origem, alvoId, titulo, onC
           />
           <div>
             <label htmlFor="pos-observacao" className="mb-1 block text-12 font-medium text-secondary">
-              Observação
+              Note
             </label>
             <textarea
               id="pos-observacao"
@@ -118,7 +118,7 @@ export function PosAtendimentoModal({ workspaceSlug, origem, alvoId, titulo, onC
               onClick={onClose}
               className="rounded px-3 py-1.5 text-13 text-secondary hover:text-primary"
             >
-              Cancelar
+              Cancel
             </button>
             <button
               type="submit"

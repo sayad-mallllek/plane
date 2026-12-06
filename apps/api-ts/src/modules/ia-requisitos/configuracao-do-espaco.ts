@@ -1,19 +1,19 @@
 /**
- * A configuração da IA de requisitos **lida do banco**.
+ * The requirements AI configuration **read from the database**.
  *
- * Mora em arquivo próprio porque `configuracao.ts` é puro de propósito (o
- * seeder o importa sem abrir conexão) e porque duas rotas em módulos diferentes
- * precisam da mesma leitura: as de `ia-requisitos/` e o "Melhorar com IA" do
- * módulo `ai/`.
+ * It lives in its own file because `configuracao.ts` is pure on purpose (the
+ * seeder imports it without opening a connection) and because two routes in different modules
+ * need the same read: those of `ia-requisitos/` and the "Improve with AI" of the
+ * `ai/` module.
  *
- * A leitura acontece a cada chamada: ligar e desligar vale na hora, sem
- * reiniciar o servidor.
+ * The read happens on every call: turning on and off takes effect immediately, without
+ * restarting the server.
  */
 
 import prisma from "@db";
 import {CHAVE_CONFIG_IA, sanitizarConfigIa, type ConfigIaDoEspaco} from "@modules/ia-requisitos/configuracao";
 
-/** O que está gravado para o espaço, já com os padrões do contrato aplicados. */
+/** What is stored for the workspace, with the contract defaults already applied. */
 export async function configDoEspaco(workspaceId: string): Promise<ConfigIaDoEspaco> {
   const gravado = await prisma.workspaceSetting.findFirst({where: {workspaceId, key: CHAVE_CONFIG_IA}});
   return sanitizarConfigIa(gravado?.value);

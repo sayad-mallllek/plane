@@ -58,7 +58,7 @@ export function InputSearch(props: IInputSearch) {
         )}
         value={query}
         onChange={(e) => updateQuery(e.target.value)}
-        placeholder={inputPlaceholder ?? "Buscar"}
+        placeholder={inputPlaceholder ?? "Search"}
         onKeyDown={searchInputKeyDown}
       />
     </div>

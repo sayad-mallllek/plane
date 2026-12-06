@@ -57,10 +57,10 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
   const { isMobile } = usePlatformOS();
   // derived values
   const projectMembersIds = project.members;
-  // auth: `member_role` só diz se a pessoa participa do sistema; o que ela faz vem da matriz.
+  // auth: `member_role` only says whether the user takes part in the system; what they can do comes from the matrix.
   const isMemberOfProject = !!project.member_role;
-  // Configurar e restaurar o sistema: `project.settings` (as rotas de configuração e de
-  // arquivar conferem essa ação); excluir: `project.delete`.
+  // Configure and restore the system: `project.settings` (the settings and archive
+  // routes check this action); delete: `project.delete`.
   const canConfigureProject = isMemberOfProject && can("project.settings");
   const canDeleteProject = isMemberOfProject && can("project.delete");
   // archive
@@ -78,7 +78,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
     setPromiseToast(addToFavoritePromise, {
       loading: "Adding project to favorites...",
       success: {
-        title: "Sucesso!",
+        title: "Success!",
         message: () => "Project added to favorites.",
         actionItems: () => {
           if (!isFavoriteMenuOpen) toggleFavoriteMenu(true);
@@ -86,8 +86,8 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
         },
       },
       error: {
-        title: "Erro!",
-        message: () => "Não foi possível adicionar o projeto aos favoritos. Tente novamente.",
+        title: "Error!",
+        message: () => "Could not add the project to favorites. Please try again.",
       },
     });
   };
@@ -99,12 +99,12 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
     setPromiseToast(removeFromFavoritePromise, {
       loading: "Removing project from favorites...",
       success: {
-        title: "Sucesso!",
+        title: "Success!",
         message: () => "Project removed from favorites.",
       },
       error: {
-        title: "Erro!",
-        message: () => "Não foi possível remover o projeto dos favoritos. Tente novamente.",
+        title: "Error!",
+        message: () => "Could not remove the project from favorites. Please try again.",
       },
     });
   };
@@ -114,8 +114,8 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
     copyUrlToClipboard(projectLink).then(() =>
       setToast({
         type: TOAST_TYPE.INFO,
-        title: "Link copiado!",
-        message: "Link do projeto copiado para a área de transferência.",
+        title: "Link copied!",
+        message: "Project link copied to the clipboard.",
       })
     );
   const handleOpenInNewTab = () => window.open(`/${projectLink}`, "_blank");
@@ -124,42 +124,42 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
     {
       key: "settings",
       action: () => router.push(`/${workspaceSlug}/settings/projects/${project.id}`),
-      title: "Configurações",
+      title: "Settings",
       icon: Settings,
       shouldRender: !isArchived && canConfigureProject,
     },
     {
       key: "join",
       action: () => setJoinProjectModal(true),
-      title: "Entrar",
+      title: "Join",
       icon: UserPlus,
       shouldRender: !isMemberOfProject && !isArchived,
     },
     {
       key: "open-new-tab",
       action: handleOpenInNewTab,
-      title: "Abrir em nova aba",
+      title: "Open in new tab",
       icon: NewTabIcon,
       shouldRender: !isMemberOfProject && !isArchived,
     },
     {
       key: "copy-link",
       action: handleCopyText,
-      title: "Copiar link",
+      title: "Copy link",
       icon: LinkIcon,
       shouldRender: !isArchived,
     },
     {
       key: "restore",
       action: () => setRestoreProject(true),
-      title: "Restaurar",
+      title: "Restore",
       icon: ArchiveRestoreIcon,
       shouldRender: isArchived && canConfigureProject,
     },
     {
       key: "delete",
       action: () => setDeleteProjectModal(true),
-      title: "Excluir",
+      title: "Delete",
       icon: TrashIcon,
       shouldRender: isArchived && canDeleteProject,
     },
@@ -244,7 +244,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
                 >
                   <LinkIcon className="h-3 w-3 text-on-color" />
                 </button>
-                {/* Favoritar: todo membro do espaço. */}
+                {/* Favoriting: every workspace member. */}
                 <FavoriteStar
                   buttonClassName="h-6 w-6 bg-white/10 rounded-sm"
                   iconClassName={cn("h-3 w-3", {
@@ -277,9 +277,9 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
             <div className="flex items-center justify-center gap-2">
               <Tooltip
                 isMobile={isMobile}
-                tooltipHeading="Membros"
+                tooltipHeading="Members"
                 tooltipContent={
-                  project.members && project.members.length > 0 ? `${project.members.length} membros` : "Nenhum membro"
+                  project.members && project.members.length > 0 ? `${project.members.length} members` : "No members"
                 }
                 position="top"
               >
@@ -296,7 +296,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
                     </AvatarGroup>
                   </div>
                 ) : (
-                  <span className="text-13 text-placeholder italic">Nenhum membro ainda</span>
+                  <span className="text-13 text-placeholder italic">No members yet</span>
                 )}
               </Tooltip>
               {isArchived && <div className="text-11 font-medium text-placeholder">Arquivado</div>}

@@ -1,13 +1,13 @@
 /**
- * Quem pode mexer em quê numa visita, depois de a rota já ter exigido
- * `visit.manage` pela matriz. Sem banco e sem número de papel:
+ * Who can change what in a visit, after the route has already required
+ * `visit.manage` from the matrix. No database and no role number:
  *
- * - `visit.manage.all` (quem gerencia): troca técnico e data, cancela, exclui e
- *   edita qualquer relatório, inclusive de visita encerrada.
- * - o técnico da visita (`technicianId`): preenche o relatório da própria visita.
+ * - `visit.manage.all` (whoever manages): changes technician and date, cancels, deletes and
+ *   edits any report, including of a closed visit.
+ * - the visit's technician (`technicianId`): fills in the report of their own visit.
  *
- * No SAC era igual: só a gestão de projetos cancelava e trocava técnico ou data,
- * e só o técnico da visita editava o relatório.
+ * In the service desk it was the same: only project management cancelled and changed technician or date,
+ * and only the visit's technician edited the report.
  */
 import { instanteDaEntrada } from "@utils/prazo";
 import { VISIT_STATUS } from "@modules/technical-visit/visit-status";
@@ -40,7 +40,7 @@ const isCancelamento = (patch: Record<string, unknown>, visita: VisitaAtual): bo
 export const isSchedulingChange = (patch: Record<string, unknown>, visita: VisitaAtual): boolean =>
   isTrocaDeTecnico(patch, visita) || isTrocaDeData(patch, visita) || isCancelamento(patch, visita);
 
-/** Qualquer campo além da agenda e do cancelamento é relatório. */
+/** Any field besides the schedule and the cancellation is report. */
 export const isReportChange = (patch: Record<string, unknown>): boolean =>
   Object.keys(patch).some(
     (campo) =>
@@ -50,20 +50,20 @@ export const isReportChange = (patch: Record<string, unknown>): boolean =>
 
 const ENCERRADA: VisitDenial = {
   status: 409,
-  message: "Visita encerrada. Somente quem gerencia visitas pode alterá-la.",
+  message: "Visit closed. Only those who manage visits can change it.",
 };
 const SO_GESTAO: VisitDenial = {
   status: 403,
-  message: "Somente quem gerencia visitas troca o técnico, a data ou cancela a visita.",
+  message: "Only those who manage visits can change the technician, the date or cancel the visit.",
 };
-const SO_O_TECNICO: VisitDenial = { status: 403, message: "Somente o técnico da visita preenche o relatório." };
+const SO_O_TECNICO: VisitDenial = { status: 403, message: "Only the visit's technician fills in the report." };
 
 type Guarda = {
   deny: VisitDenial;
   when: (patch: Record<string, unknown>, visita: VisitaAtual, actor: VisitActor) => boolean;
 };
 
-// Primeira guarda que casa decide. Quem gerencia passa por todas.
+// The first guard that matches decides. Whoever manages passes all of them.
 const GUARDAS: readonly Guarda[] = [
   { deny: ENCERRADA, when: (_p, visita, actor) => !actor.canManageAll && isVisitaEncerrada(visita.status) },
   { deny: SO_GESTAO, when: (patch, visita, actor) => !actor.canManageAll && isSchedulingChange(patch, visita) },
@@ -81,6 +81,6 @@ export function findVisitDenial(
   return GUARDAS.find((guarda) => guarda.when(patch, visita, actor))?.deny ?? null;
 }
 
-/** Vincular chamado e anexar arquivo são parte do relatório. */
+/** Linking a ticket and attaching a file are part of the report. */
 export const findReportDenial = (visita: VisitaAtual, actor: VisitActor): VisitDenial | null =>
   findVisitDenial({ relatorio: true }, visita, actor);

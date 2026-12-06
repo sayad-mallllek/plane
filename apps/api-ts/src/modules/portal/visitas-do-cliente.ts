@@ -1,9 +1,9 @@
 /**
- * Leitura das visitas técnicas da entidade do cliente, para o portal.
+ * Reading the technical visits of the customer's entity, for the portal.
  *
- * Só leitura, e só da entidade gravada na conta do portal: conta sem entidade
- * não vê visita nenhuma. A consulta e o serializer são os do módulo
- * `technical-visit`; o recorte do que sai para fora mora em `./visitas`.
+ * Read-only, and only for the entity stored on the portal account: an account without an entity
+ * sees no visits. The query and the serializer are those of the
+ * `technical-visit` module; the cut of what goes out lives in `./visitas`.
  */
 
 import type { ContaDoPortal } from "@modules/portal/conta";
@@ -18,7 +18,7 @@ import { serializeVisit } from "@modules/technical-visit/visit-serializer";
 import { VISIT_STATUS } from "@modules/technical-visit/visit-status";
 import { findDetalhesDaVisita, findVisita, listVisitas } from "@modules/technical-visit/visit.dao";
 
-/** O portal não pagina: 100 visitas por situação cobrem anos de uma entidade. */
+/** The portal does not paginate: 100 visits per status cover years of an entity. */
 const LIMITE_DA_LISTA = 100;
 
 export async function findVisitasDaConta(conta: ContaDoPortal, situacao: unknown): Promise<VisitaDoCliente[]> {
@@ -29,7 +29,7 @@ export async function findVisitasDaConta(conta: ContaDoPortal, situacao: unknown
   return visitas.map((v) => buildVisitaDoCliente(serializeVisit(v, agora)));
 }
 
-/** O relatório de uma visita da entidade da conta; `null` para qualquer outra (inclusive cancelada). */
+/** The report of a visit of the account's entity; `null` for any other (including cancelled). */
 export async function readVisitaDaConta(conta: ContaDoPortal, visitId: string): Promise<VisitaDoCliente | null> {
   if (!conta.entityId || !isUuid(visitId)) return null;
   const visita = await findVisita(conta.workspaceId, visitId);

@@ -1,4 +1,4 @@
-/** Início da wiki: sem página aberta, convida a escolher ou criar uma. */
+/** Wiki home: with no page open, invites the user to pick or create one. */
 import { observer } from "mobx-react";
 import { BookOpen } from "lucide-react";
 import { Button } from "@plane/propel/button";
@@ -18,11 +18,11 @@ function WikiHomePage({ params }: Route.ComponentProps) {
       <div className="grid size-full place-items-center px-4">
         <div className="flex max-w-sm flex-col items-center gap-3 text-center">
           <BookOpen className="size-10 text-tertiary" />
-          <h3 className="text-16 font-medium text-primary">Wiki do espaço</h3>
-          <p className="text-13 text-secondary">Escolha uma página na barra ao lado ou crie uma nova.</p>
+          <h3 className="text-16 font-medium text-primary">Workspace wiki</h3>
+          <p className="text-13 text-secondary">Pick a page in the sidebar or create a new one.</p>
           {canEdit && (
             <Button variant="primary" onClick={() => void createPagina(null)}>
-              Nova página
+              New page
             </Button>
           )}
         </div>

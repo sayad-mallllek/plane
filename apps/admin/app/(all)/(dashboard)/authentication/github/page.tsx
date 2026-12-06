@@ -49,14 +49,14 @@ const InstanceGithubAuthenticationPage = observer(function InstanceGithubAuthent
     const updateConfigPromise = updateInstanceConfigurations(payload);
 
     setPromiseToast(updateConfigPromise, {
-      loading: "Saving Configuration",
+      loading: "Saving configuration",
       success: {
-        title: "Configuração salva",
+        title: "Configuration saved",
         message: () => `GitHub authentication is now ${value === "1" ? "active" : "disabled"}.`,
       },
       error: {
-        title: "Erro",
-        message: () => "Falha ao salvar a configuração",
+        title: "Error",
+        message: () => "Failed to save the configuration",
       },
     });
 
@@ -77,13 +77,13 @@ const InstanceGithubAuthenticationPage = observer(function InstanceGithubAuthent
       customHeader={
         <AuthenticationMethodCard
           name="GitHub"
-          description="Permita que membros entrem ou se cadastrem no Avião com suas contas do GitHub."
+          description="Allow members to sign in or sign up to Avião with their GitHub accounts."
           icon={
             <img
               src={resolveGeneralTheme(resolvedTheme) === "dark" ? githubDarkModeImage : githubLightModeImage}
               height={24}
               width={24}
-              alt="Logo do GitHub"
+              alt="GitHub logo"
             />
           }
           config={
@@ -116,6 +116,6 @@ const InstanceGithubAuthenticationPage = observer(function InstanceGithubAuthent
   );
 });
 
-export const meta: Route.MetaFunction = () => [{ title: "Autenticação GitHub - God Mode" }];
+export const meta: Route.MetaFunction = () => [{ title: "GitHub Authentication - God Mode" }];
 
 export default InstanceGithubAuthenticationPage;

@@ -1,20 +1,20 @@
 /**
- * A cena da abertura: um lado de aeródromo visto de perfil, em SVG puro.
+ * The opening scene: an aerodrome side seen in profile, in plain SVG.
  *
- * Coordenadas: viewBox 1600×900 com `slice`, para preencher qualquer tela.
- * O chão fica em y=700 e o avião está ancorado em (480, 700), com o trem de
- * pouso tocando a linha do chão. As camadas de paisagem desenham o tile duas
- * vezes (x=0 e x=1600) e rolam um tile por volta (ver `styles/abertura.css`).
+ * Coordinates: viewBox 1600×900 with `slice`, to fill any screen.
+ * The ground is at y=700 and the plane is anchored at (480, 700), with the landing
+ * gear touching the ground line. The landscape layers draw the tile twice
+ * (x=0 and x=1600) and scroll one tile per lap (see `styles/abertura.css`).
  *
- * A pista ocupa o trecho 216..1016 do tile do chão: são os 44% do ciclo em que
- * o avião está no solo (pouso do ciclo anterior + corrida do seguinte), já com
- * folga na cabeceira. Mexeu nos percentuais da coreografia, mexa aqui também.
+ * The runway occupies the stretch 216..1016 of the ground tile: that is the 44% of the cycle in which
+ * the plane is on the ground (landing of the previous cycle + run of the next), with
+ * slack at the threshold. If you touch the choreography percentages, touch this too.
  */
 
 const LARGURA_DO_TILE = 1600;
 const CHAO = 700;
 const AVIAO_X = 480;
-/** A coreografia (em px) e a sombra escalam junto: o avião cruza mais alto. */
+/** The choreography (in px) and the shadow scale together: the plane cruises higher. */
 const ESCALA_DO_AVIAO = 1.2;
 
 const ESTRELAS: ReadonlyArray<readonly [number, number, number]> = [
@@ -189,7 +189,7 @@ const Chao = () => (
   </g>
 );
 
-/** Desenha o tile duas vezes: a camada rola um tile e a emenda some. */
+/** Draws the tile twice: the layer scrolls one tile and the seam disappears. */
 const Camada = ({ id, classe, children }: { id: string; classe: string; children: React.ReactNode }) => (
   <g className={`abertura__camada ${classe}`}>
     <g id={id}>{children}</g>
@@ -198,12 +198,12 @@ const Camada = ({ id, classe, children }: { id: string; classe: string; children
 );
 
 /**
- * Avião de perfil, nariz para a direita, com o trem tocando y=0.
- * Fuselagem branca com a cauda e a faixa na marca.
+ * Plane in profile, nose to the right, with the gear touching y=0.
+ * White fuselage with the tail and the stripe in the brand color.
  */
 const Aviao = () => (
   <g className="abertura__aviao">
-    {/* Rastro: só em voo. */}
+    {/* Trail: only in flight. */}
     <path
       className="abertura__rastro"
       d="M-96 -34 H-330"
@@ -212,17 +212,17 @@ const Aviao = () => (
       strokeLinecap="round"
       fill="none"
     />
-    {/* Trem de pouso. */}
+    {/* Landing gear. */}
     <g className="abertura__trem">
       <line x1="-22" y1="-22" x2="-22" y2="-6" strokeWidth="4" />
       <circle cx="-22" cy="-5" r="6" />
       <line x1="56" y1="-22" x2="56" y2="-6" strokeWidth="4" />
       <circle cx="56" cy="-5" r="6" />
     </g>
-    {/* Estabilizador horizontal e deriva (cauda com a marca). */}
+    {/* Horizontal stabilizer and fin (tail with the brand). */}
     <path className="abertura__fuselagem-sombra" d="M-62 -34 L-100 -46 L-92 -32 Z" />
     <path fill="url(#abertura-marca)" d="M-60 -46 L-84 -92 L-62 -92 L-30 -46 Z" />
-    {/* Asa (para o observador, um pouco abaixo do meio da fuselagem). */}
+    {/* Wing (toward the observer, a bit below the middle of the fuselage). */}
     <path className="abertura__fuselagem-sombra" d="M-6 -36 L-56 -8 L-12 -8 L30 -36 Z" />
     {/* Motor sob a asa. */}
     <rect className="abertura__fuselagem-sombra" x="-14" y="-24" width="40" height="16" rx="8" />
@@ -237,7 +237,7 @@ const Aviao = () => (
       d="M-64 -20 H50 C70 -20 84 -24 92 -30 C84 -27 70 -26 50 -26 H-64 Z"
       opacity="0.7"
     />
-    {/* Faixa da marca ao longo da fuselagem. */}
+    {/* Brand stripe along the fuselage. */}
     <path
       fill="url(#abertura-marca)"
       d="M-80 -30 H60 C70 -30 78 -29 84 -28 C78 -27 70 -26 60 -26 H-66 C-72 -26 -78 -28 -80 -30 Z"
@@ -268,8 +268,8 @@ export function Cena() {
           <stop className="abertura__marca-a" offset="0" />
           <stop className="abertura__marca-b" offset="1" />
         </linearGradient>
-        {/* Em linha reta o gradiente precisa de coordenadas absolutas: a caixa
-            de uma linha horizontal tem altura zero e o gradiente some. */}
+        {/* On a straight line the gradient needs absolute coordinates: the box
+            of a horizontal line has zero height and the gradient disappears. */}
         <linearGradient id="abertura-rastro" gradientUnits="userSpaceOnUse" x1="-96" y1="0" x2="-330" y2="0">
           <stop offset="0" stopColor="#ffffff" stopOpacity="0.9" />
           <stop offset="1" stopColor="#ffffff" stopOpacity="0" />

@@ -1,13 +1,13 @@
 /**
- * Colunas do painel de TV do TI e da Qualidade (`intranet/painel/painel_ti*.php`
- * e `painel_qld.php` do SAC).
+ * Columns of the IT and Quality TV panel (`intranet/painel/painel_ti*.php`
+ * and `painel_qld.php` of the SAC).
  *
- * A coluna é DADO, não fluxo: cada uma diz as etapas que recolhe, se quer
- * chamado com ou sem responsável e, quando é coluna de entrega, quantos dias
- * para trás ela olha. Trocar o mapeamento do painel é editar essa lista — no
- * código (`COLUNAS_PADRAO`) ou na configuração do espaço (`panel_settings`).
+ * A column is DATA, not flow: each one says the stages it collects, whether it wants
+ * tickets with or without an assignee and, when it is a delivery column, how many days
+ * back it looks. Changing the panel mapping is editing this list, either in the
+ * code (`COLUNAS_PADRAO`) or in the workspace configuration (`panel_settings`).
  *
- * Puro: quem busca os chamados é o DAO, quem grava a configuração é o service.
+ * Pure: the DAO fetches the tickets, the service saves the configuration.
  */
 
 export const PAINEIS_DO_QUADRO = ["ti", "qualidade"] as const;
@@ -17,9 +17,9 @@ export const isPainelDoQuadro = (valor: unknown): valor is PainelDoQuadro =>
   PAINEIS_DO_QUADRO.includes(valor as PainelDoQuadro);
 
 /**
- * Cor da coluna pelo NOME; a tela traduz para os tons validados do tema escuro
- * (paleta categórica da referência de dataviz, conferida para daltonismo).
- * "cinza" é o neutro: coluna sem identidade própria, como "Pendente".
+ * Column color by NAME; the screen maps it to the dark theme's validated tones
+ * (categorical palette from the dataviz reference, checked for color blindness).
+ * "cinza" is the neutral one: a column with no identity of its own, like "Pending".
  */
 export const CORES_DA_COLUNA = ["laranja", "ouro", "verde", "azul", "roxo", "rosa", "cinza"] as const;
 export type CorDaColuna = (typeof CORES_DA_COLUNA)[number];
@@ -28,17 +28,17 @@ export type RegraDaColuna = {
   chave: string;
   rotulo: string;
   cor: CorDaColuna;
-  /** Nomes das etapas que a coluna recolhe. */
+  /** Names of the stages the column collects. */
   etapas: string[];
-  /** `com` só chamado com responsável, `sem` só o que ninguém pegou. */
+  /** `com` only tickets with an assignee, `sem` only what nobody took. */
   responsavel?: "com" | "sem";
-  /** Coluna de entrega: só o que foi concluído nos últimos N dias. */
+  /** Delivery column: only what was completed in the last N days. */
   concluidoEmDias?: number;
-  /** `false` tira a coluna do total e do percentual (o legado não soma Homologado). */
+  /** `false` takes the column out of the total and the percentage (the legacy does not sum Validated). */
   noTotal?: boolean;
   /**
-   * `false` deixa os urgentes desta coluna fora do alerta ("cliente parado").
-   * No TI, o que já está em Concluído (homologação) é problema da Qualidade.
+   * `false` leaves the urgent tickets of this column out of the alert ("customer down").
+   * In IT, what is already in Concluído (validation) is Quality's problem.
    */
   alerta?: boolean;
 };
@@ -55,25 +55,25 @@ export type ChamadoDoQuadro = {
 const DIA_MS = 86_400_000;
 
 /**
- * Mapeamento padrão. TI: sem responsável é Pendente, com responsável e ainda
- * não iniciado é Atribuído, "Concluído" é o que o TI terminou e está em
- * homologação, "Enviado" é o que já foi entregue ao cliente.
+ * Default mapping. IT: without an assignee is Pending, with an assignee and not
+ * yet started is Assigned, "Completed" is what IT finished and is in
+ * validation, "Sent" is what was already delivered to the customer.
  */
 export const COLUNAS_PADRAO: Record<PainelDoQuadro, RegraDaColuna[]> = {
   ti: [
-    { chave: "pendente", rotulo: "Pendente", cor: "cinza", etapas: ["Pendências", "A Fazer"], responsavel: "sem" },
-    { chave: "atribuido", rotulo: "Atribuído", cor: "azul", etapas: ["Pendências", "A Fazer"], responsavel: "com" },
-    { chave: "em_desenvolvimento", rotulo: "Em desenvolvimento", cor: "roxo", etapas: ["Em Desenvolvimento"] },
-    { chave: "concluido", rotulo: "Concluído", cor: "ouro", etapas: ["Em Teste"], alerta: false },
-    { chave: "enviado", rotulo: "Enviado", cor: "verde", etapas: ["Concluído"], concluidoEmDias: 30, noTotal: false },
+    { chave: "pendente", rotulo: "Pending", cor: "cinza", etapas: ["Pendências", "A Fazer"], responsavel: "sem" },
+    { chave: "atribuido", rotulo: "Assigned", cor: "azul", etapas: ["Pendências", "A Fazer"], responsavel: "com" },
+    { chave: "em_desenvolvimento", rotulo: "In development", cor: "roxo", etapas: ["Em Desenvolvimento"] },
+    { chave: "concluido", rotulo: "Completed", cor: "ouro", etapas: ["Em Teste"], alerta: false },
+    { chave: "enviado", rotulo: "Sent", cor: "verde", etapas: ["Concluído"], concluidoEmDias: 30, noTotal: false },
   ],
   qualidade: [
-    { chave: "verificar", rotulo: "Verificar", cor: "laranja", etapas: ["Triagem"] },
-    { chave: "analisar", rotulo: "Analisar", cor: "ouro", etapas: ["Em Análise"] },
-    { chave: "homologar", rotulo: "Homologar", cor: "verde", etapas: ["Em Teste"] },
+    { chave: "verificar", rotulo: "Verify", cor: "laranja", etapas: ["Triagem"] },
+    { chave: "analisar", rotulo: "Analyze", cor: "ouro", etapas: ["Em Análise"] },
+    { chave: "homologar", rotulo: "Validate", cor: "verde", etapas: ["Em Teste"] },
     {
       chave: "homologado",
-      rotulo: "Homologado",
+      rotulo: "Validated",
       cor: "azul",
       etapas: ["Concluído"],
       concluidoEmDias: 7,
@@ -98,8 +98,8 @@ const isComAlerta = (regra: RegraDaColuna) => regra.alerta !== false;
 const percentualDe = (parte: number, total: number) => (total ? Math.round((parte / total) * 1000) / 10 : 0);
 
 /**
- * Cada chamado entra em UMA coluna: a primeira que o quer. Assim o total do
- * painel é a soma das colunas, como o cabeçalho "(11/134)" do legado promete.
+ * Each ticket goes into ONE column: the first that wants it. That way the panel
+ * total is the sum of the columns, as the legacy "(11/134)" header promises.
  */
 export function buildQuadro<T extends ChamadoDoQuadro>(colunas: RegraDaColuna[], chamados: T[], agora: Date) {
   const escolhidos = chamados.map((chamado) => ({
@@ -128,7 +128,7 @@ export function buildQuadro<T extends ChamadoDoQuadro>(colunas: RegraDaColuna[],
   };
 }
 
-/** O que o DAO precisa buscar: as etapas das colunas e a data-limite dos concluídos. */
+/** What the DAO needs to fetch: the column stages and the cutoff date for completed tickets. */
 export function buildFiltroDoQuadro(colunas: RegraDaColuna[], agora: Date) {
   const janelas = colunas.map((c) => c.concluidoEmDias).filter((d): d is number => d !== undefined);
   const maiorJanela = janelas.length ? Math.max(...janelas) : null;
@@ -159,12 +159,12 @@ function parseColuna(bruta: Record<string, unknown>, indice: number): { coluna?:
   const etapas = readEtapas(bruta.etapas);
   const responsavel = bruta.responsavel === undefined || bruta.responsavel === null ? "" : String(bruta.responsavel);
 
-  if (!chave) erros.push({ path: `${prefixo}.chave`, message: "Informe a chave da coluna." });
-  if (!rotulo) erros.push({ path: `${prefixo}.rotulo`, message: "Informe o nome da coluna." });
-  if (!CORES.has(cor)) erros.push({ path: `${prefixo}.cor`, message: `Cor desconhecida: ${cor || "(vazia)"}.` });
-  if (!etapas.length) erros.push({ path: `${prefixo}.etapas`, message: "Escolha ao menos uma etapa." });
+  if (!chave) erros.push({ path: `${prefixo}.chave`, message: "Enter the column key." });
+  if (!rotulo) erros.push({ path: `${prefixo}.rotulo`, message: "Enter the column name." });
+  if (!CORES.has(cor)) erros.push({ path: `${prefixo}.cor`, message: `Unknown color: ${cor || "(empty)"}.` });
+  if (!etapas.length) erros.push({ path: `${prefixo}.etapas`, message: "Choose at least one stage." });
   if (responsavel && responsavel !== "com" && responsavel !== "sem") {
-    erros.push({ path: `${prefixo}.responsavel`, message: "Use com, sem ou deixe em branco." });
+    erros.push({ path: `${prefixo}.responsavel`, message: "Use com, sem or leave blank." });
   }
   if (erros.length) return { erros };
 
@@ -184,10 +184,10 @@ function parseColuna(bruta: Record<string, unknown>, indice: number): { coluna?:
   };
 }
 
-/** Configuração vinda da tela. Uma recusa por campo, com o índice da coluna. */
+/** Configuration coming from the screen. One refusal per field, with the column index. */
 export function parseColunasDoPainel(valor: unknown): { colunas: RegraDaColuna[]; erros: ErroDeCampo[] } {
   if (!Array.isArray(valor) || !valor.length) {
-    return { colunas: [], erros: [{ path: "columns", message: "Escolha ao menos uma coluna." }] };
+    return { colunas: [], erros: [{ path: "columns", message: "Choose at least one column." }] };
   }
   const analisadas = valor.map((bruta, i) => parseColuna((bruta ?? {}) as Record<string, unknown>, i));
   return {
@@ -197,9 +197,9 @@ export function parseColunasDoPainel(valor: unknown): { colunas: RegraDaColuna[]
 }
 
 /**
- * Colunas que valem para o painel: as gravadas pelo espaço ou, sem elas (ou com
- * configuração que não passa na validação), o padrão do código. O painel nunca
- * fica em branco por causa de uma configuração estragada.
+ * Columns that apply to the panel: those saved by the workspace or, without them (or with a
+ * configuration that fails validation), the code default. The panel never
+ * goes blank because of a broken configuration.
  */
 export function readColunasDoPainel(painel: PainelDoQuadro, gravadas: unknown): RegraDaColuna[] {
   const { colunas, erros } = parseColunasDoPainel(gravadas);

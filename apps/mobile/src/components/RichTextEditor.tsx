@@ -82,7 +82,7 @@ function buildHtml(opts: { colors: any; initial: string; editable: boolean; plac
       var b = e.target.closest('button'); if(!b) return; e.preventDefault(); ed.focus();
       if (b.dataset.cmd) document.execCommand(b.dataset.cmd, false, null);
       else if (b.dataset.block) document.execCommand('formatBlock', false, b.dataset.block);
-      else if (b.dataset.link) { var url = prompt('URL do link'); if(url) document.execCommand('createLink', false, url); }
+      else if (b.dataset.link) { var url = prompt('Link URL'); if(url) document.execCommand('createLink', false, url); }
       post();
     });
     ed.addEventListener('input', post);
@@ -98,7 +98,7 @@ export function RichTextEditor({
   value,
   onChange,
   editable = true,
-  placeholder = "Escreva aqui…",
+  placeholder = "Write here…",
   minHeight = 200,
 }: {
   value: string;
@@ -156,7 +156,7 @@ export function RichTextViewer({ html, minHeight = 80 }: { html: string; minHeig
   const { colors } = useTheme();
   const page = useMemo(() => buildHtml({ colors, initial: html, editable: false, placeholder: "" }), [colors, html]);
   if (!html || html === "<p></p>") {
-    return <Text variant="tertiary">Sem descrição.</Text>;
+    return <Text variant="tertiary">No description.</Text>;
   }
   return (
     <View style={{ minHeight }}>

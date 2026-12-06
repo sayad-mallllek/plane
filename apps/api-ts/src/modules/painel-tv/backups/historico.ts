@@ -1,15 +1,15 @@
 /**
- * Histórico de backups de UMA entidade (e, quando pedido, de um sistema só).
+ * Backup history of ONE entity (and, when requested, of a single system).
  *
- * É o detalhe que o painel interativo abre ao clicar numa célula entidade ×
- * sistema: cada envio com data, tamanho, nome do arquivo, de onde veio e os
- * quatro sinalizadores do relatório legado.
+ * It is the detail the interactive panel opens when clicking an entity ×
+ * system cell: each upload with date, size, file name, where it came from and the
+ * four flags of the legacy report.
  *
- * Diferença proposital para o painel: aqui o envio QUEBRADO também aparece,
- * marcado. O painel esconde o que tem menos de 100 bytes porque não conta como
- * backup feito; quem está conferindo os envios precisa justamente ver isso.
+ * Deliberate difference from the panel: here the BROKEN upload also shows up,
+ * marked. The panel hides anything under 100 bytes because it does not count as a
+ * backup made; whoever is checking the uploads needs precisely to see that.
  *
- * Puro: entram as linhas de `backup.envio_autom` em texto, sai a lista pronta.
+ * Pure: the `backup.envio_autom` rows come in as text, the finished list comes out.
  */
 
 import { normalizeSistemaBackup, parseDataHoraLegado, ROTULO_INTEGRACAO } from "@modules/painel-tv/backups/legado";
@@ -17,15 +17,15 @@ import { SISTEMAS_DO_PAINEL } from "@modules/painel-tv/backups/painel-de-backups
 
 const DIAS_PADRAO = 30;
 const DIAS_MAXIMO = 180;
-/** Menos que isto é banco vazio ou arquivo quebrado (regra do relatório legado). */
+/** Less than this is an empty database or a broken file (legacy report rule). */
 const TAMANHO_MINIMO = 100;
-/** O legado grava `0` em texto no lugar de vazio; na tela isso não é informação. */
+/** The legacy stores `0` as text in place of empty; on screen that is not information. */
 const VAZIO_DO_LEGADO = new Set(["", "0"]);
 
 const SISTEMA_INTEGRACAO = 8;
 const CODIGOS_DO_PAINEL = new Set<number>(SISTEMAS_DO_PAINEL);
 
-/** Uma linha de `envio_autom`, com as colunas que só o histórico usa. */
+/** A row of `envio_autom`, with the columns only the history uses. */
 export type LinhaDoHistorico = {
   id: string;
   id_entidade: string;
@@ -49,7 +49,7 @@ export type EnvioDetalhado = {
   enviadoEm: string;
   tamanhoBytes: number;
   arquivo: string | null;
-  /** O computador que mandou o backup (`host` do legado: nome ou IP e porta). */
+  /** The computer that sent the backup (legacy `host`: name or IP and port). */
   origem: string | null;
   ipExterno: string | null;
   versao: string | null;
@@ -60,7 +60,7 @@ export type EnvioDetalhado = {
   ok: boolean;
 };
 
-/** `?dias=` do histórico: inteiro de 1 a 180; qualquer outra coisa vale 30. */
+/** The history's `?dias=`: integer from 1 to 180; anything else is 30. */
 export function readDiasDoHistorico(valor: unknown): number {
   const dias = Number(valor);
   if (!Number.isFinite(dias) || dias < 1) return DIAS_PADRAO;
@@ -68,8 +68,8 @@ export function readDiasDoHistorico(valor: unknown): number {
 }
 
 /**
- * `?sistema=`: um dos quatro do painel, ou nenhum (a entidade inteira).
- * Devolve `"invalido"` para o que não existe, porque a rota recusa no CAMPO.
+ * `?sistema=`: one of the four in the panel, or none (the whole entity).
+ * Returns `"invalido"` for what does not exist, because the route rejects on the FIELD.
  */
 export function readSistemaDoHistorico(valor: unknown): number | null | "invalido" {
   if (valor === undefined || valor === null || String(valor).trim() === "") return null;
@@ -88,15 +88,15 @@ const isSim = (valor: unknown) =>
     .toUpperCase() === "S";
 
 const nomeDoSistema = (codigo: number, nomes: ReadonlyMap<string, string>): string =>
-  codigo === SISTEMA_INTEGRACAO ? ROTULO_INTEGRACAO : (nomes.get(String(codigo)) ?? `Sistema ${codigo}`);
+  codigo === SISTEMA_INTEGRACAO ? ROTULO_INTEGRACAO : (nomes.get(String(codigo)) ?? `System ${codigo}`);
 
 type Entrada = {
   linhas: LinhaDoHistorico[];
   nomes: ReadonlyMap<string, string>;
   /**
-   * Código já normalizado (o grupo da integração é o 8). `null` traz os QUATRO
-   * do painel: o legado guarda envio de outros sistemas, e mostrá-los aqui
-   * faria a gaveta contar mais backups do que a grade que a abriu.
+   * Already normalized code (the integration group is 8). `null` brings the FOUR
+   * of the panel: the legacy stores uploads of other systems, and showing them here
+   * would make the drawer count more backups than the grid that opened it.
    */
   sistema: number | null;
   tz: string;

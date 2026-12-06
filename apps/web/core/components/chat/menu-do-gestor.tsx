@@ -14,9 +14,9 @@ import { findAcoesDoMenu, type AcaoDoGestor } from "@/components/chat/cabecalho-
 import type { PermissoesDoAtendimento } from "@/components/chat/permissoes-do-atendimento";
 
 const ITEM_DO_MENU: Record<AcaoDoGestor, { rotulo: string; Icone: LucideIcon }> = {
-  gerenciador: { rotulo: "Gerenciador de conversas", Icone: ListFilter },
-  dashboard: { rotulo: "Dashboard de atendimento", Icone: BarChart2 },
-  configuracoes: { rotulo: "Configurações do chat", Icone: Settings2 },
+  gerenciador: { rotulo: "Conversation manager", Icone: ListFilter },
+  dashboard: { rotulo: "Service dashboard", Icone: BarChart2 },
+  configuracoes: { rotulo: "Chat settings", Icone: Settings2 },
 };
 
 type Props = {
@@ -24,7 +24,7 @@ type Props = {
   onAcao: Record<AcaoDoGestor, () => void>;
 };
 
-/** Menu "Mais ações" do cabeçalho da lista de atendimentos (cada item pela sua ação do chat). */
+/** "More actions" menu of the service list header (each item by its chat action). */
 export function MenuDoGestor({ permissoes, onAcao }: Props) {
   const acoes = findAcoesDoMenu(permissoes);
   if (!acoes.length) return null;
@@ -32,13 +32,13 @@ export function MenuDoGestor({ permissoes, onAcao }: Props) {
     <CustomMenu
       customButton={
         <span
-          title="Mais ações"
+          title="More actions"
           className="grid place-items-center rounded-md p-1.5 text-secondary transition-colors hover:bg-layer-2 hover:text-primary"
         >
           <MoreHorizontal className="h-4 w-4" />
         </span>
       }
-      ariaLabel="Mais ações"
+      ariaLabel="More actions"
       placement="bottom-end"
       closeOnSelect
     >

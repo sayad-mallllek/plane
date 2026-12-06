@@ -49,7 +49,7 @@ import { FiltroDeCanal, MarcaDeLigacao } from "@/components/chat/ligacoes/filtro
 import { HistoricoDoCliente } from "@/components/chat/ligacoes/historico-do-cliente";
 import { isLigacao } from "@/components/chat/ligacoes/ligacao-helpers";
 import { PainelDaLigacao } from "@/components/chat/ligacoes/painel-da-ligacao";
-// Ferramentas do atendente e gestão (W05): ver .claude/chat-atendente.md.
+// Agent and management tools (W05): see .claude/chat-atendente.md.
 import { MensagemDaChave } from "@/components/chat/atendente/alerta-sem-resposta";
 import {
   applyTransferenciaNaLista,
@@ -74,7 +74,7 @@ import {
   findRotuloDoStatus,
 } from "@/components/chat/atendente/cores-do-atendimento";
 import { IniciarPeloResponsavel } from "@/components/chat/atendente/whatsapp-do-responsavel";
-// Conexão e alertas são compartilhados com a presença global (fora desta tela).
+// Connection and alerts are shared with the global presence (outside this screen).
 import { notifyDesktop, playAlert } from "@/components/chat/avisos-do-chat";
 import {
   abrirConexaoDoAtendente,
@@ -85,20 +85,20 @@ import {
 const chatService = new ChatService();
 
 const CONEXAO = {
-  conectado: { cor: "bg-success-primary", texto: "Em tempo real", ajuda: "Conectado: mensagens chegam na hora." },
+  conectado: { cor: "bg-success-primary", texto: "Real time", ajuda: "Connected: messages arrive instantly." },
   conectando: {
     cor: "bg-warning-primary animate-pulse",
     texto: "Conectando",
-    ajuda: "Estabelecendo a conexão em tempo real.",
+    ajuda: "Establishing the real-time connection.",
   },
   reconectando: {
     cor: "bg-danger-primary animate-pulse",
     texto: "Reconectando",
-    ajuda: "A conexão caiu. Novas mensagens podem demorar até a conexão voltar.",
+    ajuda: "The connection dropped. New messages may be delayed until the connection is back.",
   },
 } as const;
 
-/** Bolinha de estado do canal em tempo real, ao lado do título da lista. */
+/** Status dot of the real-time channel, next to the list title. */
 function IndicadorDeConexao({ estado }: { estado: keyof typeof CONEXAO }) {
   const { cor, texto, ajuda } = CONEXAO[estado];
   return (
@@ -114,7 +114,7 @@ function IndicadorDeConexao({ estado }: { estado: keyof typeof CONEXAO }) {
 
 function formatTime(ts: string) {
   try {
-    return new Date(ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    return new Date(ts).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
   } catch {
     return "";
   }
@@ -126,15 +126,15 @@ function formatDate(ts: string | undefined) {
     const d = new Date(ts);
     const today = new Date();
     if (d.toDateString() === today.toDateString()) return formatTime(ts);
-    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    return d.toLocaleDateString("en-US", { day: "2-digit", month: "2-digit" });
   } catch {
     return "";
   }
 }
 
-/** A aba "Ativos" mostra também a conversa em pausa: ela continua sendo do atendente. */
+/** The "Active" tab also shows the paused conversation: it is still the agent's. */
 const STATUS_DA_ABA: Record<string, string[]> = { active: ["active", "paused"] };
-/** Já tem dono (ou acabou): não há o que assumir. */
+/** Already has an owner (or ended): nothing to take over. */
 const SEM_ASSUMIR = ["active", "paused", "closed"];
 
 // ── New outbound chat modal ──────────────────────────────────────
@@ -178,7 +178,7 @@ function NewChatModal({
       const session = await api.startWhatsapp(slug, contactId, firstMessage || undefined);
       onCreated(session.id);
     } catch (e: any) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: e?.detail || "Não foi possível iniciar o chat." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: e?.detail || "Could not start the chat." });
     } finally {
       setLoading(false);
     }
@@ -193,7 +193,7 @@ function NewChatModal({
       const session = await api.startWhatsapp(slug, contact.id, firstMessage || undefined);
       onCreated(session.id);
     } catch (e: any) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: e?.detail || "Não foi possível iniciar o chat." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: e?.detail || "Could not start the chat." });
     } finally {
       setLoading(false);
     }
@@ -208,8 +208,8 @@ function NewChatModal({
         {/* Modal header */}
         <div className="flex items-center justify-between border-b border-subtle px-5 py-4">
           <div>
-            <h2 className="text-sm font-semibold text-primary">Novo atendimento</h2>
-            <p className="mt-0.5 text-12 text-secondary">Busque um contato ou informe o número</p>
+            <h2 className="text-sm font-semibold text-primary">New service</h2>
+            <p className="mt-0.5 text-12 text-secondary">Search for a contact or enter the number</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-secondary transition-colors hover:bg-layer-2">
             <X className="h-4 w-4" />
@@ -221,13 +221,13 @@ function NewChatModal({
 
           {/* Search contacts */}
           <div>
-            <label className="mb-1.5 block text-12 font-medium text-secondary">Buscar contato</label>
+            <label className="mb-1.5 block text-12 font-medium text-secondary">Search contact</label>
             <div className="flex items-center gap-2 rounded-lg border border-subtle bg-layer-2 px-3 py-2">
               <Search className="h-3.5 w-3.5 shrink-0 text-tertiary" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Nome ou telefone..."
+                placeholder="Name or phone..."
                 className="text-sm flex-1 bg-transparent text-primary outline-none placeholder:text-tertiary"
                 autoFocus
               />
@@ -246,7 +246,7 @@ function NewChatModal({
                       {((c.name || c.phone || "?")[0] ?? "?").toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <div className="truncate text-13 font-medium text-primary">{c.name || "Sem nome"}</div>
+                      <div className="truncate text-13 font-medium text-primary">{c.name || "No name"}</div>
                       {c.phone && <div className="text-11 text-secondary">{c.phone}</div>}
                     </div>
                     <Phone className="ml-auto h-3.5 w-3.5 shrink-0 text-tertiary" />
@@ -255,19 +255,19 @@ function NewChatModal({
               </div>
             )}
             {search.trim() && contacts.length === 0 && !searching && (
-              <p className="mt-1.5 text-12 text-tertiary">Nenhum contato encontrado.</p>
+              <p className="mt-1.5 text-12 text-tertiary">No contact found.</p>
             )}
           </div>
 
           <div className="flex items-center gap-3 text-12 text-tertiary">
             <div className="flex-1 border-t border-subtle" />
-            <span>ou</span>
+            <span>or</span>
             <div className="flex-1 border-t border-subtle" />
           </div>
 
           {/* Manual phone number */}
           <div>
-            <label className="mb-1.5 block text-12 font-medium text-secondary">Número de WhatsApp</label>
+            <label className="mb-1.5 block text-12 font-medium text-secondary">WhatsApp number</label>
             <div className="flex items-center gap-2 rounded-lg border border-subtle bg-layer-2 px-3 py-2">
               <Phone className="h-3.5 w-3.5 shrink-0 text-tertiary" />
               <input
@@ -277,16 +277,16 @@ function NewChatModal({
                 className="text-sm flex-1 bg-transparent text-primary outline-none placeholder:text-tertiary"
               />
             </div>
-            <p className="mt-1 text-11 text-tertiary">Código do país + DDD + número (sem espaços ou traços)</p>
+            <p className="mt-1 text-11 text-tertiary">Country code + area code + number (no spaces or dashes)</p>
           </div>
 
           {/* Optional first message */}
           <div>
-            <label className="mb-1.5 block text-12 font-medium text-secondary">Mensagem inicial (opcional)</label>
+            <label className="mb-1.5 block text-12 font-medium text-secondary">Initial message (optional)</label>
             <textarea
               value={firstMessage}
               onChange={(e) => setFirstMessage(e.target.value)}
-              placeholder="Olá! Como posso ajudá-lo?"
+              placeholder="Hello! How can I help you?"
               rows={2}
               className="text-sm w-full resize-none rounded-lg border border-subtle bg-layer-2 px-3 py-2 text-primary outline-none placeholder:text-tertiary focus:border-accent-strong"
             />
@@ -339,10 +339,10 @@ function TransferModal({
     setBusy(true);
     try {
       await api.transfer(slug, session.id, toUserId);
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Atendimento transferido", message: "O cliente foi notificado." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Service transferred", message: "The customer was notified." });
       onTransferred();
     } catch (e: any) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: e?.detail || "Não foi possível transferir." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: e?.detail || "Could not transfer." });
     } finally {
       setBusy(false);
     }
@@ -356,7 +356,7 @@ function TransferModal({
       >
         <div className="flex items-center justify-between border-b border-subtle px-5 py-4">
           <div>
-            <h2 className="text-sm font-semibold text-primary">Transferir atendimento</h2>
+            <h2 className="text-sm font-semibold text-primary">Transfer service</h2>
             <p className="mt-0.5 text-12 text-secondary">#{session.protocol} — escolha o atendente</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-secondary transition-colors hover:bg-layer-2">
@@ -367,11 +367,11 @@ function TransferModal({
         <div className="max-h-80 overflow-y-auto p-3">
           {loading && (
             <div className="flex items-center justify-center gap-2 py-8 text-13 text-secondary">
-              <Loader2 className="h-4 w-4 animate-spin" /> Carregando atendentes…
+              <Loader2 className="h-4 w-4 animate-spin" /> Loading agents…
             </div>
           )}
           {!loading && attendants.length === 0 && (
-            <p className="py-8 text-center text-13 text-tertiary">Nenhum outro atendente disponível.</p>
+            <p className="py-8 text-center text-13 text-tertiary">No other agent available.</p>
           )}
           {!loading &&
             attendants.map((a) => (
@@ -409,7 +409,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
   const { sidebarCollapsed } = useAppTheme();
   const larguraDaLista = useLarguraDaLista();
 
-  // Mesma matriz de ações que o chat-backend consulta, uma por botão
+  // Same action matrix the chat-backend consults, one per button
   // (components/chat/permissoes-do-atendimento.ts).
   const { can } = useMyWorkspaceActions(slug);
   const permissoes = buildPermissoesDoAtendimento(can);
@@ -425,7 +425,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
   const [search, setSearch] = useState("");
   // Which status tab is selected (always one — clear visual indication of where you are).
   const [listFilter, setListFilter] = useState<string>("active");
-  // Tipo de atendimento: "" (todos), "whatsapp,native" (conversas) ou "phone" (ligações).
+  // Service type: "" (all), "whatsapp,native" (conversations) or "phone" (calls).
   const [canal, setCanal] = useState("");
   // Sessions freshly assigned to me that I haven't opened yet (new-arrival highlight).
   const [newAssigned, setNewAssigned] = useState<Set<string>>(new Set());
@@ -463,8 +463,8 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
   const refreshSessions = useCallback(async () => {
     if (!api || !slug) return;
-    // Na aba de encerrados a consulta é por status: o servidor devolve só o dia
-    // corrente, e o termo digitado é o que libera o histórico inteiro.
+    // On the closed tab the query is by status: the server returns only the current
+    // day, and the typed term is what unlocks the whole history.
     const soEncerrados = listFilterRef.current === "closed";
     const { results } = await api.listSessions(
       slug,
@@ -520,9 +520,9 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
   useEffect(() => {
     sessionsRef.current = sessions;
   }, [sessions]);
-  // Trocar de aba ou digitar na busca refaz a consulta: na aba de encerrados os
-  // dois mudam o que o SERVIDOR devolve, não só o que a tela filtra. O atraso
-  // evita uma consulta por tecla.
+  // Switching tabs or typing in the search redoes the query: on the closed tab both
+  // change what the SERVER returns, not just what the screen filters. The delay
+  // avoids one query per keystroke.
   useEffect(() => {
     listFilterRef.current = listFilter;
     searchRef.current = search;
@@ -544,20 +544,20 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
   }, []);
 
   /**
-   * A aviso do navegador NÃO funciona fora de HTTPS.
+   * The browser notification does NOT work outside HTTPS.
    *
-   * Servido em http://, o navegador marca a permissão como "denied" de saída e
-   * `Notification.requestPermission()` nem chega a perguntar — por isso o
-   * atendente não via aviso nenhum de mensagem nova. Não é algo que dê para
-   * resolver no código: depende de a instância passar a ser servida por HTTPS
-   * (ou ser aberta por localhost).
+   * Served over http://, the browser marks the permission as "denied" from the start and
+   * `Notification.requestPermission()` does not even ask - so the
+   * agent saw no new-message notice at all. It is not something that can be
+   * solved in code: it depends on the instance being served over HTTPS
+   * (or opened via localhost).
    */
   /**
-   * Estado do canal em tempo real.
+   * Real-time channel status.
    *
-   * Sem isso a tela fica igual conectada ou não: o atendente só descobre que o
-   * WebSocket caiu quando percebe que parou de receber mensagem, o que no
-   * atendimento significa deixar cliente esperando sem saber.
+   * Without this the screen looks the same connected or not: the agent only finds out that the
+   * WebSocket dropped when they notice they stopped receiving messages, which in
+   * service means leaving a customer waiting without knowing.
    */
   const [conexao, setConexao] = useState<EstadoDaConexao>("conectando");
 
@@ -565,11 +565,11 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
     typeof window !== "undefined" && typeof Notification !== "undefined" && !window.isSecureContext;
 
   /**
-   * Não-lidas no título — apenas de conversas ATIVAS.
+   * Unread count in the title - only for ACTIVE conversations.
    *
-   * Somar tudo que a listagem devolve punha as ~200 encerradas na conta, e elas
-   * nunca tiveram marca de leitura: o título virava "(2261) Atendimento". O que
-   * interessa é o que está em atendimento agora.
+   * Summing everything the listing returns put the ~200 closed ones in the count, and they
+   * never had a read mark: the title became "(2261) Atendimento". What
+   * matters is what is in service right now.
    */
   const naoLidasAtivas = sessions.filter((s) => s.status === "active").reduce((total, s) => total + (s.unread ?? 0), 0);
   useEffect(() => {
@@ -580,9 +580,9 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
     };
   }, [naoLidasAtivas]);
 
-  // Carrega a configuração e abre a conexão do atendente. É o MESMO módulo que a
-  // presença global usa fora desta tela: ticket, resposta ao ping e reconexão
-  // iguais nos dois lugares.
+  // Loads the configuration and opens the agent connection. It is the SAME module the
+  // global presence uses outside this screen: ticket, ping reply and reconnection
+  // the same in both places.
   useEffect(() => {
     if (!slug) return;
     let conexaoLocal: ConexaoDoAtendente | null = null;
@@ -592,7 +592,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
       try {
         const cfg = await chatService.getConfig(slug);
         if (!cfg.enabled) {
-          setError("O chat não está habilitado nas configurações da instância.");
+          setError("The chat is not enabled in the instance settings.");
           return;
         }
         setConfig(cfg);
@@ -601,7 +601,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
         const { results } = await a.listSessions(slug);
         if (stop) return;
         setSessions(results);
-        // Vindo da tela de contatos (`?sessao=`): abre a conversa recém-iniciada.
+        // Coming from the contacts screen (`?sessao=`): opens the conversation just started.
         const pedida = readSessaoDaUrl(window.location.search);
         if (pedida) void openSessionRef.current?.(pedida);
 
@@ -622,9 +622,9 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
           }
 
           if (msg.type === "message.new") {
-            // Conversa que ainda não está na lista: é gente nova chegando pelo
-            // WhatsApp. Sem este refresh a linha só aparecia no próximo
-            // recarregamento da página — o atendente não via o cliente entrar.
+            // Conversation not yet in the list: it is a new person arriving through
+            // WhatsApp. Without this refresh the row only appeared on the next
+            // page reload - the agent did not see the customer come in.
             if (!sessionsRef.current.some((s) => s.id === msg.message.session_id)) {
               void refreshSessionsRef.current?.();
             }
@@ -653,31 +653,31 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
             if (msg.message.sender === "client" && (document.hidden || !isActive)) {
               playAlert();
               const sess = sessionsRef.current.find((s) => s.id === msg.message.session_id);
-              const who = sess?.client_name || sess?.client_phone || "Visitante";
+              const who = sess?.client_name || sess?.client_phone || "Visitor";
               const preview =
                 msg.message.text ||
                 (msg.message.type === "image"
-                  ? "📷 Imagem"
+                  ? "📷 Image"
                   : msg.message.type === "audio"
-                    ? "🎤 Áudio"
+                    ? "🎤 Audio"
                     : msg.message.type === "file"
-                      ? "📎 Arquivo"
-                      : "Nova mensagem");
-              notifyDesktop(`Nova mensagem de ${who}`, preview);
+                      ? "📎 File"
+                      : "New message");
+              notifyDesktop(`New message from ${who}`, preview);
             }
             return;
           }
 
-          // O servidor recusou a mensagem (a conversa passou a ser de outro
-          // atendente): some o que foi mostrado antes da resposta.
+          // The server refused the message (the conversation became another
+          // agent's): what was shown before the reply disappears.
           if (msg.type === "error" && msg.action === "message.send") {
-            setToast({ type: TOAST_TYPE.ERROR, title: "Mensagem não enviada", message: msg.detail });
+            setToast({ type: TOAST_TYPE.ERROR, title: "Message not sent", message: msg.detail });
             if (msg.session_id === activeRef.current)
               setMessages((prev) => prev.filter((m) => !m.id.startsWith("temp-")));
             return void refreshSessionsRef.current?.();
           }
 
-          // Falha de envio ao WhatsApp (ou o reenvio que deu certo).
+          // WhatsApp send failure (or the resend that worked).
           if (msg.type === "message.status")
             return setMessages((prev) => prev.map((m) => (m.id === msg.message.id ? msg.message : m)));
           if (msg.type === "message.edit")
@@ -706,13 +706,13 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               playAlert();
               const sess = sessionsRef.current.find((s) => s.id === sid);
               const who = sess?.client_name || sess?.client_phone || "Visitante";
-              notifyDesktop("Novo atendimento", `${who} iniciou um atendimento.`);
+              notifyDesktop("New service", `${who} started a service.`);
             }
             return;
           }
 
-          // A conversa foi transferida e saiu de mim. Quem tem chat.ver_todas
-          // continua vendo (com o novo dono); os demais deixam de ver na hora.
+          // The conversation was transferred and left me. Whoever has chat.ver_todas
+          // still sees it (with the new owner); the rest stop seeing it right away.
           if (msg.type === "session.transferred_out") {
             setSessions((prev) => applyTransferenciaNaLista(prev, msg, canVerTodasRef.current));
             if (!canVerTodasRef.current && msg.session_id === activeRef.current) setActiveId(null);
@@ -731,7 +731,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
             }
             if (msg.type === "session.transferred") {
               playAlert();
-              notifyDesktop("Atendimento transferido", "Um atendimento foi transferido para você.");
+              notifyDesktop("Service transferred", "A service was transferred to you.");
             }
             return;
           }
@@ -748,8 +748,8 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
           workspaceSlug: slug,
           onEstado: setConexao,
           onAbriu: (enviar) => {
-            // Reassina a conversa aberta e recarrega a lista: o que aconteceu
-            // enquanto a conexão esteve fora não é reenviado.
+            // Re-subscribes the open conversation and reloads the list: what happened
+            // while the connection was down is not resent.
             const cur = activeRef.current;
             if (cur) enviar({ type: "agent.open", session_id: cur });
             void refreshSessionsRef.current?.();
@@ -758,7 +758,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
         });
         conexaoRef.current = conexaoLocal;
       } catch (e: any) {
-        setError(e?.detail || "Falha ao carregar o chat.");
+        setError(e?.detail || "Failed to load the chat.");
       }
     })();
 
@@ -772,7 +772,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
   const activeSession = sessions.find((s) => s.id === activeId) ?? null;
   const slaActive = activeId ? slaSessions.has(activeId) : false;
-  // Conversa de outro atendente: quem vê todas lê, mas não responde por ele.
+  // Another agent's conversation: whoever sees all reads, but does not reply for them.
   const isSomenteLeitura = isConversaDeOutroAtendente(activeSession, currentUser?.id);
   const isSemEscrita = activeSession?.status === "closed" || isSomenteLeitura;
   const send = (payload: any) => conexaoRef.current?.enviar(payload);
@@ -821,36 +821,36 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
     setEditingText("");
   };
   const deleteMessage = (m: ChatMessage) => {
-    if (!window.confirm("Apagar esta mensagem? O cliente verá 'mensagem apagada'.")) return;
+    if (!window.confirm("Delete this message? The customer will see 'message deleted'.")) return;
     send({ type: "agent.delete", message_id: m.id });
   };
 
   const assign = () => activeId && send({ type: "agent.assign", session_id: activeId });
 
   /**
-   * Encerra de fato, com o que o atendente informou no modal.
+   * Actually closes, with what the agent entered in the modal.
    *
-   * O sistema (projeto) diz sobre o que era o atendimento — sem ele o relatório
-   * por sistema fica cego — e o contato aproveita o único momento em que o
-   * atendente tem a informação fresca na cabeça.
+   * The system (project) says what the service was about - without it the report
+   * by system goes blind - and the contact takes the only moment in which the
+   * agent has the information fresh in mind.
    */
   const encerrarAtendimento = async (dados: DadosDoEncerramento) => {
     if (!activeId || !api) return;
     setEnviandoEncerramento(true);
     try {
-      // Pelo REST, não pelo socket: sem entidade o servidor recusa, e a recusa
-      // precisa voltar para o atendente com o motivo.
+      // Via REST, not the socket: without an entity the server refuses, and the refusal
+      // must go back to the agent with the reason.
       const fechada = await api.closeSession(slug, activeId, dados);
       replaceSession(fechada);
       setEncerrando(false);
     } catch (e: any) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Não encerrado", message: e?.detail ?? "Tente de novo." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Not closed", message: e?.detail ?? "Try again." });
     } finally {
       setEnviandoEncerramento(false);
     }
   };
 
-  /** A conversa voltou do servidor (encerrada, pausada, com chamado): troca na lista. */
+  /** The conversation came back from the server (closed, paused, with a ticket): swap in the list. */
   const replaceSession = (atualizada: ChatSession) =>
     setSessions((prev) => prev.map((s) => (s.id === atualizada.id ? { ...s, ...atualizada } : s)));
 
@@ -862,8 +862,8 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
     setEncerrando(true);
   };
 
-  // O sistema da conversa aberta entra mesmo quando a pessoa não participa dele
-  // (conversa transferida): senão o seletor mostrava "Selecione".
+  // The open conversation's system enters even when the person does not participate in it
+  // (transferred conversation): otherwise the selector showed "Select".
   const projetos = withSistemaDaConversa(
     (joinedProjectIds ?? []).map((pid) => ({ value: pid, label: getProjectById(pid)?.name ?? pid })),
     activeSession
@@ -903,10 +903,10 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
     // Exactly the selected tab's status (closed chats live only under "Encerrados").
     const base = sessions.filter((s) => (STATUS_DA_ABA[listFilter] ?? [listFilter]).includes(s.status));
     if (!search.trim()) return base;
-    // Na aba de encerrados quem procura é o servidor: `refreshSessions` manda o
-    // termo justamente para furar o recorte do dia corrente. Filtrar de novo aqui
-    // só teria como esconder o que ele achou — e o que o servidor devolveu tem de
-    // aparecer.
+    // On the closed tab the server is the one searching: `refreshSessions` sends the
+    // term precisely to break through the current-day cutoff. Filtering again here
+    // could only hide what it found - and what the server returned must
+    // show up.
     if (listFilter === "closed") return base;
     const q = search.trim().toLowerCase();
     return base.filter(
@@ -919,7 +919,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
   }, [sessions, search, listFilter]);
 
   const emAberto = sessions.filter((s) => s.status !== "closed").length;
-  const resumoDaCaixa = emAberto === 1 ? "1 em aberto" : `${emAberto} em aberto`;
+  const resumoDaCaixa = emAberto === 1 ? "1 open" : `${emAberto} open`;
 
   if (error)
     return (
@@ -934,7 +934,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
   if (!config)
     return (
       <div className="text-sm flex h-full items-center justify-center gap-2 text-secondary">
-        <span className="animate-spin">⟳</span> Carregando chat…
+        <span className="animate-spin">⟳</span> Loading chat…
       </div>
     );
 
@@ -948,9 +948,9 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
             className="flex items-center gap-1.5 rounded-md border border-subtle px-3 py-1.5 text-13 text-secondary hover:bg-layer-1 hover:text-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Voltar
+            Back
           </button>
-          <span className="text-sm font-semibold">Gerenciador de conversas</span>
+          <span className="text-sm font-semibold">Conversation manager</span>
         </div>
         <div className="min-h-0 flex-1">
           <GerenciadorDeConversas slug={slug} apiUrl={config.api_url} projetos={projetos} />
@@ -971,9 +971,9 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
             className="flex items-center gap-1.5 rounded-md border border-subtle px-3 py-1.5 text-13 text-secondary hover:bg-layer-1 hover:text-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Voltar
+            Back
           </button>
-          <span className="text-sm font-semibold">{isDash ? "Dashboard de atendimento" : "Configurações do chat"}</span>
+          <span className="text-sm font-semibold">{isDash ? "Service dashboard" : "Chat settings"}</span>
         </div>
         <div className="min-h-0 flex-1">
           {isDash ? (
@@ -993,14 +993,14 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
       {/* ── Sidebar ────────────────────────────────────────────────────── */}
       <aside
         className="relative flex shrink-0 flex-col border-r border-subtle bg-surface-1"
-        // Largura que o atendente arrasta: só dá para expressar em estilo.
+        // Width the agent drags: can only be expressed as a style.
         style={{ width: larguraDaLista.largura }}
       >
         <div
           role="separator"
           aria-orientation="vertical"
-          aria-label="Arraste para ajustar a largura da lista"
-          title="Arraste para ajustar a largura"
+          aria-label="Drag to adjust the list width"
+          title="Drag to adjust the width"
           onPointerDown={larguraDaLista.onPointerDown}
           className={`absolute top-0 -right-1 z-10 h-full w-2 cursor-col-resize transition-colors hover:bg-accent-primary/30 ${
             larguraDaLista.arrastando ? "bg-accent-primary/40" : ""
@@ -1026,7 +1026,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
             <button
               onClick={() => setShowNewChat(true)}
               className="grid size-8 place-items-center rounded-lg text-secondary transition-colors hover:bg-layer-1 hover:text-primary"
-              title="Novo atendimento (ativo)"
+              title="New service (active)"
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -1045,10 +1045,10 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
         {avisoDoSistemaIndisponivel && (
           <div
             className="border-b border-subtle bg-warning-subtle px-3 py-2 text-11 leading-snug text-warning-primary"
-            title="O navegador só libera notificações do sistema em páginas HTTPS."
+            title="The browser only allows system notifications on HTTPS pages."
           >
-            Avisos do sistema indisponíveis nesta conexão: o navegador só os libera em HTTPS. Enquanto isso, a contagem
-            de mensagens novas aparece no título da aba e toca um alerta.
+            System notices unavailable on this connection: the browser only allows them on HTTPS. Meanwhile, the count
+            of new messages appears in the tab title and an alert sounds.
           </div>
         )}
 
@@ -1059,7 +1059,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar conversas..."
+              placeholder="Search conversations..."
               className="flex-1 bg-transparent text-13 text-primary outline-none placeholder:text-tertiary"
             />
           </div>
@@ -1075,7 +1075,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               count: sessions.filter((s) => STATUS_DA_ABA.active!.includes(s.status)).length,
               status: "active",
             },
-            // "Na fila" e "Bot" só para quem tem chat.ver_fila.
+            // "Queued" and "Bot" only for those with chat.ver_fila.
             ...(permissoes.canVerFila
               ? [
                   { label: "Na fila", count: sessions.filter((s) => s.status === "queued").length, status: "queued" },
@@ -1158,7 +1158,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                   </div>
                   <div className="mt-0.5 flex items-center justify-between gap-2">
                     <span className={`truncate text-12 ${isUnread ? "font-medium text-secondary" : "text-tertiary"}`}>
-                      {s.last_message || "Sem mensagens"}
+                      {s.last_message || "No messages"}
                     </span>
                     {(s.unread ?? 0) > 0 ? (
                       <span
@@ -1186,8 +1186,8 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                 <MessageSquare className="size-5" />
               </span>
               <div className="flex flex-col gap-1">
-                <span className="text-13 font-medium text-secondary">Nenhum atendimento</span>
-                <span className="text-12 text-tertiary">As conversas novas aparecem aqui.</span>
+                <span className="text-13 font-medium text-secondary">No services</span>
+                <span className="text-12 text-tertiary">New conversations appear here.</span>
               </div>
             </div>
           )}
@@ -1217,8 +1217,8 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               <MessageSquare className="size-7" />
             </span>
             <div className="flex flex-col gap-1">
-              <span className="text-15 font-semibold text-primary">Selecione um atendimento</span>
-              <span className="text-13 text-tertiary">Escolha uma conversa na lista para responder.</span>
+              <span className="text-15 font-semibold text-primary">Select a service</span>
+              <span className="text-13 text-tertiary">Choose a conversation from the list to reply.</span>
             </div>
           </div>
         ) : (
@@ -1239,12 +1239,12 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               onAtualizada={replaceSession}
               onAlertaPausado={(atualizada) => {
                 replaceSession(atualizada);
-                // Pausado: some a borda vermelha desta conversa.
+                // Paused: the red border of this conversation disappears.
                 setSlaSessions((prev) => new Set([...prev].filter((id) => id !== atualizada.id)));
               }}
             />
 
-            {/* Ligação do PBX: dados, assumir, concluir e abrir chamado ficam no painel. */}
+            {/* PBX call: data, take over, finish and open ticket live in the panel. */}
             {isLigacao(activeSession) && (
               <PainelDaLigacao
                 slug={slug}
@@ -1262,14 +1262,14 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
             {activeSession.status === "queued" && !isLigacao(activeSession) && (
               <div className={`flex items-center justify-between gap-3 border-b px-4 py-3 ${FAIXA_DA_FILA.faixa}`}>
                 <div className={`flex items-center gap-2 text-13 ${FAIXA_DA_FILA.texto}`}>
-                  <span className="font-semibold">Aguardando atendente.</span>
-                  <span className={FAIXA_DA_FILA.dica}>Clique em Assumir para iniciar o atendimento.</span>
+                  <span className="font-semibold">Waiting for agent.</span>
+                  <span className={FAIXA_DA_FILA.dica}>Click Take over to start the service.</span>
                 </div>
                 <button
                   onClick={assign}
                   className={`shrink-0 rounded-lg px-4 py-2 text-13 font-semibold transition-colors ${FAIXA_DA_FILA.botao}`}
                 >
-                  Assumir agora
+                  Take over now
                 </button>
               </div>
             )}
@@ -1298,7 +1298,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               {dragOver && (
                 <div className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-accent-strong bg-accent-subtle text-primary backdrop-blur-sm">
                   <Paperclip className="h-7 w-7" />
-                  <span className="text-13 font-medium">Solte para enviar</span>
+                  <span className="text-13 font-medium">Drop to send</span>
                 </div>
               )}
               {messages.map((m) => {
@@ -1374,14 +1374,14 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                         <button
                           onClick={() => startEdit(m)}
                           className="rounded p-1 text-tertiary hover:bg-layer-2 hover:text-primary"
-                          title="Editar mensagem"
+                          title="Edit message"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => deleteMessage(m)}
                           className="rounded p-1 text-tertiary hover:bg-danger-subtle hover:text-danger-primary"
-                          title="Apagar mensagem"
+                          title="Delete message"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1410,13 +1410,13 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                               onClick={() => setEditingId(null)}
                               className="rounded-md px-2.5 py-1 text-12 text-secondary hover:bg-layer-2"
                             >
-                              Cancelar
+                              Cancel
                             </button>
                             <button
                               onClick={saveEdit}
                               className="rounded-md bg-accent-primary px-2.5 py-1 text-12 font-medium text-on-color hover:bg-accent-primary-hover"
                             >
-                              Salvar
+                              Save
                             </button>
                           </div>
                         </div>
@@ -1424,10 +1424,10 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                         <div
                           className={`shadow-sm rounded-2xl px-3.5 py-2 ${findClasseDaBolha(m.sender)} ${isTemp ? "opacity-70" : ""}`}
                         >
-                          {/* Teto de ALTURA, não só de largura: retrato alto passava
-                              da tela inteira e empurrava a conversa para longe. */}
+                          {/* HEIGHT cap, not just width: a tall portrait took up
+                              the whole screen and pushed the conversation far away. */}
                           {url && m.type === "image" && (
-                            <a href={url} target="_blank" rel="noreferrer" title="Abrir em tamanho real">
+                            <a href={url} target="_blank" rel="noreferrer" title="Open at full size">
                               <img
                                 src={url}
                                 className="mb-1 max-h-56 w-auto max-w-full cursor-zoom-in rounded-xl object-contain"
@@ -1462,7 +1462,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                         <span>{formatTime(m.created_at)}</span>
                         {mine && !isTemp && <CheckCheck className={`h-3 w-3 ${readByClient ? COR_DE_LIDA : ""}`} />}
                         {m.edited_at && <span className="italic">· editado</span>}
-                        {mine && m.without_sender_name && <span className="italic">· sem nome</span>}
+                        {mine && m.without_sender_name && <span className="italic">· no name</span>}
                         {mine && (
                           <FalhaDeEnvio mensagem={m} slug={slug} apiUrl={config.api_url} onReenviada={replaceMessage} />
                         )}
@@ -1471,14 +1471,14 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                             onClick={() => setHistoryFor(historyFor === m.id ? null : m.id)}
                             className="flex items-center gap-0.5 underline hover:text-secondary"
                           >
-                            <History className="h-2.5 w-2.5" /> {m.edit_history!.length} versão(ões)
+                            <History className="h-2.5 w-2.5" /> {m.edit_history!.length} version(s)
                           </button>
                         )}
                       </div>
                       {/* Edit history (managers) */}
                       {historyFor === m.id && (m.edit_history?.length ?? 0) > 0 && (
                         <div className="mt-1 w-72 rounded-lg border border-subtle bg-layer-2 p-2 text-11 text-secondary">
-                          <div className="mb-1 font-semibold text-tertiary">Versões anteriores</div>
+                          <div className="mb-1 font-semibold text-tertiary">Previous versions</div>
                           <div className="flex flex-col gap-1">
                             {m.edit_history!.map((h, i) => (
                               <div key={i} className="border-t border-subtle pt-1 first:border-t-0 first:pt-0">
@@ -1495,7 +1495,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               })}
               {messages.length === 0 && (
                 <div className="flex flex-1 items-center justify-center text-13 text-tertiary">
-                  Sem mensagens ainda.
+                  No messages yet.
                 </div>
               )}
               {clientTyping && (
@@ -1552,7 +1552,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                         uploadFile(f);
                       }
                     }}
-                    placeholder="Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha."
+                    placeholder="Write a message. Enter sends, Shift+Enter breaks the line."
                     rows={1}
                     className="text-sm max-h-32 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-2 text-primary outline-none placeholder:text-tertiary"
                   />
@@ -1560,7 +1560,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                     onClick={handleSend}
                     disabled={!draft.trim()}
                     className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-primary text-on-color transition-all hover:bg-accent-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
-                    title="Enviar mensagem"
+                    title="Send message"
                   >
                     <SendHorizontal className="size-4" />
                   </button>
@@ -1569,14 +1569,14 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
             )}
             {activeSession.status === "closed" && (
               <div className="flex items-center justify-center border-t border-subtle bg-surface-1 p-3">
-                <span className="text-13 text-tertiary">Atendimento encerrado</span>
+                <span className="text-13 text-tertiary">Service ended</span>
               </div>
             )}
             {activeSession.status !== "closed" && isSomenteLeitura && (
               <div className="flex items-center justify-center border-t border-subtle bg-surface-1 p-3">
                 <span className="text-13 text-tertiary">
-                  Conversa de outro atendente. Somente leitura.
-                  {permissoes.canTransferir && " Para responder, transfira a conversa para você."}
+                  Another agent's conversation. Read only.
+                  {permissoes.canTransferir && " To reply, transfer the conversation to yourself."}
                 </span>
               </div>
             )}
@@ -1589,7 +1589,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
         <aside className="flex w-72 shrink-0 flex-col overflow-y-auto border-l border-subtle bg-surface-1">
           {/* Contact */}
           <div className="border-b border-subtle p-4">
-            <div className="tracking-wider mb-3 text-11 font-semibold text-tertiary uppercase">Cliente</div>
+            <div className="tracking-wider mb-3 text-11 font-semibold text-tertiary uppercase">Customer</div>
             <div className="flex items-center gap-3">
               <SessionAvatar name={activeSession.client_name} phone={activeSession.client_phone} size="lg" />
               <div className="min-w-0">
@@ -1606,7 +1606,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
           {/* Channels */}
           <div className="border-b border-subtle p-4">
-            <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Canais de contato</div>
+            <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Contact channels</div>
             <div className="flex flex-col gap-2">
               {activeSession.client_phone && (
                 <div className="flex items-center gap-2 text-13">
@@ -1621,14 +1621,14 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                 </div>
               )}
               {!activeSession.client_phone && !activeSession.client_name && (
-                <span className="text-12 text-tertiary italic">Nenhum canal disponível</span>
+                <span className="text-12 text-tertiary italic">No channel available</span>
               )}
             </div>
           </div>
 
           {/* Info */}
           <div className="border-b border-subtle p-4">
-            <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Informações</div>
+            <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Information</div>
             <div className="flex flex-col gap-1.5 text-13">
               <div className="flex justify-between">
                 <span className="text-tertiary">Canal</span>
@@ -1636,7 +1636,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               </div>
               {(activeSession.project_name || activeSession.project_identifier) && (
                 <div className="flex justify-between gap-2">
-                  <span className="text-tertiary">Sistema</span>
+                  <span className="text-tertiary">System</span>
                   <span className="truncate text-right text-primary">
                     {activeSession.project_name || activeSession.project_identifier}
                   </span>
@@ -1657,13 +1657,13 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
             </div>
           </div>
 
-          {/* Avaliação do cliente — leitura de gestão, só para quem tem chat.ver_avaliacao.
-              Mostrar a nota ao atendente que acabou de ser avaliado muda a
-              conversa seguinte, e não é para isso que se pergunta ao cliente.
-              O servidor também não a envia para quem não tem a ação. */}
+          {/* Customer rating - management reading, only for those with chat.ver_avaliacao.
+              Showing the score to the agent who was just rated changes the
+              next conversation, and that is not what the customer is asked for.
+              The server does not send it to those without the action either. */}
           {permissoes.canVerAvaliacao && activeSession.rating_score != null && (
             <div className="border-b border-subtle p-4">
-              <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Avaliação</div>
+              <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Evaluation</div>
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Star
@@ -1700,7 +1700,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
           {/* Quick actions */}
           <div className="p-4">
-            <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Ações rápidas</div>
+            <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Quick actions</div>
             <div className="flex flex-col gap-1.5">
               {!SEM_ASSUMIR.includes(activeSession.status) && !isLigacao(activeSession) && (
                 <button
@@ -1708,7 +1708,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                   className="flex items-center gap-2 rounded-lg border border-subtle px-3 py-2 text-left text-13 text-secondary transition-colors hover:bg-layer-1"
                 >
                   <MessageSquare className="h-3.5 w-3.5 shrink-0" />
-                  Assumir atendimento
+                  Take over service
                 </button>
               )}
               <button
@@ -1716,7 +1716,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                 className="flex items-center gap-2 rounded-lg border border-subtle px-3 py-2 text-left text-13 text-secondary transition-colors hover:bg-layer-1"
               >
                 <Mail className="h-3.5 w-3.5 shrink-0" />
-                Copiar link do chat
+                Copy chat link
               </button>
               {(activeSession.status === "active" || activeSession.status === "paused") &&
                 !isLigacao(activeSession) && (

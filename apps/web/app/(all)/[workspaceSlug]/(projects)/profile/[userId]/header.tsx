@@ -40,7 +40,7 @@ export const UserProfileHeader = observer(function UserProfileHeader(props: TUse
 
   if (!workspaceUserInfo) return null;
 
-  // O perfil é leitura: todo membro do espaço vê todas as abas.
+  // The profile is read-only: every workspace member sees all the tabs.
   const tabsList = [...PROFILE_VIEWER_TAB, ...PROFILE_ADMINS_TAB];
 
   const userName = `${userProjectsData?.user_data?.first_name} ${userProjectsData?.user_data?.last_name}`;

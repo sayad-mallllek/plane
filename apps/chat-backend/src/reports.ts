@@ -72,7 +72,7 @@ export async function ratingsReport(slug: string) {
 export async function slaReport(slug: string, days = 30) {
   const since = new Date(Date.now() - days * 86_400_000);
   const sessions = await prisma.chatSession.findMany({
-    // Ligação não tem primeira resposta escrita: fica fora do SLA.
+    // A call has no first written reply: it stays out of the SLA.
     where: { workspaceId: slug, createdAt: { gte: since }, assignedAttendantId: { not: null }, ...WITHOUT_PHONE },
     select: { id: true, assignedAttendantId: true, createdAt: true, closedAt: true, status: true },
   });

@@ -26,7 +26,7 @@ export type TCreatedMemberAccount = {
   project_ids: string[];
 };
 
-/** Conta criada pelo admin do espaço, com senha, papel e sistemas, sem convite. */
+/** Account created by the workspace admin, with password, role and systems, no invitation. */
 export class MemberAccountService extends APIService {
   constructor() {
     super(API_BASE_URL);

@@ -2,14 +2,14 @@ import { sdkFetch } from "../http";
 import type { PaginatedResponse, Intake, IntakeFilters, IntakeStats } from "../types";
 
 /**
- * Solicitações da triagem, só dos sistemas que a pessoa enxerga.
+ * Triage requests, only from the systems the person can see.
  * @permission intakes.read
  */
 export const intakesApi = {
   /**
-   * Lista solicitações, das mais novas para as mais antigas.
-   * @param filters Filtros e paginação. Sem `workspace_slug`, vale o espaço aberto.
-   * @returns Uma página de solicitações.
+   * Lists requests, from newest to oldest.
+   * @param filters Filters and pagination. Without `workspace_slug`, the open space applies.
+   * @returns A page of requests.
    * @example
    * const { data } = await intakesApi.find({ project_id: sistemaId });
    */
@@ -18,9 +18,9 @@ export const intakesApi = {
   },
 
   /**
-   * Lê uma solicitação pelo id.
-   * @param id Id da solicitação.
-   * @returns A solicitação. Rejeita com 404 se não existe ou a pessoa não a enxerga.
+   * Reads a request by id.
+   * @param id Request id.
+   * @returns The request. Rejects with 404 if it does not exist or the person cannot see it.
    * @example
    * const solicitacao = await intakesApi.findById(id);
    */
@@ -29,9 +29,9 @@ export const intakesApi = {
   },
 
   /**
-   * Total de solicitações visíveis.
-   * @param filters Espaço da consulta.
-   * @returns O total.
+   * Total of visible requests.
+   * @param filters Query space.
+   * @returns The total.
    * @example
    * const { total } = await intakesApi.stats();
    */

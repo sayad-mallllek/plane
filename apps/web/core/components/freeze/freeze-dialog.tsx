@@ -29,19 +29,19 @@ type Props = {
   onDone: () => void;
 };
 
-// O que muda para o operador em cada caso. Vai no diálogo antes de confirmar.
+// What changes for the operator in each case. Shown in the dialog before confirming.
 const FREEZE_EFFECTS: Record<TFreezeSubject, string> = {
-  entity: "Os contatos e as contas do portal desta entidade também ficam desativados.",
-  member: "A pessoa perde o acesso a este espaço. A conta continua valendo nos outros espaços.",
+  entity: "The contacts and portal accounts of this entity are also deactivated.",
+  member: "The person loses access to this workspace. The account remains valid in the other workspaces.",
 };
 
 const ACTION_LABELS: Record<TFreezeEvent["action"], string> = {
-  freeze: "Congelou",
-  unfreeze: "Descongelou",
+  freeze: "Froze",
+  unfreeze: "Unfroze",
 };
 
 function FreezeHistory({ events }: { events: TFreezeEvent[] }) {
-  if (events.length === 0) return <p className="text-13 text-secondary">Sem congelamentos anteriores.</p>;
+  if (events.length === 0) return <p className="text-13 text-secondary">No previous freezes.</p>;
   return (
     <ul className="max-h-48 space-y-2 overflow-y-auto">
       {events.map((event) => (
@@ -49,9 +49,9 @@ function FreezeHistory({ events }: { events: TFreezeEvent[] }) {
           <div className="flex justify-between gap-2 text-secondary">
             <span>
               {ACTION_LABELS[event.action]}
-              {event.actor_name ? `, por ${event.actor_name}` : ""}
+              {event.actor_name ? `, by ${event.actor_name}` : ""}
             </span>
-            <span>{new Date(event.created_at).toLocaleString("pt-BR")}</span>
+            <span>{new Date(event.created_at).toLocaleString("en-US")}</span>
           </div>
           {event.reason && <p className="mt-1 text-primary">{event.reason}</p>}
         </li>
@@ -75,7 +75,7 @@ export function FreezeDialog(props: Props) {
 
   const submit = async () => {
     if (!isFrozen && !reason.trim()) {
-      setReasonError("Informe o motivo do congelamento.");
+      setReasonError("Enter the reason for the freeze.");
       return;
     }
     setSaving(true);
@@ -84,8 +84,8 @@ export function FreezeDialog(props: Props) {
       await apply.call(freezeService, workspaceSlug, subject, id, reason.trim());
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: isFrozen ? "Descongelado" : "Congelado",
-        message: `${name} foi ${isFrozen ? "descongelado" : "congelado"}.`,
+        title: isFrozen ? "Unfrozen" : "Frozen",
+        message: `${name} was ${isFrozen ? "unfrozen" : "frozen"}.`,
       });
       await refetch();
       onDone();
@@ -94,9 +94,9 @@ export function FreezeDialog(props: Props) {
       const message = applyApiFieldErrors(
         error,
         (path, text) => path === "reason" && setReasonError(text),
-        "Não foi possível concluir. Tente novamente."
+        "Could not complete. Please try again."
       );
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message });
     } finally {
       setSaving(false);
     }
@@ -112,7 +112,7 @@ export function FreezeDialog(props: Props) {
             <Dialog.Title>
               <span className="flex items-center gap-2">
                 <Icon className="h-4 w-4" />
-                {isFrozen ? `Descongelar ${name}` : `Congelar ${name}`}
+                {isFrozen ? `Unfreeze ${name}` : `Freeze ${name}`}
               </span>
             </Dialog.Title>
             <button type="button" onClick={onClose} className="rounded p-1 text-secondary hover:bg-surface-2">
@@ -124,7 +124,7 @@ export function FreezeDialog(props: Props) {
 
           <div>
             <label htmlFor="freeze-reason" className="mb-1 block text-13 font-medium text-secondary">
-              Motivo{isFrozen ? " (opcional)" : ""}
+              Reason{isFrozen ? " (optional)" : ""}
             </label>
             <textarea
               id="freeze-reason"
@@ -141,16 +141,16 @@ export function FreezeDialog(props: Props) {
           </div>
 
           <div>
-            <p className="mb-2 text-13 font-medium text-secondary">Histórico</p>
+            <p className="mb-2 text-13 font-medium text-secondary">History</p>
             <FreezeHistory events={events} />
           </div>
 
           <div className="flex justify-end gap-2">
             <Button variant="secondary" size="lg" onClick={onClose}>
-              Cancelar
+              Cancel
             </Button>
             <Button variant="primary" size="lg" onClick={submit} loading={saving}>
-              {isFrozen ? "Descongelar" : "Congelar"}
+              {isFrozen ? "Unfreeze" : "Freeze"}
             </Button>
           </div>
         </div>

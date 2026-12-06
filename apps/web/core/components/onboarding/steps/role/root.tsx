@@ -24,13 +24,13 @@ type Props = {
 };
 
 const ROLES = [
-  { id: "product-manager", label: "Gerente de Produto", icon: Box },
-  { id: "engineering-manager", label: "Gerente de Engenharia", icon: ViewsIcon },
+  { id: "product-manager", label: "Product Manager", icon: Box },
+  { id: "engineering-manager", label: "Engineering Manager", icon: ViewsIcon },
   { id: "designer", label: "Designer", icon: PenTool },
-  { id: "developer", label: "Desenvolvedor", icon: Monitor },
-  { id: "founder-executive", label: "Fundador/Executivo", icon: Rocket },
-  { id: "operations-manager", label: "Gerente de Operações", icon: RefreshCw },
-  { id: "others", label: "Outros", icon: Box },
+  { id: "developer", label: "Developer", icon: Monitor },
+  { id: "founder-executive", label: "Founder/Executive", icon: Rocket },
+  { id: "operations-manager", label: "Operations Manager", icon: RefreshCw },
+  { id: "others", label: "Others", icon: Box },
 ];
 
 const defaultValues = {
@@ -65,14 +65,14 @@ export const RoleSetupStep = observer(function RoleSetupStep({ handleStepChange 
       ]);
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Sucesso",
-        message: "Configuração do perfil concluída!",
+        title: "Success",
+        message: "Profile setup complete!",
       });
     } catch {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
-        message: "Falha na configuração do perfil. Tente novamente!",
+        title: "Error",
+        message: "Failed to set up the profile. Please try again!",
       });
     }
   };
@@ -95,12 +95,12 @@ export const RoleSetupStep = observer(function RoleSetupStep({ handleStepChange 
       <CommonOnboardingHeader title="What's your role?" description="Let's set up Avião for how you work." />
       {/* Role Selection */}
       <div className="flex flex-col gap-3">
-        <p className="text-body-sm-semibold text-placeholder">Selecione um</p>
+        <p className="text-body-sm-semibold text-placeholder">Select one</p>
         <Controller
           control={control}
           name="role"
           rules={{
-            required: "Este campo é obrigatório",
+            required: "This field is required",
           }}
           render={({ field: { value, onChange } }) => (
             <div className="flex flex-col gap-3">
@@ -146,10 +146,10 @@ export const RoleSetupStep = observer(function RoleSetupStep({ handleStepChange 
       {/* Action Buttons */}
       <div className="space-y-3">
         <Button variant="primary" type="submit" className="w-full" size="xl" disabled={isButtonDisabled}>
-          Continuar
+          Continue
         </Button>
         <Button variant="ghost" onClick={handleSkip} className="w-full text-tertiary" size="xl">
-          Pular
+          Skip
         </Button>
       </div>
     </form>

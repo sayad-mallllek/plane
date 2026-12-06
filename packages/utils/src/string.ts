@@ -279,7 +279,7 @@ export const isCommentEmpty = (comment: Content | undefined): boolean => {
     return (
       comment.trim() === "" ||
       comment === "<p></p>" ||
-      // O banco anexado pelo "/banco" e o arquivo anexado são conteúdo, como imagem e menção.
+      // The database attached via "/banco" and the attached file are content, like an image and a mention.
       isEmptyHtmlString(comment, ["img", "mention-component", "image-component", "banco-anexo", "attachment-component"])
     );
   }

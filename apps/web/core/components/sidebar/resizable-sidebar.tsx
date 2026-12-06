@@ -192,7 +192,7 @@ export function ResizableSidebar({
           maxWidth: `${isCollapsed ? 0 : width}px`,
         }}
         role="complementary"
-        aria-label="Barra lateral principal"
+        aria-label="Main sidebar"
         data-prevent-outside-click={isMobile}
       >
         <aside
@@ -215,7 +215,7 @@ export function ResizableSidebar({
             onDoubleClick={() => toggleCollapsed()}
             onMouseDown={(e) => startResizing(e)}
             role="separator"
-            aria-label="Redimensionar barra lateral"
+            aria-label="Resize sidebar"
           />
         </aside>
       </div>
@@ -235,7 +235,7 @@ export function ResizableSidebar({
         onMouseEnter={handlePeekEnter}
         onMouseLeave={handlePeekLeave}
         role="complementary"
-        aria-label="Visualização rápida da barra lateral"
+        aria-label="Sidebar quick view"
       >
         <aside
           className={cn(
@@ -257,7 +257,7 @@ export function ResizableSidebar({
             onDoubleClick={() => toggleCollapsed()}
             onMouseDown={(e) => startResizing(e)}
             role="separator"
-            aria-label="Redimensionar barra lateral"
+            aria-label="Resize sidebar"
           />
         </aside>
       </div>

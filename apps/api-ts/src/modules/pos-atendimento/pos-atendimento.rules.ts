@@ -1,7 +1,7 @@
 /**
- * Regras puras do pós-atendimento: o que o formulário aceita (chamado × visita),
- * a verificação da Qualidade, a situação na fila, os filtros, a intercalação das
- * duas origens e a agregação do relatório de satisfação. Nada aqui toca o banco.
+ * Pure rules for the after-service follow-up: what the form accepts (ticket × visit),
+ * Quality verification, the queue status, the filters, the merging of the
+ * two origins and the satisfaction report aggregation. Nothing here touches the database.
  */
 import {
   CLASSIFICACAO,
@@ -21,7 +21,7 @@ import { inicioRecebido, vencimentoRecebido } from "@utils/prazo";
 
 export type PosFieldError = { path: string; message: string };
 
-/** O que o service grava, com os nomes do Prisma. */
+/** What the service saves, using Prisma names. */
 export type PosData = {
   expectativa: number;
   classificacao: number;
@@ -40,14 +40,14 @@ const OBSERVACAO_MAXIMA = 20000;
 const COMENTARIO_MAXIMO = 20000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** O select manda texto ("3"); a API aceita o número ou o texto do número. */
+/** The select sends text ("3"); the API accepts the number or the number as text. */
 const toCodigo = (valor: unknown): unknown =>
   typeof valor === "string" && /^\d+$/.test(valor) ? Number(valor) : valor;
 
 const readExpectativa: FieldReader = (body, data) => {
   const codigo = toCodigo(body.expectativa);
   if (!isCodigoDe(EXPECTATIVA, codigo))
-    return { path: "expectativa", message: "Informe se o atendimento atendeu a expectativa do cliente." };
+    return { path: "expectativa", message: "Say whether the service met the customer expectation." };
   data.expectativa = codigo;
   return null;
 };
@@ -60,8 +60,8 @@ const readClassificacao: FieldReader = (body, data) => {
   return null;
 };
 
-// MSN morreu; comunicador interno era só da Qualidade (`popFinalPos.php`), e quem
-// verifica é quem faz o papel da Qualidade na matriz.
+// MSN is dead; the internal messenger was Quality only (`popFinalPos.php`), and whoever
+// verifies is whoever plays the Quality role in the matrix.
 const MEIOS_NOVOS = new Set<number>([
   MEIO_CONTATO.TELEFONE,
   MEIO_CONTATO.EMAIL,
@@ -73,16 +73,16 @@ const MEIOS_DE_QUEM_VERIFICA = new Set<number>([...MEIOS_NOVOS, MEIO_CONTATO.COM
 const readMeioContato: FieldReader = (body, data, { canVerify }) => {
   const codigo = toCodigo(body.meio_contato);
   const permitidos = canVerify ? MEIOS_DE_QUEM_VERIFICA : MEIOS_NOVOS;
-  if (!isCodigoDe(MEIO_CONTATO, codigo)) return { path: "meio_contato", message: "Informe o meio de contato." };
-  if (!permitidos.has(codigo)) return { path: "meio_contato", message: "Escolha outro meio de contato." };
+  if (!isCodigoDe(MEIO_CONTATO, codigo)) return { path: "meio_contato", message: "Provide the contact method." };
+  if (!permitidos.has(codigo)) return { path: "meio_contato", message: "Choose another contact method." };
   data.meioContato = codigo;
   return null;
 };
 
 const readObservacao: FieldReader = (body, data) => {
   const texto = typeof body.observacao === "string" ? body.observacao.trim() : "";
-  if (!texto) return { path: "observacao", message: "Escreva a observação do contato." };
-  if (texto.length > OBSERVACAO_MAXIMA) return { path: "observacao", message: "A observação está longa demais." };
+  if (!texto) return { path: "observacao", message: "Write the contact note." };
+  if (texto.length > OBSERVACAO_MAXIMA) return { path: "observacao", message: "The note is too long." };
   data.observacao = texto;
   return null;
 };
@@ -99,13 +99,13 @@ const ignoreProblemaResolvido: FieldReader = (_body, data) => {
   return null;
 };
 
-/** Leitores por origem, na ordem das mensagens de erro. Só a visita pergunta se o problema foi resolvido. */
+/** Readers per origin, in error message order. Only the visit asks whether the problem was solved. */
 const LEITORES_POR_ORIGEM: Record<PosOrigem, FieldReader[]> = {
   [POS_ORIGEM.CHAMADO]: [readExpectativa, readClassificacao, ignoreProblemaResolvido, readMeioContato, readObservacao],
   [POS_ORIGEM.VISITA]: [readExpectativa, readClassificacao, readProblemaResolvido, readMeioContato, readObservacao],
 };
 
-/** Valida o formulário e o traduz para o formato do banco. */
+/** Validates the form and translates it to the database format. */
 export function validatePosInput(body: Body, options: ValidateOptions): { data: PosData; errors: PosFieldError[] } {
   const data: PosData = { expectativa: 0, classificacao: 0, meioContato: 0, observacao: "", problemaResolvido: null };
   const errors = LEITORES_POR_ORIGEM[options.origem]
@@ -114,7 +114,7 @@ export function validatePosInput(body: Body, options: ValidateOptions): { data: 
   return { data, errors };
 }
 
-/** Comentário da verificação: opcional, como a "observação do setor Qualidade" do legado. */
+/** Verification comment: optional, like the legacy "Quality department note". */
 export function validateVerifyInput(body: Body): { comment: string | null } {
   const texto = typeof body?.comment === "string" ? body.comment.trim().slice(0, COMENTARIO_MAXIMO) : "";
   return { comment: texto || null };
@@ -125,7 +125,7 @@ export const getSituacao = (pos: { verifiedAt: Date | null } | null): PosSituaca
   return pos.verifiedAt ? POS_SITUACAO.VERIFICADO : POS_SITUACAO.PENDENTE_VERIFICACAO;
 };
 
-// ── Filtros da fila ──────────────────────────────────────────────────────────
+// ── Queue filters ──────────────────────────────────────────────────────────
 
 export type FilaOrigem = PosOrigem | "all";
 
@@ -150,7 +150,7 @@ const readData = (valor: unknown, ler: (v: unknown) => Date | null): Date | unde
 const withoutVazios = <T extends Record<string, unknown>>(obj: T): T =>
   Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
 
-/** Lê os filtros da fila. Valor fora da tabela ou id malformado é ignorado, não vira 500. */
+/** Reads the queue filters. A value outside the table or a malformed id is ignored, not a 500. */
 export function parseFilaFiltros(query: Record<string, unknown>): FilaFiltros {
   const situacao = isCodigoDe(POS_SITUACAO, query.situacao) ? query.situacao : POS_SITUACAO.PENDENTE_POS;
   const origem = ORIGENS_DA_FILA.has(String(query.origem)) ? (query.origem as FilaOrigem) : "all";
@@ -165,10 +165,10 @@ export function parseFilaFiltros(query: Record<string, unknown>): FilaFiltros {
   });
 }
 
-/** Filtros do relatório: os mesmos da fila, menos situação e responsável. */
+/** Report filters: the same as the queue, minus status and assignee. */
 export type RelatorioFiltros = Omit<FilaFiltros, "situacao" | "responsavelId"> & { classificacao?: number | null };
 
-/** `none` lista quem ficou sem nota (histórico do SAC); código fora da tabela é ignorado. */
+/** `none` lists those with no rating (service desk history); a code outside the table is ignored. */
 const readClassificacaoDoFiltro = (valor: unknown): number | null | undefined => {
   if (valor === "none") return null;
   const codigo = toCodigo(valor);
@@ -181,19 +181,19 @@ export function parseRelatorioFiltros(query: Record<string, unknown>): Relatorio
   return withoutVazios({ origem, projectId, entityId, desde, ate, classificacao });
 }
 
-// ── Data de conclusão e intercalação ─────────────────────────────────────────
+// ── Completion date and merging ─────────────────────────────────────────
 
 type ComConclusao = { completedAt?: Date | null; finishedAt?: Date | null; updatedAt: Date };
 
 /**
- * Quando o atendimento terminou. `completedAt` só existe quando alguém o gravou
- * (o importador grava; mover o cartão nem sempre), então cai na última alteração.
+ * When the service ended. `completedAt` only exists when someone saved it
+ * (the importer does; moving the card does not always), so it falls back to the last update.
  */
 export const getConcluidoEm = (item: ComConclusao): Date => item.completedAt ?? item.finishedAt ?? item.updatedAt;
 
 /**
- * Intercala duas listas já ordenadas do mais recente para o mais antigo e devolve
- * a página. Cada lista precisa trazer pelo menos `skip + take` itens.
+ * Merges two lists already sorted from newest to oldest and returns
+ * the page. Each list must bring at least `skip + take` items.
  */
 export function mergeByConcluidoEm<T extends { concluidoEm: Date }>(a: T[], b: T[], skip: number, take: number): T[] {
   const saida: T[] = [];
@@ -206,7 +206,7 @@ export function mergeByConcluidoEm<T extends { concluidoEm: Date }>(a: T[], b: T
   return saida.slice(skip, skip + take);
 }
 
-// ── Relatório de satisfação ──────────────────────────────────────────────────
+// ── Satisfaction report ──────────────────────────────────────────────────
 
 type Referencia = { id: string; name: string };
 
@@ -266,16 +266,16 @@ function buildGrupos(
 }
 
 /**
- * Distribuição das notas: no total, por sistema e por entidade. Visita com dois
- * sistemas conta nos dois, então a soma por sistema pode passar do total.
+ * Distribution of ratings: overall, by system and by entity. A visit with two
+ * systems counts in both, so the sum per system can exceed the total.
  */
 export function buildSatisfacao(linhas: LinhaDeSatisfacao[]) {
   return {
     total: linhas.length,
     classificacao: buildFaixas(linhas, "classificacao", CLASSIFICACAO_LABELS),
     expectativa: buildFaixas(linhas, "expectativa", EXPECTATIVA_LABELS),
-    por_sistema: buildGrupos(linhas, (l) => l.sistemas, "Sem sistema"),
-    por_entidade: buildGrupos(linhas, (l) => (l.entidade ? [l.entidade] : []), "Sem entidade"),
+    por_sistema: buildGrupos(linhas, (l) => l.sistemas, "No system"),
+    por_entidade: buildGrupos(linhas, (l) => (l.entidade ? [l.entidade] : []), "No entity"),
   };
 }
 

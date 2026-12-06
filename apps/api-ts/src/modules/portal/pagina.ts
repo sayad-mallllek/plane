@@ -1,43 +1,43 @@
 /**
- * A página do portal do cliente — HTML inteiro, servido pela própria API.
+ * The customer portal page: the whole HTML, served by the API itself.
  *
- * Deliberadamente NADA do Plane aqui: sem barra lateral, sem quadro, sem tema
- * do produto, sem bundle do web. O cliente entra para fazer três coisas —
- * escolher o sistema, abrir a solicitação e ver em que pé estão as que abriu —
- * e qualquer coisa além disso é ruído para quem entra duas vezes por mês.
+ * Deliberately NOTHING from Plane here: no sidebar, no board, no product
+ * theme, no web bundle. The customer comes in to do three things:
+ * choose the system, open the request and see where the ones they opened stand,
+ * and anything beyond that is noise for someone who visits twice a month.
  *
- * Autocontido de propósito (mesma escolha do chat embutido): uma rota, um
- * arquivo, nada de build. O token fica no `localStorage` porque a página não
- * carrega script de terceiro nenhum.
+ * Self-contained on purpose (same choice as the embedded chat): one route, one
+ * file, no build. The token stays in `localStorage` because the page does not
+ * load any third-party script.
  */
 
 /**
- * A barra do editor, igual na abertura e na resposta. Os botões são achados
- * pela classe dentro de cada editor, não por id: são duas barras na página.
+ * The editor toolbar, the same for opening and replying. The buttons are found
+ * by class inside each editor, not by id: there are two toolbars on the page.
  */
 function barraDoEditor(): string {
-  return `          <div class="barra" role="toolbar" aria-label="Formatação">
-            <button type="button" data-comando="bold" title="Negrito"><strong>N</strong></button>
-            <button type="button" data-comando="italic" title="Itálico"><em>I</em></button>
-            <button type="button" data-comando="underline" title="Sublinhado"><u>S</u></button>
+  return `          <div class="barra" role="toolbar" aria-label="Formatting">
+            <button type="button" data-comando="bold" title="Bold"><strong>B</strong></button>
+            <button type="button" data-comando="italic" title="Italic"><em>I</em></button>
+            <button type="button" data-comando="underline" title="Underline"><u>U</u></button>
             <span class="risco"></span>
-            <button type="button" data-comando="insertUnorderedList" title="Lista">• Lista</button>
-            <button type="button" data-comando="insertOrderedList" title="Lista numerada">1. Lista</button>
+            <button type="button" data-comando="insertUnorderedList" title="List">• List</button>
+            <button type="button" data-comando="insertOrderedList" title="Numbered list">1. List</button>
             <span class="risco"></span>
-            <button type="button" class="por-link" title="Inserir link">🔗</button>
-            <button type="button" data-comando="removeFormat" title="Limpar formatação">✕</button>
+            <button type="button" class="por-link" title="Insert link">🔗</button>
+            <button type="button" data-comando="removeFormat" title="Clear formatting">✕</button>
             <span class="risco"></span>
-            <button type="button" class="escolher" title="Anexar arquivo">📎 Anexar</button>
+            <button type="button" class="escolher" title="Attach file">📎 Attach</button>
           </div>`;
 }
 
 export function paginaDoPortal(): string {
   return `<!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Central de Solicitações</title>
+<title>Request Center</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -70,7 +70,7 @@ body{
   font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased;
 }
-/* Faixa da marca: fundo escuro porque a logo da Quality é branca. */
+/* Brand strip: dark background because the Quality logo is white. */
 .topo{
   background:linear-gradient(120deg,#0b3d68 0%,#0f4c81 45%,#1f86c8 100%);
   padding:16px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
@@ -143,7 +143,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .detalhe .corpo{margin-top:16px;color:var(--tinta2);font-size:15px;line-height:1.7;overflow-wrap:anywhere}
 .detalhe .corpo p{margin-bottom:10px}
 .rodape{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
-/* A resposta que a equipe escreveu ao concluir o chamado. */
+/* The reply the team wrote when completing the ticket. */
 .resposta{
   margin-top:20px;border:1.5px solid var(--marca);border-radius:12px;
   background:var(--marca-clara);padding:16px 18px;
@@ -151,7 +151,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .resposta .rotulo{font-size:13px;font-weight:700;color:var(--marca);text-transform:uppercase;letter-spacing:.04em}
 .resposta .texto{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 .resposta .assina{margin-top:10px;font-size:13px;color:var(--tinta2)}
-/* ── Editor de texto ──────────────────────────────────────────────────────── */
+/* ── Text editor ──────────────────────────────────────────────────────── */
 .editor{border:1.5px solid var(--linha);border-radius:10px;background:var(--fundo);overflow:hidden}
 .editor:focus-within{border-color:var(--marca)}
 .editor .barra{
@@ -173,7 +173,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .editor .area ul,.editor .area ol{margin:0 0 8px 22px}
 .editor .area a{color:var(--marca)}
 .editor.soltando{border-color:var(--marca);background:var(--marca-clara)}
-/* ── Anexos ───────────────────────────────────────────────────────────────── */
+/* ── Attachments ───────────────────────────────────────────────────────────────── */
 .dica{font-size:13px;color:var(--tinta3)}
 .anexos{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:8px}
 .anexo{
@@ -189,7 +189,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .anexo .tirar:hover{color:var(--alerta)}
 .anexo.falhou{border-color:var(--alerta);color:var(--alerta)}
 .anexo button.nome{text-align:left;cursor:pointer;color:var(--marca);text-decoration:underline;background:none;border:none;font:inherit;padding:0}
-/* ── Conversa, ações e avaliação ──────────────────────────────────────────── */
+/* ── Conversation, actions and rating ──────────────────────────────────────────── */
 .conversa{margin-top:22px;display:flex;flex-direction:column;gap:12px}
 .conversa .titulo-secao{font-size:14px;font-weight:700;color:var(--tinta2)}
 .msg{border:1px solid var(--linha);border-radius:12px;padding:12px 16px;background:var(--fundo)}
@@ -207,7 +207,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 }
 .opcoes input{width:auto;accent-color:var(--marca)}
 .avaliada{margin-top:18px;font-size:14px;color:var(--tinta2)}
-/* ── Visitas ──────────────────────────────────────────────────────────────── */
+/* ── Visits ──────────────────────────────────────────────────────────────── */
 .dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
 .dados .rotulo{font-size:12px;font-weight:700;color:var(--tinta3);text-transform:uppercase;letter-spacing:.04em}
 .dados .valor{margin-top:2px;font-size:15px}
@@ -218,126 +218,126 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 
 <header class="topo">
   <img class="logo" src="/portal/marca.png" alt="Quality Sistemas" />
-  <span class="marca"><span id="nome-espaco">Central de Solicitações</span></span>
+  <span class="marca"><span id="nome-espaco">Request Center</span></span>
   <span class="quem escondido" id="quem">
     <span id="nome-cliente"></span>
-    <button class="link" id="sair">Sair</button>
+    <button class="link" id="sair">Sign out</button>
   </span>
 </header>
 
 <main class="env">
 
-  <!-- ── Entrar ─────────────────────────────────────────────────────────── -->
+  <!-- ── Sign in ─────────────────────────────────────────────────────────── -->
   <section id="tela-entrada" class="escondido">
     <div class="cartao entrada">
-      <h1>Central de Solicitações</h1>
-      <p class="sub">Entre para abrir uma solicitação e acompanhar as suas.</p>
+      <h1>Request Center</h1>
+      <p class="sub">Sign in to open a request and follow yours.</p>
       <div id="erro-entrada" class="aviso erro escondido"></div>
       <div id="ok-entrada" class="aviso escondido"></div>
       <form id="form-entrada" style="margin-top:22px">
         <div class="campo">
-          <label for="email">E-mail</label>
+          <label for="email">Email</label>
           <input id="email" type="email" autocomplete="username" required />
         </div>
         <div class="campo">
-          <label for="senha">Senha</label>
+          <label for="senha">Password</label>
           <input id="senha" type="password" autocomplete="current-password" required />
         </div>
-        <button class="botao" id="entrar" style="width:100%">Entrar</button>
+        <button class="botao" id="entrar" style="width:100%">Sign in</button>
       </form>
       <p style="margin-top:14px;text-align:center">
-        <button type="button" class="link" id="link-esqueci">Esqueci minha senha</button>
+        <button type="button" class="link" id="link-esqueci">Forgot my password</button>
       </p>
     </div>
   </section>
 
-  <!-- ── Esqueci minha senha ────────────────────────────────────────────── -->
+  <!-- ── Forgot my password ────────────────────────────────────────────── -->
   <section id="tela-esqueci" class="escondido">
     <div class="cartao entrada">
-      <h1>Esqueci minha senha</h1>
-      <p class="sub">Informe o e-mail da sua conta. Enviaremos um link para criar uma nova senha.</p>
+      <h1>Forgot my password</h1>
+      <p class="sub">Enter your account email. We will send a link to create a new password.</p>
       <div id="erro-esqueci" class="aviso erro escondido"></div>
       <div id="ok-esqueci" class="aviso escondido"></div>
       <form id="form-esqueci" style="margin-top:22px">
         <div class="campo">
-          <label for="email-esqueci">E-mail</label>
+          <label for="email-esqueci">Email</label>
           <input id="email-esqueci" type="email" autocomplete="username" required />
         </div>
-        <button class="botao" id="enviar-esqueci" style="width:100%">Enviar link</button>
+        <button class="botao" id="enviar-esqueci" style="width:100%">Send link</button>
       </form>
       <p style="margin-top:14px;text-align:center">
-        <button type="button" class="link" id="voltar-esqueci">Voltar para entrar</button>
+        <button type="button" class="link" id="voltar-esqueci">Back to sign in</button>
       </p>
     </div>
   </section>
 
-  <!-- ── Nova senha (chega pelo link do e-mail) ─────────────────────────── -->
+  <!-- ── New password (arrives by the email link) ─────────────────────────── -->
   <section id="tela-redefinir" class="escondido">
     <div class="cartao entrada">
-      <h1>Criar nova senha</h1>
-      <p class="sub">Escolha uma senha com pelo menos 8 caracteres.</p>
+      <h1>Create new password</h1>
+      <p class="sub">Choose a password with at least 8 characters.</p>
       <div id="erro-redefinir" class="aviso erro escondido"></div>
       <form id="form-redefinir" style="margin-top:22px">
         <div class="campo">
-          <label for="senha-nova">Nova senha</label>
+          <label for="senha-nova">New password</label>
           <input id="senha-nova" type="password" autocomplete="new-password" minlength="8" required />
         </div>
         <div class="campo">
-          <label for="senha-repetida">Repita a nova senha</label>
+          <label for="senha-repetida">Repeat the new password</label>
           <input id="senha-repetida" type="password" autocomplete="new-password" minlength="8" required />
         </div>
-        <button class="botao" id="salvar-senha" style="width:100%">Salvar nova senha</button>
+        <button class="botao" id="salvar-senha" style="width:100%">Save new password</button>
       </form>
     </div>
   </section>
 
-  <!-- ── Minhas solicitações ────────────────────────────────────────────── -->
+  <!-- ── My requests ────────────────────────────────────────────── -->
   <section id="tela-lista" class="escondido">
-    <h1>Minhas solicitações</h1>
-    <p class="sub">O que você abriu e em que ponto está.</p>
+    <h1>My requests</h1>
+    <p class="sub">What you opened and where it stands.</p>
     <div class="abas">
-      <button class="aba ativa" data-ir="tela-lista">Minhas solicitações</button>
-      <button class="aba" data-ir="tela-nova">Abrir solicitação</button>
-      <button class="aba" data-ir="tela-visitas">Visitas técnicas</button>
+      <button class="aba ativa" data-ir="tela-lista">My requests</button>
+      <button class="aba" data-ir="tela-nova">Open request</button>
+      <button class="aba" data-ir="tela-visitas">Technical visits</button>
     </div>
     <div id="pedidos"></div>
   </section>
 
-  <!-- ── Nova solicitação ───────────────────────────────────────────────── -->
+  <!-- ── New request ───────────────────────────────────────────────── -->
   <section id="tela-nova" class="escondido">
-    <h1>Abrir solicitação</h1>
-    <p class="sub">Conte o que você precisa. Nossa equipe recebe e dá andamento.</p>
+    <h1>Open request</h1>
+    <p class="sub">Tell us what you need. Our team receives it and follows up.</p>
     <div class="abas">
-      <button class="aba" data-ir="tela-lista">Minhas solicitações</button>
-      <button class="aba ativa" data-ir="tela-nova">Abrir solicitação</button>
-      <button class="aba" data-ir="tela-visitas">Visitas técnicas</button>
+      <button class="aba" data-ir="tela-lista">My requests</button>
+      <button class="aba ativa" data-ir="tela-nova">Open request</button>
+      <button class="aba" data-ir="tela-visitas">Technical visits</button>
     </div>
     <div id="erro-nova" class="aviso erro escondido"></div>
     <form id="form-nova" class="cartao" style="padding:22px">
       <div class="campo">
-        <label for="sistema">Sistema</label>
+        <label for="sistema">System</label>
         <select id="sistema" required></select>
       </div>
       <div class="campo">
-        <label for="titulo">Resumo em uma linha</label>
-        <input id="titulo" maxlength="250" placeholder="Ex.: Não consigo emitir a segunda via do IPTU" required />
+        <label for="titulo">One-line summary</label>
+        <input id="titulo" maxlength="250" placeholder="E.g.: I cannot issue the second copy of the IPTU property tax bill" required />
       </div>
       <div class="campo">
-        <label for="descricao">O que está acontecendo</label>
+        <label for="descricao">What is happening</label>
         <div class="editor" id="editor">
 ${barraDoEditor()}
           <div id="descricao" class="area" contenteditable="true" role="textbox" aria-multiline="true"
-               data-vazio="Descreva com as suas palavras: o que você tentou fazer, o que apareceu na tela e desde quando acontece."></div>
+               data-vazio="Describe it in your own words: what you tried to do, what appeared on the screen and since when it happens."></div>
         </div>
         <input type="file" id="arquivos" multiple class="escondido" />
         <ul class="anexos" id="anexos-novos"></ul>
         <span class="dica" id="dica-anexos"></span>
       </div>
-      <button class="botao" id="enviar">Enviar solicitação</button>
+      <button class="botao" id="enviar">Submit request</button>
     </form>
   </section>
 
-  <!-- ── Detalhe ────────────────────────────────────────────────────────── -->
+  <!-- ── Detail ────────────────────────────────────────────────────────── -->
   <section id="tela-detalhe" class="escondido">
     <div class="cartao detalhe">
       <div class="cabeca" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -348,123 +348,123 @@ ${barraDoEditor()}
       <div class="pe" style="margin-top:6px;font-size:13px;color:var(--tinta3)" id="d-pe"></div>
       <div class="corpo" id="d-corpo"></div>
       <div class="escondido" id="d-anexos-caixa" style="margin-top:18px">
-        <label style="font-size:14px;font-weight:600;color:var(--tinta2)">Anexos</label>
+        <label style="font-size:14px;font-weight:600;color:var(--tinta2)">Attachments</label>
         <ul class="anexos" id="d-anexos"></ul>
       </div>
-      <!-- A conversa: o que o cliente escreveu e o que a equipe respondeu. -->
+      <!-- The conversation: what the customer wrote and what the team replied. -->
       <div class="conversa" id="d-conversa"></div>
       <div id="d-avaliada" class="avaliada escondido"></div>
       <div id="erro-detalhe" class="aviso erro escondido" style="margin-top:16px"></div>
       <div id="ok-detalhe" class="aviso escondido" style="margin-top:16px"></div>
 
       <div class="rodape" id="d-acoes">
-        <button class="botao escondido" id="d-responder">Responder</button>
-        <button class="botao escondido" id="d-avaliar">Avaliar o atendimento</button>
-        <button class="botao vazado escondido" id="d-encerrar">Já resolvi, encerrar</button>
-        <button class="botao vazado escondido" id="d-reabrir">Reabrir</button>
-        <button class="botao vazado" id="d-voltar">Voltar</button>
+        <button class="botao escondido" id="d-responder">Reply</button>
+        <button class="botao escondido" id="d-avaliar">Rate the service</button>
+        <button class="botao vazado escondido" id="d-encerrar">Already solved, close</button>
+        <button class="botao vazado escondido" id="d-reabrir">Reopen</button>
+        <button class="botao vazado" id="d-voltar">Back</button>
       </div>
 
       <form id="form-resposta" class="painel escondido">
-        <h3>Sua resposta</h3>
+        <h3>Your reply</h3>
         <div class="editor" id="editor-resposta">
 ${barraDoEditor()}
           <div id="area-resposta" class="area" contenteditable="true" role="textbox" aria-multiline="true"
-               data-vazio="Escreva a sua resposta para a equipe."></div>
+               data-vazio="Write your reply to the team."></div>
         </div>
         <input type="file" id="arquivos-resposta" multiple class="escondido" />
         <ul class="anexos" id="anexos-resposta"></ul>
         <div class="rodape">
-          <button class="botao" id="enviar-resposta">Enviar resposta</button>
-          <button type="button" class="botao vazado" data-fechar>Cancelar</button>
+          <button class="botao" id="enviar-resposta">Send reply</button>
+          <button type="button" class="botao vazado" data-fechar>Cancel</button>
         </div>
       </form>
 
       <form id="form-encerrar" class="painel escondido">
-        <h3>Encerrar a solicitação</h3>
+        <h3>Close the request</h3>
         <div class="campo">
-          <label for="motivo-encerrar">Quer deixar um recado? (opcional)</label>
+          <label for="motivo-encerrar">Want to leave a note? (optional)</label>
           <textarea id="motivo-encerrar" maxlength="2000" style="min-height:90px"></textarea>
         </div>
         <div class="rodape">
-          <button class="botao" id="enviar-encerrar">Encerrar</button>
-          <button type="button" class="botao vazado" data-fechar>Cancelar</button>
+          <button class="botao" id="enviar-encerrar">Close</button>
+          <button type="button" class="botao vazado" data-fechar>Cancel</button>
         </div>
       </form>
 
       <form id="form-reabrir" class="painel escondido">
-        <h3>Reabrir a solicitação</h3>
+        <h3>Reopen the request</h3>
         <div class="campo">
-          <label for="motivo-reabrir">Por que precisa reabrir?</label>
+          <label for="motivo-reabrir">Why does it need to be reopened?</label>
           <textarea id="motivo-reabrir" maxlength="2000" style="min-height:90px" required></textarea>
         </div>
         <div class="rodape">
-          <button class="botao" id="enviar-reabrir">Reabrir</button>
-          <button type="button" class="botao vazado" data-fechar>Cancelar</button>
+          <button class="botao" id="enviar-reabrir">Reopen</button>
+          <button type="button" class="botao vazado" data-fechar>Cancel</button>
         </div>
       </form>
 
       <form id="form-avaliacao" class="painel escondido">
-        <h3>Avalie o atendimento</h3>
+        <h3>Rate the service</h3>
         <div class="campo">
-          <label>O atendimento resolveu o que você precisava?</label>
+          <label>Did the service solve what you needed?</label>
           <div class="opcoes">
-            <label><input type="radio" name="expectativa" value="4" /> Sim</label>
-            <label><input type="radio" name="expectativa" value="3" /> Parcialmente</label>
-            <label><input type="radio" name="expectativa" value="2" /> Não</label>
-            <label><input type="radio" name="expectativa" value="1" /> Não era o que eu precisava</label>
+            <label><input type="radio" name="expectativa" value="4" /> Yes</label>
+            <label><input type="radio" name="expectativa" value="3" /> Partially</label>
+            <label><input type="radio" name="expectativa" value="2" /> No</label>
+            <label><input type="radio" name="expectativa" value="1" /> It was not what I needed</label>
           </div>
         </div>
         <div class="campo">
-          <label>Como você classifica o atendimento?</label>
+          <label>How do you rate the service?</label>
           <div class="opcoes">
-            <label><input type="radio" name="nota_atendimento" value="3" /> Ótimo</label>
-            <label><input type="radio" name="nota_atendimento" value="2" /> Bom</label>
-            <label><input type="radio" name="nota_atendimento" value="1" /> Ruim</label>
+            <label><input type="radio" name="nota_atendimento" value="3" /> Great</label>
+            <label><input type="radio" name="nota_atendimento" value="2" /> Good</label>
+            <label><input type="radio" name="nota_atendimento" value="1" /> Poor</label>
           </div>
         </div>
         <div class="campo">
-          <label for="comentario-avaliacao">Comentário (opcional)</label>
+          <label for="comentario-avaliacao">Comment (optional)</label>
           <textarea id="comentario-avaliacao" maxlength="2000" style="min-height:80px"></textarea>
         </div>
         <div class="rodape">
-          <button class="botao" id="enviar-avaliacao">Enviar avaliação</button>
-          <button type="button" class="botao vazado" data-fechar>Agora não</button>
+          <button class="botao" id="enviar-avaliacao">Send rating</button>
+          <button type="button" class="botao vazado" data-fechar>Not now</button>
         </div>
       </form>
     </div>
   </section>
 
-  <!-- ── Visitas técnicas ───────────────────────────────────────────────── -->
+  <!-- ── Technical visits ───────────────────────────────────────────────── -->
   <section id="tela-visitas" class="escondido">
-    <h1>Visitas técnicas</h1>
-    <p class="sub">As visitas da nossa equipe à sua entidade.</p>
+    <h1>Technical visits</h1>
+    <p class="sub">Our team's visits to your entity.</p>
     <div class="abas">
-      <button class="aba" data-ir="tela-lista">Minhas solicitações</button>
-      <button class="aba" data-ir="tela-nova">Abrir solicitação</button>
-      <button class="aba ativa" data-ir="tela-visitas">Visitas técnicas</button>
+      <button class="aba" data-ir="tela-lista">My requests</button>
+      <button class="aba" data-ir="tela-nova">Open request</button>
+      <button class="aba ativa" data-ir="tela-visitas">Technical visits</button>
     </div>
     <div class="abas" style="margin-top:0">
-      <button class="aba ativa" data-situacao="abertas">Em aberto</button>
-      <button class="aba" data-situacao="efetivadas">Efetivadas</button>
-      <button class="aba" data-situacao="vencidas">Vencidas</button>
+      <button class="aba ativa" data-situacao="abertas">Open</button>
+      <button class="aba" data-situacao="efetivadas">Completed</button>
+      <button class="aba" data-situacao="vencidas">Overdue</button>
     </div>
     <div id="visitas"></div>
   </section>
 
-  <!-- ── Relatório da visita ────────────────────────────────────────────── -->
+  <!-- ── Visit report ────────────────────────────────────────────── -->
   <section id="tela-visita" class="escondido">
     <div class="cartao detalhe">
       <div class="cabeca" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <span class="codigo" id="v-numero"></span>
         <span class="chip" id="v-situacao"></span>
       </div>
-      <h2 style="margin-top:8px">Relatório da visita técnica</h2>
+      <h2 style="margin-top:8px">Technical visit report</h2>
       <div class="dados" id="v-dados"></div>
       <div id="v-relatorio"></div>
       <div class="rodape">
-        <button class="botao vazado" id="v-voltar">Voltar</button>
-        <button class="botao vazado" id="v-imprimir">Imprimir</button>
+        <button class="botao vazado" id="v-voltar">Back</button>
+        <button class="botao vazado" id="v-imprimir">Print</button>
       </div>
     </div>
   </section>
@@ -486,12 +486,12 @@ function esc(t) {
   });
 }
 /**
- * A peneira do que a página injeta como HTML.
+ * The filter for what the page injects as HTML.
  *
- * O texto do chamado passa pela mão de duas pessoas: o cliente, que escreve no
- * editor daqui, e a equipe, que edita no editor do produto (imagem, menção,
- * tabela…). Nada disso deve virar marcação viva nesta página, então só a mesma
- * lista curta de tags sobrevive — as demais viram o texto que carregavam.
+ * The ticket text passes through the hands of two people: the customer, who writes in the
+ * editor here, and the team, who edits in the product editor (image, mention,
+ * table...). None of that should become live markup on this page, so only the same
+ * short list of tags survives; the others become the text they carried.
  */
 var TAGS_OK = { P:1, BR:1, STRONG:1, B:1, EM:1, I:1, U:1, S:1, UL:1, OL:1, LI:1, A:1, BLOCKQUOTE:1, CODE:1, PRE:1 };
 var TAGS_FORA = { SCRIPT:1, STYLE:1, SVG:1, MATH:1, IFRAME:1, OBJECT:1, EMBED:1, NOSCRIPT:1, TEMPLATE:1, LINK:1, META:1 };
@@ -499,7 +499,7 @@ var TAGS_FORA = { SCRIPT:1, STYLE:1, SVG:1, MATH:1, IFRAME:1, OBJECT:1, EMBED:1,
 function limparHtml(bruto) {
   var doc = new DOMParser().parseFromString(String(bruto || ""), "text/html");
   var elementos = doc.body.querySelectorAll("*");
-  // De trás para frente: trocar um elemento pelos filhos não invalida a lista.
+  // Back to front: replacing an element with its children does not invalidate the list.
   for (var i = elementos.length - 1; i >= 0; i--) {
     var el = elementos[i];
     if (TAGS_FORA[el.tagName]) { el.remove(); continue; }
@@ -531,10 +531,10 @@ function erro(id, mensagem) {
 function dataCurta(iso) {
   if (!iso) return "";
   var d = new Date(iso);
-  return isNaN(d.getTime()) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+  return isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-/** Toda ida à API passa por aqui: crachá vencido cai na tela de entrada. */
+/** Every call to the API goes through here: an expired credential falls back to the sign-in screen. */
 async function api(caminho, opcoes) {
   var cfg = opcoes || {};
   var cabecalhos = { "Content-Type": "application/json" };
@@ -544,13 +544,13 @@ async function api(caminho, opcoes) {
     headers: cabecalhos,
     body: cfg.body ? JSON.stringify(cfg.body) : undefined,
   });
-  if (res.status === 401) { sair(); throw new Error("Sua sessão expirou. Entre novamente."); }
+  if (res.status === 401) { sair(); throw new Error("Your session expired. Sign in again."); }
   var dados = await res.json().catch(function () { return {}; });
-  if (!res.ok) throw new Error(dados.detail || "Não foi possível concluir. Tente novamente.");
+  if (!res.ok) throw new Error(dados.detail || "Could not complete this. Try again.");
   return dados;
 }
 
-// ── Entrar / sair ────────────────────────────────────────────────────────
+// ── Sign in / sign out ────────────────────────────────────────────────────────
 function sair() {
   token = "";
   try { localStorage.removeItem(CHAVE); } catch (e) {}
@@ -580,7 +580,7 @@ $("form-entrada").onsubmit = async function (e) {
   }
 };
 
-// ── Esqueci minha senha / nova senha ─────────────────────────────────────
+// ── Forgot my password / new password ─────────────────────────────────────
 $("link-esqueci").onclick = function () {
   erro("erro-esqueci", "");
   $("ok-esqueci").classList.add("escondido");
@@ -611,7 +611,7 @@ $("form-redefinir").onsubmit = async function (e) {
   e.preventDefault();
   erro("erro-redefinir", "");
   if ($("senha-nova").value !== $("senha-repetida").value) {
-    erro("erro-redefinir", "As duas senhas não são iguais.");
+    erro("erro-redefinir", "The two passwords do not match.");
     return;
   }
   $("salvar-senha").disabled = true;
@@ -625,7 +625,7 @@ $("form-redefinir").onsubmit = async function (e) {
         senha: $("senha-nova").value,
       },
     });
-    // O link já foi gasto: tira ele do endereço para um recarregar não voltar aqui.
+    // The link has already been used: remove it from the address so a reload does not come back here.
     history.replaceState(null, "", location.pathname + "?workspace=" + encodeURIComponent(ESPACO));
     mostrar("tela-entrada");
     $("ok-entrada").textContent = dados.detail;
@@ -637,32 +637,32 @@ $("form-redefinir").onsubmit = async function (e) {
   }
 };
 
-// ── Lista ────────────────────────────────────────────────────────────────
+// ── List ────────────────────────────────────────────────────────────────
 function cartaoDoPedido(p) {
   var botao = document.createElement("button");
   botao.className = "cartao pedido";
   botao.innerHTML =
     '<span class="cabeca"><span class="codigo">' + esc(p.codigo) + '</span>' +
     '<span class="chip" data-grupo="' + esc(p.grupo) + '">' + esc(p.situacao) + "</span>" +
-    (p.resposta ? '<span class="chip" data-grupo="completed">✓ Respondida</span>' : "") +
-    (p.acoes && p.acoes.avaliar ? '<span class="chip" data-grupo="triage">Avalie o atendimento</span>' : "") + "</span>" +
+    (p.resposta ? '<span class="chip" data-grupo="completed">✓ Replied</span>' : "") +
+    (p.acoes && p.acoes.avaliar ? '<span class="chip" data-grupo="triage">Rate the service</span>' : "") + "</span>" +
     '<span class="titulo" style="display:block">' + esc(p.titulo) + "</span>" +
-    '<span class="pe"><span>' + esc(p.sistema) + "</span><span>Aberta em " + esc(dataCurta(p.aberta_em)) + "</span></span>";
+    '<span class="pe"><span>' + esc(p.sistema) + "</span><span>Opened on " + esc(dataCurta(p.aberta_em)) + "</span></span>";
   botao.onclick = function () { verDetalhe(p); };
   return botao;
 }
 
 async function carregarPedidos() {
   var alvo = $("pedidos");
-  alvo.innerHTML = '<div class="cartao vazio">Carregando…</div>';
+  alvo.innerHTML = '<div class="cartao vazio">Loading...</div>';
   try {
     var dados = await api("/solicitacoes");
     alvo.innerHTML = "";
     if (!dados.results.length) {
       alvo.innerHTML =
         '<div class="cartao vazio"><span class="icone">🗂️</span>' +
-        "<strong>Você ainda não abriu nenhuma solicitação.</strong>" +
-        '<p style="margin-top:6px">Use "Abrir solicitação" para pedir ajuda à nossa equipe.</p></div>';
+        "<strong>You have not opened any request yet.</strong>" +
+        '<p style="margin-top:6px">Use "Open request" to ask our team for help.</p></div>';
       return;
     }
     dados.results.forEach(function (p) { alvo.appendChild(cartaoDoPedido(p)); });
@@ -671,15 +671,15 @@ async function carregarPedidos() {
   }
 }
 
-// ── Detalhe e conversa ───────────────────────────────────────────────────
-/** A solicitação aberta no detalhe: as ações do rodapé agem sobre ela. */
+// ── Detail and conversation ───────────────────────────────────────────────────
+/** The request open in the detail: the footer actions act on it. */
 var atual = null;
 
 var ROTULO_DA_MENSAGEM = {
-  interacao: "respondeu",
-  reabertura: "reabriu a solicitação",
-  encerramento: "encerrou a solicitação",
-  resposta: "respondeu",
+  interacao: "replied",
+  reabertura: "reopened the request",
+  encerramento: "closed the request",
+  resposta: "replied",
 };
 
 function desenharConversa(p) {
@@ -689,7 +689,7 @@ function desenharConversa(p) {
   if (!itens.length) return;
   var titulo = document.createElement("div");
   titulo.className = "titulo-secao";
-  titulo.textContent = "Conversa";
+  titulo.textContent = "Conversation";
   alvo.appendChild(titulo);
   itens.forEach(function (m) {
     var caixa = document.createElement("div");
@@ -697,12 +697,12 @@ function desenharConversa(p) {
     var de = document.createElement("div");
     de.className = "de";
     de.textContent =
-      (m.autor === "equipe" ? m.nome || "Equipe" : "Você") + " " + (ROTULO_DA_MENSAGEM[m.tipo] || "escreveu") +
-      (m.enviada_em ? " em " + dataCurta(m.enviada_em) : "");
+      (m.autor === "equipe" ? m.nome || "Team" : "You") + " " + (ROTULO_DA_MENSAGEM[m.tipo] || "wrote") +
+      (m.enviada_em ? " on " + dataCurta(m.enviada_em) : "");
     var texto = document.createElement("div");
     texto.className = "texto";
-    // O texto passa pela peneira de novo: a resposta da equipe e o que o cliente
-    // escreveu viram HTML aqui, e só a lista curta de tags sobrevive.
+    // The text goes through the filter again: the team reply and what the customer
+    // wrote become HTML here, and only the short list of tags survives.
     texto.innerHTML = limparHtml(m.texto_html);
     caixa.appendChild(de);
     caixa.appendChild(texto);
@@ -710,11 +710,11 @@ function desenharConversa(p) {
   });
 }
 
-/** Depois de avaliar com "não resolveu", o caminho é reabrir ou abrir outra. */
+/** After rating with "did not solve it", the path is to reopen or open another. */
 var DICA_DA_AVALIACAO = {
-  1: "Se precisa de outra coisa, abra uma nova solicitação.",
-  2: "Se o problema continua, use Reabrir.",
-  3: "Se o problema continua, use Reabrir.",
+  1: "If you need something else, open a new request.",
+  2: "If the problem continues, use Reopen.",
+  3: "If the problem continues, use Reopen.",
 };
 
 function desenharAvaliacao(p) {
@@ -722,8 +722,8 @@ function desenharAvaliacao(p) {
   $("d-avaliada").classList.toggle("escondido", !a);
   if (!a) return;
   $("d-avaliada").textContent =
-    "Sua avaliação: " + a.expectativa_rotulo + ", atendimento " + a.nota_atendimento_rotulo.toLowerCase() + ". " +
-    (DICA_DA_AVALIACAO[a.expectativa] || "Obrigado pela avaliação.");
+    "Your rating: " + a.expectativa_rotulo + ", service " + a.nota_atendimento_rotulo.toLowerCase() + ". " +
+    (DICA_DA_AVALIACAO[a.expectativa] || "Thank you for your rating.");
 }
 
 var FORMULARIOS = ["form-resposta", "form-encerrar", "form-reabrir", "form-avaliacao"];
@@ -754,10 +754,10 @@ function verDetalhe(p) {
   $("d-situacao").textContent = p.situacao;
   $("d-situacao").dataset.grupo = p.grupo;
   $("d-titulo").textContent = p.titulo;
-  $("d-pe").textContent = p.sistema + " · aberta em " + dataCurta(p.aberta_em);
-  // A descrição é o texto que o próprio cliente escreveu, guardado como HTML.
-  // Já veio limpo do servidor; passa pela peneira daqui de novo porque a equipe
-  // também edita esse campo, com um editor que aceita muito mais coisa.
+  $("d-pe").textContent = p.sistema + " · opened on " + dataCurta(p.aberta_em);
+  // The description is the text the customer themselves wrote, stored as HTML.
+  // It already came cleaned from the server; it goes through the filter here again because the team
+  // also edits this field, with an editor that accepts much more.
   $("d-corpo").innerHTML = limparHtml(p.descricao_html);
   desenharAnexosDoDetalhe(p);
   desenharConversa(p);
@@ -767,7 +767,7 @@ function verDetalhe(p) {
   mostrar("tela-detalhe");
 }
 
-/** Relê a solicitação depois de uma ação e redesenha o detalhe. */
+/** Rereads the request after an action and redraws the detail. */
 async function recarregarDetalhe(mensagem) {
   var p = await api("/solicitacoes/" + atual.id);
   verDetalhe(p);
@@ -782,7 +782,7 @@ $("d-encerrar").onclick = function () { abrirFormulario("form-encerrar"); };
 $("d-reabrir").onclick = function () { abrirFormulario("form-reabrir"); $("motivo-reabrir").focus(); };
 $("d-avaliar").onclick = function () { abrirFormulario("form-avaliacao"); };
 
-/** Toda ação do detalhe: trava o botão, mostra o erro no lugar e redesenha. */
+/** Every detail action: locks the button, shows the error in place and redraws. */
 async function executarAcao(botaoId, acao, sucesso) {
   erro("erro-detalhe", "");
   $(botaoId).disabled = true;
@@ -802,14 +802,14 @@ $("form-encerrar").onsubmit = function (e) {
   e.preventDefault();
   executarAcao("enviar-encerrar", function () {
     return api("/solicitacoes/" + atual.id + "/encerrar", { method: "POST", body: { motivo: $("motivo-encerrar").value } });
-  }, "Solicitação encerrada. Conte como foi o atendimento.").then(function () { $("motivo-encerrar").value = ""; });
+  }, "Request closed. Tell us how the service was.").then(function () { $("motivo-encerrar").value = ""; });
 };
 
 $("form-reabrir").onsubmit = function (e) {
   e.preventDefault();
   executarAcao("enviar-reabrir", function () {
     return api("/solicitacoes/" + atual.id + "/reabrir", { method: "POST", body: { motivo: $("motivo-reabrir").value } });
-  }, "Solicitação reaberta. Nossa equipe vai olhar de novo.").then(function () { $("motivo-reabrir").value = ""; });
+  }, "Request reopened. Our team will look at it again.").then(function () { $("motivo-reabrir").value = ""; });
 };
 
 function valorMarcado(nome) {
@@ -828,24 +828,24 @@ $("form-avaliacao").onsubmit = function (e) {
         comentario: $("comentario-avaliacao").value,
       },
     });
-  }, "Obrigado pela avaliação.");
+  }, "Thank you for your rating.");
 };
 
-// ── Editor de texto ──────────────────────────────────────────────────────
-// Um contenteditable com barra de botões, e nada além disso. O editor do
-// produto é React + TipTap: traria bundle, build e o peso do app inteiro para
-// uma página pública que o cliente abre duas vezes por mês. Aqui o que importa
-// é negrito, lista, link e anexo; o resto é ruído.
+// ── Text editor ──────────────────────────────────────────────────────────
+// A contenteditable with a button bar, and nothing beyond that. The product
+// editor is React + TipTap: it would bring a bundle, a build and the weight of the whole app to
+// a public page the customer opens twice a month. Here what matters
+// is bold, list, link and attachment; the rest is noise.
 //
-// O HTML que sai daqui NÃO é confiável: quem limpa é o servidor
-// (modules/portal/texto-rico). Isto é conveniência de digitação, não segurança.
+// The HTML that comes out of here is NOT trusted: the server is what cleans it
+// (modules/portal/texto-rico). This is typing convenience, not security.
 
-// Enter cria parágrafo em vez de div (o que o resto do sistema guarda).
+// Enter creates a paragraph instead of a div (what the rest of the system stores).
 try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (e) {}
 
 /**
- * Liga a barra, o colar e o arrastar de um editor. São dois na página (abrir e
- * responder); cada um acha os próprios botões dentro da caixa dele.
+ * Wires up the toolbar, paste and drag of an editor. There are two on the page (open and
+ * reply); each one finds its own buttons inside its box.
  */
 function montarEditor(caixa, area, entradaDeArquivo, erroId, aoArquivos) {
   Array.prototype.forEach.call(caixa.querySelectorAll(".barra [data-comando]"), function (botao) {
@@ -860,10 +860,10 @@ function montarEditor(caixa, area, entradaDeArquivo, erroId, aoArquivos) {
   porLink.onmousedown = function (e) { e.preventDefault(); };
   porLink.onclick = function () {
     area.focus();
-    var endereco = window.prompt("Endereço do link (começando com https://)", "https://");
+    var endereco = window.prompt("Link address (starting with https://)", "https://");
     if (!endereco) return;
     if (!/^(https?:\\/\\/|mailto:)/i.test(endereco)) {
-      erro(erroId, "O link precisa começar com https:// ou mailto:.");
+      erro(erroId, "The link must start with https:// or mailto:.");
       return;
     }
     document.execCommand("createLink", false, endereco);
@@ -875,8 +875,8 @@ function montarEditor(caixa, area, entradaDeArquivo, erroId, aoArquivos) {
     entradaDeArquivo.value = "";
   };
 
-  // Colar de Word/e-mail traz um monte de marcação inútil; entra só o texto.
-  // Imagem no clipboard (print de tela) vira anexo, que é onde a equipe procura.
+  // Pasting from Word/email brings a lot of useless markup; only the text goes in.
+  // An image on the clipboard (a screenshot) becomes an attachment, which is where the team looks.
   area.addEventListener("paste", function (e) {
     var dados = e.clipboardData;
     if (!dados) return;
@@ -901,7 +901,7 @@ function montarEditor(caixa, area, entradaDeArquivo, erroId, aoArquivos) {
   });
 }
 
-// ── Anexos ───────────────────────────────────────────────────────────────
+// ── Attachments ───────────────────────────────────────────────────────────────
 var MAX_ARQUIVOS = 5;
 var TETO_PADRAO = 25 * 1024 * 1024;
 var TETO_VIDEO = 100 * 1024 * 1024;
@@ -909,8 +909,8 @@ var EXTENSOES_OK = "png jpg jpeg gif webp heic heif bmp mp4 m4v mov webm mkv 3gp
 var EXTENSOES_DE_VIDEO = "mp4 m4v mov webm mkv 3gp".split(" ");
 
 $("dica-anexos").textContent =
-  "Até " + MAX_ARQUIVOS + " arquivos: imagem, vídeo, áudio, PDF, texto ou planilha. " +
-  "25 MB cada, e até 100 MB para vídeo.";
+  "Up to " + MAX_ARQUIVOS + " files: image, video, audio, PDF, text or spreadsheet. " +
+  "25 MB each, and up to 100 MB for video.";
 
 function extensaoDe(nome) {
   var partes = String(nome || "").toLowerCase().split(".");
@@ -920,16 +920,16 @@ function extensaoDe(nome) {
 function tamanhoLegivel(bytes) {
   if (bytes < 1024) return bytes + " B";
   if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " KB";
-  return (bytes / (1024 * 1024)).toFixed(1).replace(".", ",") + " MB";
+  return (bytes / (1024 * 1024)).toFixed(1) + " MB";
 }
 
-/** A mesma recusa que o servidor faria, só que sem esperar a subida. */
+/** The same refusal the server would make, just without waiting for the upload. */
 function recusa(arquivo) {
   var extensao = extensaoDe(arquivo.name);
-  if (EXTENSOES_OK.indexOf(extensao) < 0) return "“" + arquivo.name + "”: tipo de arquivo não aceito.";
+  if (EXTENSOES_OK.indexOf(extensao) < 0) return "“" + arquivo.name + "”: file type not accepted.";
   var teto = EXTENSOES_DE_VIDEO.indexOf(extensao) >= 0 ? TETO_VIDEO : TETO_PADRAO;
-  if (arquivo.size > teto) return "“" + arquivo.name + "” passa de " + tamanhoLegivel(teto) + ".";
-  if (!arquivo.size) return "“" + arquivo.name + "” está vazio.";
+  if (arquivo.size > teto) return "“" + arquivo.name + "” exceeds " + tamanhoLegivel(teto) + ".";
+  if (!arquivo.size) return "“" + arquivo.name + "” is empty.";
   return "";
 }
 
@@ -948,7 +948,7 @@ function linhaDeAnexo(nome, tamanho, aoTirar) {
     var tirar = document.createElement("button");
     tirar.type = "button";
     tirar.className = "tirar";
-    tirar.title = "Remover";
+    tirar.title = "Remove";
     tirar.textContent = "×";
     tirar.onclick = aoTirar;
     linha.appendChild(tirar);
@@ -957,8 +957,8 @@ function linhaDeAnexo(nome, tamanho, aoTirar) {
 }
 
 /**
- * Arquivos escolhidos e ainda não enviados. Sobem depois que a solicitação
- * (ou a resposta) nasce: é isso que permite conferir dono antes de gravar.
+ * Files chosen and not yet sent. They upload after the request
+ * (or the reply) is created: that is what allows checking ownership before saving.
  */
 function criarPendentes(listaId, erroId) {
   var itens = [];
@@ -980,7 +980,7 @@ function criarPendentes(listaId, erroId) {
       var problemas = [];
       Array.prototype.forEach.call(lista, function (arquivo) {
         if (itens.length >= MAX_ARQUIVOS) {
-          problemas.push("Cada envio aceita até " + MAX_ARQUIVOS + " arquivos.");
+          problemas.push("Each upload accepts up to " + MAX_ARQUIVOS + " files.");
           return;
         }
         var motivo = recusa(arquivo);
@@ -994,7 +994,7 @@ function criarPendentes(listaId, erroId) {
   };
 }
 
-/** Sobe um arquivo já com a solicitação criada. Devolve o erro, ou "" se deu certo. */
+/** Uploads a file once the request is created. Returns the error, or "" if it worked. */
 async function subirAnexo(solicitacaoId, arquivo, interacaoId) {
   var formulario = new FormData();
   formulario.append("arquivo", arquivo, arquivo.name);
@@ -1006,14 +1006,14 @@ async function subirAnexo(solicitacaoId, arquivo, interacaoId) {
   });
   if (res.ok) return "";
   var dados = await res.json().catch(function () { return {}; });
-  return "“" + arquivo.name + "”: " + (dados.detail || "não foi possível anexar.");
+  return "“" + arquivo.name + "”: " + (dados.detail || "could not attach.");
 }
 
-/** Sobe a lista inteira, contando o andamento no botão. Devolve as falhas. */
+/** Uploads the whole list, showing progress on the button. Returns the failures. */
 async function subirPendentes(pendentes, solicitacaoId, interacaoId, botao) {
   var falhas = [];
   for (var i = 0; i < pendentes.itens.length; i++) {
-    botao.textContent = "Enviando anexo " + (i + 1) + " de " + pendentes.itens.length + "…";
+    botao.textContent = "Uploading attachment " + (i + 1) + " of " + pendentes.itens.length + "...";
     var falha = await subirAnexo(solicitacaoId, pendentes.itens[i], interacaoId);
     if (falha) falhas.push(falha);
   }
@@ -1022,16 +1022,16 @@ async function subirPendentes(pendentes, solicitacaoId, interacaoId, botao) {
 }
 
 /**
- * Baixa o anexo do próprio cliente.
- * Vai por fetch, e não por link: o crachá do portal viaja no cabeçalho, e
- * cabeçalho não cabe num href.
+ * Downloads the customer's own attachment.
+ * It goes through fetch, not a link: the portal credential travels in the header, and
+ * a header does not fit in an href.
  */
 async function baixarAnexo(solicitacaoId, anexo) {
   var res = await fetch(API + "/solicitacoes/" + solicitacaoId + "/anexos/" + anexo.id, {
     headers: token ? { Authorization: "Bearer " + token } : {},
   });
-  // O detalhe não tem caixa de aviso própria; um alerta basta para um caso raro.
-  if (!res.ok) { window.alert("Não foi possível baixar o anexo."); return; }
+  // The detail has no notice box of its own; an alert is enough for a rare case.
+  if (!res.ok) { window.alert("Could not download the attachment."); return; }
   var endereco = URL.createObjectURL(await res.blob());
   var link = document.createElement("a");
   link.href = endereco;
@@ -1057,7 +1057,7 @@ function desenharAnexosDoDetalhe(p) {
   });
 }
 
-// ── Nova ─────────────────────────────────────────────────────────────────
+// ── New ─────────────────────────────────────────────────────────────────
 var editor = $("descricao");
 var pendentesDaAbertura = criarPendentes("anexos-novos", "erro-nova");
 montarEditor($("editor"), editor, $("arquivos"), "erro-nova", pendentesDaAbertura.adicionar);
@@ -1068,7 +1068,7 @@ async function carregarSistemas() {
   var sel = $("sistema");
   sel.innerHTML = "";
   if (!sistemas.length) {
-    sel.innerHTML = '<option value="">Nenhum sistema liberado para você</option>';
+    sel.innerHTML = '<option value="">No system released to you</option>';
     $("enviar").disabled = true;
     return;
   }
@@ -1093,23 +1093,23 @@ $("form-nova").onsubmit = async function (e) {
         descricao_html: editor.innerHTML,
       },
     });
-    // O anexo só sobe depois: ele pertence a uma solicitação que já existe, e
-    // é isso que permite conferir dono antes de gravar arquivo nenhum.
+    // The attachment only uploads afterwards: it belongs to a request that already exists, and
+    // that is what allows checking ownership before saving any file.
     var falhas = await subirPendentes(pendentesDaAbertura, criada.id, null, $("enviar"));
     $("titulo").value = "";
     editor.innerHTML = "";
     await irPara("tela-lista");
-    // A solicitação foi aberta de qualquer jeito; o que faltou foi o arquivo.
-    if (falhas.length) window.alert("Solicitação aberta, mas um anexo não subiu:\\n" + falhas.join("\\n"));
+    // The request was opened anyway; what is missing is the file.
+    if (falhas.length) window.alert("Request opened, but an attachment did not upload:\\n" + falhas.join("\\n"));
   } catch (e2) {
     erro("erro-nova", e2.message);
   } finally {
-    $("enviar").textContent = "Enviar solicitação";
+    $("enviar").textContent = "Submit request";
     $("enviar").disabled = false;
   }
 };
 
-// ── Responder ────────────────────────────────────────────────────────────
+// ── Reply ────────────────────────────────────────────────────────────
 var areaResposta = $("area-resposta");
 var pendentesDaResposta = criarPendentes("anexos-resposta", "erro-detalhe");
 montarEditor($("editor-resposta"), areaResposta, $("arquivos-resposta"), "erro-detalhe", pendentesDaResposta.adicionar);
@@ -1125,33 +1125,33 @@ $("form-resposta").onsubmit = async function (e) {
     });
     var falhas = await subirPendentes(pendentesDaResposta, atual.id, interacao.id, $("enviar-resposta"));
     areaResposta.innerHTML = "";
-    await recarregarDetalhe("Resposta enviada. Nossa equipe foi avisada.");
-    if (falhas.length) erro("erro-detalhe", "Resposta enviada, mas um anexo não subiu. " + falhas[0]);
+    await recarregarDetalhe("Reply sent. Our team has been notified.");
+    if (falhas.length) erro("erro-detalhe", "Reply sent, but an attachment did not upload. " + falhas[0]);
   } catch (e2) {
     erro("erro-detalhe", e2.message);
   } finally {
-    $("enviar-resposta").textContent = "Enviar resposta";
+    $("enviar-resposta").textContent = "Send reply";
     $("enviar-resposta").disabled = false;
   }
 };
 
-// ── Visitas técnicas ─────────────────────────────────────────────────────
+// ── Technical visits ─────────────────────────────────────────────────────
 var situacaoDeVisita = "abertas";
 
 var VAZIO_DE_VISITAS = {
-  abertas: "Nenhuma visita marcada.",
-  efetivadas: "Nenhuma visita efetivada ainda.",
-  vencidas: "Nenhuma visita vencida.",
+  abertas: "No visit scheduled.",
+  efetivadas: "No completed visit yet.",
+  vencidas: "No overdue visit.",
 };
 
 function cartaoDaVisita(v) {
   var botao = document.createElement("button");
   botao.className = "cartao pedido";
   botao.innerHTML =
-    '<span class="cabeca"><span class="codigo">' + esc(v.numero ? "Visita " + v.numero : "Visita") + "</span>" +
+    '<span class="cabeca"><span class="codigo">' + esc(v.numero ? "Visit " + v.numero : "Visit") + "</span>" +
     '<span class="chip">' + esc(v.situacao) + "</span></span>" +
-    '<span class="titulo" style="display:block">' + esc(v.sistemas.join(", ") || v.entidade || "Visita técnica") + "</span>" +
-    '<span class="pe"><span>' + esc(v.data_programada ? "Marcada para " + dataCurta(v.data_programada) : "Sem data marcada") +
+    '<span class="titulo" style="display:block">' + esc(v.sistemas.join(", ") || v.entidade || "Technical visit") + "</span>" +
+    '<span class="pe"><span>' + esc(v.data_programada ? "Scheduled for " + dataCurta(v.data_programada) : "No date scheduled") +
     "</span><span>" + esc(v.tecnicos.join(", ")) + "</span></span>";
   botao.onclick = function () { verVisita(v.id); };
   return botao;
@@ -1159,7 +1159,7 @@ function cartaoDaVisita(v) {
 
 async function carregarVisitas() {
   var alvo = $("visitas");
-  alvo.innerHTML = '<div class="cartao vazio">Carregando…</div>';
+  alvo.innerHTML = '<div class="cartao vazio">Loading...</div>';
   Array.prototype.forEach.call(document.querySelectorAll("[data-situacao]"), function (b) {
     b.classList.toggle("ativa", b.dataset.situacao === situacaoDeVisita);
   });
@@ -1196,29 +1196,29 @@ function blocoDoRelatorio(titulo, html) {
 async function verVisita(id) {
   try {
     var v = await api("/visitas/" + id);
-    $("v-numero").textContent = v.numero ? "Visita " + v.numero : "Visita";
+    $("v-numero").textContent = v.numero ? "Visit " + v.numero : "Visit";
     $("v-situacao").textContent = v.situacao;
     $("v-dados").innerHTML =
-      campoDaVisita("Entidade", v.entidade) +
-      campoDaVisita("Cidade", v.cidade) +
-      campoDaVisita("Data marcada", dataCurta(v.data_programada)) +
-      campoDaVisita("Período", v.periodo) +
-      campoDaVisita("Técnicos", v.tecnicos.join(", ")) +
-      campoDaVisita("Sistemas", v.sistemas.join(", ")) +
-      campoDaVisita("Funcionalidades", v.funcionalidades.join(", ")) +
-      campoDaVisita("Motivos", v.motivos.join(", "));
+      campoDaVisita("Entity", v.entidade) +
+      campoDaVisita("City", v.cidade) +
+      campoDaVisita("Scheduled date", dataCurta(v.data_programada)) +
+      campoDaVisita("Period", v.periodo) +
+      campoDaVisita("Technicians", v.tecnicos.join(", ")) +
+      campoDaVisita("Systems", v.sistemas.join(", ")) +
+      campoDaVisita("Features", v.funcionalidades.join(", ")) +
+      campoDaVisita("Reasons", v.motivos.join(", "));
     var chamados = v.chamados.length
-      ? '<div class="painel"><h3>Chamados tratados</h3><ul class="anexos">' +
+      ? '<div class="painel"><h3>Tickets handled</h3><ul class="anexos">' +
         v.chamados.map(function (c) {
           return '<li class="anexo"><span class="codigo">' + esc(c.codigo) + '</span><span class="nome">' +
             esc(c.titulo) + '</span><span class="peso">' + esc(c.situacao) + "</span></li>";
         }).join("") + "</ul></div>"
       : "";
     var semRelatorio = !v.resumo_html && !v.conclusao_html
-      ? '<p class="dica" style="margin-top:16px">O relatório aparece aqui quando a visita for concluída.</p>'
+      ? '<p class="dica" style="margin-top:16px">The report appears here once the visit is completed.</p>'
       : "";
     $("v-relatorio").innerHTML =
-      blocoDoRelatorio("Resumo", v.resumo_html) + blocoDoRelatorio("Conclusão", v.conclusao_html) + chamados + semRelatorio;
+      blocoDoRelatorio("Summary", v.resumo_html) + blocoDoRelatorio("Conclusion", v.conclusao_html) + chamados + semRelatorio;
     mostrar("tela-visita");
   } catch (e) {
     window.alert(e.message);
@@ -1228,8 +1228,8 @@ async function verVisita(id) {
 $("v-voltar").onclick = function () { mostrar("tela-visitas"); };
 $("v-imprimir").onclick = function () { window.print(); };
 
-// ── Navegação entre as abas ──────────────────────────────────────────────
-/** O que cada tela carrega ao entrar. */
+// ── Navigation between tabs ──────────────────────────────────────────────
+/** What each screen loads on entry. */
 var AO_ENTRAR = {
   "tela-lista": carregarPedidos,
   "tela-visitas": carregarVisitas,
@@ -1245,7 +1245,7 @@ Array.prototype.forEach.call(document.querySelectorAll("[data-ir]"), function (b
   botao.onclick = function () { irPara(botao.dataset.ir); };
 });
 
-// ── Abertura ─────────────────────────────────────────────────────────────
+// ── Startup ─────────────────────────────────────────────────────────────
 async function abrirPortal(conta) {
   $("nome-cliente").textContent = conta.nome;
   $("quem").classList.remove("escondido");
@@ -1256,7 +1256,7 @@ async function abrirPortal(conta) {
 async function iniciar() {
   if (!ESPACO) {
     document.querySelector(".env").innerHTML =
-      '<div class="cartao vazio">Endereço incompleto: falta <code>?workspace=</code>.</div>';
+      '<div class="cartao vazio">Incomplete address: <code>?workspace=</code> is missing.</div>';
     return;
   }
   try {

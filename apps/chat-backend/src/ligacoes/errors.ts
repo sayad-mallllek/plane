@@ -1,6 +1,6 @@
 /**
- * Erros tipados das ligações. A rota traduz por `instanceof` (status + mensagem
- * + campos recusados), nunca pelo texto.
+ * Typed errors for calls. The route translates via `instanceof` (status + message
+ * + rejected fields), never by the text.
  */
 
 import type { CampoComErro, Resultado } from "@/ligacoes/payload";
@@ -18,29 +18,29 @@ export class LigacaoError extends Error {
 
 export class NaoAutenticadoError extends LigacaoError {
   constructor() {
-    super("Não autenticado.", 401);
+    super("Not authenticated.", 401);
   }
 }
 
 export class TokenDeServicoInvalidoError extends LigacaoError {
   constructor() {
-    super("Token de serviço inválido.", 401);
+    super("Invalid service token.", 401);
   }
 }
 
 export class SemPermissaoError extends LigacaoError {
   constructor() {
-    super("Sua função não permite esta ação.", 403);
+    super("Your role does not allow this action.", 403);
   }
 }
 
 export class CamposInvalidosError extends LigacaoError {
   constructor(errors: CampoComErro[]) {
-    super("Confira os campos destacados.", 400, errors);
+    super("Check the highlighted fields.", 400, errors);
   }
 }
 
-/** O dado lido, ou 400 com os campos recusados. */
+/** The data read, or 400 with the rejected fields. */
 export const requireValid = <T>(r: Resultado<T>): T => {
   if (r.ok) return r.data;
   throw new CamposInvalidosError(r.errors);
@@ -48,36 +48,36 @@ export const requireValid = <T>(r: Resultado<T>): T => {
 
 export class LigacaoNaoEncontradaError extends LigacaoError {
   constructor() {
-    super("Ligação não encontrada.", 404);
+    super("Call not found.", 404);
   }
 }
 
 export class AtendimentoNaoEncontradoError extends LigacaoError {
   constructor() {
-    super("Atendimento não encontrado.", 404);
+    super("Conversation not found.", 404);
   }
 }
 
 export class ChamadoNaoEncontradoError extends LigacaoError {
   constructor() {
-    super("Chamado não encontrado neste espaço.", 404);
+    super("Ticket not found in this space.", 404);
   }
 }
 
 export class LigacaoDeOutraPessoaError extends LigacaoError {
   constructor() {
-    super("Esta ligação já está com outra pessoa.", 409);
+    super("This call is already with someone else.", 409);
   }
 }
 
 export class LigacaoEncerradaError extends LigacaoError {
   constructor() {
-    super("Esta ligação já foi encerrada.", 409);
+    super("This call has already been closed.", 409);
   }
 }
 
 export class LigacaoJaConcluidaError extends LigacaoError {
   constructor() {
-    super("Esta ligação já foi concluída.", 409);
+    super("This call has already been completed.", 409);
   }
 }

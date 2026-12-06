@@ -1,10 +1,10 @@
 /**
- * Atalhos dos painéis de TV na tela de Relatórios.
+ * TV panel shortcuts on the Reports screen.
  *
- * Cada cartão abre o painel em NOVA ABA: quem está logado no espaço entra
- * direto, seja qual for o papel. O link com a chave, que é o que vai para a TV,
- * sai na tela de Configurações > Painéis de TV: a chave aparece uma única vez,
- * na criação, e nem esta tela consegue lê-la depois.
+ * Each card opens the panel in a NEW TAB: anyone logged in to the workspace gets in
+ * directly, whatever their role. The link with the key, which is what goes to the TV,
+ * comes from the Settings > TV panels screen: the key is shown only once,
+ * at creation, and not even this screen can read it afterwards.
  */
 import { useState } from "react";
 import { Check, Copy, ExternalLink, KeyRound, type LucideIcon } from "lucide-react";
@@ -12,11 +12,11 @@ import { Database, Map, MonitorCheck, MonitorPlay, Headset } from "lucide-react"
 import { PAINEIS_DA_TV, type PainelDaTv } from "@/components/painel-tv/painel-helpers";
 
 const DESCRICAO: Record<PainelDaTv, string> = {
-  ti: "Pendente, atribuído, em desenvolvimento, concluído e enviado, com alerta de cliente parado.",
-  qualidade: "Verificar, analisar e homologar, com a fatia de cada etapa.",
-  atendimento: "As conversas do chat por situação, com as abas trocando sozinhas.",
-  mapa: "Mato Grosso do Sul com os chamados abertos de cada entidade e os backups atrasados.",
-  backups: "Quem está sem backup e os envios do dia, sistema por sistema.",
+  ti: "Pending, assigned, in development, done and sent, with a stalled-customer alert.",
+  qualidade: "Verify, analyze and approve, with each stage's share.",
+  atendimento: "Chat conversations by status, with tabs switching on their own.",
+  mapa: "Mato Grosso do Sul with each entity's open tickets and overdue backups.",
+  backups: "Who has no backup and the day's uploads, system by system.",
 };
 
 const ICONE: Record<PainelDaTv, LucideIcon> = {
@@ -41,7 +41,7 @@ function BotaoDeCopiar({ texto }: { texto: string }) {
       }}
     >
       {copiado ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-      {copiado ? "Copiado" : "Copiar link"}
+      {copiado ? "Copied" : "Copy link"}
     </button>
   );
 }
@@ -53,15 +53,15 @@ export function PaineisDeTvDosRelatorios({ workspaceSlug }: { workspaceSlug: str
     <section>
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-14 font-semibold text-primary">Painéis de TV</h2>
-          <p className="text-12 text-tertiary">Telas de parede, em tempo real. Abrem em uma aba nova.</p>
+          <h2 className="text-14 font-semibold text-primary">TV panels</h2>
+          <p className="text-12 text-tertiary">Wall screens, in real time. They open in a new tab.</p>
         </div>
         <a
           href={`/${workspaceSlug}/settings/paineis-tv`}
           className="inline-flex items-center gap-1 rounded-md border border-subtle px-3 py-1.5 text-12 text-secondary hover:text-primary"
         >
           <KeyRound className="size-3.5" />
-          Chaves e links para TV
+          Keys and links for TV
         </a>
       </div>
 

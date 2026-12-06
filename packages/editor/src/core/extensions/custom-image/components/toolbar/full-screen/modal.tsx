@@ -206,7 +206,7 @@ function ImageFullScreenModalWithoutPortal(props: Props) {
       })}
       role="dialog"
       aria-modal="true"
-      aria-label="Visualizador de imagem em tela cheia"
+      aria-label="Full-screen image viewer"
     >
       <div
         ref={modalRef}
@@ -217,7 +217,7 @@ function ImageFullScreenModalWithoutPortal(props: Props) {
           type="button"
           onClick={handleClose}
           className="absolute top-10 right-10 grid size-8 place-items-center"
-          aria-label="Fechar visualizador de imagem"
+          aria-label="Close image viewer"
         >
           <CloseIcon className="size-8 text-white/60 transition-colors hover:text-white" />
         </button>
@@ -286,7 +286,7 @@ function ImageFullScreenModalWithoutPortal(props: Props) {
               type="button"
               onClick={() => window.open(src, "_blank")}
               className="grid size-8 flex-shrink-0 place-items-center text-white/60 transition-colors duration-200 hover:text-white"
-              aria-label="Abrir imagem em nova aba"
+              aria-label="Open image in new tab"
             >
               <NewTabIcon className="size-4" />
             </button>

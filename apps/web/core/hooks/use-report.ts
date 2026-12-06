@@ -1,13 +1,13 @@
 /**
- * Dados de um relatório gerencial (`/workspaces/:slug/reports/:reportId/`).
- * Mantém o resultado anterior enquanto um filtro novo carrega, para a tela não
- * piscar a cada troca.
+ * Data for a management report (`/workspaces/:slug/reports/:reportId/`).
+ * Keeps the previous result while a new filter loads, so the screen does not
+ * flicker on every change.
  */
 import useSWR from "swr";
 import reportsService, { type ReportFilters } from "@/services/reports.service";
 
 type TUseReportOptions = {
-  /** Atualização periódica em ms (painel de TV); 0 desliga. */
+  /** Polling interval in ms (TV panel); 0 turns it off. */
   refreshInterval?: number;
 };
 
@@ -28,8 +28,8 @@ export function useReport<T = any>(
 }
 
 /**
- * Os chamados de uma pessoa no analítico por usuário, paginados. Só busca com
- * `ativo`: a linha do relatório carrega a lista quando o usuário a expande.
+ * A person's tickets in the per-user analytics, paginated. Only fetches when
+ * `ativo` is set: the report row loads the list when the user expands it.
  */
 export function useChamadosDoUsuario<T = any>(
   workspaceSlug: string | undefined,

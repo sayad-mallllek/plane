@@ -1,38 +1,38 @@
 /**
- * Migração de ARQUIVOS do SAC legado (MySQL) → anexos do Plane.
+ * Migration of FILES from the legacy service desk (MySQL) → Plane attachments.
  *
- * Complementa `migrate-sac.ts`, que migra chamados/mensagens/visitas mas NÃO
- * traz nenhum arquivo. Aqui vêm:
- *   1. anexos das mensagens  (mensagens.mensagens_caminho_arquivo)  → issue_attachments
- *   2. arquivo da visita     (visita.visita_arquivo)                → file_assets (entidade = visita)
- *   3. disco virtual         (arquivos.caminho)                     → file_assets (workspace)
+ * Complements `migrate-sac.ts`, which migrates tickets/messages/visits but brings NO
+ * files. Here come:
+ *   1. message attachments  (mensagens.mensagens_caminho_arquivo)  → issue_attachments
+ *   2. visit file           (visita.visita_arquivo)                → file_assets (entity = visit)
+ *   3. virtual disk         (arquivos.caminho)                     → file_assets (workspace)
  *
- * O binário e o registro são migrados em etapas independentes, porque o
- * repositório de arquivos do legado costuma estar em outra máquina/rede:
+ * The binary and the record are migrated in independent steps, because the
+ * legacy file repository is usually on another machine/network:
  *
- *   - SEM fonte configurada: cria o registro do anexo com o caminho legado em
- *     `attributes.legacy_path` e `attributes.pending_import = true`. Nenhum dado
- *     de catálogo se perde e o download pode ser feito depois.
- *   - COM fonte configurada (LEGACY_FILES_BASE ou LEGACY_FILES_DIR): baixa o
- *     binário, grava no storage do Plane (S3 ou disco, conforme a instância) e
- *     marca o anexo como importado.
+ *   - WITHOUT a configured source: creates the attachment record with the legacy path in
+ *     `attributes.legacy_path` and `attributes.pending_import = true`. No catalog
+ *     data is lost and the download can be done later.
+ *   - WITH a configured source (LEGACY_FILES_BASE or LEGACY_FILES_DIR): downloads the
+ *     binary, saves it in the Plane storage (S3 or disk, depending on the instance) and
+ *     marks the attachment as imported.
  *
- * Rodar duas vezes é seguro: os registros são deduplicados por
- * (externalSource, externalId) e um segundo passe apenas completa o que ficou
- * pendente.
+ * Running twice is safe: records are deduplicated by
+ * (externalSource, externalId) and a second pass only completes what stayed
+ * pending.
  *
- * Uso:
+ * Usage:
  *   DATABASE_URL=postgresql://... \
  *   WORKSPACE_SLUG=quality \
- *   LEGACY_FILES_BASE=http://servidor-legado            # ou
- *   LEGACY_FILES_DIR=/mnt/sac                           # diretório montado
+ *   LEGACY_FILES_BASE=http://legacy-server              # or
+ *   LEGACY_FILES_DIR=/mnt/sac                           # mounted directory
  *   bun run scripts/migrate-sac-files.ts
  *
- * Opções (env):
- *   DRY_RUN=true        - não escreve nada
- *   BATCH_SIZE=200      - registros por lote
- *   LIMIT_RECORDS=0     - processa no máximo N anexos de mensagens (0 = todos)
- *   PENDING_ONLY=true   - só baixa binários de anexos já registrados
+ * Options (env):
+ *   DRY_RUN=true        - writes nothing
+ *   BATCH_SIZE=200      - records per batch
+ *   LIMIT_RECORDS=0     - processes at most N message attachments (0 = all)
+ *   PENDING_ONLY=true   - only downloads binaries of already registered attachments
  *   SKIP_MESSAGES / SKIP_VISITS / SKIP_DISCO = true
  *   FETCH_TIMEOUT_MS=20000
  */
@@ -88,7 +88,7 @@ function log(msg: string) {
   console.log(`[sac-files] ${msg}`);
 }
 
-// ── Tipos de arquivo ──────────────────────────────────────────────────────────
+// ── File types ──────────────────────────────────────────────────────────
 
 const MIME_BY_EXT: Record<string, string> = {
   png: "image/png",
@@ -125,18 +125,18 @@ export function mimeFor(fileName: string): string {
   return MIME_BY_EXT[ext] ?? "application/octet-stream";
 }
 
-/** Nome do arquivo a partir do caminho legado (sempre com separador "/"). */
+/** File name from the legacy path (always with "/" separator). */
 export function fileNameFor(legacyPath: string): string {
   return legacyPath.split("/").filter(Boolean).pop() ?? "arquivo";
 }
 
-/** Chave de storage determinística — reprocessar não duplica objeto. */
+/** Deterministic storage key — reprocessing does not duplicate an object. */
 export function assetKeyFor(scope: string, ownerId: string, legacyId: string | number, legacyPath: string): string {
   const safeName = fileNameFor(legacyPath).replace(/[^A-Za-z0-9._-]/g, "_");
   return `${scope}/${ownerId}/legacy/${legacyId}-${safeName}`;
 }
 
-// ── Leitura do arquivo legado ─────────────────────────────────────────────────
+// ── Reading the legacy file ─────────────────────────────────────────────────
 
 async function readLegacyFile(legacyPath: string): Promise<Blob | null> {
   const relative = legacyPath.replace(/^\/+/, "");
@@ -155,8 +155,8 @@ async function readLegacyFile(legacyPath: string): Promise<Blob | null> {
     });
     if (!res.ok) return null;
     const buffer = await res.arrayBuffer();
-    // Servidores mal configurados devolvem uma página HTML com 200 no lugar do
-    // arquivo; um "arquivo" HTML minúsculo é quase sempre isso.
+    // Misconfigured servers return an HTML page with 200 in place of the
+    // file; a tiny HTML "file" is almost always that.
     const contentType = res.headers.get("content-type") ?? "";
     if (contentType.includes("text/html") && !relative.toLowerCase().endsWith(".html")) return null;
     return new Blob([buffer], {type: mimeFor(relative)});
@@ -165,7 +165,7 @@ async function readLegacyFile(legacyPath: string): Promise<Blob | null> {
   }
 }
 
-/** Baixa e grava o binário; devolve o tamanho ou null quando indisponível. */
+/** Downloads and saves the binary; returns the size or null when unavailable. */
 async function importBinary(assetKey: string, legacyPath: string): Promise<number | null> {
   if (!HAS_SOURCE) return null;
   const blob = await readLegacyFile(legacyPath);
@@ -174,7 +174,7 @@ async function importBinary(assetKey: string, legacyPath: string): Promise<numbe
   return blob.size;
 }
 
-// ── 1. Anexos das mensagens → issue_attachments ───────────────────────────────
+// ── 1. Message attachments → issue_attachments ───────────────────────────────
 
 type MensagemArquivo = {
   mensagens_id: number;
@@ -185,12 +185,12 @@ type MensagemArquivo = {
 };
 
 async function migrateMessageAttachments(conn: any, chamadoMap: Map<number, {id: string; projectId: string; workspaceId: string}>) {
-  log("\n📎  Anexos de mensagens → issue_attachments");
+  log("\n📎  Message attachments → issue_attachments");
   const [countRow] = await conn.query(
     `SELECT COUNT(*) AS total FROM mensagens
      WHERE mensagens_status = 1 AND mensagens_caminho_arquivo IS NOT NULL AND mensagens_caminho_arquivo <> ''`
   );
-  log(`  Total no legado: ${countRow[0].total}`);
+  log(`  Total in the legacy: ${countRow[0].total}`);
 
   let lastId = 0;
   let processed = 0;
@@ -213,11 +213,11 @@ async function migrateMessageAttachments(conn: any, chamadoMap: Map<number, {id:
       if (LIMIT_RECORDS > 0 && processed >= LIMIT_RECORDS) break;
     }
 
-    if (processed % 1000 === 0 || rows.length < BATCH_SIZE) log(`  Processados ${processed}`);
+    if (processed % 1000 === 0 || rows.length < BATCH_SIZE) log(`  Processed ${processed}`);
     if (rows.length < BATCH_SIZE) break;
     if (LIMIT_RECORDS > 0 && processed >= LIMIT_RECORDS) break;
   }
-  log(`  ✅  ${processed} anexos de mensagens avaliados`);
+  log(`  ✅  ${processed} message attachments evaluated`);
 }
 
 async function importMessageAttachment(
@@ -236,7 +236,7 @@ async function importMessageAttachment(
     where: {externalSource: SOURCE, externalId, deletedAt: null},
   });
 
-  // Já registrado e já importado → nada a fazer.
+  // Already registered and already imported → nothing to do.
   if (existing && (existing.attributes as any)?.pending_import !== true) {
     stats.skipped++;
     return;
@@ -328,15 +328,15 @@ async function upsertFileAsset(args: {
   else await prisma.fileAsset.create({data});
 }
 
-// ── 2. Arquivo da visita ──────────────────────────────────────────────────────
+// ── 2. Visit file ──────────────────────────────────────────────────────
 
 async function migrateVisitFiles(conn: any, workspaceId: string) {
-  log("\n🚗  Arquivos de visitas → file_assets");
+  log("\n🚗  Visit files → file_assets");
   const [rows] = (await conn.query(
     `SELECT visita_id, visita_arquivo FROM visita
      WHERE visita_status = 1 AND visita_arquivo IS NOT NULL AND visita_arquivo <> ''`
   )) as [Array<{visita_id: number; visita_arquivo: string}>, unknown];
-  log(`  Encontrados: ${rows.length}`);
+  log(`  Found: ${rows.length}`);
 
   for (const row of rows) {
     const visit = await prisma.technicalVisit.findFirst({
@@ -372,7 +372,7 @@ async function migrateVisitFiles(conn: any, workspaceId: string) {
     size === null ? stats.pending++ : stats.downloaded++;
     stats.registered++;
   }
-  log(`  ✅  ${rows.length} arquivos de visita avaliados`);
+  log(`  ✅  ${rows.length} visit files evaluated`);
 }
 
 // ── 3. Disco virtual ──────────────────────────────────────────────────────────
@@ -386,7 +386,7 @@ async function migrateDiscoVirtual(conn: any, workspaceId: string) {
      LEFT JOIN discovirtual d ON d.discovirtual_id = a.arquivos_discovirtual_id
      WHERE a.status = 1`
   )) as [Array<any>, unknown];
-  log(`  Encontrados: ${rows.length}`);
+  log(`  Found: ${rows.length}`);
 
   for (const row of rows) {
     const assetKey = assetKeyFor("disco", workspaceId, row.arquivos_id, row.caminho);
@@ -417,34 +417,34 @@ async function migrateDiscoVirtual(conn: any, workspaceId: string) {
     size === null ? stats.pending++ : stats.downloaded++;
     stats.registered++;
   }
-  log(`  ✅  ${rows.length} arquivos do disco virtual avaliados`);
+  log(`  ✅  ${rows.length} virtual disk files evaluated`);
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 async function main() {
-  log(`Iniciando migração de arquivos${DRY_RUN ? " (DRY RUN)" : ""}`);
+  log(`Starting file migration${DRY_RUN ? " (DRY RUN)" : ""}`);
   log(`MySQL: ${MYSQL_CONFIG.database}@${MYSQL_CONFIG.host}`);
   log(
     HAS_SOURCE
-      ? `Fonte dos binários: ${FILES_DIR ? `diretório ${FILES_DIR}` : `HTTP ${FILES_BASE}`}`
-      : "⚠️  Nenhuma fonte de binários configurada (LEGACY_FILES_BASE / LEGACY_FILES_DIR): " +
-          "os anexos serão registrados como pendentes, com o caminho legado preservado."
+      ? `Binary source: ${FILES_DIR ? `directory ${FILES_DIR}` : `HTTP ${FILES_BASE}`}`
+      : "⚠️  No binary source configured (LEGACY_FILES_BASE / LEGACY_FILES_DIR): " +
+              "attachments will be registered as pending, with the legacy path preserved."
   );
 
   const workspace = await prisma.workspace.findFirst({where: {slug: WORKSPACE_SLUG, deletedAt: null}});
   if (!workspace) {
-    log(`❌  Workspace '${WORKSPACE_SLUG}' não encontrado.`);
+    log(`❌  Workspace '${WORKSPACE_SLUG}' not found.`);
     process.exit(1);
   }
 
   const mysql2 = await import("mysql2/promise");
-  // `as any`: os overloads de ConnectionOptions do mysql2 não aceitam `ssl: false`
-  // literal, embora o driver aceite (mesmo padrão de migrate-sac.ts).
+  // `as any`: the mysql2 ConnectionOptions overloads do not accept a literal `ssl: false`,
+  // although the driver accepts it (same pattern as migrate-sac.ts).
   const conn = await mysql2.createConnection({...MYSQL_CONFIG} as any);
-  log("✅  MySQL conectado");
+  log("✅  MySQL connected");
 
-  // chamado legado → issue migrada
+  // legacy ticket → migrated issue
   const issues = await prisma.issue.findMany({
     where: {workspaceId: workspace.id, externalSource: "sac_migration", deletedAt: null},
     select: {id: true, projectId: true, workspaceId: true, externalId: true},
@@ -453,8 +453,8 @@ async function main() {
   for (const issue of issues) {
     if (issue.externalId) chamadoMap.set(Number(issue.externalId), issue);
   }
-  log(`✅  ${chamadoMap.size} chamados migrados localizados`);
-  if (chamadoMap.size === 0) log("⚠️  Rode scripts/migrate-sac.ts antes: sem chamados não há onde anexar.");
+  log(`✅  ${chamadoMap.size} migrated tickets found`);
+  if (chamadoMap.size === 0) log("⚠️  Run scripts/migrate-sac.ts first: without tickets there is nowhere to attach.");
 
   if (!SKIP_MESSAGES) await migrateMessageAttachments(conn, chamadoMap);
   if (!SKIP_VISITS) await migrateVisitFiles(conn, workspace.id);
@@ -465,25 +465,25 @@ async function main() {
   await pgPool.end();
 
   log("\n══════════════════════════════════════════════════");
-  log("  Migração de arquivos concluída");
-  log(`  Registrados:        ${stats.registered}`);
-  log(`  Binários baixados:  ${stats.downloaded}`);
-  log(`  Pendentes:          ${stats.pending}`);
-  log(`  Ignorados:          ${stats.skipped}`);
-  log(`  Falhas:             ${stats.failed}`);
+  log("  File migration finished");
+  log(`  Registered:          ${stats.registered}`);
+  log(`  Binaries downloaded: ${stats.downloaded}`);
+  log(`  Pending:             ${stats.pending}`);
+  log(`  Skipped:             ${stats.skipped}`);
+  log(`  Failed:              ${stats.failed}`);
   if (!HAS_SOURCE && stats.pending > 0) {
     log("");
-    log("  Para baixar os binários depois, rode de novo com a fonte configurada:");
-    log("    LEGACY_FILES_BASE=http://<host-do-legado> PENDING_ONLY=true bun run scripts/migrate-sac-files.ts");
+    log("  To download the binaries later, run again with the source configured:");
+    log("    LEGACY_FILES_BASE=http://<legacy-host> PENDING_ONLY=true bun run scripts/migrate-sac-files.ts");
   }
-  if (DRY_RUN) log("  ⚠️  DRY RUN — nada foi escrito");
+  if (DRY_RUN) log("  ⚠️  DRY RUN — nothing was written");
   log("══════════════════════════════════════════════════");
 }
 
-// Executa só quando chamado como script (permite importar as funções puras nos testes).
+// Runs only when called as a script (lets tests import the pure functions).
 if (import.meta.main) {
   main().catch((e) => {
-    console.error("[sac-files] falhou:", e);
+    console.error("[sac-files] failed:", e);
     process.exit(1);
   });
 }

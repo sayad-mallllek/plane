@@ -1,28 +1,28 @@
 # @mateusseiboth/widgets-aviao
 
-SDK dos widgets da página inicial: hooks React (`useWorkerItems`, `useIntakes`,
-`useStats`, `useUsers`, `useEntities`...), APIs de dados, armazenamento local,
-avisos, interface e o contrato com a plataforma (permissões, limites, ciclo de
-vida, eventos e erros). Cada chamada de dados exige a permissão declarada no
-`manifest.json` do widget.
+SDK for home page widgets: React hooks (`useWorkerItems`, `useIntakes`,
+`useStats`, `useUsers`, `useEntities`...), data APIs, local storage,
+notices, UI and the contract with the platform (permissions, limits, lifecycle,
+events and errors). Every data call requires the permission declared in the
+widget's `manifest.json`.
 
-## Instalar
+## Install
 
-O pacote **não está no npm**. Cada instância serve o SDK e um projeto de exemplo:
+The package is **not on npm**. Each instance serves the SDK and an example project:
 
 ```bash
-npm install https://<sua-instância>/sdk/widgets-aviao.tgz          # a última versão
-npm install https://<sua-instância>/sdk/widgets-aviao-1.0.0.tgz    # versão fixa
+npm install https://<your-instance>/sdk/widgets-aviao.tgz          # the latest version
+npm install https://<your-instance>/sdk/widgets-aviao-1.0.0.tgz    # pinned version
 ```
 
-- `https://<sua-instância>/sdk/widget-exemplo.zip`: projeto Vite mínimo que compila
-  e vira um widget instalável (com o SDK em `vendor/`).
-- A referência completa fica em `/<espaço>/developers/widgets`, com os comandos já
-  montados para a instância aberta.
+- `https://<your-instance>/sdk/widget-exemplo.zip`: minimal Vite project that builds
+  into an installable widget (with the SDK in `vendor/`).
+- The full reference is at `/<workspace>/developers/widgets`, with the commands
+  already assembled for the open instance.
 
-Pelo repositório: o npm não instala uma subpasta de monorepo direto do git
-(`npm install git+ssh://…` instalaria a raiz). Clone, rode `npm install && npm run build`
-nesta pasta e instale `dist/publico/widgets-aviao.tgz`.
+From the repository: npm does not install a monorepo subfolder straight from git
+(`npm install git+ssh://…` would install the root). Clone, run `npm install && npm run build`
+in this folder and install `dist/publico/widgets-aviao.tgz`.
 
 ## Build
 
@@ -30,32 +30,32 @@ nesta pasta e instale `dist/publico/widgets-aviao.tgz`.
 pnpm --filter @mateusseiboth/widgets-aviao build
 ```
 
-1. `vite build`: `dist/index.mjs` e `dist/index.cjs` (React fica de fora).
-2. `tsc --emitDeclarationOnly`: os `.d.ts` em `dist/`.
-3. `scripts/gerar-referencia.ts`: `referencia.json`, a referência lida do código
-   pelo compilador TypeScript. Descrições, parâmetros, retornos, exemplos (`@example`)
-   e permissões (`@permission`) saem do JSDoc; manifesto, permissões, ciclo de vida,
-   eventos, erros e limites, de `src/contrato.ts`.
-4. `scripts/empacotar.ts`: `dist/publico/widgets-aviao-<versão>.tgz`,
-   `dist/publico/widgets-aviao.tgz` (formato do `npm pack`, com o `publishConfig`
-   aplicado) e `dist/publico/widget-exemplo.zip` (a pasta `exemplo/` com o tarball).
+1. `vite build`: `dist/index.mjs` and `dist/index.cjs` (React is left out).
+2. `tsc --emitDeclarationOnly`: the `.d.ts` files in `dist/`.
+3. `scripts/gerar-referencia.ts`: `referencia.json`, the reference read from the code
+   by the TypeScript compiler. Descriptions, parameters, returns, examples (`@example`)
+   and permissions (`@permission`) come from the JSDoc; manifest, permissions, lifecycle,
+   events, errors and limits, from `src/contrato.ts`.
+4. `scripts/empacotar.ts`: `dist/publico/widgets-aviao-<version>.tgz`,
+   `dist/publico/widgets-aviao.tgz` (`npm pack` format, with the `publishConfig`
+   applied) and `dist/publico/widget-exemplo.zip` (the `exemplo/` folder with the tarball).
 
-O build do web (`apps/web/vite.config.ts`) copia `dist/publico/` para `public/sdk/`,
-que vira `build/client/sdk/`. Sem o SDK empacotado, o build do web falha.
+The web build (`apps/web/vite.config.ts`) copies `dist/publico/` to `public/sdk/`,
+which becomes `build/client/sdk/`. Without the packaged SDK, the web build fails.
 
-## Regras para mexer no SDK
+## Rules for changing the SDK
 
-- Todo export público precisa de JSDoc, e todo hook e método de API de `@param`,
-  `@returns` e `@example`. O teste `tests/referencia.test.ts` reprova export fora da
-  referência, item sem descrição e `referencia.json` velho: rode `pnpm run referencia`
-  (ou o build) e versione o JSON.
-- Permissões e limites de `src/contrato.ts` espelham a validação do api-ts; o teste
-  `apps/api-ts/tests/unit/widget-contrato-do-sdk.test.ts` confere os dois lados.
-- O widget recebe `react`, `react/jsx-runtime` e este SDK da plataforma
-  (`apps/web/core/lib/plugin-module-runtime.ts`): o bundle do widget deve deixá-los
-  como `external`.
+- Every public export needs JSDoc, and every hook and API method needs `@param`,
+  `@returns` and `@example`. The `tests/referencia.test.ts` test fails an export missing
+  from the reference, an item without a description and a stale `referencia.json`: run
+  `pnpm run referencia` (or the build) and commit the JSON.
+- The permissions and limits in `src/contrato.ts` mirror the api-ts validation; the test
+  `apps/api-ts/tests/unit/widget-contrato-do-sdk.test.ts` checks both sides.
+- The widget receives `react`, `react/jsx-runtime` and this SDK from the platform
+  (`apps/web/core/lib/plugin-module-runtime.ts`): the widget bundle must leave them
+  as `external`.
 
 ```bash
-bun test                  # referência, empacotador, workspace_slug
+bun test                  # reference, packager, workspace_slug
 ./node_modules/.bin/tsc --noEmit
 ```

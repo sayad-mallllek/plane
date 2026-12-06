@@ -5,7 +5,7 @@ import { getWorkspaceOrFail, getProjectOrFail, requireWorkspaceMember } from "@u
 
 const requireProjetoDoEspaco = async (workspaceId: string, projectId: string) => {
   const projeto = await prisma.project.findFirst({ where: { id: projectId, workspaceId, deletedAt: null }, select: { id: true } });
-  if (!projeto) throw { status: 404, message: "Projeto não encontrado." };
+  if (!projeto) throw { status: 404, message: "Project not found." };
 };
 import { EProjectAction, requireProjectAction } from "@utils/permission-checks";
 import { serializeModule, serializeIssue, ISSUE_INCLUDE, isoDate } from "@utils/serialize";
@@ -17,17 +17,17 @@ const MODULE_INCLUDE = {
   _count:  { select: { moduleIssues: { where: { deletedAt: null } } } },
 } as const;
 
-/** Grupos de etapa que o módulo distribui, na ordem em que a tela os mostra. */
+/** State groups the module breaks down, in the order the screen shows them. */
 const GRUPOS = ["backlog", "unstarted", "started", "completed", "cancelled"] as const;
 type Grupo = (typeof GRUPOS)[number];
 
 const zerado = () => Object.fromEntries(GRUPOS.map((g) => [g, 0])) as Record<Grupo, number>;
 
 /**
- * Contagem de chamados e soma dos pontos de estimativa, por grupo de etapa.
+ * Count of tickets and sum of estimate points, per stage group.
  *
- * A soma de pontos ignora o que não for numérico: uma estimativa por categoria
- * ("P"/"M"/"G") não vira ponto (ver @utils/estimate).
+ * The points sum ignores anything non-numeric: a per-category estimate
+ * ("P"/"M"/"G") does not become points (see @utils/estimate).
  */
 async function withIssueCounts(mod: any): Promise<any> {
   const vinculos = await prisma.moduleIssue.findMany({
@@ -73,9 +73,9 @@ export const moduleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pr
 
   // ── Modules list — returns IModule[] (plain array, frontend expects forEach) ──
 
-  // Leitura aberta a qualquer membro do espaço: o modal de abrir chamado pelo
-  // chat escolhe o módulo de QUALQUER sistema, inclusive os de que a pessoa não
-  // é membro. Escrever continua exigindo o vínculo (rotas abaixo).
+  // Read open to any workspace member: the modal for opening a ticket from the
+  // chat picks the module of ANY system, including those the person is not
+  // a member of. Writing still requires the link (routes below).
   .get("/modules/", async ({ params: { slug, project_id }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);
@@ -96,7 +96,7 @@ export const moduleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pr
     const { member } = await getProjectOrFail(ws.id, project_id, user.id);
     await requireProjectAction(ws.id, project_id, user.id, EProjectAction.MODULE_MANAGE);
     const b = body as any;
-    if (!b.name) { set.status = 400; return { detail: "O nome é obrigatório." }; }
+    if (!b.name) { set.status = 400; return { detail: "Name is required." }; }
     const mod = await prisma.module.create({
       data: {
         projectId: project_id, workspaceId: ws.id,
@@ -212,7 +212,7 @@ export const moduleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pr
       data: toCreate.map(issueId => ({ moduleId: module_id, issueId, workspaceId: ws.id, projectId: project_id })),
     });
     set.status = 201;
-    return { message: `${toCreate.length} chamados adicionados.` };
+    return { message: `${toCreate.length} tickets added.` };
   })
 
   .delete("/modules/:module_id/issues/:issue_id/", async ({ params: { slug, project_id, module_id, issue_id }, user, set }) => {
@@ -236,7 +236,7 @@ export const moduleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pr
       skipDuplicates: true,
     });
     set.status = 201;
-    return { message: `${memberIds.length} membros adicionados.` };
+    return { message: `${memberIds.length} members added.` };
   })
 
   .delete("/modules/:module_id/members/:member_id/", async ({ params: { slug, project_id, module_id, member_id }, user, set }) => {
@@ -261,7 +261,7 @@ export const moduleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pr
     const ws = await getWorkspaceOrFail(slug);
     await getProjectOrFail(ws.id, project_id, user.id);
     const b = body as any;
-    if (!b.url) { set.status = 400; return { detail: "A URL é obrigatória." }; }
+    if (!b.url) { set.status = 400; return { detail: "URL is required." }; }
     const link = await prisma.moduleLink.create({
       data: { moduleId: module_id, workspaceId: ws.id, projectId: project_id, url: b.url, title: b.title ?? "", createdById: user.id },
     });
@@ -275,7 +275,7 @@ export const moduleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pr
     const link = await prisma.moduleLink.findFirst({
       where: { id: link_id, moduleId: module_id, projectId: project_id, workspaceId: ws.id, deletedAt: null },
     });
-    if (!link) { set.status = 404; return { detail: "Link não encontrado." }; }
+    if (!link) { set.status = 404; return { detail: "Link not found." }; }
     await prisma.moduleLink.update({ where: { id: link_id }, data: { deletedAt: new Date() } });
     set.status = 204;
     return null;

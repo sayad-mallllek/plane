@@ -1,10 +1,10 @@
 /**
- * Service da denúncia interna. Qualquer membro denuncia; ler exige
- * `denuncia.read` (checado na rota).
+ * Internal report service. Any member can report; reading requires
+ * `denuncia.read` (checked in the route).
  *
- * ANÔNIMA = NADA LIGA AO AUTOR. Este service não publica evento em tempo
- * real, não avisa ninguém e não grava auditoria: cada um desses deixaria um
- * instante preciso ao lado do usuário logado. O registro leva só o dia.
+ * ANONYMOUS = NOTHING LINKS TO THE AUTHOR. This service does not publish a real-time
+ * event, does not notify anyone and does not write an audit entry: each of those would leave a
+ * precise timestamp next to the logged-in user. The record carries only the day.
  */
 import type { DenunciaDao, DenunciaRow } from "@modules/denuncia/denuncia.dao";
 import { formatDiaLocal, validateDenunciaInput } from "@modules/denuncia/denuncia.rules";
@@ -39,7 +39,7 @@ export function createDenunciaService({ dao, now, timeZone }: DenunciaDeps) {
   return {
     async create(ctx: DenunciaContext, body: Record<string, unknown>) {
       const { data, errors } = validateDenunciaInput(body);
-      requireNoFieldErrors(errors, "Revise os campos da denúncia.");
+      requireNoFieldErrors(errors, "Review the report fields.");
       const dia = formatDiaLocal(now(), timeZone);
       const linha = await dao.create({
         workspaceId: ctx.workspaceId,

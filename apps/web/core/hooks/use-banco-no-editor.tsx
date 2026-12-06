@@ -1,7 +1,7 @@
 /**
- * O "/banco" e o bloco do banco anexado, para todo editor do web (rico e de
- * comentário). O bloco entra sempre (senão o texto que já tem banco perderia o
- * bloco); o item do "/" só quando o gerenciador de backups está ativo.
+ * The "/banco" command and the attached bank block, for every web editor (rich and
+ * comment). The block is always added (otherwise text that already has a bank would lose its
+ * block); the "/" item only when the backup manager is active.
  */
 import { useMemo, useState } from "react";
 import { Database } from "lucide-react";
@@ -17,8 +17,8 @@ const SLUG_DO_PLUGIN_DE_BACKUPS = "backup-manager";
 const buildItemDoBanco = (seletor: SeletorDeBanco): TSlashCommandExtraOption => ({
   commandKey: "banco-anexo",
   key: "banco-anexo",
-  title: "Banco",
-  description: "Anexar o banco de um cliente",
+  title: "Database",
+  description: "Attach a customer database",
   searchTerms: ["banco", "backup", "bkp", "base"],
   icon: <Database className="size-3.5" />,
   section: "general",
@@ -43,7 +43,7 @@ export function useBancoNoEditor({ workspaceSlug, projectId }: { workspaceSlug: 
     () => (isPluginAtivo ? [buildItemDoBanco(seletor)] : []),
     [isPluginAtivo, seletor]
   );
-  // Montado junto do editor: fica dentro da janela (modal, peek) que o abriu.
+  // Mounted together with the editor: it stays inside the window (modal, peek) that opened it.
   const seletorModal = isPluginAtivo ? <SeletorDeBancoModal seletor={seletor} /> : null;
 
   return { extensions, slashCommandAdditionalOptions, seletorModal };

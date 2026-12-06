@@ -37,27 +37,27 @@ export const useCollaborativePageActions = (props: Props) => {
     () => ({
       [DocumentCollaborativeEvents.lock.client]: {
         execute: (shouldSync?: boolean, recursive?: boolean) => page.lock({ shouldSync, recursive }),
-        errorMessage: "Não foi possível bloquear a página. Tente novamente mais tarde.",
+        errorMessage: "Could not lock the page. Please try again later.",
       },
       [DocumentCollaborativeEvents.unlock.client]: {
         execute: (shouldSync?: boolean, recursive?: boolean) => page.unlock({ shouldSync, recursive }),
-        errorMessage: "Não foi possível desbloquear a página. Tente novamente mais tarde.",
+        errorMessage: "Could not unlock the page. Please try again later.",
       },
       [DocumentCollaborativeEvents.archive.client]: {
         execute: (shouldSync?: boolean) => page.archive({ shouldSync }),
-        errorMessage: "Não foi possível arquivar a página. Tente novamente mais tarde.",
+        errorMessage: "Could not archive the page. Please try again later.",
       },
       [DocumentCollaborativeEvents.unarchive.client]: {
         execute: (shouldSync?: boolean) => page.restore({ shouldSync }),
-        errorMessage: "Não foi possível restaurar a página. Tente novamente mais tarde.",
+        errorMessage: "Could not restore the page. Please try again later.",
       },
       [DocumentCollaborativeEvents["make-public"].client]: {
         execute: (shouldSync?: boolean) => page.makePublic({ shouldSync }),
-        errorMessage: "Não foi possível tornar a página pública. Tente novamente mais tarde.",
+        errorMessage: "Could not make the page public. Please try again later.",
       },
       [DocumentCollaborativeEvents["make-private"].client]: {
         execute: (shouldSync?: boolean) => page.makePrivate({ shouldSync }),
-        errorMessage: "Não foi possível tornar a página privada. Tente novamente mais tarde.",
+        errorMessage: "Could not make the page private. Please try again later.",
       },
     }),
     [page]
@@ -80,7 +80,7 @@ export const useCollaborativePageActions = (props: Props) => {
         if (actionDetails?.errorMessage) {
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
+            title: "Error!",
             message: actionDetails.errorMessage,
           });
         }

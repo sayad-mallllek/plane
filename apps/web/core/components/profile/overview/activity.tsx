@@ -41,8 +41,8 @@ export const ProfileActivity = observer(function ProfileActivity() {
       : null
   );
 
-  // Atividade sem frase sairia como uma linha só com o avatar (ver
-  // `hasActivityMessage`): é melhor não listar do que listar em branco.
+  // An activity without a sentence would come out as a single row with just the avatar (see
+  // `hasActivityMessage`): better not to list it than to list it blank.
   const atividades = (userProfileActivity?.results ?? []).filter(hasActivityMessage);
 
   return (

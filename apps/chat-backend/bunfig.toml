@@ -7,14 +7,14 @@ timeout = 30_000
 [bundle]
 target = "bun"
 
-# Path aliases — espelham o tsconfig para o Bun resolver nativamente
+# Path aliases — mirror the tsconfig so Bun resolves them natively
 [alias]
 "@" = "./src"
 "@db" = "./src/db.ts"
 "@generated" = "./generated"
 "@tests" = "./tests"
 "@scripts" = "./scripts"
-# Só para os testes: conferem que o chat usa as mesmas ações do catálogo do api-ts.
+# Tests only: check that the chat uses the same actions as the api-ts catalog.
 "@api-ts" = "../api-ts/src"
-# O catálogo do api-ts importa `@utils/acoes-do-chat`: o alias de lá, só para os testes.
+# The api-ts catalog imports `@utils/acoes-do-chat`: the alias for it, tests only.
 "@utils" = "../api-ts/src/utils"

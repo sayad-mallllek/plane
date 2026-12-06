@@ -61,7 +61,7 @@ export const CoreEditorExtensionsWithoutProps = [
   CustomTextAlignExtension,
   CustomCalloutExtensionConfig,
   CustomColorExtension,
-  // O anexo (arquivo ou vídeo) vale para o texto rico e para documentos.
+  // The attachment (file or video) applies to rich text and to documents.
   AttachmentExtensionConfig,
   ...CoreEditorAdditionalExtensionsWithoutProps,
 ];

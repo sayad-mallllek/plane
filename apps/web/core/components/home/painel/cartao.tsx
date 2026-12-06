@@ -10,8 +10,8 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@plane/utils";
 
 /**
- * Casca dos cartões do painel. No claro o cartão é branco sobre o fundo cinza
- * da página; no escuro ele sobe um degrau (`layer-1`) para não afundar no fundo.
+ * Shell of the panel cards. In light mode the card is white over the gray background
+ * of the page; in dark mode it steps up a level (`layer-1`) so it does not sink into the background.
  */
 export const CLASSE_DO_CARTAO = "rounded-2xl border border-subtle bg-surface-1 shadow-raised-100 dark:bg-layer-1";
 
@@ -21,7 +21,7 @@ type TCartaoProps = {
   acao?: ReactNode;
   children: ReactNode;
   className?: string;
-  /** Troca de período ou revalidação: o conteúdo fica, esmaecido, até chegar o novo. */
+  /** Period change or revalidation: the content stays, faded, until the new one arrives. */
   isAtualizando?: boolean;
 };
 
@@ -45,7 +45,7 @@ export function CartaoDoPainel({ titulo, subtitulo, acao, children, className, i
   );
 }
 
-/** Esqueleto de um cartão: as linhas imitam o que vem, sem saltar o layout. */
+/** Skeleton of a card: the lines mimic what is coming, without layout jumps. */
 export function EsqueletoDoCartao({ linhas = 4, altura }: { linhas?: number; altura?: string }) {
   return (
     <div aria-hidden className="flex animate-pulse flex-col gap-3">
@@ -64,7 +64,7 @@ export function EsqueletoDoCartao({ linhas = 4, altura }: { linhas?: number; alt
   );
 }
 
-/** Vazio de um cartão: ícone num círculo suave e uma frase curta. */
+/** Empty state of a card: icon in a soft circle and a short sentence. */
 export function VazioDoCartao({
   icone: Icone,
   titulo,

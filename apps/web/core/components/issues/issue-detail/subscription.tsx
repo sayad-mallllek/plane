@@ -41,7 +41,7 @@ export const IssueSubscription = observer(function IssueSubscription(props: TIss
   const { getProjectRoleByWorkspaceSlugAndProjectId } = useUserPermissions();
 
   const isSubscribed = getSubscriptionByIssueId(issueId);
-  // Assinar o chamado não é ação da matriz: basta participar do sistema.
+  // Subscribing to the ticket is not a matrix action: being in the system is enough.
   const isEditable = getProjectRoleByWorkspaceSlugAndProjectId(workspaceSlug, projectId) !== undefined;
 
   const handleSubscription = async () => {

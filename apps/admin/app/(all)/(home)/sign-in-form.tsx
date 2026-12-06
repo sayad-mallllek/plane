@@ -114,8 +114,8 @@ export function InstanceSignInForm() {
       <div className="mt-10 flex w-full flex-grow flex-col items-center justify-center py-6">
         <div className="relative flex w-full max-w-[22.5rem] flex-col gap-6">
           <FormHeader
-            heading="Gerencie sua instância do Avião"
-            subHeading="Defina as configurações globais para proteger sua instância"
+            heading="Manage your Avião instance"
+            subHeading="Set global settings to secure your instance"
           />
           <form
             className="space-y-4"
@@ -143,7 +143,7 @@ export function InstanceSignInForm() {
                 name="email"
                 type="email"
                 inputSize="md"
-                placeholder="nome@empresa.com.br"
+                placeholder="name@company.com"
                 value={formData.email}
                 onChange={(e) => handleFormChange("email", e.target.value)}
                 autoComplete="off"
@@ -153,7 +153,7 @@ export function InstanceSignInForm() {
 
             <div className="w-full space-y-1">
               <label className="text-13 font-medium text-tertiary" htmlFor="password">
-                Senha <span className="text-danger-primary">*</span>
+                Password <span className="text-danger-primary">*</span>
               </label>
               <div className="relative">
                 <Input
@@ -162,7 +162,7 @@ export function InstanceSignInForm() {
                   name="password"
                   type={showPassword ? "text" : "password"}
                   inputSize="md"
-                  placeholder="Insira sua senha"
+                  placeholder="Enter your password"
                   value={formData.password}
                   onChange={(e) => handleFormChange("password", e.target.value)}
                   autoComplete="off"
@@ -188,7 +188,7 @@ export function InstanceSignInForm() {
             </div>
             <div className="py-2">
               <Button type="submit" size="xl" className="w-full" disabled={isButtonDisabled}>
-                {isSubmitting ? <Spinner height="20px" width="20px" /> : "Entrar"}
+                {isSubmitting ? <Spinner height="20px" width="20px" /> : "Sign in"}
               </Button>
             </div>
           </form>

@@ -66,7 +66,7 @@ export const ActiveCycleProductivity = observer(function ActiveCycleProductivity
                 {estimateType === "points" ? (
                   <span>{`Pending points - ${cycle.backlog_estimate_points + cycle.unstarted_estimate_points + cycle.started_estimate_points}`}</span>
                 ) : (
-                  <span>{`Chamados pendentes - ${cycle.backlog_issues + cycle.unstarted_issues + cycle.started_issues}`}</span>
+                  <span>{`Pending tickets - ${cycle.backlog_issues + cycle.unstarted_issues + cycle.started_issues}`}</span>
                 )}
               </div>
 
@@ -83,7 +83,7 @@ export const ActiveCycleProductivity = observer(function ActiveCycleProductivity
                       <ProgressChart
                         distribution={completionChartDistributionData}
                         totalIssues={cycle.total_issues || 0}
-                        plotTitle={"chamados"}
+                        plotTitle={"tickets"}
                       />
                     )}
                   </Fragment>

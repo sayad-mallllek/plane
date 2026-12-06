@@ -1,25 +1,25 @@
 /**
- * "Melhorar com IA" — quem melhora o texto, e como.
+ * "Improve with AI" — who improves the text, and how.
  *
- * O botão existe na caixa de comentário e na descrição do chamado. Ele tinha um
- * caminho só: o provedor cadastrado pelo espaço de trabalho (`AiProvider`). Quem
- * nunca cadastrou nenhum via a mensagem "Nenhum provedor de IA configurado" e o
- * botão não servia para nada — embora o Avião já falasse com uma IA que entende
- * de levantamento de requisitos.
+ * The button exists in the comment box and in the ticket description. It had a
+ * single path: the provider registered by the workspace (`AiProvider`). Whoever
+ * never registered one saw the message "No AI provider configured" and the
+ * button was useless — even though Avião already talked to an AI that understands
+ * requirements gathering.
  *
- * Agora são dois caminhos, escolhidos **nesta ordem**:
+ * Now there are two paths, chosen **in this order**:
  *
- *  1. **`AiProvider` do espaço** — quem cadastrou um modelo grande continua com
- *     ele, com o mesmo prompt de sempre. Nada muda para quem já usava.
- *  2. **IA de requisitos** (`@modules/ia-requisitos`) — o provedor trocável do
- *     contrato. Aqui a metodologia da Aula 18-3 não vai no prompt: quem sabe
- *     melhorar como requisito é o próprio serviço, então saem daqui apenas o
- *     texto e o contexto do chamado.
- *  3. Nenhum dos dois: a rota volta a dizer que não há provedor configurado.
+ *  1. **The workspace `AiProvider`** — whoever registered a large model keeps
+ *     it, with the same prompt as always. Nothing changes for existing users.
+ *  2. **Requirements AI** (`@modules/ia-requisitos`) — the swappable provider of the
+ *     contract. Here the Class 18-3 methodology does not go in the prompt: the service
+ *     itself knows how to improve text as a requirement, so only the
+ *     text and the ticket context leave from here.
+ *  3. Neither: the route goes back to saying that no provider is configured.
  *
- * Cada caminho é uma estratégia na lista `ESTRATEGIAS`; a primeira que aceitar o
- * pedido leva. Acrescentar uma terceira fonte é uma função e uma linha na lista
- * — a rota não conhece nenhuma delas.
+ * Each path is a strategy in the `ESTRATEGIAS` list; the first one that accepts the
+ * request wins. Adding a third source is one function and one line in the list
+ * — the route knows none of them.
  */
 
 import prisma from "@db";
@@ -36,14 +36,14 @@ import {
   type ContextoIa,
 } from "@modules/ia-requisitos/tipos";
 
-/** O que a tela manda em `context` — tudo opcional, nada garantido. */
+/** What the screen sends in `context` — everything optional, nothing guaranteed. */
 export type ContextoDaTela = {
   issue_title?: unknown;
   project_name?: unknown;
   status?: unknown;
-  /** Chave do banco (`urgent`) ou o rótulo já traduzido (`Urgente`). */
+  /** Database key (`urgent`) or the already translated label (`Urgent`). */
   priority?: unknown;
-  /** A data de vencimento do chamado, quando a tela a conhece. */
+  /** The ticket due date, when the screen knows it. */
   target_date?: unknown;
   assignees?: unknown;
   previous_comments?: unknown;
@@ -52,45 +52,45 @@ export type ContextoDaTela = {
 export type PedidoDeMelhoria = {
   workspaceId: string;
   campo: CampoMelhoria;
-  /** O HTML que veio do editor, como veio. */
+  /** The HTML that came from the editor, as it came. */
   html: string;
   daTela: ContextoDaTela;
-  /** Só quando a tela souber — hoje o botão manda apenas o texto. */
+  /** Only when the screen knows — today the button sends only the text. */
   projectId: string | null;
   issueId: string | null;
 };
 
 /**
- * A proposta da IA, pronta para a tela do diff.
+ * The AI proposal, ready for the diff screen.
  *
- * `html` é `""` quando o serviço não entregou nada de útil. Nada aqui julga a
- * proposta: `mudou`, `avisos` e `aceitacao` são o que o serviço disse, e a
- * decisão de aplicar ou não é de quem escreveu o texto.
+ * `html` is `""` when the service delivered nothing useful. Nothing here judges the
+ * proposal: `mudou`, `avisos` and `aceitacao` are what the service said, and the
+ * decision to apply it or not belongs to whoever wrote the text.
  */
 export type PropostaDeMelhoria = {
   html: string;
   mudou: boolean;
   avisos: AvisosDaMelhoria;
   aceitacao: AceitacaoDaMelhoria | null;
-  /** Por que não houve proposta, quando o serviço sabe dizer. Vazio quando houve. */
+  /** Why there was no proposal, when the service can say. Empty when there was one. */
   detail: string;
 };
 
 /**
- * Quem vai melhorar o texto, já escolhido.
+ * Who will improve the text, already chosen.
  *
- * Exceção de rede continua subindo: quem clicou está esperando e merece saber
- * que a IA falhou, em vez de ver o texto intacto e um aviso de sucesso.
+ * A network exception keeps bubbling up: whoever clicked is waiting and deserves to know
+ * the AI failed, instead of seeing the text untouched and a success notice.
  */
 export type Melhorador = {
-  /** O que vai para a trilha LGPD: de onde saiu, para onde foi e quanto. */
+  /** What goes to the LGPD trail: where it came from, where it went and how much. */
   trilha: Record<string, unknown>;
   melhorar: () => Promise<PropostaDeMelhoria>;
 };
 
 type EstrategiaDeMelhoria = (pedido: PedidoDeMelhoria) => Promise<Melhorador | null>;
 
-// ── O texto que sai e o texto que volta ──────────────────────────────────────
+// ── The text that goes out and the text that comes back ──────────────────────
 
 function comoTexto(valor: unknown): string {
   return typeof valor === "string" ? valor : "";
@@ -110,8 +110,8 @@ function semHtml(html: string): string {
 }
 
 /**
- * O editor só entende HTML. Modelo que respondeu texto puro vira parágrafos —
- * é a mesma conversão que a rota fazia antes de existir mais de um caminho.
+ * The editor only understands HTML. A model that answered plain text becomes paragraphs —
+ * it is the same conversion the route did before there was more than one path.
  */
 export function emHtml(texto: string): string {
   const limpo = texto.trim();
@@ -126,54 +126,54 @@ export function emHtml(texto: string): string {
 }
 
 /**
- * Houve proposta? Só quem fala o contrato responde isso por conta própria; para
- * os demais sobra a comparação com o que a pessoa escreveu — devolver o mesmo
- * texto não é ter melhorado nada.
+ * Was there a proposal? Only whoever speaks the contract answers that on its own; for
+ * the others what remains is comparing with what the person wrote — returning the same
+ * text is not having improved anything.
  */
 function mudouDe(proposta: string, original: string): boolean {
   return Boolean(proposta.trim()) && proposta.trim() !== original.trim();
 }
 
-// ── Caminho 1: o provedor cadastrado pelo espaço ─────────────────────────────
+// ── Path 1: the provider registered by the workspace ─────────────────────────
 
-// ~4 chars/token for pt-BR; keep the whole request within ~4k tokens.
+// ~4 chars/token; keep the whole request within ~4k tokens.
 const CHARS_PER_TOKEN = 4;
 const TOKEN_BUDGET = 3800;
 
 /**
- * O prompt do provedor cadastrado, palavra por palavra como estava na rota.
- * Ele foi escrito com cuidado para um modelo genérico e continua valendo para
- * ele — o caminho da IA de requisitos não usa nada disto.
+ * The registered provider prompt, word for word as it was in the route.
+ * It was written carefully for a generic model and remains valid for
+ * it — the requirements AI path uses none of this.
  */
 function mensagensDoProvedor(inputHtml: string, ctx: ContextoDaTela) {
   const plainText = semHtml(inputHtml);
 
   const sysLines: string[] = [
-    "Você é um revisor de texto especializado em comunicação técnica da empresa Quality Sistemas.",
-    "Seu trabalho é reescrever o texto do usuário de forma mais clara, profissional, bem estruturada e compreensível.",
-    "REGRAS OBRIGATÓRIAS:",
-    "1. REESCREVA o texto mantendo TODAS as informações técnicas originais (nomes de telas, caminhos, versões, erros, passos).",
-    "2. NUNCA remova informações técnicas do texto original.",
-    "3. Corrija erros de português (ortografia, concordância, acentuação).",
-    "4. Organize o texto em parágrafos claros. Use listas quando houver passos ou itens.",
-    "5. Use linguagem profissional, porém acessível (não use palavras rebuscadas desnecessariamente).",
-    "6. Se o texto original menciona código, caminhos de arquivos ou comandos, mantenha-os EXATAMENTE como estão.",
-    "7. Quando o texto usar termos técnicos (ex: banco de dados, API, servidor, cache, deploy, backup), adicione uma breve explicação entre parênteses para leigos.",
-    "8. Você PODE e DEVE adicionar informações complementares e explicações relevantes ao contexto; sinalize essas adições naturalmente.",
-    "9. Se o texto for vago ou incompleto, tente detalhar com base no contexto e histórico do chamado.",
-    "10. Responda EXCLUSIVAMENTE com o texto reescrito. Sem prefácios, explicações, cumprimentos ou comentários.",
-    "11. NÃO comece com 'Aqui está', 'Segue', 'Claro' ou qualquer introdução; comece direto com o texto melhorado.",
-    "12. Se o texto for muito curto (1-2 frases), corrija e melhore a clareza; você pode expandir com explicações úteis se fizer sentido.",
-    "13. Use HTML para formatação (negrito <strong>, listas <ul>/<ol>, parágrafos <p>); NÃO use Markdown.",
-    "14. Você pode adicionar contexto adicional, referências a comentários anteriores e informações complementares relevantes; sempre sinalize claramente quando fizer essas adições.",
-    "CONTEXTO (use apenas para entender o assunto, NÃO inclua no resultado):",
-    "- Este texto é uma mensagem de um chamado (ticket de suporte) da empresa.",
+    "You are a text reviewer specialized in technical communication for the company Quality Sistemas.",
+    "Your job is to rewrite the user's text so that it is clearer, more professional, well structured and understandable.",
+    "MANDATORY RULES:",
+    "1. REWRITE the text keeping ALL the original technical information (screen names, paths, versions, errors, steps).",
+    "2. NEVER remove technical information from the original text.",
+    "3. Fix language errors (spelling, agreement, accents, grammar).",
+    "4. Organize the text into clear paragraphs. Use lists when there are steps or items.",
+    "5. Use professional but accessible language (do not use needlessly elaborate words).",
+    "6. If the original text mentions code, file paths or commands, keep them EXACTLY as they are.",
+    "7. When the text uses technical terms (e.g. database, API, server, cache, deploy, backup), add a brief explanation in parentheses for laypeople.",
+    "8. You CAN and SHOULD add complementary information and explanations relevant to the context; flag these additions naturally.",
+    "9. If the text is vague or incomplete, try to detail it based on the context and history of the ticket.",
+    "10. Reply EXCLUSIVELY with the rewritten text. No prefaces, explanations, greetings or comments.",
+    "11. Do NOT start with 'Here is', 'Sure', 'Of course' or any introduction; start directly with the improved text.",
+    "12. If the text is very short (1-2 sentences), correct it and improve clarity; you may expand with useful explanations if it makes sense.",
+    "13. Use HTML for formatting (bold <strong>, lists <ul>/<ol>, paragraphs <p>); do NOT use Markdown.",
+    "14. You may add extra context, references to previous comments and relevant complementary information; always clearly flag when you make these additions.",
+    "CONTEXT (use only to understand the subject, do NOT include it in the result):",
+    "- This text is a message from a ticket (support ticket) of the company.",
   ];
-  if (ctx.project_name) sysLines.push(`Sistema/Projeto: ${ctx.project_name}`);
-  if (ctx.issue_title) sysLines.push(`Título: ${ctx.issue_title}`);
+  if (ctx.project_name) sysLines.push(`System/Project: ${ctx.project_name}`);
+  if (ctx.issue_title) sysLines.push(`Title: ${ctx.issue_title}`);
   if (ctx.status) sysLines.push(`Status: ${ctx.status}`);
-  if (ctx.priority) sysLines.push(`Prioridade: ${ctx.priority}`);
-  if (Array.isArray(ctx.assignees) && ctx.assignees.length) sysLines.push(`Responsáveis: ${ctx.assignees.join(", ")}`);
+  if (ctx.priority) sysLines.push(`Priority: ${ctx.priority}`);
+  if (Array.isArray(ctx.assignees) && ctx.assignees.length) sysLines.push(`Assignees: ${ctx.assignees.join(", ")}`);
   let system = sysLines.join("\n");
 
   const prevComments = listaDeTexto(ctx.previous_comments);
@@ -187,16 +187,16 @@ function mensagensDoProvedor(inputHtml: string, ctx: ContextoDaTela) {
       picked.push(line);
       used += line.length;
     }
-    if (picked.length) system += `\nComentários/interações anteriores (mais recente primeiro):\n${picked.join("\n")}`;
+    if (picked.length) system += `\nPrevious comments/interactions (most recent first):\n${picked.join("\n")}`;
   }
 
   const remaining = TOKEN_BUDGET * CHARS_PER_TOKEN - system.length - 300;
   const truncatedText = plainText.slice(0, Math.max(200, remaining));
   const userMessage =
-    `Melhore o seguinte texto: corrija erros ortográficos/gramaticais e melhore a clareza e o profissionalismo, ` +
-    `mantendo o mesmo significado e idioma. Adapte o resultado como um comentário apropriado para adicionar ao chamado. ` +
-    `Considere que o conteúdo do usuário pode incluir contexto adicional e referências a comentários anteriores; use-os para ajustar tom e detalhes e você PODE adicionar referências/contexto sinalizados quando relevante. ` +
-    `Retorne APENAS o texto melhorado em HTML, sem explicações:\n\n${truncatedText}`;
+    `Improve the following text: fix spelling/grammar errors and improve clarity and professionalism, ` +
+    `keeping the same meaning and language. Adapt the result as a comment suitable to add to the ticket. ` +
+    `Consider that the user's content may include additional context and references to previous comments; use them to adjust tone and details and you MAY add flagged references/context when relevant. ` +
+    `Return ONLY the improved text in HTML, with no explanations:\n\n${truncatedText}`;
 
   const mensagens: ChatMsg[] = [
     {role: "system", content: system},
@@ -221,12 +221,12 @@ const comProvedorCadastrado: EstrategiaDeMelhoria = async (pedido) => {
       caracteresEnviados,
       comentariosEnviados,
     }),
-    // Sem rede de proteção de propósito: é exatamente o que a rota fazia antes,
-    // inclusive o "<p></p>" de um modelo que respondeu vazio.
+    // No safety net on purpose: it is exactly what the route did before,
+    // including the "<p></p>" of a model that answered empty.
     //
-    // Avisos e nota de aceitação não existem por aqui: um provedor genérico não
-    // tem a guarda nem o checklist do serviço de requisitos. A tela mostra o
-    // diff sem eles — que é mais do que este caminho oferecia antes.
+    // Warnings and the acceptance score do not exist here: a generic provider has no
+    // guard or checklist of the requirements service. The screen shows the
+    // diff without them — which is more than this path offered before.
     melhorar: async () => {
       const html = emHtml(await chatComplete(provider, mensagens, {temperature: 0.7, maxTokens: 2048}));
       return {html, mudou: mudouDe(html, pedido.html), avisos: semAvisos(), aceitacao: null, detail: ""};
@@ -234,18 +234,18 @@ const comProvedorCadastrado: EstrategiaDeMelhoria = async (pedido) => {
   };
 };
 
-// ── Caminho 2: a IA de levantamento de requisitos ────────────────────────────
+// ── Path 2: the requirements gathering AI ────────────────────────────────────
 
 /**
- * O que a tela sabe, no vocabulário do contexto do contrato.
+ * What the screen knows, in the vocabulary of the contract context.
  *
- * Os comentários chegam do mais recente para o mais antigo (é como a tela os
- * lista) e o contexto os quer em ordem cronológica — daí o `reverse`, sem o
- * qual o corte pelos "últimos" guardaria justamente os mais velhos.
+ * Comments arrive from newest to oldest (that is how the screen
+ * lists them) and the context wants them in chronological order — hence the `reverse`, without
+ * which the cut to the "latest" would keep precisely the oldest.
  *
- * Prioridade e prazo são campos estruturados da modal, e as três rotas de IA
- * avaliam o mesmo chamado: o que a tela sabe deles atravessa por aqui, e quando
- * o chamado existe no banco é o registro salvo que vence.
+ * Priority and due date are structured fields of the modal, and the three AI routes
+ * evaluate the same ticket: what the screen knows about them passes through here, and when
+ * the ticket exists in the database the saved record wins.
  */
 function comoContextoInformado(daTela: ContextoDaTela): ContextoInformado {
   return {
@@ -258,12 +258,12 @@ function comoContextoInformado(daTela: ContextoDaTela): ContextoInformado {
 }
 
 const comIaDeRequisitos: EstrategiaDeMelhoria = async (pedido) => {
-  // Recurso desligado no servidor, ou formato de provedor inexistente.
+  // Feature turned off on the server, or nonexistent provider format.
   const cfg = configIaRequisitos();
   const provedor = cfg.ligada ? criarProvedor(cfg) : null;
   if (!provedor) return null;
 
-  // O espaço de trabalho pode ter desligado só isto.
+  // The workspace may have turned off just this.
   const doEspaco = await configDoEspaco(pedido.workspaceId);
   if (!doEspaco.melhoria_ativa) return null;
 
@@ -286,11 +286,11 @@ const comIaDeRequisitos: EstrategiaDeMelhoria = async (pedido) => {
       contexto,
     }),
     melhorar: async () => {
-      // O provedor não lança: serviço fora do ar, tempo estourado ou resposta
-      // imprestável viram texto vazio, e quem chamou decide o que dizer.
+      // The provider does not throw: service down, timeout or a useless
+      // response become empty text, and the caller decides what to say.
       const melhoria = await provedor.melhorar({texto: pedido.html, campo: pedido.campo, contexto});
-      // Avisos e nota atravessam intactos: aqui não se filtra suspeita nem se
-      // compara nota com mínimo. Quem lê e decide é o autor do texto.
+      // Warnings and score pass through intact: here no suspicion is filtered and no
+      // score is compared to a minimum. The author of the text reads and decides.
       return {
         html: melhoria.texto ? emHtml(melhoria.texto) : "",
         mudou: melhoria.mudou,
@@ -302,11 +302,11 @@ const comIaDeRequisitos: EstrategiaDeMelhoria = async (pedido) => {
   };
 };
 
-// ── A escolha ────────────────────────────────────────────────────────────────
+// ── The choice ───────────────────────────────────────────────────────────────
 
 const ESTRATEGIAS: EstrategiaDeMelhoria[] = [comProvedorCadastrado, comIaDeRequisitos];
 
-/** A primeira estratégia que aceitar o pedido leva; `null` é "não há provedor". */
+/** The first strategy that accepts the request wins; `null` means "no provider". */
 export async function escolherMelhorador(pedido: PedidoDeMelhoria): Promise<Melhorador | null> {
   for (const estrategia of ESTRATEGIAS) {
     const melhorador = await estrategia(pedido);
@@ -315,9 +315,9 @@ export async function escolherMelhorador(pedido: PedidoDeMelhoria): Promise<Melh
   return null;
 }
 
-// ── Trilha LGPD ──────────────────────────────────────────────────────────────
+// ── LGPD trail ───────────────────────────────────────────────────────────────
 
-/** O que saiu da aplicação, contado — nunca copiado — para a trilha. */
+/** What left the application, counted — never copied — for the trail. */
 function trilhaDaMelhoria(opcoes: {
   pedido: PedidoDeMelhoria;
   servico: string;

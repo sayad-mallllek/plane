@@ -1,8 +1,8 @@
 /**
- * Bloco de anexo do editor: um arquivo qualquer (PDF, planilha, vídeo,
- * compactado) enviado para o armazenamento de arquivos e mostrado como um
- * cartão com o nome em link para o arquivo e o tamanho. Vídeo que o navegador
- * toca aparece no player. A imagem continua no bloco de imagem.
+ * Editor attachment block: any file (PDF, spreadsheet, video,
+ * archive) uploaded to file storage and shown as a
+ * card with the name as a link to the file and the size. A video the browser can
+ * play appears in the player. Images stay in the image block.
  */
 import type { Node } from "@tiptap/core";
 import type { TFileHandler } from "@/types";
@@ -14,13 +14,13 @@ export const ATTACHMENT_ATTRIBUTES = {
   NAME: "name",
   SIZE: "size",
   MIME_TYPE: "mimetype",
-  /** Largura do vídeo em px, ajustada por quem edita; a altura segue a proporção. */
+  /** Video width in px, adjusted by whoever edits; the height follows the proportion. */
   WIDTH: "width",
 } as const;
 
 export type TAttachmentAttributes = {
   id: string | null;
-  /** Id do arquivo no armazenamento; nulo enquanto o envio não termina. */
+  /** File id in storage; null while the upload has not finished. */
   src: string | null;
   name: string | null;
   size: number | null;
@@ -36,15 +36,15 @@ export type InsertAttachmentComponentProps = {
 
 export type AttachmentExtensionOptions = {
   getDownloadSource: TFileHandler["getAssetDownloadSrc"];
-  /** Endereço para exibir o arquivo na página (o player do vídeo). */
+  /** Address to display the file on the page (the video player). */
   getSource: TFileHandler["getAssetSrc"];
   upload?: TFileHandler["upload"];
 };
 
 export type AttachmentExtensionStorage = {
-  /** Arquivo solto no editor, à espera de envio, por id do bloco. */
+  /** File dropped into the editor, awaiting upload, by block id. */
   pendingFiles: Map<string, File>;
-  /** Blocos inseridos pelo menu "/" nesta aba: abrem o seletor de arquivo uma vez. */
+  /** Blocks inserted by the "/" menu in this tab: they open the file picker once. */
   openPicker: Set<string>;
   maxFileSize: number;
   markdown?: unknown;

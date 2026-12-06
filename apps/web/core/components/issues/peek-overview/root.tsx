@@ -91,8 +91,8 @@ export const IssuePeekOverview = observer(function IssuePeekOverview(props: IWor
               return;
             })
             .catch((error) => {
-              // O motivo da API (etapa sem comentário, transição proibida) vale
-              // mais que o "falha ao atualizar" genérico.
+              // The API's reason (stage without a comment, forbidden transition) is worth
+              // more than the generic "failed to update".
               setToast({
                 title: t("toast.error"),
                 type: TOAST_TYPE.ERROR,
@@ -240,7 +240,7 @@ export const IssuePeekOverview = observer(function IssuePeekOverview(props: IWor
 
   if (!peekIssue?.workspaceSlug || !peekIssue?.projectId || !peekIssue?.issueId) return <></>;
 
-  // Editar o chamado: issue.edit.all ou issue.edit.own, participando do sistema dele.
+  // Edit the ticket: issue.edit.all or issue.edit.own, being in its system.
   const isEditable = isIssueEditAllowed((action) => canInProject(action, peekIssue.projectId));
 
   return (

@@ -1,8 +1,8 @@
 /**
- * Sugestões da wiki da Quality para o modal de solicitação.
+ * Quality wiki suggestions for the request modal.
  *
- * `GET  /api/workspaces/:slug/wiki/sugestoes/?q=&project_id=`  páginas parecidas
- * `POST /api/workspaces/:slug/wiki/sugestoes/resolver/`        o que fazer, pela IA da Quality
+ * `GET  /api/workspaces/:slug/wiki/sugestoes/?q=&project_id=`  similar pages
+ * `POST /api/workspaces/:slug/wiki/sugestoes/resolver/`        what to do, via Quality's AI
  */
 import { API_BASE_URL } from "@plane/constants";
 import type { TSugestaoDaWiki, TSugestaoDeSolucao } from "@/components/solicitacao/sugestoes-da-wiki";

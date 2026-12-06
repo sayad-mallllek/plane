@@ -1,9 +1,9 @@
 /**
- * Envio do bundle .zip de um plugin (Configurações > Plugins).
+ * Upload of a plugin's .zip bundle (Settings > Plugins).
  *
- * O registro recusa versão igual ou menor que a instalada. Esse erro volta com
- * `errors: [{path: "file", ...}]` e é mostrado NO CAMPO do arquivo: um toque
- * sozinho não diz qual versão o servidor esperava.
+ * The registry rejects a version equal to or lower than the installed one. That error comes back with
+ * `errors: [{path: "file", ...}]` and is shown ON THE file field: a toast
+ * alone does not say which version the server expected.
  */
 import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
@@ -42,13 +42,13 @@ export function EnvioDePlugin({ workspaceSlug, recarregar }: Props) {
       setToast({
         type: TOAST_TYPE.SUCCESS,
         title: "Plugin enviado",
-        message: `${plugin.name} está na versão ${plugin.version}.`,
+        message: `${plugin.name} is on version ${plugin.version}.`,
       });
     } catch (erro) {
       const doCampo = readErrosDeCampo(erro);
       setErros(doCampo);
       if (doCampo[""]) {
-        setToast({ type: TOAST_TYPE.ERROR, title: "Não deu para enviar", message: doCampo[""] });
+        setToast({ type: TOAST_TYPE.ERROR, title: "Could not upload", message: doCampo[""] });
       }
     } finally {
       setEnviando(false);
@@ -57,9 +57,9 @@ export function EnvioDePlugin({ workspaceSlug, recarregar }: Props) {
 
   return (
     <section className="rounded-lg border border-subtle p-4">
-      <h3 className="text-16 font-medium text-primary">Enviar plugin</h3>
+      <h3 className="text-16 font-medium text-primary">Upload plugin</h3>
       <p className="mt-1 text-13 text-secondary">
-        O pacote .zip precisa trazer o manifest.json. Para atualizar um plugin já instalado, envie uma versão maior que
+        The .zip package must include manifest.json. To update an already installed plugin, upload a higher version than
         a atual.
       </p>
 
@@ -81,7 +81,7 @@ export function EnvioDePlugin({ workspaceSlug, recarregar }: Props) {
           {erros.file && <p className="text-danger mt-1 text-12">{erros.file}</p>}
         </div>
         <Button onClick={enviar} loading={enviando} disabled={enviando} prependIcon={<Upload className="size-4" />}>
-          Enviar
+          Upload
         </Button>
       </div>
     </section>

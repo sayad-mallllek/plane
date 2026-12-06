@@ -1,13 +1,13 @@
-// Controle de quem pode enviar (upload) extensões — plugins e widgets.
-// Além de admins de instância / superusuários, quem tem a ação `extension.upload`
-// (TI por padrão) envia SEM necessidade de aprovação (uploads ficam ACTIVE
-// diretamente). Plugins/widgets são globais da instância, então basta ter a
-// ação em QUALQUER espaço ativo. Antes era o número do papel TI (12); a ação
-// respeita a função configurada na tela e as exceções por pessoa (W44).
+// Control of who can upload extensions — plugins and widgets.
+// Besides instance admins / superusers, whoever has the `extension.upload` action
+// (IT by default) uploads WITHOUT needing approval (uploads become ACTIVE
+// directly). Plugins/widgets are instance-global, so having the
+// action in ANY active workspace is enough. It used to be the IT role number (12); the action
+// respects the role configured on screen and the per-person exceptions (W44).
 //
-// A tela de Configurações > Plugins acrescentou um terceiro caminho: quem tem a
-// ação `plugin.manage` em ALGUM espaço ativo também envia. Sem isso o admin do
-// espaço veria a tela e tomaria 403 no botão de enviar.
+// The Settings > Plugins screen added a third path: whoever has the
+// `plugin.manage` action in SOME active workspace also uploads. Without it the workspace
+// admin would see the screen and get a 403 on the upload button.
 
 import prisma from "@db";
 import { hasWorkspaceAction, EProjectAction } from "@utils/permission-checks";
@@ -18,7 +18,7 @@ export interface MaybeAdminUser {
   isSuperuser: boolean;
 }
 
-/** True se o usuário tem alguma das ações em algum espaço ativo de que participa. */
+/** True if the user has any of the actions in any active workspace they belong to. */
 async function hasActionInAnyWorkspace(userId: string, actions: readonly EProjectAction[]): Promise<boolean> {
   try {
     const membros = await prisma.workspaceMember.findMany({
@@ -34,11 +34,11 @@ async function hasActionInAnyWorkspace(userId: string, actions: readonly EProjec
   }
 }
 
-/** True se o usuário tem `plugin.manage` em algum espaço de que participa. */
+/** True if the user has `plugin.manage` in any workspace they belong to. */
 export const canManagePlugins = (userId: string): Promise<boolean> =>
   hasActionInAnyWorkspace(userId, [EProjectAction.PLUGIN_MANAGE]);
 
-/** True se o usuário pode enviar extensões (admin de instância, superuser, `extension.upload` ou `plugin.manage`). */
+/** True if the user can upload extensions (instance admin, superuser, `extension.upload` or `plugin.manage`). */
 export async function isUploader(user: MaybeAdminUser): Promise<boolean> {
   if (user.isInstanceAdmin || user.isSuperuser) return true;
   return hasActionInAnyWorkspace(user.id, [EProjectAction.EXTENSION_UPLOAD, EProjectAction.PLUGIN_MANAGE]);
@@ -47,7 +47,7 @@ export async function isUploader(user: MaybeAdminUser): Promise<boolean> {
 export async function requireUploader(user: MaybeAdminUser, set: { status?: number | string }): Promise<void> {
   if (!(await isUploader(user))) {
     set.status = 403;
-    throw Object.assign(new Error("Você não tem permissão para enviar extensões. Peça a quem administra o espaço."), {
+    throw Object.assign(new Error("You do not have permission to upload extensions. Ask whoever administers the workspace."), {
       status: 403,
     });
   }

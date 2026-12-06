@@ -1,6 +1,6 @@
 /**
- * Páginas arquivadas da wiki: restaurar (volta com as filhas) e excluir de vez
- * (a exclusão só é oferecida para página arquivada, como nas páginas de sistema).
+ * Archived wiki pages: restore (comes back with its children) and delete permanently
+ * (deletion is only offered for an archived page, as with system pages).
  */
 import { useState } from "react";
 import { observer } from "mobx-react";
@@ -23,8 +23,8 @@ export const WikiArchivedList = observer(function WikiArchivedList(props: Props)
   const [excluindo, setExcluindo] = useState<TWorkspacePage | undefined>(undefined);
   const { restorePagina } = useWikiOperations(workspaceSlug);
 
-  if (isLoading && !pages.length) return <p className="px-2 py-2 text-13 text-tertiary">Carregando...</p>;
-  if (!pages.length) return <p className="px-2 py-2 text-13 text-tertiary">Nenhuma página arquivada.</p>;
+  if (isLoading && !pages.length) return <p className="px-2 py-2 text-13 text-tertiary">Loading...</p>;
+  if (!pages.length) return <p className="px-2 py-2 text-13 text-tertiary">No archived pages.</p>;
 
   return (
     <>
@@ -36,8 +36,8 @@ export const WikiArchivedList = observer(function WikiArchivedList(props: Props)
             {page.canCurrentUserArchivePage && (
               <button
                 type="button"
-                aria-label="Restaurar"
-                title="Restaurar"
+                aria-label="Restore"
+                title="Restore"
                 onClick={() => void restorePagina(page)}
                 className="hidden size-5 place-items-center rounded-sm group-hover:grid hover:bg-layer-1"
               >
@@ -47,8 +47,8 @@ export const WikiArchivedList = observer(function WikiArchivedList(props: Props)
             {page.canCurrentUserDeletePage && (
               <button
                 type="button"
-                aria-label="Excluir"
-                title="Excluir"
+                aria-label="Delete"
+                title="Delete"
                 onClick={() => setExcluindo(page)}
                 className="hidden size-5 place-items-center rounded-sm text-danger-primary group-hover:grid hover:bg-layer-1"
               >

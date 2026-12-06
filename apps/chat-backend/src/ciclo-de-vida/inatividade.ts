@@ -1,13 +1,13 @@
 /**
- * Inatividade do cliente, nos dois momentos da conversa:
+ * Customer inactivity, in the two moments of the conversation:
  *
- *  - no robô ou na fila: pergunta aos 10 minutos e encerra 10 minutos depois
- *    (abandono na fila, tipo 3);
- *  - em atendimento: o atendente escreveu e o cliente sumiu. Aos 10 minutos o
- *    robô pergunta "1 continua, 99 encerra" (`zapi/buscaCliAbandonouResp.php`)
- *    e, sem resposta em mais 10, encerra como abandono por inatividade (tipo 5).
+ *  - in the bot or queue: asks at 10 minutes and closes 10 minutes later
+ *    (queue abandonment, type 3);
+ *  - in service: the agent wrote and the customer went silent. At 10 minutes the
+ *    bot asks "1 continues, 99 closes" (`zapi/buscaCliAbandonouResp.php`)
+ *    and, with no reply in another 10, closes as abandonment due to inactivity (type 5).
  *
- * Ligação (`channel = "phone"`, W06) não é conversa escrita: fica de fora.
+ * A call (`channel = "phone"`, W06) is not a written conversation: left out.
  */
 
 import prisma from "@db";
@@ -26,13 +26,13 @@ import { persistAndBroadcast } from "@/messages";
 import { deliverOutbound } from "@/outbound";
 import { runInSequence } from "@/sequencia";
 
-const PERGUNTA_DO_ROBO = "Você ainda precisa de ajuda?";
+const PERGUNTA_DO_ROBO = "Do you still need help?";
 const PERGUNTA_EM_ATENDIMENTO =
-  "Você não responde há mais de 10 minutos. Digite *1* para continuar o atendimento ou *99* para encerrar.";
-const ENCERRAMENTO_POR_INATIVIDADE = "Atendimento encerrado por inatividade. Protocolo: {protocol}";
-const NAO_ENTENDI = "Não entendi. Digite *1* para continuar o atendimento ou *99* para encerrar.";
-const CLIENTE_CONTINUOU = "O cliente respondeu à pergunta de inatividade e quer continuar o atendimento.";
-const CLIENTE_ENCERROU = "Agradecemos seu contato. O atendimento foi encerrado. Protocolo: {protocol}";
+  "You have not replied for more than 10 minutes. Type *1* to continue the conversation or *99* to close it.";
+const ENCERRAMENTO_POR_INATIVIDADE = "Conversation closed due to inactivity. Protocol: {protocol}";
+const NAO_ENTENDI = "I did not understand. Type *1* to continue the conversation or *99* to close it.";
+const CLIENTE_CONTINUOU = "The customer answered the inactivity question and wants to continue the conversation.";
+const CLIENTE_ENCERROU = "Thank you for contacting us. The conversation has been closed. Protocol: {protocol}";
 
 const SELECT = {
   id: true,
@@ -78,7 +78,7 @@ async function closeInativa(s: Sessao) {
   });
 }
 
-/** Robô e fila: a última atividade é a do cliente (ou a abertura). */
+/** Bot and queue: the last activity is the customer's (or the opening). */
 async function checkRoboEFila(s: Sessao, agora: number) {
   if (isPerguntaVencida(s, agora)) return closeInativa(s);
   if (s.idlePromptedAt) return;
@@ -88,7 +88,7 @@ async function checkRoboEFila(s: Sessao, agora: number) {
   await askCliente(s, cfg?.idlePromptMessage ?? PERGUNTA_DO_ROBO);
 }
 
-/** Em atendimento: só conta o silêncio depois da mensagem do atendente. */
+/** In service: only silence after the agent's message counts. */
 async function checkEmAtendimento(s: Sessao, agora: number) {
   if (isPerguntaVencida(s, agora)) return closeInativa(s);
   if (s.idlePromptedAt || !isAguardandoCliente(s, agora)) return;
@@ -102,7 +102,7 @@ const VERIFICACAO_POR_STATUS: Record<string, (s: Sessao, agora: number) => Promi
   active: checkEmAtendimento,
 };
 
-/** Uma passada do timer. `workspaceId` restringe a um espaço (testes). */
+/** One pass of the timer. `workspaceId` restricts to one space (tests). */
 export async function runInatividade(agora = Date.now(), workspaceId?: string) {
   const sessoes = await prisma.chatSession.findMany({
     where: {
@@ -125,15 +125,15 @@ const RESPOSTAS: Record<RespostaDeInatividade, Resposta> = {
     await prisma.chatSession.update({ where: { id: s.id }, data: { idlePromptedAt: null } });
     await persistAndBroadcast({ sessionId: s.id, sender: "system", type: "event", text: CLIENTE_CONTINUOU });
   },
-  // A mensagem do cliente já chegou ao atendente (foi gravada antes); só repete a pergunta.
+  // The customer's message has already reached the agent (it was stored before); only repeats the question.
   [RESPOSTA_DE_INATIVIDADE.INVALIDA]: async (s) => {
     await deliverOutbound(s, { sender: "bot", type: "text", text: NAO_ENTENDI });
   },
 };
 
 /**
- * Resposta do cliente à pergunta feita em atendimento. Devolve `false` quando
- * não havia pergunta pendente: aí a mensagem é conversa comum com o atendente.
+ * Customer's answer to the question asked in service. Returns `false` when
+ * there was no pending question; then the message is ordinary conversation.
  */
 export async function handleRespostaDeInatividade(sessionId: string, texto: string): Promise<boolean> {
   const s = await prisma.chatSession.findUnique({ where: { id: sessionId }, select: SELECT });

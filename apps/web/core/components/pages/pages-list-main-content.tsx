@@ -45,7 +45,7 @@ export const PagesListMainContent = observer(function PagesListMainContent(props
   // derived values
   const pageIds = getCurrentProjectPageIdsByTab(pageType);
   const filteredPageIds = getCurrentProjectFilteredPageIdsByTab(pageType);
-  // Os botões do estado vazio criam página.
+  // The empty state buttons create a page.
   const canPerformEmptyStateActions = canInProject("page.create", currentProjectDetails?.id);
 
   // handle page create
@@ -64,8 +64,8 @@ export const PagesListMainContent = observer(function PagesListMainContent(props
       .catch((err) => {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: err?.data?.error || "Não foi possível criar a página. Tente novamente.",
+          title: "Error!",
+          message: err?.data?.error || "Could not create the page. Please try again.",
         });
       })
       .finally(() => setIsCreatingPage(false));

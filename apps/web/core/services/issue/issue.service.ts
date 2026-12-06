@@ -126,7 +126,7 @@ export class IssueService extends APIService {
       });
   }
 
-  /** Marca o chamado como lido por quem pergunta. A rota existe só em /issues/. */
+  /** Marks the ticket as read by whoever asks. The route exists only under /issues/. */
   async markAsRead(workspaceSlug: string, projectId: string, issueId: string): Promise<void> {
     return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/issues/${issueId}/read/`)
       .then(() => undefined)
@@ -360,8 +360,8 @@ export class IssueService extends APIService {
       issue_ids: string[];
     }
   ): Promise<any> {
-    // O api-ts expõe como POST /issues/bulk-delete/ — o caminho antigo, do
-    // Django, nunca foi migrado e devolvia 404.
+    // The api-ts exposes it as POST /issues/bulk-delete/ — the old path, from
+    // Django, was never migrated and returned 404.
     return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/issues/bulk-delete/`, data)
       .then(async (response) => response?.data)
       .catch((error) => {

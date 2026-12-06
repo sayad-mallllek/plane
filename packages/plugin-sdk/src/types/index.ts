@@ -137,7 +137,7 @@ export interface Entity {
   phone?: string | null;
   is_active?: boolean | null;
   legacy_id?: number | null;
-  /** Código no SAC desktop: o que o servidor de backups e o SAC usam (difere do legacy_id). */
+  /** Code in the SAC desktop: what the backup server and the SAC use (differs from legacy_id). */
   sac_code?: number | null;
   external_source?: string | null;
   external_id?: string | null;
@@ -177,7 +177,7 @@ export interface ConfirmConfig {
 export interface SDKInitOptions {
   baseUrl: string;
   pluginId: string;
-  /** Workspace em que o plugin está aberto; vai como `workspace_slug` em toda chamada. */
+  /** Workspace the plugin is open in; goes as `workspace_slug` in every call. */
   workspaceSlug?: string;
 }
 

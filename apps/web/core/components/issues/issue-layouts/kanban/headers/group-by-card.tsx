@@ -76,14 +76,14 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
 
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Sucesso!",
-        message: "Chamados adicionados ao ciclo com sucesso.",
+        title: "Success!",
+        message: "Tickets added to the cycle successfully.",
       });
     } catch (_error) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: "Não foi possível adicionar os itens selecionados ao ciclo. Tente novamente.",
+        title: "Error!",
+        message: "Could not add the selected items to the cycle. Try again.",
       });
     }
   };
@@ -169,14 +169,14 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
                   setIsOpen(true);
                 }}
               >
-                <span className="flex items-center justify-start gap-2">Criar chamado</span>
+                <span className="flex items-center justify-start gap-2">Create ticket</span>
               </CustomMenu.MenuItem>
               <CustomMenu.MenuItem
                 onClick={() => {
                   setOpenExistingIssueListModal(true);
                 }}
               >
-                <span className="flex items-center justify-start gap-2">Adicionar um chamado existente</span>
+                <span className="flex items-center justify-start gap-2">Add an existing ticket</span>
               </CustomMenu.MenuItem>
             </CustomMenu>
           ) : (

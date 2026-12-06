@@ -1,20 +1,20 @@
 /**
- * Quem entra numa conversa pelas rotas que não levam o espaço na URL:
- * histórico, transcrição pelo protocolo, anexo e avaliação.
+ * Who gets into a conversation through routes that do not carry the space in the URL:
+ * history, transcript by protocol, attachment and rating.
  *
- *  - O cliente entra com o token da própria conversa (`?token=`).
- *  - A equipe precisa atender no espaço DA CONVERSA (`chat.atender`) e
- *    enxergá-la pela mesma regra da lista (`isSessaoVisivel`): as próprias
- *    sempre, as dos outros com `chat.ver_todas`, fila e robô com `chat.ver_fila`.
- *    Conversa que a pessoa não enxerga responde 404, como se não existisse.
- *  - A transcrição pelo protocolo é só da equipe e pede apenas `chat.atender`
- *    no espaço da conversa, sem a regra da lista: o protocolo chega pelo link
- *    "Ver conversa" gravado no chamado, e quem atende o chamado (TI, Qualidade)
- *    precisa ler a conversa de outra pessoa. A nota continua cortada por
- *    `chat.ver_avaliacao` na rota.
+ *  - The customer enters with the conversation's own token (`?token=`).
+ *  - The team must serve in the CONVERSATION'S space (`chat.atender`) and
+ *    see it by the same rule as the list (`isSessaoVisivel`): their own
+ *    always, others' with `chat.ver_todas`, queue and bot with `chat.ver_fila`.
+ *    A conversation the person cannot see answers 404, as if it did not exist.
+ *  - The transcript by protocol is team-only and requires just `chat.atender`
+ *    in the conversation's space, without the list rule: the protocol arrives via the
+ *    "View conversation" link stored on the ticket, and whoever handles the ticket (IT, Quality)
+ *    needs to read another person's conversation. The rating is still cut off by
+ *    `chat.ver_avaliacao` in the route.
  *
- * Antes bastava estar logado no Plane: qualquer conta lia o histórico de
- * qualquer espaço e o atendente gravava a nota do cliente na própria conversa.
+ * Before, being logged in to Plane was enough: any account read the history of
+ * any space and the agent stored the customer's rating on the conversation itself.
  */
 
 import prisma from "@db";
@@ -28,10 +28,10 @@ type SessaoDoAcesso = { id: string; workspaceId: string; status: string; assigne
 export type AcessoDaEquipe = { papel: "attendant"; userId: string };
 export type AcessoDaSessao = { papel: "client" } | AcessoDaEquipe;
 
-export const NAO_ENCONTRADO: Negado = { status: 404, body: { detail: "Atendimento não encontrado." } };
+export const NAO_ENCONTRADO: Negado = { status: 404, body: { detail: "Conversation not found." } };
 
-/** A nota é do cliente: a equipe não grava nem sobrescreve. */
-export const SO_O_CLIENTE_AVALIA: Negado = { status: 403, body: { detail: "Só o cliente avalia o atendimento." } };
+/** The rating belongs to the customer: the team neither stores nor overwrites it. */
+export const SO_O_CLIENTE_AVALIA: Negado = { status: 403, body: { detail: "Only the customer rates the conversation." } };
 
 export async function isClienteDaSessao(sessionId: string, token: unknown): Promise<boolean> {
   const claims = await verifyClientToken(typeof token === "string" ? token : null);
@@ -39,9 +39,9 @@ export async function isClienteDaSessao(sessionId: string, token: unknown): Prom
 }
 
 /**
- * A pessoa ainda enxerga a conversa, pela regra da lista? É o que decide se o
- * socket dela pode abrir a conversa e se continua ligado a ela depois de uma
- * transferência.
+ * Can the person still see the conversation, by the list rule? It decides whether
+ * their socket may open the conversation and whether it stays attached to it after a
+ * transfer.
  */
 export async function isSessaoVisivelPara(userId: string, sessao: SessaoDoAcesso): Promise<boolean> {
   const [verTodas, verFila] = await Promise.all([
@@ -76,7 +76,7 @@ const findSessao = (where: { id: string } | { protocol: string }) =>
 type SessaoComContato = NonNullable<Awaited<ReturnType<typeof findSessao>>>;
 export type SessaoAutorizada<A> = { sessao: SessaoComContato; acesso: A };
 
-/** Histórico e anexo: o cliente da conversa ou a equipe que a enxerga. */
+/** History and attachment: the conversation's customer or the team that sees it. */
 export async function authorizeSessaoPorId(
   id: string,
   token: unknown,
@@ -88,7 +88,7 @@ export async function authorizeSessaoPorId(
   return isNegado(acesso) ? acesso : { sessao, acesso };
 }
 
-/** Transcrição pelo protocolo: quem atende no espaço da conversa; o token do cliente não abre. */
+/** Transcript by protocol: whoever serves in the conversation's space; the customer token does not open it. */
 export async function authorizeTranscricao(
   protocol: string,
   headers: unknown

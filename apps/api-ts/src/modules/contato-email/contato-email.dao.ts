@@ -1,4 +1,4 @@
-/** DAO da lista de e-mails: só as duas consultas (responsáveis e membros internos). */
+/** Email list DAO: only the two queries (contacts and internal members). */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
 

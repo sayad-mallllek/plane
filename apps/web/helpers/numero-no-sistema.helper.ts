@@ -1,7 +1,7 @@
 /**
- * O número do chamado no sistema SEMPRE com o nome do sistema
- * ("Recursos Humanos · RECUR1-7"). A sigla é gerada na importação a partir do
- * nome (RECUR1, LICITA2) e sozinha não diz em que sistema o chamado está.
+ * The ticket number in the system ALWAYS comes with the system name
+ * ("Recursos Humanos · RECUR1-7"). The prefix is generated on import from the
+ * name (RECUR1, LICITA2) and alone does not say which system the ticket is in.
  */
 type Sistema = { name?: string | null; identifier?: string | null };
 

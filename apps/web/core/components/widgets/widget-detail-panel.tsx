@@ -22,17 +22,17 @@ export const WidgetDetailPanel: React.FC<WidgetDetailPanelProps> = ({ widget, on
 
       <div className="flex-1 space-y-6 overflow-y-auto px-6 py-4">
         <Section title="Metadados">
-          <Row label="Versão" value={widget.version} />
+          <Row label="Version" value={widget.version} />
           <Row label="Autor" value={widget.author} />
           <Row label="Status" value={widget.status} />
-          <Row label="Arquivo de entrada" value={widget.entry_file} mono />
-          {widget.description && <Row label="Descrição" value={widget.description} />}
+          <Row label="Entry file" value={widget.entry_file} mono />
+          {widget.description && <Row label="Description" value={widget.description} />}
         </Section>
 
-        <Section title="Permissões">
+        <Section title="Permissions">
           <div className="flex flex-wrap gap-2">
             {widget.permissions.length === 0 ? (
-              <span className="text-13 text-tertiary">Nenhum</span>
+              <span className="text-13 text-tertiary">None</span>
             ) : (
               widget.permissions.map((p) => (
                 <span key={p} className="rounded bg-accent-subtle px-2 py-0.5 text-11 font-medium text-accent-primary">
@@ -50,8 +50,8 @@ export const WidgetDetailPanel: React.FC<WidgetDetailPanelProps> = ({ widget, on
         </Section>
 
         <Section title="Datas">
-          <Row label="Criado em" value={new Date(widget.created_at).toLocaleString()} />
-          <Row label="Atualizado em" value={new Date(widget.updated_at).toLocaleString()} />
+          <Row label="Created at" value={new Date(widget.created_at).toLocaleString()} />
+          <Row label="Updated at" value={new Date(widget.updated_at).toLocaleString()} />
         </Section>
       </div>
     </div>

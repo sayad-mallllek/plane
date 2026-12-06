@@ -46,7 +46,7 @@ function ProjectModulesPage({ params }: Route.ComponentProps) {
   // derived values
   const project = getProjectById(projectId);
   const pageTitle = project?.name ? `${project?.name} - Modules` : undefined;
-  // O botão leva à tela de recursos do sistema, onde se ligam os módulos.
+  // The button takes you to the system's features screen, where modules are turned on.
   const canEditProjectFeatures = canInProject("project.settings", projectId);
   const resolvedPath = resolvedTheme === "light" ? lightModulesAsset : darkModulesAsset;
 

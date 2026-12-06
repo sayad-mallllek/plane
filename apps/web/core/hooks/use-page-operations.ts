@@ -64,8 +64,8 @@ export const usePageOperations = (
         await copyUrlToClipboard(pageLink);
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Link copiado!",
-          message: "Link da página copiado para a área de transferência.",
+          title: "Link copied!",
+          message: "Page link copied to the clipboard.",
         });
       },
       duplicate: async () => {
@@ -73,35 +73,35 @@ export const usePageOperations = (
           await duplicate();
           setToast({
             type: TOAST_TYPE.SUCCESS,
-            title: "Sucesso!",
-            message: "Página duplicada com sucesso.",
+            title: "Success!",
+            message: "Page duplicated successfully.",
           });
         } catch (_error) {
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
-            message: "Não foi possível duplicar a página. Tente novamente mais tarde.",
+            title: "Error!",
+            message: "Could not duplicate the page. Please try again later.",
           });
         }
       },
       move: async () => {},
       openInNewTab: () => window.open(pageLink, "_blank"),
       toggleAccess: async () => {
-        const changedPageType = access === EPageAccess.PUBLIC ? "privada" : "pública";
+        const changedPageType = access === EPageAccess.PUBLIC ? "private" : "public";
         try {
           if (access === EPageAccess.PUBLIC)
             await executeCollaborativeAction({ type: "sendMessageToServer", message: "make-private" });
           else await executeCollaborativeAction({ type: "sendMessageToServer", message: "make-public" });
           setToast({
             type: TOAST_TYPE.SUCCESS,
-            title: "Sucesso!",
-            message: `A página foi marcada como ${changedPageType} e movida para a seção correspondente.`,
+            title: "Success!",
+            message: `The page was marked as ${changedPageType} and moved to the corresponding section.`,
           });
         } catch (_error) {
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
-            message: `Não foi possível marcar a página como ${changedPageType}. Tente novamente.`,
+            title: "Error!",
+            message: `Could not mark the page as ${changedPageType}. Please try again.`,
           });
         }
       },
@@ -111,14 +111,14 @@ export const usePageOperations = (
             await executeCollaborativeAction({ type: "sendMessageToServer", message: "unarchive" });
             setToast({
               type: TOAST_TYPE.SUCCESS,
-              title: "Sucesso!",
-              message: "Página restaurada com sucesso.",
+              title: "Success!",
+              message: "Page restored successfully.",
             });
           } catch (_error) {
             setToast({
               type: TOAST_TYPE.ERROR,
-              title: "Erro!",
-              message: "Não foi possível restaurar a página. Tente novamente mais tarde.",
+              title: "Error!",
+              message: "Could not restore the page. Please try again later.",
             });
           }
         } else {
@@ -126,14 +126,14 @@ export const usePageOperations = (
             await executeCollaborativeAction({ type: "sendMessageToServer", message: "archive" });
             setToast({
               type: TOAST_TYPE.SUCCESS,
-              title: "Sucesso!",
-              message: "Página arquivada com sucesso.",
+              title: "Success!",
+              message: "Page archived successfully.",
             });
           } catch (_error) {
             setToast({
               type: TOAST_TYPE.ERROR,
-              title: "Erro!",
-              message: "Não foi possível arquivar a página. Tente novamente mais tarde.",
+              title: "Error!",
+              message: "Could not archive the page. Please try again later.",
             });
           }
         }
@@ -144,14 +144,14 @@ export const usePageOperations = (
             await removePageFromFavorites();
             setToast({
               type: TOAST_TYPE.SUCCESS,
-              title: "Sucesso!",
-              message: "Página removida dos favoritos.",
+              title: "Success!",
+              message: "Page removed from favorites.",
             });
           } catch (_error) {
             setToast({
               type: TOAST_TYPE.ERROR,
-              title: "Erro!",
-              message: "Não foi possível remover a página dos favoritos. Tente novamente mais tarde.",
+              title: "Error!",
+              message: "Could not remove the page from favorites. Please try again later.",
             });
           }
         } else {
@@ -160,14 +160,14 @@ export const usePageOperations = (
             if (!isFavoriteMenuOpen) toggleFavoriteMenu(true);
             setToast({
               type: TOAST_TYPE.SUCCESS,
-              title: "Sucesso!",
-              message: "Página adicionada aos favoritos.",
+              title: "Success!",
+              message: "Page added to favorites.",
             });
           } catch (_error) {
             setToast({
               type: TOAST_TYPE.ERROR,
-              title: "Erro!",
-              message: "Não foi possível adicionar a página aos favoritos. Tente novamente mais tarde.",
+              title: "Error!",
+              message: "Could not add the page to favorites. Please try again later.",
             });
           }
         }
@@ -178,14 +178,14 @@ export const usePageOperations = (
             await executeCollaborativeAction({ type: "sendMessageToServer", message: "unlock" });
             setToast({
               type: TOAST_TYPE.SUCCESS,
-              title: "Sucesso!",
-              message: "Página desbloqueada com sucesso.",
+              title: "Success!",
+              message: "Page unlocked successfully.",
             });
           } catch (_error) {
             setToast({
               type: TOAST_TYPE.ERROR,
-              title: "Erro!",
-              message: "Não foi possível desbloquear a página. Tente novamente mais tarde.",
+              title: "Error!",
+              message: "Could not unlock the page. Please try again later.",
             });
           }
         } else {
@@ -193,14 +193,14 @@ export const usePageOperations = (
             await executeCollaborativeAction({ type: "sendMessageToServer", message: "lock" });
             setToast({
               type: TOAST_TYPE.SUCCESS,
-              title: "Sucesso!",
-              message: "Página bloqueada com sucesso.",
+              title: "Success!",
+              message: "Page locked successfully.",
             });
           } catch (_error) {
             setToast({
               type: TOAST_TYPE.ERROR,
-              title: "Erro!",
-              message: "Não foi possível bloquear a página. Tente novamente mais tarde.",
+              title: "Error!",
+              message: "Could not lock the page. Please try again later.",
             });
           }
         }

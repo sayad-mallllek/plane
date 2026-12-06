@@ -1,10 +1,10 @@
 /**
- * Banco anexado ao texto (testes da nova intranet 3, 19/11/2026): o backup do
- * cliente fica gravado no HTML como `<banco-anexo data-envio=…>`, e quem abre
- * o texto clica para baixar. O link do servidor de backups expira a cada hora;
- * o bloco guarda só QUAL backup é, e o link nasce a cada clique.
+ * Database attached to the text (new intranet tests 3, 11/19/2026): the customer
+ * backup is stored in the HTML as `<banco-anexo data-envio=…>`, and whoever opens
+ * the text clicks to download. The backup server link expires every hour;
+ * the block keeps only WHICH backup it is, and the link is generated on each click.
  *
- * O pacote só define o nó. O botão (e o download) é do web, por `render`.
+ * The package only defines the node. The button (and the download) belongs to web, via `render`.
  */
 import { Node, mergeAttributes } from "@tiptap/core";
 import type { Editor, Range } from "@tiptap/core";
@@ -83,9 +83,9 @@ export const createBancoAnexoExtension = ({ render }: { render: TBancoAnexoRende
   });
 
 /**
- * Troca o "/banco" digitado pelo bloco do banco escolhido, com um parágrafo
- * logo depois e o cursor nele: o bloco é atômico e, sozinho no fim do texto,
- * não deixava escrever mais nada.
+ * Replaces the typed "/banco" with the chosen database block, with a paragraph
+ * right after it and the cursor in it: the block is atomic and, alone at the end of the text,
+ * it would not let you write anything else.
  */
 export const insertBancoAnexo = (editor: Editor, range: Range, attrs: TBancoAnexoAttrs) =>
   editor

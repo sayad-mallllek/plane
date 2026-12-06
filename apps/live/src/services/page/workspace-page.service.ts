@@ -14,8 +14,8 @@ interface WorkspacePageServiceParams {
 }
 
 /**
- * Página da wiki do espaço: sem sistema, a API a serve pela árvore
- * `/workspaces/:slug/pages/` (as mesmas rotas da página de sistema, sem o projeto).
+  * Workspace wiki page: without a system, the API serves it through the tree
+  * `/workspaces/:slug/pages/` (the same routes as the system page, without the project).
  */
 export class WorkspacePageService extends PageService {
   protected basePath: string;

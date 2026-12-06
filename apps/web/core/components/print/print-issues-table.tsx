@@ -17,16 +17,16 @@ import { useProjectState } from "@/hooks/store/use-project-state";
 
 type Props = {
   issues: TIssue[];
-  /** Oculta a coluna de projeto em telas já contextualizadas em um projeto. */
+  /** Hides the project column on screens already scoped to a project. */
   showProject?: boolean;
   emptyMessage?: string;
 };
 
 const CELL = "border border-neutral-300 px-2 py-1 align-top";
 
-/** Tabela compacta de chamados usada por todos os documentos de impressão. */
+/** Compact table of tickets used by all print documents. */
 export const PrintIssuesTable = observer(function PrintIssuesTable(props: Props) {
-  const { issues, showProject = true, emptyMessage = "Nenhum chamado encontrado." } = props;
+  const { issues, showProject = true, emptyMessage = "No tickets found." } = props;
   const { t } = useTranslation();
   const { getStateById } = useProjectState();
   const { getProjectById, getProjectIdentifierById } = useProject();
@@ -50,12 +50,12 @@ export const PrintIssuesTable = observer(function PrintIssuesTable(props: Props)
       <thead>
         <tr className="bg-neutral-100 text-left">
           <th className={CELL}>ID</th>
-          <th className={CELL}>Número</th>
-          <th className={CELL}>Título</th>
+          <th className={CELL}>Number</th>
+          <th className={CELL}>Title</th>
           {showProject && <th className={CELL}>Projeto</th>}
           <th className={CELL}>Estado</th>
           <th className={CELL}>Prioridade</th>
-          <th className={CELL}>Responsáveis</th>
+          <th className={CELL}>Assignees</th>
           <th className={CELL}>Prazo</th>
         </tr>
       </thead>

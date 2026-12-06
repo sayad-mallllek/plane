@@ -2,7 +2,7 @@ import prisma from "@db";
 
 export async function getWorkspaceOrFail(slug: string) {
   const ws = await prisma.workspace.findFirst({where: {slug, deletedAt: null}});
-  if (!ws) throw {status: 404, message: "Workspace não encontrado."};
+  if (!ws) throw {status: 404, message: "Workspace not found."};
   return ws;
 }
 
@@ -16,14 +16,14 @@ export async function requireWorkspaceMember(workspaceId: string, userId: string
   const m = await prisma.workspaceMember.findFirst({
     where: {workspaceId, memberId: userId, isActive: true, deletedAt: null},
   });
-  if (!m) throw {status: 403, message: "Você não tem permissão para executar esta ação."};
+  if (!m) throw {status: 403, message: "You do not have permission to perform this action."};
   return m;
 }
 
 /**
- * Projetos de que o usuário é membro ativo no workspace. É o recorte de
- * visibilidade da listagem de chamados do workspace: quem participa do projeto vê
- * todos os chamados dele, e só dele.
+ * Projects the user is an active member of in the workspace. It is the visibility
+ * cut for the workspace ticket list: whoever takes part in the project sees
+ * all of its tickets, and only its tickets.
  */
 export async function findMemberProjectIds(workspaceId: string, userId: string): Promise<string[]> {
   if (await isParticipanteDeTodoSistemaNoEspaco(workspaceId, userId)) {
@@ -37,10 +37,10 @@ export async function findMemberProjectIds(workspaceId: string, userId: string):
   return membros.map((m) => m.projectId);
 }
 
-/** O vínculo do espaço de quem participa de todo sistema, ou null para quem depende de `project_members`. */
+/** The workspace link of someone who takes part in every system, or null for someone who depends on `project_members`. */
 export async function findParticipanteDeTodoSistema(workspaceId: string, userId: string) {
   return prisma.workspaceMember.findFirst({
-    // permissao-estrutural: quem participa de todo sistema (isParticipanteDeTodoSistema).
+    // permissao-estrutural: whoever takes part in every system (isParticipanteDeTodoSistema).
     where: {workspaceId, memberId: userId, role: {gte: NIVEL_QUE_PARTICIPA_DE_TODO_SISTEMA}, isActive: true, deletedAt: null},
     select: {memberId: true, role: true, workflowRoleId: true},
   });
@@ -49,23 +49,23 @@ export async function findParticipanteDeTodoSistema(workspaceId: string, userId:
 const isParticipanteDeTodoSistemaNoEspaco = async (workspaceId: string, userId: string) =>
   (await findParticipanteDeTodoSistema(workspaceId, userId)) !== null;
 
-// Não há guarda por nível aqui: "pode fazer X" é `requireWorkspaceAction` /
-// `requireProjectAction` (utils/permission-checks.ts), pela matriz de ações.
+// There is no level guard here: "can do X" is `requireWorkspaceAction` /
+// `requireProjectAction` (utils/permission-checks.ts), via the action matrix.
 
 /**
- * Quem participa de todo sistema sem precisar de vínculo em `project_members`:
- * admin (20) e Gestor de Projeto (18). A regra é UMA, usada pelo guard de
- * projeto, pela lista de sistemas e por `members/me`. Quem virava gestor sem
- * vínculo não conseguia aceitar nem recusar chamado em sistema nenhum.
+ * Who takes part in every system without needing a link in `project_members`:
+ * admin (20) and Project Manager (18). The rule is ONE, used by the project
+ * guard, the systems list and `members/me`. Someone who became a manager without
+ * a link could not accept or reject a ticket in any system.
  */
-// permissao-estrutural: participação nos sistemas, não checagem de ação.
+// permissao-estrutural: participation in systems, not an action check.
 export const NIVEL_QUE_PARTICIPA_DE_TODO_SISTEMA = 18;
 
 export const isParticipanteDeTodoSistema = (role: number): boolean => role >= NIVEL_QUE_PARTICIPA_DE_TODO_SISTEMA;
 
 const PREFIXO_DO_VINCULO_SINTETICO: Record<number, string> = {20: "ws-admin", 18: "ws-gestor"};
 
-/** Vínculo em memória, no nível e na função do espaço, para quem participa de todo sistema. */
+/** In-memory link, at the workspace level and role, for someone who takes part in every system. */
 const buildVinculoSintetico = (
   projectId: string,
   workspaceId: string,
@@ -89,22 +89,22 @@ export async function getProjectOrFail(workspaceId: string, projectId: string, u
   const project = await prisma.project.findFirst({
     where: {id: projectId, workspaceId, deletedAt: null},
   });
-  if (!project) throw {status: 404, message: "Projeto não encontrado."};
+  if (!project) throw {status: 404, message: "Project not found."};
 
   let member = await prisma.projectMember.findFirst({
     where: {projectId, memberId: userId, isActive: true, deletedAt: null},
   });
 
-  // Admin e Gestor de Projeto participam de todo sistema, mesmo sem vínculo
-  // gravado. Vale também quando existe um vínculo de nível menor (migrações que
-  // puseram o admin nos sistemas como 15): sem elevar, a pessoa tomava 403 em
-  // ação de função, como a transição de etapa, no próprio sistema.
+  // Admin and Project Manager take part in every system, even without a stored
+  // link. It also applies when a lower-level link exists (migrations that
+  // put the admin in the systems as 15): without raising it, the person got 403 on
+  // a role action, such as the stage transition, in their own system.
   const participante = await findParticipanteDeTodoSistema(workspaceId, userId);
   if (participante) {
     member = member
-      ? // A função vem junto com o nível: manter o `workflowRoleId` da associação
-        // ao sistema fazia resolveRole devolver a função baixa gravada ali (ela tem
-        // prioridade sobre o nível), e o admin tomava 403 no próprio sistema.
+      ? // The role comes along with the level: keeping the association's `workflowRoleId`
+        // made resolveRole return the low role stored there (it takes
+        // priority over the level), and the admin got 403 in their own system.
         ({...member, role: Math.max(member.role, participante.role), workflowRoleId: participante.workflowRoleId ?? null} as any)
       : buildVinculoSintetico(projectId, workspaceId, participante);
   }
@@ -130,7 +130,7 @@ export async function getProjectOrFail(workspaceId: string, projectId: string, u
     }
   }
 
-  if (!member) throw {status: 403, message: "Você não é membro deste projeto."};
+  if (!member) throw {status: 403, message: "You are not a member of this project."};
 
   return {project, member};
 }

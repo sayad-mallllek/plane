@@ -32,18 +32,18 @@ type Props = {
   slug: string;
   apiUrl: string;
   projetos: { value: string; label: string }[];
-  /** Endereço da conversa (vai no chamado como link). */
+  /** Address of the conversation (goes in the ticket as a link). */
   chatUrl: string;
   onAtualizada: (sessao: ChatSession) => void;
 };
 
-/** Pausar e retomar valem para conversa escrita em atendimento; ligação não pausa. */
+/** Pause and resume apply to a written conversation in service; a call does not pause. */
 const PAUSA_DO_STATUS: Record<string, "pause" | "resume"> = { active: "pause", paused: "resume" };
 
 /**
- * Ações do ciclo de vida da conversa: abrir o chamado e pausar/retomar o
- * atendimento. Quem mostra o botão (e decide se cabe no cabeçalho ou vai para o
- * menu "Mais") é o `CabecalhoDaConversa`; aqui ficam os handlers e o modal.
+ * Conversation lifecycle actions: open the ticket and pause/resume the
+ * service. Whoever shows the button (and decides whether it fits in the header or goes to the
+ * "More" menu) is `CabecalhoDaConversa`; the handlers and the modal live here.
  */
 export function useAcoesDaConversa({ sessao, slug, apiUrl, projetos, chatUrl, onAtualizada }: Props) {
   const [abrindoChamado, setAbrindoChamado] = useState(false);
@@ -53,8 +53,8 @@ export function useAcoesDaConversa({ sessao, slug, apiUrl, projetos, chatUrl, on
   const api = chatApi(apiUrl);
   const pausa = PAUSA_DO_STATUS[sessao.status] ?? "pause";
 
-  // Estratégia "pela conversa" do modal de solicitação: a rota from-chat junta
-  // a transcrição e os arquivos, e a conversa guarda o atalho para o chamado.
+  // "From the conversation" strategy of the request modal: the from-chat route joins
+  // the transcript and the files, and the conversation keeps the shortcut to the ticket.
   const createChamado = async ({ projectId, dados, assetIds }: PedidoDeSolicitacao) => {
     setEnviando(true);
     setErros([]);
@@ -66,18 +66,18 @@ export function useAcoesDaConversa({ sessao, slug, apiUrl, projetos, chatUrl, on
       });
       await bindArquivosDaSolicitacao(slug, projectId, chamado.issue.id, assetIds);
       onAtualizada(await api.linkChamado(slug, sessao.id, chamado.issue.id));
-      // O modal fica aberto com o número: o atendente copia e passa ao cliente.
+      // The modal stays open with the number: the agent copies it and passes it to the customer.
       setConfirmacao(buildConfirmacaoDaSolicitacao(chamado.issue, dados.priority === "urgent"));
       if (chamado.anexos_falharam) {
         setToast({
           type: TOAST_TYPE.WARNING,
-          title: `${chamado.anexos_falharam} arquivo(s) não foram anexados`,
-          message: "A conversa está na descrição do chamado.",
+          title: `${chamado.anexos_falharam} file(s) could not be attached`,
+          message: "The conversation is in the ticket description.",
         });
       }
     } catch (e) {
       setErros(readErros(e));
-      setToast({ type: TOAST_TYPE.ERROR, title: "Chamado não aberto", message: mensagemDoErro(e, "Tente de novo.") });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Ticket not opened", message: mensagemDoErro(e, "Try again.") });
     } finally {
       setEnviando(false);
     }
@@ -93,20 +93,20 @@ export function useAcoesDaConversa({ sessao, slug, apiUrl, projetos, chatUrl, on
     try {
       onAtualizada(await (pausa === "pause" ? api.pauseSession : api.resumeSession)(slug, sessao.id));
     } catch (e) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Não foi possível", message: mensagemDoErro(e, "Tente de novo.") });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Not possible", message: mensagemDoErro(e, "Try again.") });
     }
   };
 
   const modalDoChamado = abrindoChamado && (
     <ModalDeSolicitacao
       workspaceSlug={slug}
-      titulo="Abrir chamado"
-      aviso="A conversa e os arquivos vão anexados ao chamado."
-      rotuloDoEnvio="Abrir chamado"
+      titulo="Open ticket"
+      aviso="The conversation and files are attached to the ticket."
+      rotuloDoEnvio="Open ticket"
       projetos={projetos}
       inicial={{
         projectId: sessao.project_id ?? "",
-        titulo: `Chat ${sessao.protocol}: ${sessao.client_name || sessao.client_phone || "Cliente"}`,
+        titulo: `Chat ${sessao.protocol}: ${sessao.client_name || sessao.client_phone || "Customer"}`,
         entidadeId: sessao.entity_id ?? "",
       }}
       erros={erros}
@@ -126,7 +126,7 @@ export function useAcoesDaConversa({ sessao, slug, apiUrl, projetos, chatUrl, on
   };
 }
 
-/** Mensagem que não chegou ao WhatsApp: o atendente vê e reenvia. */
+/** Message that did not reach WhatsApp: the agent sees it and resends. */
 export function FalhaDeEnvio({
   mensagem,
   slug,
@@ -146,7 +146,7 @@ export function FalhaDeEnvio({
     try {
       onReenviada(await chatApi(apiUrl).resendMessage(slug, mensagem.id));
     } catch (e) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Não reenviada", message: mensagemDoErro(e, "Tente de novo.") });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Not resent", message: mensagemDoErro(e, "Try again.") });
     } finally {
       setEnviando(false);
     }
@@ -155,9 +155,9 @@ export function FalhaDeEnvio({
   return (
     <span className="flex items-center gap-1 text-danger-primary" title={mensagem.send_error ?? undefined}>
       <AlertCircle className="h-3 w-3" />
-      Não enviada
+      Not sent
       <button onClick={() => void resend()} disabled={enviando} className="underline disabled:opacity-50">
-        {enviando ? "Reenviando…" : "Reenviar"}
+        {enviando ? "Resending…" : "Resend"}
       </button>
     </span>
   );

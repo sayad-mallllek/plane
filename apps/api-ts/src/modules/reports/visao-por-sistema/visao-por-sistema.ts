@@ -1,7 +1,7 @@
 /**
- * Visão geral por sistema do SAC (`visao_geral_chamados.php`): cada chamado cai
- * em pendente, em andamento, a homologar (= "Em Teste") ou concluído, e o total
- * é cruzado com o tipo (Correção, Melhoria, Projeto). Puro.
+ * Overview per service desk system (`visao_geral_chamados.php`): each ticket falls
+ * into pending, in progress, to approve (= "Em Teste") or completed, and the total
+ * is crossed with the type (Correção, Melhoria, Projeto). Pure.
  */
 import { STATE } from "@utils/permissions";
 import { TIPOS_DE_CHAMADO, type TipoDoChamado } from "@modules/reports/comum/tipo-do-chamado";
@@ -10,14 +10,14 @@ export const SITUACOES_DO_SISTEMA = ["pendente", "em_andamento", "a_homologar", 
 export type SituacaoDoSistema = (typeof SITUACOES_DO_SISTEMA)[number];
 
 export const ROTULO_DA_SITUACAO: Record<SituacaoDoSistema, string> = {
-  pendente: "Pendente",
-  em_andamento: "Em andamento",
-  a_homologar: "A homologar",
-  concluido: "Concluído",
-  cancelado: "Cancelado",
+  pendente: "Pending",
+  em_andamento: "In progress",
+  a_homologar: "To approve",
+  concluido: "Completed",
+  cancelado: "Cancelled",
 };
 
-/** Situação pelo grupo da etapa. O grupo "started" se divide: "Em Teste" é a homologação. */
+/** Situation by stage group. The "started" group splits: "Em Teste" is the approval. */
 const SITUACAO_POR_GRUPO: Record<string, (etapa: string | null) => SituacaoDoSistema> = {
   triage: () => "pendente",
   backlog: () => "pendente",

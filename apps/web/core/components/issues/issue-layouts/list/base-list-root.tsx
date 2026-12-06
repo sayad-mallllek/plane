@@ -79,8 +79,8 @@ export const BaseListRoot = observer(function BaseListRoot(props: IBaseListRoot)
   const orderBy = displayFilters?.order_by || undefined;
 
   const group_by = (displayFilters?.group_by || null) as GroupByColumnTypes | null;
-  // Mesma regra do quadro: agrupado por etapa, grupo vazio continua visível —
-  // é o que mostra que a etapa existe e para onde o chamado pode ir.
+  // Same rule as the board: grouped by stage, an empty group stays visible —
+  // it is what shows that the stage exists and where the ticket can go.
   const showEmptyGroup =
     ["state", "state_detail.group", "state_detail.name"].includes(String(displayFilters?.group_by)) ||
     (displayFilters?.show_empty_groups ?? false);
@@ -105,7 +105,7 @@ export const BaseListRoot = observer(function BaseListRoot(props: IBaseListRoot)
 
   const groupedIssueIds = issues?.groupedIssueIds as TGroupedIssues | undefined;
   // auth
-  // Editar na lista: issue.edit.all ou issue.edit.own, participando do sistema aberto.
+  // Edit in the list: issue.edit.all or issue.edit.own, being in the open system.
   const isEditingAllowed = isIssueEditAllowed((action) => canInProject(action, projectId?.toString()));
   const isCreatingAllowed = canInProject("issue.create", projectId?.toString());
   const { enableInlineEditing, enableQuickAdd, enableIssueCreation } = issues?.viewFlags || {};

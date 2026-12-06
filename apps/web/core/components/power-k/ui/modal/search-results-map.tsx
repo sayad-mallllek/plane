@@ -52,7 +52,7 @@ export const POWER_K_SEARCH_RESULTS_GROUPS_MAP: Record<TPowerKSearchResultsKeys,
           issueSequenceId={workItem.sequence_id}
           size="xs"
         />
-        {/* Número anual e, quando for outro, o do sistema antigo: é por eles que muita gente procura. */}
+        {/* Annual number and, when different, the old system's: it is what many people search by. */}
         <NumerosDoChamado issue={workItem} />
         {workItem.name}
       </div>
@@ -74,7 +74,7 @@ export const POWER_K_SEARCH_RESULTS_GROUPS_MAP: Record<TPowerKSearchResultsKeys,
     ),
     path: (view: IWorkspaceDefaultSearchResult) =>
       `/${view?.workspace__slug}/projects/${view?.project_id}/views/${view?.id}`,
-    title: "Visualizações",
+    title: "Views",
   },
   module: {
     icon: DiceIcon,
@@ -85,7 +85,7 @@ export const POWER_K_SEARCH_RESULTS_GROUPS_MAP: Record<TPowerKSearchResultsKeys,
     ),
     path: (module: IWorkspaceDefaultSearchResult) =>
       `/${module?.workspace__slug}/projects/${module?.project_id}/modules/${module?.id}`,
-    title: "Módulos",
+    title: "Modules",
   },
   page: {
     icon: FileText,
@@ -101,7 +101,7 @@ export const POWER_K_SEARCH_RESULTS_GROUPS_MAP: Record<TPowerKSearchResultsKeys,
         projectIds: page?.project_ids,
         currentProjectId: projectId,
       }),
-    title: "Páginas",
+    title: "Pages",
   },
   project: {
     icon: Briefcase,
@@ -113,7 +113,7 @@ export const POWER_K_SEARCH_RESULTS_GROUPS_MAP: Record<TPowerKSearchResultsKeys,
     icon: LayoutGrid,
     itemName: (workspace: IWorkspaceSearchResult) => workspace?.name,
     path: (workspace: IWorkspaceSearchResult) => `/${workspace?.slug}/`,
-    title: "Espaços de trabalho",
+    title: "Workspaces",
   },
   ...SEARCH_RESULTS_GROUPS_MAP_EXTENDED,
 };

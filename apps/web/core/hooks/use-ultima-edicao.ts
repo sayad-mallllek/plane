@@ -1,26 +1,26 @@
 /**
- * Última vez que alguém mexeu no chamado — e quem foi.
+ * Last time someone touched the ticket — and who it was.
  *
- * O dono do produto liberou a edição de título e descrição com a condição de
- * ficar marcado que houve edição e por quem. A linha "Última edição por Fulano
- * há N dias" saía do histórico de versões, que só conhece a descrição: quando
- * não havia versão nenhuma, ela caía no criador e na data de criação e
- * anunciava como "última edição" algo que nunca foi editado.
+ * The product owner allowed editing the title and description on the condition that
+ * it be marked that an edit happened and by whom. The line "Last edited by So-and-so
+ * N days ago" came from the version history, which only knows the description: when
+ * there was no version at all, it fell back to the creator and the creation date and
+ * announced as "last edit" something that was never edited.
  *
- * A verdade está na trilha de atividades, onde o servidor registra `name` a
- * cada troca de título e `description` a cada sessão de edição do corpo.
+ * The truth is in the activity trail, where the server records `name` on
+ * each title change and `description` on each body editing session.
  */
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";
 
 export type TEdicaoRegistrada = {
-  /** Quando o chamado foi editado pela última vez. */
+  /** When the ticket was last edited. */
   at: Date;
-  /** Quem editou; indefinido quando o usuário não está mais no espaço. */
+  /** Who edited; undefined when the user is no longer in the workspace. */
   byDisplayName: string | undefined;
 };
 
-/** Campos da trilha que contam como "editaram o chamado". */
+/** Audit-trail fields that count as "edited the ticket". */
 const CAMPOS_DE_EDICAO = new Set(["name", "description"]);
 
 export const useUltimaEdicao = (issueId: string | undefined): TEdicaoRegistrada | undefined => {
@@ -31,8 +31,8 @@ export const useUltimaEdicao = (issueId: string | undefined): TEdicaoRegistrada 
 
   if (!issueId) return undefined;
 
-  // A trilha chega em ordem cronológica: a edição mais recente é a primeira que
-  // aparece de trás para frente.
+  // The trail arrives in chronological order: the most recent edit is the first one that
+  // appears going from back to front.
   const atividades = getActivitiesByIssueId(issueId) ?? [];
   for (let i = atividades.length - 1; i >= 0; i--) {
     const atividade = getActivityById(atividades[i]);

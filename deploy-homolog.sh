@@ -1,31 +1,31 @@
 #!/usr/bin/env bash
-# Deploy do Plane no servidor de homologação (10.1.2.12). Passo a passo e
-# armadilhas em .claude/DEPLOY.md; este script só executa aquela receita.
+# Plane deploy to the staging server (10.1.2.12). Step by step and
+# pitfalls in .claude/DEPLOY.md; this script only runs that recipe.
 #
-# Uso (da raiz do repositório, na branch que vai subir):
-#   SSHPASS='<senha do root>' ./deploy-homolog.sh            # tudo
-#   SSHPASS='<senha do root>' ./deploy-homolog.sh up check   # só algumas etapas
+# Usage (from the repository root, on the branch that will go up):
+#   SSHPASS='<root password>' ./deploy-homolog.sh            # everything
+#   SSHPASS='<root password>' ./deploy-homolog.sh up check   # only some steps
 #
-# Etapas, nesta ordem: backup sync deps packages web admin live images up migrate check
-# A senha vem SEMPRE do ambiente (SSHPASS): nunca grave a senha neste arquivo.
+# Steps, in this order: backup sync deps packages web admin live images up migrate check
+# The password ALWAYS comes from the environment (SSHPASS): never store the password in this file.
 set -euo pipefail
 
 HOST="${DEPLOY_HOST:-10.1.2.12}"
 DIR="${DEPLOY_DIR:-/root/plane}"
 ALL_STEPS=(backup sync deps packages web admin live images up migrate check)
 
-# Sem SSHPASS no comando, vale o arquivo local de quem faz o deploy (fora do
-# repositório, permissão 600). A senha nunca entra no repositório.
+# Without SSHPASS on the command line, the local file of whoever deploys is used (outside the
+# repository, mode 600). The password never enters the repository.
 DEPLOY_ENV="${DEPLOY_ENV:-$HOME/.config/plane/deploy.env}"
 # shellcheck source=/dev/null
 [ -n "${SSHPASS:-}" ] || [ ! -r "$DEPLOY_ENV" ] || . "$DEPLOY_ENV"
 export SSHPASS
-[ -n "${SSHPASS:-}" ] || { echo "Defina SSHPASS com a senha do root de $HOST, ou grave SSHPASS='...' em $DEPLOY_ENV (chmod 600)." >&2; exit 1; }
-command -v sshpass >/dev/null || { echo "Instale o sshpass." >&2; exit 1; }
+[ -n "${SSHPASS:-}" ] || { echo "Set SSHPASS to the root password of $HOST, or store SSHPASS='...' in $DEPLOY_ENV (chmod 600)." >&2; exit 1; }
+command -v sshpass >/dev/null || { echo "Install sshpass." >&2; exit 1; }
 
 SSH=(sshpass -e ssh -o StrictHostKeyChecking=no "root@$HOST")
 
-# No servidor, pnpm e node vêm do usuário root (nvm), fora do PATH do ssh não interativo.
+# On the server, pnpm and node come from the root user (nvm), outside the PATH of non-interactive ssh.
 remote() {
   "${SSH[@]}" "export PATH=/root/.local/share/pnpm/bin:\$(ls -d /root/.nvm/versions/node/*/bin | tail -1):\$PATH; cd $DIR && $1"
 }
@@ -36,41 +36,41 @@ step_backup() {
   remote 'mkdir -p /root/backups && T=$(date +%F-%H%M) && docker exec plane-plane-db pg_dump -U plane -d plane --clean --if-exists | gzip > /root/backups/plane-$T.sql.gz && cp .env /root/backups/env-$T.bak && docker run --rm -v plane_apimedia:/m -v /root/backups:/b alpine tar czf /b/media-$T.tgz -C /m . && ls -lh /root/backups/*-$T*'
 }
 
-# --delete apaga no servidor o que sumiu do repositório; deploy-excludes.txt
-# protege os .env, os builds feitos lá e a mídia do chat.
+# --delete removes from the server what disappeared from the repository; deploy-excludes.txt
+# protects the .env files, the builds made there and the chat media.
 step_sync() {
   rsync -az --delete --exclude-from=deploy-excludes.txt \
     -e "sshpass -e ssh -o StrictHostKeyChecking=no" ./ "root@$HOST:$DIR/"
   remote 'test ! -e apps/web/.env && test ! -e apps/admin/.env' \
-    || { echo "apps/web/.env ou apps/admin/.env chegou ao servidor: o bundle apontaria para localhost." >&2; exit 1; }
+    || { echo "apps/web/.env or apps/admin/.env reached the server: the bundle would point to localhost." >&2; exit 1; }
 }
 
 step_deps() { remote 'CI=true pnpm install --frozen-lockfile'; }
 
-# O web e o admin leem o dist dos pacotes do workspace: sem este passo o build
-# usa dist velho e cai com "X is not exported by packages/utils/dist".
+# web and admin read the dist of the workspace packages: without this step the build
+# uses a stale dist and fails with "X is not exported by packages/utils/dist".
 step_packages() { remote 'pnpm turbo run build --filter="web^..." --filter="admin^..." --filter="live^..."'; }
 
 step_web() {
   remote 'VITE_LIVE_BASE_PATH=/live pnpm --filter web build'
   remote 'grep -q "VITE_LIVE_BASE_PATH:\"/live\"" apps/web/build/client/assets/*.js' \
-    || { echo "O bundle do web saiu sem VITE_LIVE_BASE_PATH=/live." >&2; exit 1; }
+    || { echo "The web bundle came out without VITE_LIVE_BASE_PATH=/live." >&2; exit 1; }
 }
 
 step_admin() {
   remote 'VITE_ADMIN_BASE_PATH=/god-mode pnpm --filter admin build'
   remote 'grep -q "\"/god-mode/assets/" apps/admin/build/client/index.html' \
-    || { echo "O admin saiu sem o base path /god-mode (tela em branco)." >&2; exit 1; }
+    || { echo "The admin came out without the /god-mode base path (blank screen)." >&2; exit 1; }
 }
 
-# `pnpm deploy --prod` poda o node_modules do workspace inteiro: por isso vem
-# depois de web e admin, e o `pnpm install` logo atrás é obrigatório.
+# `pnpm deploy --prod` prunes the whole workspace node_modules: that is why it comes
+# after web and admin, and the `pnpm install` right behind it is mandatory.
 step_live() {
   remote 'pnpm turbo run build --filter=live && rm -rf apps/live/.deploy && pnpm --filter live deploy --legacy --prod apps/live/.deploy && CI=true pnpm install --frozen-lockfile'
 }
 
-# As imagens de migração usam os Dockerfiles do api-ts e do chat, mas não são
-# reconstruídas junto com os serviços: sem elas, os importadores rodam código velho.
+# The migration images use the Dockerfiles of api-ts and chat, but are not
+# rebuilt together with the services: without them, the importers run stale code.
 step_images() {
   compose 'build api-ts chat-backend web admin live proxy chat-migrate'
 }
@@ -81,7 +81,7 @@ step_migrate() {
   compose 'run --rm db-migrate'
   compose 'run --rm chat-migrate'
   compose 'run --rm seeder'
-  # Depois das migrations o api-ts sincroniza as ações novas nas funções no boot.
+  # After the migrations, api-ts syncs the new actions into the roles at boot.
   compose 'restart api-ts chat-backend'
 }
 
@@ -109,8 +109,8 @@ step_check() {
 steps=("$@")
 [ ${#steps[@]} -gt 0 ] || steps=("${ALL_STEPS[@]}")
 for s in "${steps[@]}"; do
-  declare -F "step_$s" >/dev/null || { echo "Etapa desconhecida: $s (use: ${ALL_STEPS[*]})" >&2; exit 1; }
+  declare -F "step_$s" >/dev/null || { echo "Unknown step: $s (use: ${ALL_STEPS[*]})" >&2; exit 1; }
   echo "==> $s"
   "step_$s"
 done
-echo "Deploy concluído em http://$HOST"
+echo "Deploy finished at http://$HOST"

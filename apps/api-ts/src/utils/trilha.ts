@@ -1,29 +1,29 @@
 /**
- * Trilha de atividades do chamado (`issue_activities`) na forma que a tela lê
+ * Ticket activity trail (`issue_activities`) in the shape the screen reads
  * (`IIssueActivity`, snake_case).
  *
- * O perfil ("Seu trabalho") devolvia o objeto CRU do Prisma: em camelCase o
- * autor sumia (avatar "?" e nome vazio) e a frase saía truncada, porque
- * `new_value` chegava `undefined` — "definiu o estado como" sem nada depois.
+ * The profile ("Your work") returned the RAW Prisma object: in camelCase the
+ * author vanished (avatar "?" and empty name) and the sentence came out truncated, because
+ * `new_value` arrived `undefined` — "set the state to" with nothing after.
  *
- * `IssueActivity` só guarda os IDs do autor e do projeto (não há relação no
- * schema), então as referências são carregadas em lote por `readReferenciasDaTrilha`
- * — uma consulta por coleção, nunca uma por linha.
+ * `IssueActivity` only stores the author and project IDs (there is no relation in the
+ * schema), so the references are loaded in batch by `readReferenciasDaTrilha`
+ * — one query per collection, never one per row.
  */
 import prisma from "@db";
 import { isoDate } from "@utils/serialize";
 
 /**
- * Marcadores internos da trilha: existem para o sistema se reencontrar
- * (idempotência da réplica, resposta dispensada no portal) e não têm frase para
- * o usuário. Na tela saíam como uma linha só com o avatar.
+ * Internal trail markers: they exist so the system can find itself again
+ * (replica idempotency, dismissed answer in the portal) and have no sentence for
+ * the user. On screen they showed up as a single row with only the avatar.
  */
 const CAMPOS_INTERNOS = ["portal_resposta", "intake_replica"];
 
-/** Filtro Prisma que tira os marcadores internos da trilha exibida. */
+/** Prisma filter that removes the internal markers from the displayed trail. */
 export const withoutMarcadorInterno = { field: { notIn: CAMPOS_INTERNOS } };
 
-/** O chamado citado pela frase, para o link "PROJ-12 Título". */
+/** The ticket cited by the sentence, for the link "PROJ-12 Title". */
 export const ATIVIDADE_INCLUDE = {
   issue: { select: { id: true, name: true, sequenceId: true, priority: true, descriptionHtml: true } },
 } as const;
@@ -53,7 +53,7 @@ const idsUnicos = (valores: (string | null | undefined)[]): string[] => [
   ...new Set(valores.filter((v): v is string => !!v)),
 ];
 
-/** Autor e projeto de todas as linhas de uma vez (o modelo só guarda os ids). */
+/** Author and project of all rows at once (the model only stores the ids). */
 export async function readReferenciasDaTrilha(
   atividades: { actorId?: string | null; projectId?: string | null }[],
   workspace: { id: string; name: string; slug: string }
@@ -107,7 +107,7 @@ function buildChamado(issue: Record<string, any> | null | undefined) {
   };
 }
 
-/** Uma linha da trilha na forma de `IIssueActivity`. */
+/** One trail row in the shape of `IIssueActivity`. */
 export function serializeAtividade(a: any, refs: ReferenciasDaTrilha): Record<string, unknown> {
   return {
     id: a.id,
@@ -123,8 +123,8 @@ export function serializeAtividade(a: any, refs: ReferenciasDaTrilha): Record<st
     field: a.field ?? null,
     old_value: a.oldValue ?? null,
     new_value: a.newValue ?? null,
-    // A trilha não guarda o id do alvo (etiqueta, ciclo, módulo, responsável);
-    // a tela usa o identificador só para colorir a pílula e montar o link.
+    // The trail does not store the target id (label, cycle, module, assignee);
+    // the screen uses the identifier only to color the pill and build the link.
     old_identifier: null,
     new_identifier: null,
     comment: a.comment ?? "",
@@ -138,7 +138,7 @@ export function serializeAtividade(a: any, refs: ReferenciasDaTrilha): Record<st
   };
 }
 
-/** Serializa a página inteira, carregando autor e projeto em lote. */
+/** Serializes the whole page, loading author and project in batch. */
 export async function serializeTrilha(
   atividades: any[],
   workspace: { id: string; name: string; slug: string }

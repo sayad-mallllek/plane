@@ -1,7 +1,7 @@
 /**
- * Gerenciador de conversas (`chat.ver_todas`): o histórico inteiro do espaço,
- * filtrado e paginado de verdade. Filtros e paginação em
- * `gerenciador-regras.ts`; aqui a consulta e os nomes para a tela.
+ * Conversation manager (`chat.ver_todas`): the entire history of the space,
+ * truly filtered and paginated. Filters and pagination in
+ * `gerenciador-regras.ts`; here the query and the names for the screen.
  */
 
 import prisma from "@db";

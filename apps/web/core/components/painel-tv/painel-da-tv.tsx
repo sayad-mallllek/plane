@@ -1,8 +1,8 @@
 /**
- * A página de um painel de TV: lê as opções da URL, carrega os dados (chave de
- * painel ou sessão), monta a moldura e entrega o conteúdo ao painel escolhido.
+ * The page of a TV panel: reads the options from the URL, loads the data (panel
+ * key or session), assembles the frame and hands the content to the chosen panel.
  *
- * Painel novo é UMA entrada no mapa `PAINEIS` — nada de `if` por painel.
+ * A new panel is ONE entry in the `PAINEIS` map - no `if` per panel.
  */
 import { useMemo } from "react";
 import { ItemDaLegenda, CarregandoPainel, ErroDoPainel, MolduraDoPainel } from "./moldura";
@@ -24,7 +24,7 @@ import { useFiltrosDeBackup } from "./backups/use-backups";
 
 type Props = { workspaceSlug: string; painel: PainelDaTv; busca: string };
 
-/** Caminho da rota de dados e parâmetros de cada painel. */
+/** Data route path and parameters of each panel. */
 const PAINEIS: Record<PainelDaTv, { caminho: string }> = {
   ti: { caminho: "/quadro/ti/" },
   qualidade: { caminho: "/quadro/qualidade/" },
@@ -35,10 +35,10 @@ const PAINEIS: Record<PainelDaTv, { caminho: string }> = {
 
 const LEGENDA_DO_QUADRO = (
   <>
-    <ItemDaLegenda cor={STATUS.critico}>Cliente parado (urgente)</ItemDaLegenda>
-    <ItemDaLegenda cor={STATUS.serio}>Prioridade alta</ItemDaLegenda>
-    <ItemDaLegenda cor={STATUS.atencao}>Prioridade média</ItemDaLegenda>
-    <span>O número grande é o do chamado no ano.</span>
+    <ItemDaLegenda cor={STATUS.critico}>Stalled client (urgent)</ItemDaLegenda>
+    <ItemDaLegenda cor={STATUS.serio}>High priority</ItemDaLegenda>
+    <ItemDaLegenda cor={STATUS.atencao}>Medium priority</ItemDaLegenda>
+    <span>The big number is the ticket number of the year.</span>
   </>
 );
 
@@ -47,8 +47,8 @@ export function PainelDaTvPage({ workspaceSlug, painel, busca }: Props) {
   const agora = useRelogio();
   const espaco = useEspacoDoPainel(workspaceSlug, opcoes.chave);
 
-  // O painel de backups é o único que a pessoa OPERA: quem está logado (ou
-  // abriu com `?interativo=1`) ganha a barra de filtros e o detalhe por clique.
+  // The backups panel is the only one the person OPERATES: whoever is logged in (or
+  // opened with `?interativo=1`) gets the filter bar and the detail on click.
   const logado = espaco?.via === "sessao";
   const interativo = painel === "backups" && (opcoes.interativo || logado);
   const backups = useFiltrosDeBackup(opcoes.dias);
@@ -76,13 +76,13 @@ export function PainelDaTvPage({ workspaceSlug, painel, busca }: Props) {
   if (error) {
     return (
       <ErroDoPainel
-        mensagem={error.status === 401 || error.status === 403 ? "Painel sem acesso" : "Painel indisponível"}
+        mensagem={error.status === 401 || error.status === 403 ? "Panel without access" : "Panel unavailable"}
         detalhe={error.detail}
       />
     );
   }
   if (isLoading && !data) return <CarregandoPainel />;
-  if (!data) return <ErroDoPainel mensagem="Painel sem dados" />;
+  if (!data) return <ErroDoPainel mensagem="Panel without data" />;
 
   const conteudo: Record<PainelDaTv, () => JSX.Element> = {
     ti: () => <QuadroDaTv quadro={data as unknown as TQuadroDaTv} />,
@@ -127,16 +127,16 @@ export function PainelDaTvPage({ workspaceSlug, painel, busca }: Props) {
         <ItemDaLegenda cor={COR_DA_FAIXA.baixo}>{ROTULO_DA_FAIXA.baixo}</ItemDaLegenda>
         <ItemDaLegenda cor={COR_DA_FAIXA.medio}>{ROTULO_DA_FAIXA.medio}</ItemDaLegenda>
         <ItemDaLegenda cor={COR_DA_FAIXA.alto}>{ROTULO_DA_FAIXA.alto}</ItemDaLegenda>
-        <ItemDaLegenda cor={STATUS.critico}>Servidor offline</ItemDaLegenda>
-        <ItemDaLegenda cor={STATUS.atencao}>B: backup atrasado</ItemDaLegenda>
+        <ItemDaLegenda cor={STATUS.critico}>Server offline</ItemDaLegenda>
+        <ItemDaLegenda cor={STATUS.atencao}>B: overdue backup</ItemDaLegenda>
       </>
     ),
     backups: (
       <>
-        <ItemDaLegenda cor={STATUS.bom}>Backup em ordem</ItemDaLegenda>
-        <ItemDaLegenda cor={STATUS.critico}>Corrompido, não enviado ou com erro</ItemDaLegenda>
+        <ItemDaLegenda cor={STATUS.bom}>Backup OK</ItemDaLegenda>
+        <ItemDaLegenda cor={STATUS.critico}>Corrupted, not sent or with an error</ItemDaLegenda>
         <span>Janela de {(data as unknown as TPainelDeBackups).dias ?? 1} dia(s).</span>
-        {interativo && <span>Clique numa entidade para ver o histórico dos envios.</span>}
+        {interativo && <span>Click an entity to see the submission history.</span>}
       </>
     ),
   };

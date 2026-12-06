@@ -1,146 +1,146 @@
-# Wiki do espaço de trabalho
+# Workspace wiki
 
-Data: 2026-09-22 · Worker W11. Substitui o chamariz "Wiki" de plano pago (removido de
-`apps/web/core/constants/plans.tsx`) e o "disco virtual" da intranet legada.
+Date: 2026-09-22 · Worker W11. Replaces the paid-plan "Wiki" teaser (removed from
+`apps/web/core/constants/plans.tsx`) and the legacy intranet's "virtual disk".
 
-## 1. O modelo
+## 1. The model
 
-**Página da wiki = `pages` sem nenhuma linha em `project_pages`.** Não há tabela nova nem
-migration: a hierarquia já existia (`pages.parent_id`, `pages.sort_order`), assim como labels e
-versões.
+**Wiki page = `pages` with no rows in `project_pages`.** There is no new table or
+migration: the hierarchy already existed (`pages.parent_id`, `pages.sort_order`), as did labels and
+versions.
 
 ```
-/workspaces/:slug/pages/...             ← a WIKI (mesmos handlers das páginas de sistema)
-/workspaces/:slug/projects/:id/pages/...← páginas de SISTEMA
-/workspaces/:slug/wiki/pages/           ← árvore da wiki em lista simples (parent_id, sort_order)
-/workspaces/:slug/wiki/search/?search=  ← busca da wiki (título + texto)
+/workspaces/:slug/pages/...             ← the WIKI (same handlers as system pages)
+/workspaces/:slug/projects/:id/pages/...← SYSTEM pages
+/workspaces/:slug/wiki/pages/           ← wiki tree as a flat list (parent_id, sort_order)
+/workspaces/:slug/wiki/search/?search=  ← wiki search (title + text)
 ```
 
-`apps/api-ts/src/modules/page/index.ts` escolhe o escopo por **estratégia** (`ESCOPO_DO_SISTEMA`
-/ `ESCOPO_DA_WIKI`, em `resolveScope`), pela presença de `project_id` na URL:
+`apps/api-ts/src/modules/page/index.ts` picks the scope by **strategy** (`ESCOPO_DO_SISTEMA`
+/ `ESCOPO_DA_WIKI`, in `resolveScope`), by the presence of `project_id` in the URL:
 
-| | sistema | wiki |
+| | system | wiki |
 | --- | --- | --- |
-| quem pode | participar do sistema | `wiki.view` (ler) / `wiki.edit` (escrever) |
-| o que enxerga | páginas vinculadas ao sistema | páginas sem sistema, públicas ou da própria pessoa |
-| vínculo da página nova | o sistema da URL | nenhum |
+| who can | take part in the system | `wiki.view` (read) / `wiki.edit` (write) |
+| what they see | pages linked to the system | pages without a system, public or the person's own |
+| new page link | the URL's system | none |
 
-Consequências que valem para os DOIS escopos (corrigidas junto):
+Consequences that apply to BOTH scopes (fixed along the way):
 
-- `loadPageOrFail` recebe o filtro do escopo: página de outro sistema não abre pela URL deste, e
-  página de sistema não abre pela árvore do espaço (antes, qualquer membro lia/editava qualquer
-  página do espaço por `/workspaces/:slug/pages/:id/`).
-- O vínculo vem só da URL: `project_ids` no corpo do POST é ignorado (antes vinculava a página a
-  qualquer sistema, sem conferir participação).
+- `loadPageOrFail` receives the scope filter: a page from another system does not open via this one's URL, and
+  a system page does not open via the workspace tree (before, any member read/edited any
+  workspace page via `/workspaces/:slug/pages/:id/`).
+- The link comes only from the URL: `project_ids` in the POST body is ignored (before, it linked the page to
+  any system, without checking participation).
 
-## 2. Permissões
+## 2. Permissions
 
-Ações novas do catálogo (`apps/api-ts/src/utils/permissions.ts`, grupo "Wiki", escopo `workspace`):
+New catalog actions (`apps/api-ts/src/utils/permissions.ts`, group "Wiki", scope `workspace`):
 
-- `wiki.view` "Ler a wiki": todas as funções de sistema (`TODOS`).
-- `wiki.edit` "Escrever e organizar páginas da wiki": `ESCREVEM` (Qualidade, TI, Membro, Gestor).
-  Atendimento e Visualizador só leem; a exceção por pessoa concede.
+- `wiki.view` "Read the wiki": all system roles (`TODOS`).
+- `wiki.edit` "Write and organize wiki pages": `ESCREVEM` (Quality, IT, Member, Manager).
+  Service and Viewer only read; the per-person exception grants.
 
-Travar, arquivar, excluir e mudar acesso continuam "dono ou `page.manage.all`" (`canManage`).
-Mover na árvore e reordenar pedem só `wiki.edit` (a organização é coletiva; é reversível).
+Locking, archiving, deleting and changing access remain "owner or `page.manage.all`" (`canManage`).
+Moving in the tree and reordering only require `wiki.edit` (organization is collective; it is reversible).
 
-No web, `useWikiAcoes` (em `core/components/wiki/use-wiki.ts`) lê `/roles/me/` e leva as ações ao
-`WorkspacePageStore` (`setMinhasAcoes`); o `WorkspacePage` decide o que mostrar. O item "Wiki" da
-barra usa o campo novo `action` de `IWorkspaceSidebarNavigationItem`: `SidebarItemBase` esconde o
-item sem a ação.
+On the web, `useWikiAcoes` (in `core/components/wiki/use-wiki.ts`) reads `/roles/me/` and takes the actions to
+`WorkspacePageStore` (`setMinhasAcoes`); `WorkspacePage` decides what to show. The "Wiki" item in the
+sidebar uses the new `action` field of `IWorkspaceSidebarNavigationItem`: `SidebarItemBase` hides the
+item without the action.
 
-## 3. Árvore
+## 3. Tree
 
-Regras de servidor em `apps/api-ts/src/utils/arvore-de-paginas.ts`:
+Server rules in `apps/api-ts/src/utils/arvore-de-paginas.ts`:
 
-- pai precisa existir **no mesmo escopo**; a própria página ou uma descendente como pai é 400
-  (um ciclo tiraria a subárvore inteira da tela);
-- página nova entra depois das irmãs (`getNextSortOrder`, passo 10.000);
-- arquivar/restaurar leva a subárvore (como o Django); restaurar a filha de um pai ainda
-  arquivado solta ela do pai;
-- excluir solta as filhas para a raiz.
+- the parent must exist **in the same scope**; the page itself or a descendant as parent is 400
+  (a cycle would take the whole subtree off the screen);
+- a new page goes after its siblings (`getNextSortOrder`, step 10,000);
+- archiving/restoring carries the subtree (like Django); restoring the child of a still-archived
+  parent detaches it from the parent;
+- deleting detaches the children to the root.
 
-Regras de tela em `packages/utils/src/wiki.ts` (fonte única, testadas em
-`packages/utils/tests/wiki.test.ts`): `buildWikiTree` (mãe ausente ou ciclo sobe para a raiz),
-`getSortOrderBetween` (subir/descer/mover), `getWikiMoveTargets`, `getWikiPageAncestors`
-(trilha do cabeçalho) e `getPaginaPath` (endereço de qualquer página: com sistema abre no
-sistema, sem sistema abre em `/wiki/:id`). Paleta, busca global, recentes e favoritos usam
+Screen rules in `packages/utils/src/wiki.ts` (single source, tested in
+`packages/utils/tests/wiki.test.ts`): `buildWikiTree` (missing parent or cycle goes up to the root),
+`getSortOrderBetween` (up/down/move), `getWikiMoveTargets`, `getWikiPageAncestors`
+(header breadcrumb) and `getPaginaPath` (address of any page: with a system it opens in the
+system, without a system it opens at `/wiki/:id`). Palette, global search, recents and favorites use
 `getPaginaPath`.
 
-Mover/reordenar no web usa `movePageInTree`, que manda **só** `{parent_id, sort_order}`:
-`BasePage.update` manda a página inteira (herdado do Plane) e trocaria o resto.
+Moving/reordering on the web uses `movePageInTree`, which sends **only** `{parent_id, sort_order}`:
+`BasePage.update` sends the whole page (inherited from Plane) and would change the rest.
 
-## 4. Editor, versões e live
+## 4. Editor, versions and live
 
-- A página da wiki usa o mesmo `PageRoot` (`app/(all)/[workspaceSlug]/(projects)/wiki/[pageId]`),
-  com `EPageStoreType.WORKSPACE` (agora objeto `as const`) e `documentType: "workspace_page"`.
-- `apps/live`: `WorkspacePageService` (base `/api/workspaces/:slug`) e mapa por tipo em
-  `services/page/handler.ts`; a exportação em PDF decide o tipo pela presença do sistema.
-- **Versões**: o `live` grava o conteúdo por `/description/`, que antes não versionava nada. Agora
-  `savePageVersion` (`@utils/versoes-da-pagina`) guarda o HTML anterior por **sessão de edição**
-  (mesma janela do corpo do chamado, `isMesmaSessao`), poda em 20 e ignora conteúdo igual ou
-  vazio. O PATCH da página (título, mover, reordenar) não gera versão sem mudar o conteúdo.
-  A restauração continua no cliente (o `PageRoot` troca o conteúdo no editor e o `live` grava).
+- The wiki page uses the same `PageRoot` (`app/(all)/[workspaceSlug]/(projects)/wiki/[pageId]`),
+  with `EPageStoreType.WORKSPACE` (now an `as const` object) and `documentType: "workspace_page"`.
+- `apps/live`: `WorkspacePageService` (base `/api/workspaces/:slug`) and a per-type map in
+  `services/page/handler.ts`; the PDF export decides the type by the presence of the system.
+- **Versions**: `live` saves the content via `/description/`, which before did not version anything. Now
+  `savePageVersion` (`@utils/versoes-da-pagina`) stores the previous HTML per **editing session**
+  (same window as the ticket body, `isMesmaSessao`), prunes at 20 and ignores equal or
+  empty content. The page PATCH (title, move, reorder) does not create a version without changing the content.
+  Restoring is still on the client (`PageRoot` swaps the content in the editor and `live` saves).
 
-## 5. Bloco de anexo
+## 5. Attachment block
 
-`packages/editor/src/core/extensions/attachment/`: nó `attachmentComponent`
-(`<attachment-component src name size mimetype>`), só no **editor de documentos** (páginas e
-wiki), desligável por `"attachment"` em `disabledExtensions`.
+`packages/editor/src/core/extensions/attachment/`: node `attachmentComponent`
+(`<attachment-component src name size mimetype>`), only in the **document editor** (pages and
+wiki), can be turned off via `"attachment"` in `disabledExtensions`.
 
-- Entra pelo menu "/" ("Anexo", abre o seletor uma vez só na aba de quem inseriu) ou soltando um
-  arquivo de tipo aceito no editor.
-- Sobe pelo `fileHandler.upload` (o mesmo das imagens): na wiki vira asset do espaço, no sistema
-  asset do sistema. O cartão baixa por `getAssetDownloadSrc` (rota de download com auditoria LGPD).
-- O nó está em `DocumentEditorExtensionsWithoutProps`: sem isso o `live` perderia o anexo ao
-  converter HTML em Yjs (teste `apps/live/tests/editor/attachment-roundtrip.test.ts`).
-- PDF exportado: "Anexo: nome do arquivo".
+- Enters through the "/" menu ("Attachment", opens the picker once, only in the tab of whoever inserted it) or by dropping a
+  file of an accepted type into the editor.
+- Uploads via `fileHandler.upload` (the same as images): in the wiki it becomes a workspace asset, in a system
+  a system asset. The card downloads via `getAssetDownloadSrc` (download route with LGPD audit).
+- The node is in `DocumentEditorExtensionsWithoutProps`: without that, `live` would lose the attachment when
+  converting HTML to Yjs (test `apps/live/tests/editor/attachment-roundtrip.test.ts`).
+- Exported PDF: "Attachment: file name".
 
-## 6. Busca
+## 6. Search
 
-`findPaginas` (`@utils/search`) é a fonte única: FTS `pt_unaccent` sobre título + texto
-(`idx_pages_fts`) e trigrama/ILIKE no título (`idx_pages_name_trgm`), só páginas ativas e
-visíveis. `findPaginasDaPessoa` recorta pelo que a pessoa enxerga (`wiki.view` + sistemas de que
-participa) e alimenta `/search/` (paleta, campo `page`) e `/global-search/` (modal Ctrl+G, que
-ganhou a seção "Páginas"). Radical português não junta plural em "-ões" com "-ão"
-("certidao" não acha "certidões"); é limite do stemmer, igual na busca de chamados.
+`findPaginas` (`@utils/search`) is the single source: FTS `pt_unaccent` over title + text
+(`idx_pages_fts`) and trigram/ILIKE on the title (`idx_pages_name_trgm`), only active and
+visible pages. `findPaginasDaPessoa` scopes by what the person sees (`wiki.view` + systems they
+take part in) and feeds `/search/` (palette, `page` field) and `/global-search/` (Ctrl+G modal, which
+gained the "Pages" section). The Portuguese stemmer does not match plurals in "-ões" with "-ão"
+("certidao" does not find "certidões"); it is a stemmer limit, the same as in ticket search.
 
-`buscarChamados` virou `findChamados` (verbo em inglês).
+`buscarChamados` became `findChamados` (English verb).
 
-## 7. Importação do legado
+## 7. Legacy import
 
-`apps/api-ts/scripts/import-wiki-legado.ts` (idempotente, `DRY_RUN`), HTML em
-`@utils/wiki-legado` (testes em `tests/unit/wiki-legado.test.ts`):
+`apps/api-ts/scripts/import-wiki-legado.ts` (idempotent, `DRY_RUN`), HTML in
+`@utils/wiki-legado` (tests in `tests/unit/wiki-legado.test.ts`):
 
-- `DISCO_DIR` (padrão: a pasta `arquivos_disco` da intranet) vira a página **Processos**, um
-  título + bloco de anexo por arquivo; título pelo cadastro `arquivos` do MySQL quando o nome
-  casa, senão pelo nome do arquivo.
-- FAQ (`faq_categorias` > `faq_subcategorias` > `faq_questoes`): página "FAQ" com uma filha por
-  categoria que tenha pergunta. **No MySQL de dev o FAQ tem 1 categoria "teste" e 0 perguntas**:
-  nada é criado.
-- Dona das páginas: `IMPORT_OWNER_EMAIL` ou o admin mais antigo do espaço.
+- `DISCO_DIR` (default: the intranet's `arquivos_disco` folder) becomes the **Processos** (Processes) page, one
+  title + attachment block per file; title from the MySQL `arquivos` registry when the name
+  matches, otherwise from the file name.
+- FAQ (`faq_categorias` > `faq_subcategorias` > `faq_questoes`): an "FAQ" page with one child per
+  category that has a question. **In the dev MySQL the FAQ has 1 category "teste" and 0 questions**:
+  nothing is created.
+- Owner of the pages: `IMPORT_OWNER_EMAIL` or the workspace's oldest admin.
 
 ```
 DATABASE_URL=... WORKSPACE_SLUG=quality bun run scripts/import-wiki-legado.ts
 ```
 
-## 8. Testes
+## 8. Tests
 
-- `apps/api-ts/tests/contract/wiki.test.ts` (22): árvore, mover/ciclo, arquivar/restaurar/excluir,
-  privada, permissões com exceção por pessoa, versões por sessão, busca, paleta.
-- `apps/api-ts/tests/contract/pages.test.ts`: + escopo de sistema e vínculo só pela URL.
-- `apps/api-ts/tests/unit/catalogo-de-acoes.test.ts`: donos de `wiki.view`/`wiki.edit`.
+- `apps/api-ts/tests/contract/wiki.test.ts` (22): tree, move/cycle, archive/restore/delete,
+  private, permissions with per-person exception, per-session versions, search, palette.
+- `apps/api-ts/tests/contract/pages.test.ts`: + system scope and link only via the URL.
+- `apps/api-ts/tests/unit/catalogo-de-acoes.test.ts`: owners of `wiki.view`/`wiki.edit`.
 - `packages/utils/tests/wiki.test.ts`, `apps/live/tests/services/page/handler.test.ts`,
-  `apps/live/tests/editor/attachment-roundtrip.test.ts`, PDF em `pdf-rendering.test.ts`.
+  `apps/live/tests/editor/attachment-roundtrip.test.ts`, PDF in `pdf-rendering.test.ts`.
 
-## 9. Pendências
+## 9. Open items
 
-1. Arrastar e soltar na árvore: hoje é "Subir", "Descer" e "Mover para" pelo menu da linha.
-2. Mover página da wiki para um sistema (e vice-versa) pela tela: a API aceita
-   (`POST /pages/:id/move/`), mas o `MovePageModal` do CE é um stub (`return null`).
-3. Labels de página na wiki: o modelo tem `PageLabel`, a tela não mostra.
-4. Anexo removido do texto não apaga o arquivo do armazenamento (a imagem tem esse controle).
-5. Os `enum` do editor (`CORE_EXTENSIONS`, `ECustomImage*`) e `EPageAccess` seguem herdados do
-   Plane; convertê-los mexe em dezenas de arquivos.
-6. O restante das páginas continua sem filtro de página privada no escopo de sistema (a wiki
-   filtra); a tela esconde, a API não barra.
+1. Drag and drop in the tree: today it is "Move up", "Move down" and "Move to" from the row menu.
+2. Moving a wiki page to a system (and vice versa) from the screen: the API accepts it
+   (`POST /pages/:id/move/`), but CE's `MovePageModal` is a stub (`return null`).
+3. Page labels in the wiki: the model has `PageLabel`, the screen does not show it.
+4. An attachment removed from the text does not delete the file from storage (images have that control).
+5. The editor `enum`s (`CORE_EXTENSIONS`, `ECustomImage*`) and `EPageAccess` are still inherited from
+   Plane; converting them touches dozens of files.
+6. The rest of the pages still lack a private-page filter in the system scope (the wiki
+   filters); the screen hides it, the API does not block it.

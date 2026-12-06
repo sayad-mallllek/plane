@@ -125,8 +125,8 @@ export const endpoints = {
   },
 
   /**
-   * Responsáveis das entidades. A listagem responde array puro enquanto não se
-   * pedir paginação (`per_page`/`cursor`), igual ao módulo de entidades.
+   * Entity contacts. The listing answers a plain array while it does not
+   * ask for pagination (`per_page`/`cursor`), same as the entities module.
    */
   entityContacts: {
     list: (slug: string, params?: QueryParams) =>

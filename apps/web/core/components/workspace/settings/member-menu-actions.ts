@@ -1,8 +1,8 @@
 /**
- * Ações do menu da linha de um membro do espaço.
+ * Row menu actions for a workspace member.
  *
- * Redefinir senha, congelar e remover outra pessoa são o que as rotas de membro
- * conferem (`workspace.members`). Sair do espaço pela própria linha vale para todos.
+ * Resetting a password, freezing and removing another person are what the member routes
+ * check (`workspace.members`). Leaving the workspace from one's own row applies to everyone.
  */
 export type TMemberAction = "reset-password" | "freeze" | "remove";
 

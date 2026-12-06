@@ -1,12 +1,12 @@
 /**
- * Como o proxy do gateway de plugins devolve a resposta do backend do plugin.
+ * How the plugin gateway proxy returns the plugin backend's response.
  *
- * Repassar `resp.body` (fluxo) em toda resposta obriga o Bun a responder com
- * `Transfer-Encoding: chunked`. O nginx do Plane conversa com o api-ts em HTTP/1.0,
- * que não tem chunked: em respostas grandes ele devolvia o JSON com um
- * "Content-Length: 0" grudado no fim, e o `JSON.parse` do navegador estourava.
- * Só o que é fluxo contínuo de verdade (SSE) precisa de streaming; o resto vai com o
- * tamanho conhecido.
+ * Passing `resp.body` (a stream) on every response forces Bun to respond with
+ * `Transfer-Encoding: chunked`. Plane's nginx talks to api-ts over HTTP/1.0,
+ * which has no chunked: on large responses it returned the JSON with a
+ * "Content-Length: 0" stuck on the end, and the browser's `JSON.parse` blew up.
+ * Only what is truly a continuous stream (SSE) needs streaming; the rest goes with the
+ * known size.
  */
 
 const CABECALHOS_DE_TRANSPORTE = ["transfer-encoding", "content-encoding", "connection", "content-length"];
@@ -14,7 +14,7 @@ const CABECALHOS_DE_TRANSPORTE = ["transfer-encoding", "content-encoding", "conn
 export const isRespostaEmFluxo = (contentType: string | null): boolean =>
   (contentType ?? "").toLowerCase().includes("text/event-stream");
 
-/** Cabeçalhos do backend do plugin, sem os de transporte, com o correlation id. */
+/** Plugin backend headers, without the transport ones, with the correlation id. */
 export function buildProxyResponseHeaders(headers: Headers, correlationId: string): Record<string, string> {
   const saida: Record<string, string> = {};
   headers.forEach((valor, nome) => {

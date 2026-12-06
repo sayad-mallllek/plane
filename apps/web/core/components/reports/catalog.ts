@@ -1,7 +1,7 @@
 /**
- * Catálogo de relatórios gerenciais.
- * Cada item descreve um relatório disponível em /:workspaceSlug/reports/:reportId.
- * `id` casa com o segmento da rota e com o método do ReportsService / endpoint do backend.
+ * Catalog of management reports.
+ * Each item describes a report available at /:workspaceSlug/reports/:reportId.
+ * `id` matches the route segment and the ReportsService method / backend endpoint.
  */
 
 import type { TFiltroDoRelatorio } from "@/components/reports/filtros-do-relatorio";
@@ -13,97 +13,97 @@ export type ReportMeta = {
   title: string;
   description: string;
   category: ReportCategory;
-  /** lucide icon name (resolvido no componente) */
+  /** lucide icon name (resolved in the component) */
   icon: string;
-  /** filtros aplicáveis a este relatório (ver filtros-do-relatorio.ts) */
+  /** filters applicable to this report (see filtros-do-relatorio.ts) */
   filters: TFiltroDoRelatorio[];
 };
 
 export const REPORT_CATEGORIES: { key: ReportCategory; label: string; description: string }[] = [
-  { key: "chamados", label: "Chamados", description: "Volume, distribuição e desempenho dos chamados" },
-  { key: "pessoas", label: "Produtividade & Pessoas", description: "Desempenho de técnicos, tempo gasto e interações" },
-  { key: "visitas", label: "Visitas Técnicas", description: "Visitas por status, motivo, técnico e entidade" },
-  { key: "gerencial", label: "Gerencial & Temporal", description: "Visões executivas, tendências e SLA" },
+  { key: "chamados", label: "Tickets", description: "Volume, distribution and performance of tickets" },
+  { key: "pessoas", label: "Productivity & People", description: "Technician performance, time spent and interactions" },
+  { key: "visitas", label: "Technical Visits", description: "Visits by status, reason, technician and entity" },
+  { key: "gerencial", label: "Management & Time", description: "Executive views, trends and SLA" },
 ];
 
 export const REPORTS: ReportMeta[] = [
   {
     id: "tickets-overview",
-    title: "Visão Geral de Chamados",
-    description: "KPIs gerais, taxa de conclusão, tempo médio de resolução e distribuição por prioridade e status.",
+    title: "Tickets Overview",
+    description: "Overall KPIs, completion rate, average resolution time and distribution by priority and status.",
     category: "chamados",
     icon: "LayoutDashboard",
     filters: ["period", "project", "entity"],
   },
   {
     id: "by-system",
-    title: "Chamados por Sistema",
-    description: "Ranking de sistemas com mais chamados, % do total, abertos vs concluídos e tempo médio.",
+    title: "Tickets by System",
+    description: "Ranking of systems with the most tickets, % of total, open vs completed and average time.",
     category: "chamados",
     icon: "MonitorSmartphone",
     filters: ["period", "entity"],
   },
   {
     id: "by-entity",
-    title: "Chamados por Entidade",
-    description: "Ranking de clientes/entidades, volume, prioridade e tempo médio de resolução.",
+    title: "Tickets by Entity",
+    description: "Ranking of clients/entities, volume, priority and average resolution time.",
     category: "chamados",
     icon: "Building2",
     filters: ["period", "project"],
   },
   {
     id: "by-priority",
-    title: "Chamados por Prioridade",
-    description: "Distribuição por urgência, tempo de resolução por prioridade e lista crítica de urgentes em aberto.",
+    title: "Tickets by Priority",
+    description: "Distribution by urgency, resolution time by priority and critical list of open urgent tickets.",
     category: "chamados",
     icon: "Flame",
     filters: ["period", "project", "entity"],
   },
   {
     id: "by-type",
-    title: "Chamados por Tipo de Atividade",
-    description: "Correção, melhoria, projeto e dúvida (via etiquetas): volume e tempo médio por tipo.",
+    title: "Tickets by Activity Type",
+    description: "Fix, improvement, project and question (via labels): volume and average time by type.",
     category: "chamados",
     icon: "Tags",
     filters: ["period", "project", "entity"],
   },
   {
     id: "productivity",
-    title: "Produtividade por Técnico",
-    description: "Chamados atribuídos, resolvidos, taxa de resolução, tempo registrado e interações por responsável.",
+    title: "Productivity by Technician",
+    description: "Assigned and resolved tickets, resolution rate, logged time and interactions per assignee.",
     category: "pessoas",
     icon: "Users",
     filters: ["period", "project", "entity"],
   },
   {
     id: "time-tracking",
-    title: "Tempo Gasto",
+    title: "Time Spent",
     description:
-      "Horas registradas por usuário e sistema, os chamados que mais consumiram tempo e os lançamentos de cada analista.",
+      "Hours logged by user and system, the tickets that consumed the most time and each analyst's entries.",
     category: "pessoas",
     icon: "Clock",
     filters: ["period", "project", "entity", "user"],
   },
   {
     id: "interactions",
-    title: "Interações / Mensagens",
-    description: "Total de interações, média por chamado e chamados com mais mensagens (possíveis gargalos).",
+    title: "Interactions / Messages",
+    description: "Total interactions, average per ticket and tickets with the most messages (possible bottlenecks).",
     category: "pessoas",
     icon: "MessagesSquare",
     filters: ["period", "project", "entity"],
   },
   {
     id: "visits-overview",
-    title: "Visão Geral de Visitas",
-    description: "Visitas por status, motivo, técnico, entidade, cidade e sistema, com duração média.",
+    title: "Visits Overview",
+    description: "Visits by status, reason, technician, entity, city and system, with average duration.",
     category: "visitas",
     icon: "Wrench",
     filters: ["period", "project", "entity", "location"],
   },
   {
     id: "trends",
-    title: "Tendência Temporal",
-    description: "Chamados criados vs concluídos por mês no período (padrão: últimos 12 meses).",
+    title: "Time Trend",
+    description: "Tickets created vs completed per month in the period (default: last 12 months).",
     category: "gerencial",
     icon: "TrendingUp",
     filters: ["period", "project", "entity"],
@@ -111,67 +111,67 @@ export const REPORTS: ReportMeta[] = [
   {
     id: "backlog-aging",
     title: "Backlog Aging",
-    description: "Chamados abertos por faixa de idade (0-7d, 8-30d, 31-90d, 90+) e os mais antigos.",
+    description: "Open tickets by age band (0-7d, 8-30d, 31-90d, 90+) and the oldest ones.",
     category: "gerencial",
     icon: "Hourglass",
     filters: ["project", "entity"],
   },
   {
     id: "sla",
-    title: "SLA / Tempo de Resolução",
-    description: "Distribuição dos tempos de resolução, % dentro de 24h/72h e tempo médio por prioridade.",
+    title: "SLA / Resolution Time",
+    description: "Distribution of resolution times, % within 24h/72h and average time by priority.",
     category: "gerencial",
     icon: "Timer",
     filters: ["period", "project", "entity"],
   },
   {
     id: "executive",
-    title: "Dashboard Executivo",
-    description: "Consolidação dos principais indicadores para a gerência: saúde geral, top sistemas e entidades.",
+    title: "Executive Dashboard",
+    description: "Consolidation of the main indicators for management: overall health, top systems and entities.",
     category: "gerencial",
     icon: "Gauge",
     filters: ["period", "project", "entity"],
   },
 ];
 
-// ── Relatórios sobre os marcos por etapa (atribuído, TI, homologação, encerramento) ──
+// ── Reports on the milestones per stage (assigned, IT, approval, closing) ──
 REPORTS.push(
   {
     id: "milestones-by-user",
-    title: "Chamados por Usuário",
-    description: "Lista analítica de cada pessoa com as datas de atribuição, TI, homologação e encerramento.",
+    title: "Tickets by User",
+    description: "Analytical list of each person with the dates of assignment, IT, approval and closing.",
     category: "pessoas",
     icon: "ListChecks",
     filters: ["period", "project", "entity", "user", "perfil", "situacao"],
   },
   {
     id: "weekly-summary",
-    title: "Sintético Semanal",
-    description: "Responsável por sistema e tipo: interações, concluídos no TI e pendentes. Padrão: semana atual.",
+    title: "Weekly Summary",
+    description: "Assignee by system and type: interactions, completed in IT and pending. Default: current week.",
     category: "pessoas",
     icon: "CalendarRange",
     filters: ["period", "project", "entity"],
   },
   {
     id: "returned",
-    title: "Chamados Devolvidos",
-    description: "Chamados que voltaram de Em Teste para Em Desenvolvimento, com quem devolveu e quando.",
+    title: "Returned Tickets",
+    description: "Tickets that went back from Em Teste to Em Desenvolvimento, with who returned them and when.",
     category: "chamados",
     icon: "Undo2",
     filters: ["period", "project", "entity"],
   },
   {
     id: "ticket-log",
-    title: "Log de Chamados",
-    description: "Histórico consolidado de alterações e comentários, por etapa, função, pessoa, período e sistema.",
+    title: "Ticket Log",
+    description: "Consolidated history of changes and comments, by stage, role, person, period and system.",
     category: "chamados",
     icon: "ScrollText",
     filters: ["period", "project", "entity", "etapa", "funcao", "user"],
   },
   {
     id: "balance",
-    title: "Balanço de Chamados",
-    description: "Abertos, encerrados e saldo acumulado por mês ou por ano.",
+    title: "Tickets Balance",
+    description: "Opened, closed and accumulated balance per month or per year.",
     category: "gerencial",
     icon: "Scale",
     filters: ["period", "project", "entity", "granularidade"],

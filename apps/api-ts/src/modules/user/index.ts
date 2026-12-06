@@ -53,7 +53,7 @@ async function getUserWithLastWorkspace(userId: string) {
 
 async function formatWorkspace(ws: any, memberRole: number) {
   const adminMember = await prisma.workspaceMember.findFirst({
-    // permissao-estrutural: dono exibido no cabeçalho do espaço, não checagem de acesso.
+    // permissao-estrutural: owner shown in the workspace header, not an access check.
     where: { workspaceId: ws.id, role: { gte: 20 }, deletedAt: null },
     include: {
       member: {
@@ -194,12 +194,12 @@ export const userModule = new Elysia({ prefix: "/users" })
 
   .post("/me/email/generate-code/", async ({ set }) => {
     set.status = 400;
-    return { error: "O e-mail não está configurado." };
+    return { error: "Email is not configured." };
   })
 
   .patch("/me/email/", async ({ set }) => {
     set.status = 400;
-    return { error: "A atualização de e-mail por código não está configurada." };
+    return { error: "Email update by code is not configured." };
   })
 
   // ── Profile (TUserProfile contract) ──────────────────────────────────────────
@@ -311,12 +311,12 @@ export const userModule = new Elysia({ prefix: "/users" })
 
   .get("/me/accounts/:pk/", async ({ set }) => {
     set.status = 404;
-    return { detail: "Não encontrado." };
+    return { detail: "Not found." };
   })
 
   .delete("/me/accounts/:pk/", async ({ set }) => {
     set.status = 404;
-    return { detail: "Não encontrado." };
+    return { detail: "Not found." };
   })
 
   // ── Instance admin check ──────────────────────────────────────────────────────
@@ -335,11 +335,11 @@ export const userModule = new Elysia({ prefix: "/users" })
     if (b.first_name !== undefined) data.firstName = b.first_name;
     if (b.last_name !== undefined) data.lastName = b.last_name;
     await prisma.user.update({ where: { id: user.id }, data });
-    return { detail: "Onboarding concluído com sucesso." };
+    return { detail: "Onboarding completed successfully." };
   })
 
-  // O frontend usa PATCH nestes dois (user.service.ts); só o POST tinha sido
-  // migrado, então concluir o onboarding e fechar o tour davam 404.
+  // The frontend uses PATCH on these two (user.service.ts); only the POST had been
+  // migrated, so completing onboarding and closing the tour gave 404.
   .patch("/me/onboard/", async ({ user, body }) => {
     const b = body as any;
     const data: any = {};
@@ -348,12 +348,12 @@ export const userModule = new Elysia({ prefix: "/users" })
     if (b.last_name !== undefined) data.lastName = b.last_name;
     if (b.is_onboarded !== undefined) data.isOnboarded = b.is_onboarded;
     await prisma.user.update({ where: { id: user.id }, data });
-    return { detail: "Onboarding concluído com sucesso." };
+    return { detail: "Onboarding completed successfully." };
   })
 
-  .post("/me/tour-completed/", async () => ({ detail: "Tour marcado como concluído." }))
+  .post("/me/tour-completed/", async () => ({ detail: "Tour marked as completed." }))
 
-  .patch("/me/tour-completed/", async () => ({ detail: "Tour marcado como concluído." }))
+  .patch("/me/tour-completed/", async () => ({ detail: "Tour marked as completed." }))
 
   // ── Update onboarding step ────────────────────────────────────────────────────
 
@@ -421,11 +421,11 @@ export const userModule = new Elysia({ prefix: "/users" })
     });
     if (!invite) {
       set.status = 400;
-      return { detail: "Token de convite inválido." };
+      return { detail: "Invalid invite token." };
     }
     if (invite.email !== user.email) {
       set.status = 400;
-      return { detail: "O convite não é para este e-mail." };
+      return { detail: "The invite is not for this email." };
     }
 
     await prisma.$transaction(async (tx) => {
@@ -440,7 +440,7 @@ export const userModule = new Elysia({ prefix: "/users" })
       }
     });
     await syncParticipacaoEmTodoSistema(invite.workspaceId);
-    return { detail: "Convite aceito." };
+    return { detail: "Invite accepted." };
   })
 
   // ── Dashboard ─────────────────────────────────────────────────────────────────
@@ -471,8 +471,8 @@ export const userModule = new Elysia({ prefix: "/users" })
       select: { projectId: true, role: true },
     });
     const gravadas = Object.fromEntries(memberships.map((m) => [m.projectId, m.role]));
-    // Admin e Gestor de Projeto participam de todo sistema com o nível do espaço;
-    // o vínculo gravado, quando existe, prevalece (isParticipanteDeTodoSistema).
+    // Admin and Project Manager take part in every system with the workspace level;
+    // the stored link, when it exists, prevails (isParticipanteDeTodoSistema).
     const participante = await findParticipanteDeTodoSistema(ws.id, user.id);
     if (!participante) return gravadas;
     const projetos = await prisma.project.findMany({ where: { workspaceId: ws.id, deletedAt: null }, select: { id: true } });

@@ -75,8 +75,8 @@ async function resolvePluginPermissions(plugin: any, user: any, workspaceId: str
 
 async function canAdminPlugin(plugin: any, user: any, workspaceId: string | null): Promise<boolean> {
   if (user?.isInstanceAdmin || user?.isSuperuser) return true;
-  // Quem gerencia plugins na tela de Configurações também configura o plugin:
-  // sem isto o admin do espaço abriria o formulário e tomaria 403 ao salvar.
+  // Whoever manages plugins in the Settings screen also configures the plugin:
+  // without this the workspace admin would open the form and get a 403 on save.
   if (workspaceId && (await hasWorkspaceAction(workspaceId, user.id, EProjectAction.PLUGIN_MANAGE))) return true;
   const perms = await resolvePluginPermissions(plugin, user, workspaceId);
   return perms.some((p) => p.endsWith(".admin"));
@@ -137,21 +137,21 @@ function serializeEntity(e: any) {
 // ── Plugin auth middleware ──────────────────────────────────────────────────────
 // Validates that the request comes from an active plugin with the required permission.
 
-// `scoped`, não `global`: o derive global vazava para todo módulo montado depois
-// no src/index.ts. O do widget (montado antes) exigia X-Widget-Id até nas rotas
-// deste gateway, que respondiam 400 "Cabeçalho X-Widget-Id ausente." para plugin.
+// `scoped`, not `global`: the global derive leaked into every module mounted afterwards
+// in src/index.ts. The widget's (mounted earlier) required X-Widget-Id even on the routes
+// of this gateway, which answered 400 "X-Widget-Id header missing." for a plugin.
 const pluginAuthPlugin = new Elysia({ name: "plugin-auth" }).use(authPlugin).derive({ as: "scoped" }, async (ctx) => {
   const pluginId = ctx.headers["x-plugin-id"];
   if (!pluginId) {
     ctx.set.status = 400;
-    throw Object.assign(new Error("Cabeçalho X-Plugin-Id ausente."), { status: 400 });
+    throw Object.assign(new Error("X-Plugin-Id header missing."), { status: 400 });
   }
   const plugin = await prisma.plugin.findFirst({
     where: { id: pluginId, status: "ACTIVE", deletedAt: null },
   });
   if (!plugin) {
     ctx.set.status = 403;
-    throw Object.assign(new Error("Plugin não encontrado ou inativo."), { status: 403 });
+    throw Object.assign(new Error("Plugin not found or inactive."), { status: 403 });
   }
   return { plugin };
 });
@@ -159,7 +159,7 @@ const pluginAuthPlugin = new Elysia({ name: "plugin-auth" }).use(authPlugin).der
 function requirePermission(plugin: { permissions: string[] }, permission: string, set: any) {
   if (!plugin.permissions.includes(permission)) {
     set.status = 403;
-    throw Object.assign(new Error(`O plugin não possui a permissão "${permission}".`), { status: 403 });
+    throw Object.assign(new Error(`The plugin does not have the permission "${permission}".`), { status: 403 });
   }
 }
 
@@ -225,7 +225,7 @@ export const pluginSdkGatewayModule = new Elysia({ prefix: "/plugin-sdk" })
   .get("/worker-items/:id", async ({ params: { id }, query, user, plugin, set }) => {
     requirePermission(plugin, "worker-items.read", set);
     const item = await findWorkerItem(await requireSdkGatewayScope(query, user.id), id);
-    return item ?? respondNotFound(set, "Chamado não encontrado.");
+    return item ?? respondNotFound(set, "Ticket not found.");
   })
 
   .get("/intakes", async ({ query, user, plugin, set }) => {
@@ -241,7 +241,7 @@ export const pluginSdkGatewayModule = new Elysia({ prefix: "/plugin-sdk" })
   .get("/intakes/:id", async ({ params: { id }, query, user, plugin, set }) => {
     requirePermission(plugin, "intakes.read", set);
     const intake = await findIntake(await requireSdkGatewayScope(query, user.id), id);
-    return intake ?? respondNotFound(set, "Solicitação não encontrada.");
+    return intake ?? respondNotFound(set, "Request not found.");
   })
 
   .get("/actions", async ({ query, user, plugin, set }) => {
@@ -257,7 +257,7 @@ export const pluginSdkGatewayModule = new Elysia({ prefix: "/plugin-sdk" })
   .get("/actions/:id", async ({ params: { id }, query, user, plugin, set }) => {
     requirePermission(plugin, "actions.read", set);
     const action = await findAction(await requireSdkGatewayScope(query, user.id), id);
-    return action ?? respondNotFound(set, "Ação não encontrada.");
+    return action ?? respondNotFound(set, "Action not found.");
   })
 
   .get("/stats/overview", async ({ query, user, plugin, set }) => {
@@ -271,7 +271,7 @@ export const pluginSdkGatewayModule = new Elysia({ prefix: "/plugin-sdk" })
     const scope = await requireSdkGatewayScope(q, user.id);
     if (!q.start_date || !q.end_date) {
       set.status = 400;
-      return { detail: "start_date e end_date são obrigatórios." };
+      return { detail: "start_date and end_date are required." };
     }
     return getPeriodStats(scope, q.start_date, q.end_date);
   })
@@ -281,10 +281,10 @@ export const pluginSdkGatewayModule = new Elysia({ prefix: "/plugin-sdk" })
     return getEntityStats(await requireSdkGatewayScope(query, user.id), entity_id);
   })
 
-  // O próprio usuário não depende de workspace.
+  // The user themselves does not depend on a workspace.
   .get("/users/me", async ({ user, plugin, set }) => {
     requirePermission(plugin, "users.read", set);
-    return (await findCurrentUser(user.id)) ?? respondNotFound(set, "Usuário não encontrado.");
+    return (await findCurrentUser(user.id)) ?? respondNotFound(set, "User not found.");
   })
 
   .get("/users", async ({ query, user, plugin, set }) => {
@@ -295,7 +295,7 @@ export const pluginSdkGatewayModule = new Elysia({ prefix: "/plugin-sdk" })
   .get("/users/:id", async ({ params: { id }, query, user, plugin, set }) => {
     requirePermission(plugin, "users.read", set);
     const found = await findUser(await requireSdkGatewayScope(query, user.id), id);
-    return found ?? respondNotFound(set, "Usuário não encontrado.");
+    return found ?? respondNotFound(set, "User not found.");
   })
 
   .get("/entities", async ({ query, user, plugin, set }) => {
@@ -306,7 +306,7 @@ export const pluginSdkGatewayModule = new Elysia({ prefix: "/plugin-sdk" })
   .get("/entities/:id", async ({ params: { id }, query, user, plugin, set }) => {
     requirePermission(plugin, "entities.read", set);
     const entity = await findEntity(await requireSdkGatewayScope(query, user.id), id, ENTITY_CONTRACT);
-    return entity ?? respondNotFound(set, "Entidade não encontrada.");
+    return entity ?? respondNotFound(set, "Entity not found.");
   })
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -339,7 +339,7 @@ export const pluginSdkGatewayModule = new Elysia({ prefix: "/plugin-sdk" })
     }
     if (!(await canAdminPlugin(plugin, user, scopeId))) {
       set.status = 403;
-      return { detail: "Apenas administradores podem alterar a configuração do plugin." };
+      return { detail: "Only administrators can change the plugin configuration." };
     }
     const incoming = (b.values ?? {}) as Record<string, unknown>;
     const existing = await prisma.pluginConfig.findFirst({ where: { pluginId: plugin.id, scope, scopeId } });
@@ -380,8 +380,8 @@ export const pluginSdkGatewayModule = new Elysia({ prefix: "/plugin-sdk" })
   //  bodies are fully supported; large multipart streaming is refined in a later
   //  phase (or via the verifiable-token path).
   .all("/backend/*", async ({ plugin, user, params, query, body, request, set }) => {
-    // Workspace alheio é 403: sem isso o proxy assinaria X-Plugin-Workspace de
-    // um workspace de que o usuário não participa, e o backend confiaria nele.
+    // Another user's workspace is 403: without this the proxy would sign X-Plugin-Workspace for
+    // a workspace the user does not belong to, and the backend would trust it.
     const workspaceId = await resolveOptionalWorkspaceId(query, user.id);
     const subPath = "/" + String((params as any)["*"] ?? "").replace(/^\/+/, "");
     const perms = await resolvePluginPermissions(plugin, user, workspaceId);
@@ -419,7 +419,7 @@ export const pluginSdkGatewayModule = new Elysia({ prefix: "/plugin-sdk" })
     const { resposta: resp, correlationId } = envio;
 
     const outHeaders = buildProxyResponseHeaders(resp.headers, correlationId);
-    // SSE segue em fluxo; o resto vai com tamanho conhecido (ver utils/proxy-response).
+    // SSE streams through; everything else goes with a known size (ver utils/proxy-response).
     if (isRespostaEmFluxo(resp.headers.get("content-type")))
       return new Response(resp.body, { status: resp.status, headers: outHeaders });
     return new Response(await resp.arrayBuffer(), { status: resp.status, headers: outHeaders });

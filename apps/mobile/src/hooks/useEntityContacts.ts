@@ -1,7 +1,7 @@
 /**
- * Cadastro de Contatos visto pelas telas de visita técnica: os contatos ativos
- * da entidade, os tipos disponíveis e o cadastro rápido de quem recebeu a
- * equipe e ainda não estava no sistema.
+ * Contacts registry as seen by the technical visit screens: the entity active contacts,
+ * the available types and the quick registration of whoever received the
+ * team and was not yet in the system.
  */
 import { useCallback } from "react";
 
@@ -10,9 +10,9 @@ import { normalizeContactDraft } from "@/utils/visit-contacts";
 import { useAsync } from "./useAsync";
 
 /**
- * Tipos ativos, na ordem definida no servidor. O padrão é o tipo de "usuário do
- * sistema": é ele que descreve quem opera o sistema na ponta, o caso comum de
- * quem recebe o técnico na entidade.
+ * Active types, in the order defined on the server. The default is the "system
+ * user" type: it describes whoever operates the system on site, the common case of
+ * whoever receives the technician at the entity.
  */
 export function useEntityContactTypes(slug?: string) {
   const request = useAsync<EntityContactType[]>(
@@ -38,7 +38,7 @@ export function useEntityContacts(slug?: string, entityId?: string | null) {
 
   const create = useCallback(
     async (draft: EntityContactDraft): Promise<EntityContact> => {
-      if (!slug) throw new Error("Nenhum espaço de trabalho selecionado.");
+      if (!slug) throw new Error("No workspace selected.");
       const created = await endpoints.entityContacts.create(slug, {
         ...normalizeContactDraft(draft),
         entity_id: draft.entity_id ?? entityId ?? null,

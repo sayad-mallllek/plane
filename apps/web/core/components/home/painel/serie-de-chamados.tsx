@@ -18,12 +18,12 @@ import { formatDiaDoEixo, formatDiaPorExtenso } from "./painel-rules";
 import { SeletorDePeriodo } from "./seletor-de-periodo";
 
 /**
- * As duas séries e as suas cores. As cores são tokens do tema
- * (`--chart-series-*`): o passo do escuro troca sozinho com o tema.
+ * The two series and their colors. The colors are theme tokens
+ * (`--chart-series-*`): the dark step switches by itself with the theme.
  */
 const SERIES = [
-  { chave: "abertos", rotulo: "Abertos", cor: "var(--chart-series-1)", classeDaCor: "bg-chart-series-1" },
-  { chave: "encerrados", rotulo: "Encerrados", cor: "var(--chart-series-2)", classeDaCor: "bg-chart-series-2" },
+  { chave: "abertos", rotulo: "Opened", cor: "var(--chart-series-1)", classeDaCor: "bg-chart-series-1" },
+  { chave: "encerrados", rotulo: "Closed", cor: "var(--chart-series-2)", classeDaCor: "bg-chart-series-2" },
 ] as const;
 
 type TChaveDaSerie = (typeof SERIES)[number]["chave"];
@@ -46,7 +46,7 @@ function LegendaDaSerie({ totais }: { totais: Record<TChaveDaSerie, number> }) {
   );
 }
 
-/** Um tooltip, as duas séries: o valor em destaque, o nome da série em segundo plano. */
+/** One tooltip, the two series: the value highlighted, the series name in the background. */
 function DicaDaSerie({ active, payload, label }: TooltipProps<number, string>) {
   if (!active || !payload?.length) return null;
   return (
@@ -65,14 +65,14 @@ function DicaDaSerie({ active, payload, label }: TooltipProps<number, string>) {
   );
 }
 
-/** A mesma série em tabela, para leitor de tela: o gráfico não pode ser o único caminho até o número. */
+/** The same series as a table, for screen readers: the chart cannot be the only path to the number. */
 function TabelaDaSerie({ dias }: { dias: TPontoDaSerie[] }) {
   return (
     <table className="sr-only">
-      <caption>Chamados abertos e encerrados por dia</caption>
+      <caption>Tickets opened and closed per day</caption>
       <thead>
         <tr>
-          <th scope="col">Dia</th>
+          <th scope="col">Day</th>
           {SERIES.map((serie) => (
             <th key={serie.chave} scope="col">
               {serie.rotulo}
@@ -149,8 +149,8 @@ export function SerieDeChamados({ workspaceSlug }: { workspaceSlug: string }) {
       return (
         <VazioDoCartao
           icone={IconeDoGrafico}
-          titulo="Nenhum chamado no período"
-          detalhe="Os chamados que você abrir ou encerrar aparecem aqui."
+          titulo="No tickets in the period"
+          detalhe="Tickets you open or close show up here."
         />
       );
     return (
@@ -164,9 +164,9 @@ export function SerieDeChamados({ workspaceSlug }: { workspaceSlug: string }) {
 
   return (
     <CartaoDoPainel
-      titulo="Meus chamados"
-      subtitulo="Abertos e encerrados por dia, como responsável ou autor"
-      acao={<SeletorDePeriodo valor={periodo} onChange={setPeriodo} rotulo="Período da série" />}
+      titulo="My tickets"
+      subtitulo="Opened and closed per day, as assignee or author"
+      acao={<SeletorDePeriodo valor={periodo} onChange={setPeriodo} rotulo="Series period" />}
       isAtualizando={isFetching && !isLoading}
     >
       {conteudo()}

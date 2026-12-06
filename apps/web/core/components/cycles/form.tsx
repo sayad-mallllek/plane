@@ -43,7 +43,7 @@ export function CycleForm(props: Props) {
   // plane hooks
   const { t } = useTranslation();
   // store hooks
-  // Só os sistemas em que a pessoa participa e pode `cycle.manage` (a mesma ação da rota).
+  // Only the systems the user takes part in and can `cycle.manage` (the same action as the route).
   const { canDoInProject } = useUserPermissions();
   // form data
   const {

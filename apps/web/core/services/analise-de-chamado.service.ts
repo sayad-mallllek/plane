@@ -1,25 +1,25 @@
 /**
- * Análise do chamado no momento de salvar — Parte 2 do contrato em
+ * Ticket analysis at save time — Part 2 of the contract in
  * `.claude/CONTRATO_IA_REQUISITOS.md`.
  *
- * O texto fantasma ajuda enquanto se escreve; esta rota fecha o ciclo ao
- * salvar: roda o checklist de aceitação inteiro, aplica as regras da aula e os
- * cinco porquês, e devolve nota, o que falta e o que dá para melhorar.
+ * Ghost text helps while writing; this route closes the loop on
+ * save: it runs the whole acceptance checklist, applies the class rules and the
+ * five whys, and returns a score, what is missing and what can be improved.
  *
- * Vale aqui a mesma regra de ouro do irmão `sugestao-de-requisito.service`:
- * **falhou, calou**. Rota fora do ar, 404, tempo esgotado ou resposta estranha
- * devolvem `SEM_ANALISE` — nota `null`, listas vazias — e quem chamou segue com
- * o salvamento. A IA nunca impede de trabalhar, nem no modo `exigir`.
+ * The same golden rule as its sibling `sugestao-de-requisito.service` applies here:
+ * **failed, stayed silent**. Route down, 404, timeout or a strange response
+ * return `SEM_ANALISE` — `null` score, empty lists — and the caller carries on with
+ * the save. The AI never prevents work, not even in `exigir` mode.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { API_BASE_URL } from "@plane/constants";
 import { APIService } from "@/services/api.service";
 import type { TContextoDeRequisito, TItemFaltante } from "@/services/sugestao-de-requisito.service";
 
-/** O chamado inteiro (título + descrição) ou um comentário isolado. */
+/** The whole ticket (title + description) or an isolated comment. */
 export type TCampoDeAnalise = "chamado" | "comentario";
 
-/** Um bloco do checklist de aceitação da Aula 18-3, com o que ainda falta nele. */
+/** A block of the Aula 18-3 acceptance checklist, with what is still missing in it. */
 export type TBlocoDeAceitacao = {
   bloco: string;
   percentual: number;
@@ -28,24 +28,24 @@ export type TBlocoDeAceitacao = {
 
 export type TAnaliseDeChamado = {
   /**
-   * 0–100, calculada pelo checklist determinístico do lado do modelo.
-   * `null` quando a IA não deu nota — e **sem nota não se bloqueia ninguém**.
+   * 0–100, computed by the deterministic checklist on the model side.
+   * `null` when the AI gave no score — and **with no score nobody is blocked**.
    */
   aceitacao: number | null;
   blocos: TBlocoDeAceitacao[];
-  /** Cinco porquês; só vem preenchido quando a causa raiz não está clara. */
+  /** Five whys; only filled in when the root cause is not clear. */
   porques: string[];
   feedback: string;
-  /** Trechos prontos para colar no chamado. */
+  /** Excerpts ready to paste into the ticket. */
   sugestoes: string[];
 };
 
 export type TPedidoDeAnalise = {
   campo: TCampoDeAnalise;
   /**
-   * Um dos dois é obrigatório — é contra o projeto que a rota confere
-   * permissão. Na abertura de chamado temos o `project_id`; no comentário, o
-   * `issue_id` (o backend deduz o projeto).
+   * One of the two is required — the route checks permission against the project.
+   * When opening a ticket we have the `project_id`; on a comment, the
+   * `issue_id` (the backend deduces the project).
    */
   project_id?: string;
   issue_id?: string;
@@ -54,11 +54,11 @@ export type TPedidoDeAnalise = {
   comentario?: string;
   tipo?: string | null;
   entity_id?: string | null;
-  /** O que a tela já sabe; o servidor usa como reserva. */
+  /** What the screen already knows; the server uses it as a fallback. */
   contexto: TContextoDeRequisito;
 };
 
-/** Resposta neutra: sem nota, sem blocos, sem nada a dizer. */
+/** Neutral response: no score, no blocks, nothing to say. */
 export const SEM_ANALISE: TAnaliseDeChamado = {
   aceitacao: null,
   blocos: [],
@@ -68,9 +68,9 @@ export const SEM_ANALISE: TAnaliseDeChamado = {
 };
 
 /**
- * Teto de espera. Quem espera é o botão de salvar, então o número não pode ser
- * generoso: a análise roda o checklist inteiro (mais lenta que a sugestão de
- * 2,2 s do fantasma), mas passar disso é melhor desistir e salvar.
+ * Wait ceiling. The one waiting is the save button, so the number cannot be
+ * generous: the analysis runs the whole checklist (slower than the ghost's
+ * 2.2 s suggestion), but beyond that it is better to give up and save.
  */
 const TEMPO_LIMITE_MS = 10000;
 
@@ -79,7 +79,7 @@ const lerTexto = (valor: unknown): string => (typeof valor === "string" ? valor 
 const lerListaDeTextos = (valor: unknown): string[] =>
   Array.isArray(valor) ? valor.map(lerTexto).filter((linha) => linha.trim().length > 0) : [];
 
-/** Fora de 0–100 (ou ausente) é o mesmo que "a IA não deu nota". */
+/** Outside 0–100 (or absent) is the same as "the AI gave no score". */
 const lerNota = (dados: any): number | null => {
   const bruto = Number(dados?.aceitacao ?? dados?.acceptance);
   if (!Number.isFinite(bruto)) return null;
@@ -107,15 +107,15 @@ const normalizar = (dados: any): TAnaliseDeChamado => ({
 });
 
 /**
- * Achata os blocos reprovados na mesma forma que o checklist do texto fantasma
- * já usa, para o componente `ItensFaltantes` servir aos dois.
+ * Flattens the failed blocks into the same shape the ghost text checklist
+ * already uses, so the `ItensFaltantes` component serves both.
  */
 export const itensFaltantesDosBlocos = (blocos: TBlocoDeAceitacao[]): TItemFaltante[] =>
   blocos.flatMap((bloco) => bloco.faltando.map((item) => ({ bloco: bloco.bloco, item })));
 
 /**
- * Análise sem nota, sem pendência e sem palavra é análise que não vale
- * interromper ninguém: nesses casos o salvamento segue direto.
+ * An analysis with no score, no pending items and no words is one not worth
+ * interrupting anyone for: in those cases the save goes straight through.
  */
 export const temAlgoADizer = (analise: TAnaliseDeChamado): boolean =>
   itensFaltantesDosBlocos(analise.blocos).length > 0 ||

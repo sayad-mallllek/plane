@@ -33,9 +33,9 @@ type SetToastProps =
       message?: string;
       actionItems?: React.ReactNode;
       /**
-       * Tempo em milissegundos até sumir sozinho. `0` mantém o aviso na tela até
-       * a pessoa fechar, para o que ela precisa ver mesmo estando longe do
-       * computador (um atendimento chegando, por exemplo). Padrão: 5000.
+       * Time in milliseconds until it disappears on its own. `0` keeps the notice on screen until
+       * the person closes it, for what they need to see even when away from the
+       * computer (an incoming conversation, for example). Default: 5000.
        */
       timeout?: number;
     };

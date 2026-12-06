@@ -1,11 +1,11 @@
 /**
- * Monitor ao vivo (`chat.relatorios`), no dashboard do chat: quem está na fila e
- * há quanto tempo, as conversas em atendimento com o tempo parado, os abandonos
- * do dia e os tempos de fila, atendimento e resposta. Ligação (canal `phone`)
- * fica de fora: não há cliente digitando. Legado: `intranet/chatger/`.
+ * Live monitor (`chat.relatorios`), in the chat dashboard: who is in the queue and
+ * for how long, conversations in service with the idle time, the day's abandonments
+ * and the queue, service and reply times. Calls (channel `phone`)
+ * are left out: there is no customer typing. Legacy: `intranet/chatger/`.
  *
- * Leitura do dia inteiro em duas consultas (conversas e mensagens) e agregação
- * em memória (`monitor-regras.ts`); nada de `_count` por linha.
+ * Reads the whole day in two queries (conversations and messages) and aggregates
+ * in memory (`monitor-regras.ts`); no per-row `_count`.
  */
 
 import prisma from "@db";
@@ -19,7 +19,7 @@ import { attendantName } from "@/users";
 const segundosDesde = (instante: Date, agora: Date) =>
   Math.max(0, Math.round((agora.getTime() - instante.getTime()) / 1000));
 
-/** Última mensagem de qualquer lado; sem mensagem nenhuma, a abertura da conversa. */
+/** Last message from either side; with no messages at all, the conversation opening. */
 function readUltimaAtividade(s: {
   createdAt: Date;
   lastClientMessageAt: Date | null;
@@ -55,7 +55,7 @@ async function readFila(slug: string, agora: Date) {
   }));
 }
 
-/** Parado = desde a última mensagem de qualquer lado; quem escreveu por último espera o outro. */
+/** Idle = since the last message from either side; whoever wrote last waits for the other. */
 async function readAtivos(slug: string, agora: Date) {
   const ativos = await prisma.chatSession.findMany({
     where: { workspaceId: slug, status: { in: ["active", "paused"] }, ...WITHOUT_PHONE },

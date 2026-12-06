@@ -1,11 +1,11 @@
 /**
- * Dados técnicos do cliente mandados pelo sistema que embute o widget
- * (versão, computador, navegador, sistema operacional, resolução e motivo).
- * Chegam por query string (`?versao=`, `?info={...}`) ou no corpo do
- * `POST /sessions/` e ficam em `chat_sessions.client_info`.
+ * Technical customer data sent by the system that embeds the widget
+ * (version, computer, browser, operating system, resolution and reason).
+ * They arrive via query string (`?versao=`, `?info={...}`) or in the body of
+ * `POST /sessions/` and are stored in `chat_sessions.client_info`.
  *
- * Só as chaves conhecidas entram: o widget é público, e o que ele manda é texto
- * de terceiro exibido ao atendente.
+ * Only known keys get in: the widget is public, and what it sends is third-party text
+ * shown to the agent.
  */
 
 const ALIASES = {
@@ -49,7 +49,7 @@ export function parseClientInfo(raw: unknown): ClientInfo {
   return Object.fromEntries(pares) as ClientInfo;
 }
 
-/** Conversa retomada: o que veio agora completa (e atualiza) o que já estava gravado. */
+/** Resumed conversation: what came now completes (and updates) what was already stored. */
 export const mergeClientInfo = (atual: unknown, novo: ClientInfo): ClientInfo => ({
   ...parseClientInfo(atual),
   ...novo,

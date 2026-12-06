@@ -1,7 +1,7 @@
-// API das funções configuráveis e da matriz de ações (permissões v2).
-// CRUD de WorkflowRole + matriz de transições, catálogo de ações para a tela,
-// as ações efetivas de quem chama e as exceções por pessoa. Quem edita precisa
-// de `role.manage`. Ver .claude/permissoes-v2.md.
+// API for configurable roles and the action matrix (permissions v2).
+// WorkflowRole CRUD + transition matrix, action catalog for the screen,
+// the effective actions of the caller and per-person exceptions. Whoever edits needs
+// `role.manage`. See .claude/permissoes-v2.md.
 import Elysia from "elysia";
 import {authPlugin} from "@middleware/auth";
 import prisma from "@db";
@@ -42,7 +42,7 @@ const ACTIONS_DTO = Object.values(ACTION_CATALOG).map((acao: ActionDef) => ({
   scope: acao.scope,
 }));
 
-/** Guarda das escritas: exige `role.manage` e devolve o que quem edita pode conceder. */
+/** Guard for writes: requires `role.manage` and returns what the editor can grant. */
 async function requireRoleManager(workspaceId: string, userId: string): Promise<string[]> {
   const role = await requireWorkspaceAction(workspaceId, userId, EProjectAction.ROLE_MANAGE);
   return role.permissions;
@@ -50,7 +50,7 @@ async function requireRoleManager(workspaceId: string, userId: string): Promise<
 
 const invalidBody = (set: {status?: number | string}, errors: {path: string; message: string}[]) => {
   set.status = 400;
-  return {detail: "Revise as permissões marcadas.", errors};
+  return {detail: "Review the flagged permissions.", errors};
 };
 
 async function memberOverridesDto(workspaceId: string, m: any) {
@@ -76,14 +76,14 @@ const MEMBER_INCLUDE = {
 export const rolesModule = new Elysia({prefix: "/workspaces/:slug/roles"})
   .use(authPlugin)
 
-  // Catálogo de ações para a tela de Funções: chave, rótulo, grupo e escopo.
+  // Action catalog for the Roles screen: key, label, group and scope.
   .get("/actions/", async ({params: {slug}, user}) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);
     return ACTIONS_DTO;
   })
 
-  // O que quem chama pode fazer no espaço (função + exceções por pessoa).
+  // What the caller can do in the workspace (role + per-person exceptions).
   .get("/me/", async ({params: {slug}, user}) => {
     const ws = await getWorkspaceOrFail(slug);
     const r = await listMemberActions(ws.id, user.id);
@@ -95,7 +95,7 @@ export const rolesModule = new Elysia({prefix: "/workspaces/:slug/roles"})
     };
   })
 
-  // Exceções por pessoa, para a tela de Funções.
+  // Per-person exceptions, for the Roles screen.
   .get("/members/", async ({params: {slug}, user}) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireRoleManager(ws.id, user.id);
@@ -112,7 +112,7 @@ export const rolesModule = new Elysia({prefix: "/workspaces/:slug/roles"})
     const podeConceder = await requireRoleManager(ws.id, user.id);
     if (member_id === user.id) {
       set.status = 403;
-      return {detail: "Peça a outra pessoa que gerencia funções para alterar as suas permissões."};
+      return {detail: "Ask another person who manages roles to change your permissions."};
     }
     const b = (body ?? {}) as {granted?: unknown; revoked?: unknown};
     const errors = findActionErrors({granted: b.granted ?? [], revoked: b.revoked ?? []}, podeConceder);
@@ -122,7 +122,7 @@ export const rolesModule = new Elysia({prefix: "/workspaces/:slug/roles"})
     });
     if (!alvo) {
       set.status = 404;
-      return {detail: "Pessoa não encontrada neste espaço de trabalho."};
+      return {detail: "Person not found in this workspace."};
     }
     const atualizado = await prisma.workspaceMember.update({
       where: {id: alvo.id},
@@ -149,7 +149,7 @@ export const rolesModule = new Elysia({prefix: "/workspaces/:slug/roles"})
     const b = body as any;
     if (!b.name) {
       set.status = 400;
-      return {detail: "O nome é obrigatório.", errors: [{path: "name", message: "Informe o nome da função."}]};
+      return {detail: "Name is required.", errors: [{path: "name", message: "Enter the role name."}]};
     }
     const permissions = Array.isArray(b.permissions) ? b.permissions : [];
     const errors = findActionErrors({permissions}, podeConceder);
@@ -158,7 +158,7 @@ export const rolesModule = new Elysia({prefix: "/workspaces/:slug/roles"})
     const exists = await prisma.workflowRole.findFirst({where: {workspaceId: ws.id, key, deletedAt: null}});
     if (exists) {
       set.status = 409;
-      return {detail: "Já existe uma função com essa chave.", id: exists.id};
+      return {detail: "A role with this key already exists.", id: exists.id};
     }
     const role = await prisma.workflowRole.create({
       data: {
@@ -185,7 +185,7 @@ export const rolesModule = new Elysia({prefix: "/workspaces/:slug/roles"})
     });
     if (!role) {
       set.status = 404;
-      return {detail: "Função não encontrada."};
+      return {detail: "Role not found."};
     }
     return roleDto(role);
   })
@@ -198,10 +198,10 @@ export const rolesModule = new Elysia({prefix: "/workspaces/:slug/roles"})
     const target = await prisma.workflowRole.findFirst({where: {id: role_id, workspaceId: ws.id, deletedAt: null}});
     if (!target) {
       set.status = 404;
-      return {detail: "Função não encontrada."};
+      return {detail: "Role not found."};
     }
-    // Só as ações ACRESCENTADAS passam pela trava de "não concede o que não tem":
-    // quem gerencia funções pode salvar uma função que já tinha mais do que ele.
+    // Only the ADDED actions go through the "does not grant what it does not have" lock:
+    // whoever manages roles can save a role that already had more than they do.
     const atuais = new Set((target.permissions as string[]) ?? []);
     const acrescentadas = Array.isArray(b.permissions) ? b.permissions.filter((p: string) => !atuais.has(p)) : undefined;
     const errors = [
@@ -230,11 +230,11 @@ export const rolesModule = new Elysia({prefix: "/workspaces/:slug/roles"})
     const role = await prisma.workflowRole.findFirst({where: {id: role_id, workspaceId: ws.id, deletedAt: null}});
     if (!role) {
       set.status = 404;
-      return {detail: "Função não encontrada."};
+      return {detail: "Role not found."};
     }
     if (role.isSystem) {
       set.status = 400;
-      return {detail: "Funções do sistema não podem ser excluídas."};
+      return {detail: "System roles cannot be deleted."};
     }
     await prisma.workflowRole.update({where: {id: role_id}, data: {deletedAt: new Date()}});
     set.status = 204;
@@ -248,7 +248,7 @@ export const rolesModule = new Elysia({prefix: "/workspaces/:slug/roles"})
     const target = await prisma.workflowRole.findFirst({where: {id: role_id, workspaceId: ws.id, deletedAt: null}});
     if (!target) {
       set.status = 404;
-      return {detail: "Função não encontrada."};
+      return {detail: "Role not found."};
     }
     const rows: any[] = (body as any)?.transitions ?? [];
     await prisma.$transaction([

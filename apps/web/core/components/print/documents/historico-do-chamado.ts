@@ -1,9 +1,9 @@
 /**
- * Histórico e encerramento para a impressão do chamado.
+ * History and closure for the ticket printout.
  *
- * Os rótulos espelham `describeAtividade` do api-ts
- * (`apps/api-ts/src/modules/reports/log-chamados/log-chamados.ts`): o api-ts não
- * depende dos pacotes `@plane/*`, então não há onde pôr uma fonte única. Campo
+ * The labels mirror `describeAtividade` in api-ts
+ * (`apps/api-ts/src/modules/reports/log-chamados/log-chamados.ts`): api-ts does not
+ * depend on the `@plane/*` packages, so there is nowhere to put a single source. Field
  * novo na trilha entra nos dois mapas.
  */
 import type { TIssueActivity } from "@plane/types";
@@ -12,18 +12,18 @@ const ROTULO_DO_CAMPO: Record<string, string> = {
   issue: "Criou o chamado",
   state: "Mudou a etapa",
   priority: "Mudou a prioridade",
-  assignees: "Mudou os responsáveis",
+  assignees: "Changed the assignees",
   labels: "Mudou as etiquetas",
-  name: "Mudou o título",
-  description: "Mudou a descrição",
+  name: "Changed the title",
+  description: "Changed the description",
   target_date: "Mudou o prazo",
-  start_date: "Mudou a data de início",
+  start_date: "Changed the start date",
   parent: "Mudou o chamado pai",
   estimate_point: "Mudou a estimativa",
-  intake_replica: "Replicou a solicitação",
+  intake_replica: "Replicated the request",
 };
 
-/** Campos cujo valor é texto curto e cabe na impressão (descrição e datas ficam de fora). */
+/** Fields whose value is short text that fits in the printout (description and dates are left out). */
 const CAMPOS_COM_VALOR = new Set(["state", "priority", "name", "parent", "estimate_point"]);
 
 type TAtividade = Pick<TIssueActivity, "id" | "verb" | "field" | "old_value" | "new_value" | "created_at"> & {
@@ -48,8 +48,8 @@ export function buildHistoricoDoChamado(atividades: TAtividade[]) {
 const GRUPOS_ENCERRADOS = new Set(["completed", "cancelled"]);
 
 /**
- * Encerramento: a última entrada na etapa encerrada em que o chamado está. A tela
- * não grava `completed_at` ao concluir; ele só existe nos chamados migrados.
+ * Closure: the last entry in the closed stage the ticket is in. The screen
+ * does not write `completed_at` on completion; it only exists on migrated tickets.
  */
 export function readEncerramento(
   atividades: TAtividade[],

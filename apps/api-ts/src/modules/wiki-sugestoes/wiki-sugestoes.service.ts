@@ -1,11 +1,11 @@
 /**
- * Sugestões da wiki da Quality para quem abre solicitação: as páginas
- * parecidas com o problema descrito e o que fazer, respondido pela IA da
- * Quality (`clientes/ia-da-quality.ts`).
+ * Quality wiki suggestions for whoever opens a request: the pages
+ * similar to the described problem and what to do, answered by the
+ * Quality AI (`clientes/ia-da-quality.ts`).
  *
- * Nunca derruba a tela: serviço fora do ar, com erro ou lento vira lista vazia
- * ou sugestão `null` com o motivo. A saída do relato do cliente para a IA
- * (`resolver/`) fica na trilha LGPD, contada e não copiada.
+ * Never breaks the screen: a service that is down, erroring or slow becomes an empty list
+ * or a `null` suggestion with the reason. The customer's report leaving for the AI
+ * (`resolver/`) goes on the LGPD trail, counted and not copied.
  */
 import {
   askIaDaQuality,
@@ -42,7 +42,7 @@ type Cabecalhos = Record<string, string | undefined>;
 
 export type SugestaoDeSolucao = RespostaDaIa | { sugestao: null; motivo: string };
 
-/** LGPD: o relato do cliente saiu para a IA da Quality. Registra quanto e para onde, não o conteúdo. */
+/** LGPD: the customer's report went out to the Quality AI. Records how much and where to, not the content. */
 const saveTrilhaDaSaida = (args: {
   espaco: Espaco;
   user: Solicitante;
@@ -61,15 +61,15 @@ const saveTrilhaDaSaida = (args: {
     metadata: { servico: "wiki-sugestoes", destino: readDestino(args.config), ...args.metadata },
   });
 
-/** O sistema escolhido, quando é um sistema vivo do espaço. */
+/** The chosen system, when it is a live system in the workspace. */
 const readSistema = (espaco: Espaco, projectId: string) =>
   isUuid(projectId) ? findSistemaDaBusca(espaco.id, projectId) : Promise.resolve(null);
 
-/** O resumo da busca quase sempre vem vazio: o trecho sai do conteúdo da página. */
+/** The search summary is almost always empty: the excerpt comes from the page content. */
 const readConteudo = async (config: ConfigDaIaDaQuality, pagina: PaginaDaIaDaQuality) =>
   pagina.summary ? "" : ((await findDocumentoDaWiki(config, pagina.id))?.content ?? "");
 
-/** Até 5 páginas da wiki da Quality parecidas com o texto; sem termo útil, lista vazia sem chamar o serviço. */
+/** Up to 5 Quality wiki pages similar to the text; with no useful term, an empty list without calling the service. */
 export async function findSugestoesDaWiki(args: {
   espaco: Espaco;
   texto: string;
@@ -78,8 +78,8 @@ export async function findSugestoesDaWiki(args: {
   const consulta = buildConsultaDaWiki(args.texto);
   if (!consulta) return [];
 
-  // Sem trilha LGPD aqui: saem só os termos (até 8), e cada pausa na digitação
-  // é uma busca. A trilha fica no `resolver/`, onde o relato inteiro sai.
+  // No LGPD trail here: only the terms leave (up to 8), and each pause in typing
+  // is a search. The trail lives in `resolver/`, where the whole report leaves.
   const config = readConfigDaIaDaQuality();
   const [corpo, sistema] = await Promise.all([searchWiki(config, consulta), readSistema(args.espaco, args.projectId)]);
   const paginas = prioritizePaginasDoSistema(readPaginasDaBusca(corpo), sistema).slice(0, LIMITE_DE_PAGINAS_DA_WIKI);
@@ -89,13 +89,13 @@ export async function findSugestoesDaWiki(args: {
 
 const withoutSugestao = (motivo: string): SugestaoDeSolucao => ({ sugestao: null, motivo });
 
-/** Os títulos das páginas escolhidas, para citar na pergunta; a que não volta fica de fora. */
+/** The titles of the chosen pages, to cite in the question; a page that does not come back is left out. */
 const readTitulos = async (config: ConfigDaIaDaQuality, ids: string[]) => {
   const documentos = await Promise.all(ids.map((id) => findDocumentoDaWiki(config, id)));
   return documentos.map((documento) => documento?.title ?? "").filter(Boolean);
 };
 
-/** O que fazer com o problema, respondido pela IA da Quality com a base de conhecimento da wiki. */
+/** What to do about the problem, answered by the Quality AI using the wiki knowledge base. */
 export async function resolveSugestaoDaWiki(args: {
   espaco: Espaco;
   user: Solicitante;
@@ -117,7 +117,7 @@ export async function resolveSugestaoDaWiki(args: {
       paginas_enviadas: pedido.paginaIds,
     },
   });
-  // A IA cita as páginas só pelo caminho; a lista de documentos dá o id que o informe abre.
+  // The AI cites pages only by path; the document list gives the id the report opens.
   const [corpo, documentos] = await Promise.all([
     askIaDaQuality(config, buildPerguntaDeResolucao(pedido.texto, titulos)),
     listDocumentosDaWiki(config),

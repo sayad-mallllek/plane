@@ -1,16 +1,16 @@
 /**
- * Acerta `issues.completed_at` dos chamados gravados antes do gatilho
- * `issues_sync_completed_at` (ou numa carga feita com ele desligado).
+ * Fixes `issues.completed_at` of tickets saved before the trigger
+ * `issues_sync_completed_at` (or in a load done with it off).
  *
- * A migração 20260923090000_data_de_conclusao já roda isto uma vez.
- * Idempotente: sem chamado pendente, não faz nada.
+ * The migration 20260923090000_data_de_conclusao already runs this once.
+ * Idempotent: with no pending ticket, it does nothing.
  *
- * Uso:
+ * Usage:
  *   DATABASE_URL=postgresql://... bun run scripts/backfill-completed-at.ts
  */
 import prisma from "@db";
 import { backfillDatasDeConclusao } from "@utils/data-de-conclusao";
 
 const acertados = await backfillDatasDeConclusao();
-console.log(`[backfill-completed-at] ${acertados} chamado(s) acertado(s).`);
+console.log(`[backfill-completed-at] ${acertados} ticket(s) fixed.`);
 await prisma.$disconnect();

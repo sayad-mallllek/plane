@@ -34,7 +34,7 @@ export const STATE_RENAME: Record<string, string> = {
 // Default labels with SLA (calendar hours; null = no auto deadline).
 export const DEFAULT_LABELS = [
   {name: "Correção", color: "#ef4444", slaHours: 16},
-  {name: "Melhoria", color: "#3b82f6", slaHours: 96}, // 4 dias
+  {name: "Melhoria", color: "#3b82f6", slaHours: 96}, // 4 days
   {name: "Projeto", color: "#8b5cf6", slaHours: null as number | null},
 ];
 

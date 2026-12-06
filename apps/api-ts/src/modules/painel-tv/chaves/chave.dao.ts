@@ -1,6 +1,6 @@
 /**
- * DAO das chaves de painel e da configuração das colunas: só acesso a dados.
- * Toda regra (hash, escopo, limite) vive em `chave.service.ts`.
+ * DAO of the panel keys and of the column configuration: data access only.
+ * Every rule (hash, scope, limit) lives in `chave.service.ts`.
  */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
@@ -21,8 +21,8 @@ export const chaveDao = {
     prisma.painelChave.update({ where: { id }, data }),
 
   /**
-   * Último uso, no máximo uma gravação por minuto por chave: a TV bate a cada
-   * atualização, e a coluna só existe para o admin saber se aquela TV ainda vive.
+   * Last use, at most one write per minute per key: the TV hits on every
+   * refresh, and the column only exists so the admin knows whether that TV is still alive.
    */
   touchChave: async (id: string, agora: Date) => {
     const umMinutoAtras = new Date(agora.getTime() - 60_000);

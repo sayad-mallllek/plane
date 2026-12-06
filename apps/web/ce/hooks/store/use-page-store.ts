@@ -12,7 +12,7 @@ import type { IProjectPageStore } from "@/store/pages/project-page.store";
 import type { IWorkspacePageStore } from "@/store/pages/workspace-page.store";
 import type { RootStore } from "@/plane-web/store/root.store";
 
-/** Onde a página mora: num sistema ou na wiki do espaço. */
+/** Where the page lives: in a system or in the workspace wiki. */
 export const EPageStoreType = {
   PROJECT: "PROJECT_PAGE",
   WORKSPACE: "WORKSPACE_PAGE",
@@ -24,7 +24,7 @@ export type TReturnType = {
   [EPageStoreType.WORKSPACE]: IWorkspacePageStore;
 };
 
-/** Um store por tipo: tipo novo é uma linha aqui. */
+/** One store per type: a new type is one line here. */
 const PAGE_STORES: { [K in EPageStoreType]: (context: RootStore) => TReturnType[K] } = {
   [EPageStoreType.PROJECT]: (context) => context.projectPages,
   [EPageStoreType.WORKSPACE]: (context) => context.workspacePages,

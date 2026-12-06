@@ -32,10 +32,10 @@ export interface IBaseUserPermissionStore {
   workspaceUserInfo: Record<string, IWorkspaceMemberMe>; // workspaceSlug -> IWorkspaceMemberMe
   projectUserInfo: Record<string, Record<string, TProjectMembership>>; // workspaceSlug -> projectId -> TProjectMembership
   workspaceProjectsPermissions: Record<string, IUserProjectsRole>; // workspaceSlug -> IUserProjectsRole
-  /** Matriz de ações de quem está logado, por espaço (`GET /roles/me/`). */
+  /** Action matrix of whoever is logged in, per workspace (`GET /roles/me/`). */
   workspaceActions: Record<string, TMyActions>;
   // computed helpers
-  /** A pessoa pode fazer a ação (ou qualquer uma da lista) no espaço? Fonte: matriz de ações. */
+  /** Can the person do the action (or any one on the list) in the workspace? Source: action matrix. */
   canDo: (action: TRequiredAction, workspaceSlug?: string) => boolean;
   /** Igual a `canDo`, e a pessoa participa do sistema. */
   canDoInProject: (action: TRequiredAction, workspaceSlug?: string, projectId?: string) => boolean;
@@ -69,7 +69,7 @@ export abstract class BaseUserPermissionStore implements IBaseUserPermissionStor
   projectUserInfo: Record<string, Record<string, TProjectMembership>> = {};
   workspaceProjectsPermissions: Record<string, IUserProjectsRole> = {};
   workspaceActions: Record<string, TMyActions> = {};
-  // services (atribuível nos testes)
+  // services (assignable in tests)
   rolesService = rolesService;
 
   constructor(protected store: RootStore) {
@@ -126,7 +126,7 @@ export abstract class BaseUserPermissionStore implements IBaseUserPermissionStor
     const projectRole = this.workspaceProjectsPermissions?.[workspaceSlug]?.[projectId];
     if (!projectRole) return undefined;
     const workspaceRole = this.workspaceUserInfo?.[workspaceSlug]?.role;
-    // permissao-estrutural: o admin do espaço participa de todo sistema com o nível dele (dado do vínculo, como o backend).
+    // permissao-estrutural: the workspace admin takes part in every system at their own level (link data, like the backend).
     if (workspaceRole === EUserWorkspaceRoles.ADMIN) return EUserPermissions.ADMIN;
     else return projectRole;
   });
@@ -175,18 +175,18 @@ export abstract class BaseUserPermissionStore implements IBaseUserPermissionStor
   hasPageAccess = computedFn((workspaceSlug: string, key: string): boolean => {
     if (!workspaceSlug || !key) return false;
     const settings = WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS.find((item) => item.key === key);
-    // A tela exige a ação do item de menu; sem ação, basta ser membro do espaço.
+    // The screen requires the menu item's action; without an action, being a workspace member is enough.
     if (!settings) return false;
     return this.canDo(settings.action, workspaceSlug);
   });
 
   /**
-   * A pessoa pode fazer a ação no espaço? Lê a matriz de ações (função + exceções
-   * por pessoa), a mesma que o api-ts confere. Enquanto ela não chegou, nega.
+   * Can the person do the action in the workspace? Reads the action matrix (role + per-person
+   * exceptions), the same one api-ts checks. Until it arrives, it denies.
    */
-  // Sem `computedFn`: ele exige o mesmo número de argumentos em toda chamada
-  // (DeepMap), e `canDo` é chamado com e sem o slug. Lê observáveis, então os
-  // componentes `observer` já reagem à matriz chegar.
+  // No `computedFn`: it requires the same number of arguments on every call
+  // (DeepMap), and `canDo` is called with and without the slug. It reads observables, so
+  // `observer` components already react to the matrix arriving.
   canDo = (required: TRequiredAction, workspaceSlug?: string): boolean => {
     const slug = workspaceSlug || this.store.router.workspaceSlug || "";
     const myActions = this.workspaceActions[slug];
@@ -195,8 +195,8 @@ export abstract class BaseUserPermissionStore implements IBaseUserPermissionStor
   };
 
   /**
-   * Ação dentro de um sistema: a função da pessoa é a do espaço; participar do
-   * sistema (vínculo, ou admin e Gestor de Projeto, que o backend já devolve) é
+   * Action within a system: the person's role is the workspace's; taking part in the
+   * system (link, or admin and Project Manager, which the backend already returns) is
    * o que restringe.
    */
   canDoInProject = (required: TRequiredAction, workspaceSlug?: string, projectId?: string): boolean => {
@@ -289,7 +289,7 @@ export abstract class BaseUserPermissionStore implements IBaseUserPermissionStor
     }
   };
 
-  /** Carrega a matriz de ações de quem está logado no espaço (`GET /roles/me/`). */
+  /** Loads the action matrix of whoever is logged in for the workspace (`GET /roles/me/`). */
   fetchMyWorkspaceActions = async (workspaceSlug: string): Promise<TMyActions | undefined> => {
     const response = await this.rolesService.me(workspaceSlug);
     if (!response) return response;

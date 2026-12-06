@@ -69,14 +69,14 @@ function ArchivedIssueDetailsPage({ params }: Route.ComponentProps) {
         <>
           <Banner
             variant="warning"
-            title="Este chamado foi arquivado. Acesse a seção Arquivos para restaurá-lo."
+            title="This ticket was archived. Go to the Archives section to restore it."
             icon={<ArchiveIcon className="size-4" />}
             action={
               <Button
                 variant="secondary"
                 onClick={() => router.push(`/${workspaceSlug}/projects/${projectId}/archives/issues/`)}
               >
-                Ir para arquivos
+                Go to archives
               </Button>
             }
             className="border-b border-subtle"

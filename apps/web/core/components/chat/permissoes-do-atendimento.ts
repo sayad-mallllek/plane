@@ -1,9 +1,9 @@
 /**
- * O que o atendimento mostra para cada pessoa, pelas ações do chat na matriz
- * (`useMyWorkspaceActions(slug).can`). São as mesmas chaves que o módulo do chat
- * registra no catálogo do api-ts (`apps/api-ts/src/utils/acoes-do-chat.ts`) e
- * que o chat-backend confere em cada rota. A tela só esconde; quem barra é o
- * servidor.
+ * What the service shows each person, by the chat actions in the matrix
+ * (`useMyWorkspaceActions(slug).can`). They are the same keys the chat module
+ * registers in the api-ts catalog (`apps/api-ts/src/utils/acoes-do-chat.ts`) and
+ * that the chat-backend checks on every route. The screen only hides; whoever blocks is the
+ * server.
  */
 
 export const ACAO_DO_CHAT = {
@@ -29,14 +29,14 @@ export function buildPermissoesDoAtendimento(can: Can) {
     canPausar: can(ACAO_DO_CHAT.PAUSAR),
     canEncerrar: can(ACAO_DO_CHAT.ENCERRAR),
     canAbrirChamado: can(ACAO_DO_CHAT.ABRIR_CHAMADO),
-    // Gerenciador de conversas, original de mensagem apagada e versões editadas.
+    // Conversation manager, original of a deleted message and edited versions.
     canVerTodas: can(ACAO_DO_CHAT.VER_TODAS),
-    // Abas "Na fila" e "Bot" da lista.
+    // "Queued" and "Bot" tabs of the list.
     canVerFila: can(ACAO_DO_CHAT.VER_FILA),
-    // Painel do atendimento (relatórios, monitor, avaliações, prazos, ligações).
+    // Service panel (reports, monitor, ratings, due times, calls).
     canVerRelatorios: can(ACAO_DO_CHAT.RELATORIOS),
-    // Bloco "Avaliação" da conversa. Ação própria: às vezes o atendente não deve
-    // ver a nota que recebeu, para não descontar no cliente depois.
+    // "Rating" block of the conversation. Own action: sometimes the agent should not
+    // see the score they received, so it does not count against the customer later.
     canVerAvaliacao: can(ACAO_DO_CHAT.VER_AVALIACAO),
     hasConfiguracao: can(ACAO_DO_CHAT.CONFIGURAR) || can(ACAO_DO_CHAT.FRASES_DO_ESPACO),
   };
@@ -44,16 +44,16 @@ export function buildPermissoesDoAtendimento(can: Can) {
 
 export type PermissoesDoAtendimento = ReturnType<typeof buildPermissoesDoAtendimento>;
 
-/** Abas da configuração do chat, na ordem da tela, com a ação que cada uma pede. */
+/** Tabs of the chat settings, in screen order, with the action each one asks for. */
 export const ABAS_DA_CONFIGURACAO = [
-  { key: "messages", label: "Mensagens", acao: ACAO_DO_CHAT.CONFIGURAR },
+  { key: "messages", label: "Messages", acao: ACAO_DO_CHAT.CONFIGURAR },
   { key: "menu", label: "Menu", acao: ACAO_DO_CHAT.CONFIGURAR },
-  { key: "queues", label: "Filas", acao: ACAO_DO_CHAT.CONFIGURAR },
-  { key: "flows", label: "Fluxos", acao: ACAO_DO_CHAT.CONFIGURAR },
-  { key: "schedules", label: "Horários", acao: ACAO_DO_CHAT.CONFIGURAR },
-  { key: "encerramento", label: "Encerramento", acao: ACAO_DO_CHAT.CONFIGURAR },
-  { key: "frases", label: "Frases", acao: ACAO_DO_CHAT.FRASES_DO_ESPACO },
-  { key: "attendants", label: "Atendentes", acao: ACAO_DO_CHAT.CONFIGURAR },
+  { key: "queues", label: "Queues", acao: ACAO_DO_CHAT.CONFIGURAR },
+  { key: "flows", label: "Flows", acao: ACAO_DO_CHAT.CONFIGURAR },
+  { key: "schedules", label: "Hours", acao: ACAO_DO_CHAT.CONFIGURAR },
+  { key: "encerramento", label: "Closing", acao: ACAO_DO_CHAT.CONFIGURAR },
+  { key: "frases", label: "Phrases", acao: ACAO_DO_CHAT.FRASES_DO_ESPACO },
+  { key: "attendants", label: "Agents", acao: ACAO_DO_CHAT.CONFIGURAR },
   { key: "provider", label: "WhatsApp (Z-API)", acao: ACAO_DO_CHAT.CONFIGURAR },
   { key: "telefonia", label: "Telefonia", acao: ACAO_DO_CHAT.CONFIGURAR },
 ] as const;

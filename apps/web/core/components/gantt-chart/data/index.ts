@@ -15,42 +15,42 @@ export const generateWeeks = (startOfWeek: EStartOfTheWeek = EStartOfTheWeek.SUN
 ];
 
 export const weeks: WeekMonthDataType[] = [
-  { key: 0, shortTitle: "dom", title: "domingo", abbreviation: "D" },
-  { key: 1, shortTitle: "seg", title: "segunda-feira", abbreviation: "S" },
-  { key: 2, shortTitle: "ter", title: "terça-feira", abbreviation: "T" },
-  { key: 3, shortTitle: "qua", title: "quarta-feira", abbreviation: "Q" },
-  { key: 4, shortTitle: "qui", title: "quinta-feira", abbreviation: "Q" },
-  { key: 5, shortTitle: "sex", title: "sexta-feira", abbreviation: "S" },
-  { key: 6, shortTitle: "sáb", title: "sábado", abbreviation: "S" },
+  { key: 0, shortTitle: "sun", title: "Sunday", abbreviation: "S" },
+  { key: 1, shortTitle: "mon", title: "Monday", abbreviation: "M" },
+  { key: 2, shortTitle: "tue", title: "Tuesday", abbreviation: "T" },
+  { key: 3, shortTitle: "wed", title: "Wednesday", abbreviation: "W" },
+  { key: 4, shortTitle: "thu", title: "Thursday", abbreviation: "T" },
+  { key: 5, shortTitle: "fri", title: "Friday", abbreviation: "F" },
+  { key: 6, shortTitle: "sat", title: "Saturday", abbreviation: "S" },
 ];
 
 export const months: WeekMonthDataType[] = [
-  { key: 0, shortTitle: "jan", title: "janeiro", abbreviation: "Jan" },
-  { key: 1, shortTitle: "fev", title: "fevereiro", abbreviation: "Fev" },
-  { key: 2, shortTitle: "mar", title: "março", abbreviation: "Mar" },
-  { key: 3, shortTitle: "abr", title: "abril", abbreviation: "Abr" },
-  { key: 4, shortTitle: "mai", title: "maio", abbreviation: "Mai" },
-  { key: 5, shortTitle: "jun", title: "junho", abbreviation: "Jun" },
-  { key: 6, shortTitle: "jul", title: "julho", abbreviation: "Jul" },
-  { key: 7, shortTitle: "ago", title: "agosto", abbreviation: "Ago" },
-  { key: 8, shortTitle: "set", title: "setembro", abbreviation: "Set" },
-  { key: 9, shortTitle: "out", title: "outubro", abbreviation: "Out" },
-  { key: 10, shortTitle: "nov", title: "novembro", abbreviation: "Nov" },
-  { key: 11, shortTitle: "dez", title: "dezembro", abbreviation: "Dez" },
+  { key: 0, shortTitle: "jan", title: "January", abbreviation: "Jan" },
+  { key: 1, shortTitle: "feb", title: "February", abbreviation: "Feb" },
+  { key: 2, shortTitle: "mar", title: "March", abbreviation: "Mar" },
+  { key: 3, shortTitle: "apr", title: "April", abbreviation: "Apr" },
+  { key: 4, shortTitle: "may", title: "May", abbreviation: "May" },
+  { key: 5, shortTitle: "jun", title: "June", abbreviation: "Jun" },
+  { key: 6, shortTitle: "jul", title: "July", abbreviation: "Jul" },
+  { key: 7, shortTitle: "aug", title: "August", abbreviation: "Aug" },
+  { key: 8, shortTitle: "sep", title: "September", abbreviation: "Sep" },
+  { key: 9, shortTitle: "oct", title: "October", abbreviation: "Oct" },
+  { key: 10, shortTitle: "nov", title: "November", abbreviation: "Nov" },
+  { key: 11, shortTitle: "dec", title: "December", abbreviation: "Dec" },
 ];
 
 export const quarters: WeekMonthDataType[] = [
   { key: 0, shortTitle: "Q1", title: "Jan - Mar", abbreviation: "Q1" },
-  { key: 1, shortTitle: "Q2", title: "Abr - Jun", abbreviation: "Q2" },
-  { key: 2, shortTitle: "Q3", title: "Jul - Set", abbreviation: "Q3" },
-  { key: 3, shortTitle: "Q4", title: "Out - Dez", abbreviation: "Q4" },
+  { key: 1, shortTitle: "Q2", title: "Apr - Jun", abbreviation: "Q2" },
+  { key: 2, shortTitle: "Q3", title: "Jul - Sep", abbreviation: "Q3" },
+  { key: 3, shortTitle: "Q4", title: "Oct - Dec", abbreviation: "Q4" },
 ];
 
 export const charCapitalize = (word: string) => `${word.charAt(0).toUpperCase()}${word.substring(1)}`;
 
 export const bindZero = (value: number) => (value > 9 ? `${value}` : `0${value}`);
 
-/** Hora no formato brasileiro (24h) — AM/PM não é usado aqui. */
+/** Time in 24h format; AM/PM is not used here. */
 export const timePreview = (date: Date) =>
   `${bindZero(date.getHours())}:${bindZero(date.getMinutes())}`;
 
@@ -60,7 +60,7 @@ export const datePreview = (date: Date, includeTime: boolean = false) => {
   month = months[month];
   const year = date.getFullYear();
 
-  // Ordem brasileira: dia, mês, ano.
+  // Order: day, month, year.
   return `${day} ${month?.shortTitle} ${year}${includeTime ? `, ${timePreview(date)}` : ``}`;
 };
 

@@ -78,7 +78,7 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
   const updateEntity = isEpic ? updateEpic : updateIssue;
   const createEntitySubscription = isEpic ? createEpicSubscription : createSubscription;
   const removeEntitySubscription = isEpic ? removeEpicSubscription : removeSubscription;
-  // permission: editar confere issue.edit.*; excluir, issue.delete.* (dono ou todos); assinar, só participar do sistema.
+  // permission: edit checks issue.edit.*; delete, issue.delete.* (owner or all); subscribe, only being in the system.
   const entityProjectId = entityDetails?.project_id ?? undefined;
   const canInEntityProject = (action: string) => canInProject(action, entityProjectId);
   const isActive = !entityDetails?.archived_at;
@@ -95,8 +95,8 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
       await updateEntity(workspaceSlug.toString(), entityDetails.project_id, entityDetails.id, formData).catch(() => {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: `Não foi possível atualizar ${isEpic ? "o épico" : "o chamado"}. Tente novamente.`,
+          title: "Error!",
+          message: `Could not update the ${isEpic ? "epic" : "ticket"}. Try again.`,
         });
       });
     },
@@ -325,8 +325,8 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
         } catch {
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
-            message: `Não foi possível atualizar ${entityDetails.is_epic ? "o épico" : "o chamado"}. Tente novamente.`,
+            title: "Error!",
+            message: `Could not update the ${entityDetails.is_epic ? "epic" : "ticket"}. Try again.`,
           });
         }
       },
@@ -357,8 +357,8 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
         } catch {
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
-            message: `Não foi possível atualizar ${entityDetails.is_epic ? "o épico" : "o chamado"}. Tente novamente.`,
+            title: "Error!",
+            message: `Could not update the ${entityDetails.is_epic ? "epic" : "ticket"}. Try again.`,
           });
         }
       },

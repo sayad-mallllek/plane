@@ -1,30 +1,30 @@
 /**
- * De onde saem os backups dos painéis (a lateral do mapa e o painel de backups).
+ * Where the panel backups come from (the map's side list and the backups panel).
  *
- * O painel não conhece o MySQL legado: ele pede à FONTE. Hoje existem duas — a
- * vazia (sem banco configurado, a tela mostra "Sem dados de backup") e a do
- * MySQL legado (`backup.envio_autom`). Uma fonte nova, como o backend do plugin
- * backup-manager, é mais uma entrada na factory.
+ * The panel does not know the legacy MySQL: it asks the SOURCE. Today there are two — the
+ * empty one (no database configured, the screen shows "No backup data") and the
+ * legacy MySQL one (`backup.envio_autom`). A new source, like the backend of the
+ * backup-manager plugin, is one more entry in the factory.
  */
 
 export type BackupDaEntidade = {
-  /** Id da entidade NO PLANE (não o código legado). */
+  /** Entity id IN PLANE (not the legacy code). */
   entityId: string;
   entidade: string;
   sistema: string;
-  /** ISO do último backup recebido; `null` quando nunca chegou nenhum. */
+  /** ISO of the last backup received; `null` when none has ever arrived. */
   ultimoEm: string | null;
 };
 
-/** Um envio, com os sinalizadores que o relatório legado mostra. */
+/** One upload, with the flags the legacy report shows. */
 export type EnvioDeBackup = {
   entityId: string;
-  /** Código do sistema já normalizado (o grupo de integração vira 8). */
+  /** System code already normalized (the integration group becomes 8). */
   sistema: number;
   sistemaNome: string;
   enviadoEm: string;
   tamanhoBytes: number;
-  /** 0 não corrompido, 1 corrompido, 2 não conseguiu enviar para o FTP. */
+  /** 0 not corrupted, 1 corrupted, 2 could not upload to the FTP. */
   corrompido: number;
   envioFtp: boolean;
   erroBackup: boolean;
@@ -33,28 +33,28 @@ export type EnvioDeBackup = {
 
 import type { EnvioDetalhado } from "@modules/painel-tv/backups/historico";
 
-/** `sacCode` é o código no SAC desktop: é por ele que o `envio_autom` fala. */
+/** `sacCode` is the code in the desktop service desk: it is what `envio_autom` speaks. */
 export type EntidadeParaBackup = { id: string; nome: string; legacyId: number | null; sacCode: number | null };
 
-/** O que a gaveta do painel interativo pede: uma entidade, um sistema, N dias. */
+/** What the interactive panel's drawer asks for: one entity, one system, N days. */
 export type ConsultaDoHistorico = {
   entidade: EntidadeParaBackup;
-  /** Código já normalizado (o grupo da integração é o 8); `null` traz todos. */
+  /** Already normalized code (the integration group is 8); `null` brings all. */
   sistema: number | null;
   agora: Date;
   dias: number;
 };
 
 export interface FonteDeBackups {
-  /** Último backup de cada par entidade × sistema que ficou para trás do corte. */
+  /** Last backup of each entity × system pair that fell behind the cutoff. */
   findAtrasados(entidades: EntidadeParaBackup[], agora: Date, dias?: number): Promise<BackupDaEntidade[]>;
-  /** Envios dos últimos `dias`, um por entidade × sistema, o mais recente. */
+  /** Uploads from the last `dias`, one per entity × system, the most recent. */
   findEnviosRecentes(entidades: EntidadeParaBackup[], agora: Date, dias?: number): Promise<EnvioDeBackup[]>;
-  /** Todos os envios de uma entidade no período, inclusive os quebrados. */
+  /** All uploads of an entity in the period, including broken ones. */
   findHistorico(consulta: ConsultaDoHistorico): Promise<EnvioDetalhado[]>;
 }
 
-/** Sem banco configurado: nenhuma linha, e a tela diz "Sem dados de backup". */
+/** No database configured: no rows, and the screen says "No backup data". */
 export const FONTE_VAZIA: FonteDeBackups = {
   findAtrasados: async () => [],
   findEnviosRecentes: async () => [],

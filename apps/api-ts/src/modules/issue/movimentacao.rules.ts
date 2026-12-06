@@ -1,21 +1,21 @@
 /**
- * Comentário obrigatório antes de mudar a etapa do chamado. Regra pura, sem
- * banco: os marcos vêm de `movimentacao.dao.ts` e quem aplica é
+ * Mandatory comment before changing the ticket stage. Pure rule, no
+ * database: the milestones come from `movimentacao.dao.ts` and whoever applies it is
  * `movimentacao.service.ts`.
  *
- * A pessoa só move o chamado se comentou nele DEPOIS da última mudança de
- * etapa (ou depois da criação, quando ele nunca mudou). Quem só cria o chamado
- * e as movimentações do sistema (aceite na triagem, chat, scripts com chave de
- * API) não passam por aqui.
+ * A person can only move the ticket if they commented on it AFTER the last stage
+ * change (or after creation, when it never changed). Whoever only creates the ticket
+ * and system moves (triage acceptance, chat, scripts with an API
+ * key) do not go through here.
  *
- * A obrigação é uma ação da matriz de permissões
- * (`issue.require_comment_to_move`): MARCADA na função efetiva da pessoa (com as
- * exceções por pessoa) = precisa comentar; desmarcada = move direto.
+ * The requirement is an action of the permission matrix
+ * (`issue.require_comment_to_move`): CHECKED on the person's effective role (with
+ * per-person exceptions) = must comment; unchecked = moves directly.
  */
 import type { Credencial } from "@middleware/auth";
 import { EProjectAction, roleCan, type EffectiveRole } from "@utils/permissions";
 
-export const MENSAGEM_COMENTE_ANTES_DE_MOVER = "Comente no chamado antes de mudar a etapa.";
+export const MENSAGEM_COMENTE_ANTES_DE_MOVER = "Comment on the ticket before changing the stage.";
 
 export type MarcosDaMovimentacao = {
   criadoEm: Date;
@@ -26,11 +26,11 @@ export type MarcosDaMovimentacao = {
 export function isMovimentacaoLiberada(marcos: MarcosDaMovimentacao): boolean {
   if (!marcos.ultimoComentarioDoUsuarioEm) return false;
   const referencia = marcos.ultimaMudancaDeEtapaEm ?? marcos.criadoEm;
-  // Estritamente depois: o comentário que liberou uma mudança não libera a próxima.
+  // Strictly after: the comment that allowed one change does not allow the next.
   return marcos.ultimoComentarioDoUsuarioEm.getTime() > referencia.getTime();
 }
 
-/** Só a pessoa logada precisa comentar; script e integração movem sem comentário. */
+/** Only the logged-in person needs to comment; scripts and integrations move without a comment. */
 const EXIGE_COMENTARIO: Record<Credencial, boolean> = {
   sessao: true,
   "chave-de-api": false,

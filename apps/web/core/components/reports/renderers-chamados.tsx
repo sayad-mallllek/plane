@@ -1,7 +1,7 @@
 /**
- * Renderizadores dos relatórios sobre os marcos por etapa: chamados por usuário,
- * sintético semanal, devolvidos, log de chamados e balanço. Mais as seções que
- * estendem "por sistema", "por tipo", "visitas" e "tempo gasto".
+ * Renderers of the reports on the milestones per stage: tickets by user,
+ * weekly summary, returned, ticket log and balance. Plus the sections that
+ * extend "by system", "by type", "visits" and "time spent".
  */
 import { useState } from "react";
 import { useChamadosDoUsuario } from "@/hooks/use-report";
@@ -16,10 +16,10 @@ import {
 } from "./chamados-por-usuario";
 import { EmptyHint, KpiCard, KpiGrid, ReportTable, SectionTitle, fmtHours, type Column } from "./ui";
 
-const fmtData = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "—");
-const fmtDataHora = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString("pt-BR") : "—");
+const fmtData = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-US") : "—");
+const fmtDataHora = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString("en-US") : "—");
 
-/** Número anual primeiro (N-AAAA); o PROJ-123 vem abaixo, menor. */
+/** Yearly number first (N-YYYY); the PROJ-123 comes below, smaller. */
 export function ChamadoRef({ row }: { row: { ticket_number?: string | null; identifier?: string | null } }) {
   return (
     <span className="flex flex-col leading-tight">
@@ -29,10 +29,10 @@ export function ChamadoRef({ row }: { row: { ticket_number?: string | null; iden
   );
 }
 
-const colunaChamado: Column<any> = { key: "ref", header: "Chamado", render: (r) => <ChamadoRef row={r} /> };
+const colunaChamado: Column<any> = { key: "ref", header: "Ticket", render: (r) => <ChamadoRef row={r} /> };
 const colunaTitulo: Column<any> = {
   key: "name",
-  header: "Título",
+  header: "Title",
   render: (r) => <span className="line-clamp-2">{r.name}</span>,
 };
 
@@ -43,9 +43,9 @@ const marcoComAutor = (em: string | null, por: string | null) => (
   </span>
 );
 
-// ── Chamados por usuário (marcos) ──────────────────────────────────────────────
+// ── Tickets by user (milestones) ──────────────────────────────────────────────
 
-/** O que a tela precisa para buscar a lista completa de uma pessoa. */
+/** What the screen needs to fetch a person's full list. */
 export type TContextoDoRelatorio = { slug?: string; params?: ReportFilters };
 
 export type TRendererDeRelatorio = (props: { data: any; contexto?: TContextoDoRelatorio }) => JSX.Element;
@@ -53,32 +53,32 @@ export type TRendererDeRelatorio = (props: { data: any; contexto?: TContextoDoRe
 const COLUNAS_DOS_MARCOS: Column<any>[] = [
   colunaChamado,
   colunaTitulo,
-  { key: "project", header: "Sistema" },
-  { key: "tipo_label", header: "Tipo" },
-  { key: "state", header: "Etapa" },
-  { key: "atribuido", header: "Atribuído", render: (r) => fmtData(r.marcos.atribuido_em) },
-  { key: "inicio", header: "Início TI", render: (r) => fmtData(r.marcos.inicio_ti_em) },
+  { key: "project", header: "System" },
+  { key: "tipo_label", header: "Type" },
+  { key: "state", header: "Stage" },
+  { key: "atribuido", header: "Assigned", render: (r) => fmtData(r.marcos.atribuido_em) },
+  { key: "inicio", header: "IT start", render: (r) => fmtData(r.marcos.inicio_ti_em) },
   {
     key: "finalizado",
-    header: "Finalizado TI",
+    header: "IT finished",
     render: (r) => marcoComAutor(r.marcos.finalizado_ti_em, r.marcos.finalizado_ti_por),
   },
   {
     key: "homologado",
-    header: "Homologado",
+    header: "Approved",
     render: (r) => marcoComAutor(r.marcos.homologado_em, r.marcos.homologado_por),
   },
-  { key: "encerrado", header: "Encerrado", render: (r) => fmtData(r.marcos.encerrado_em) },
-  { key: "devolucoes", header: "Devoluções", align: "right", render: (r) => r.marcos.devolucoes },
+  { key: "encerrado", header: "Closed", render: (r) => fmtData(r.marcos.encerrado_em) },
+  { key: "devolucoes", header: "Returns", align: "right", render: (r) => r.marcos.devolucoes },
 ];
 
 const botaoDaPagina =
   "rounded border border-subtle px-2 py-1 text-11 text-secondary hover:text-primary disabled:opacity-40";
 
 /**
- * Uma pessoa do relatório. Fechada, mostra a amostra que veio na listagem;
- * aberta, busca os chamados daquela pessoa página a página. Só as linhas
- * visíveis são montadas: a lista inteira passa de 40 mil chamados.
+ * A person in the report. Closed, it shows the sample that came with the listing;
+ * open, it fetches that person's tickets page by page. Only the visible rows
+ * are mounted: the whole list exceeds 40 thousand tickets.
  */
 function ChamadosDoUsuario({ usuario, contexto }: { usuario: any; contexto?: TContextoDoRelatorio }) {
   const [aberto, setAberto] = useState(false);
@@ -106,16 +106,16 @@ function ChamadosDoUsuario({ usuario, contexto }: { usuario: any; contexto?: TCo
           </button>
         </div>
       )}
-      {aberto && isLoading && !data && <p className="mb-2 text-11 text-tertiary">Carregando os chamados...</p>}
+      {aberto && isLoading && !data && <p className="mb-2 text-11 text-tertiary">Loading tickets...</p>}
       <ReportTable columns={COLUNAS_DOS_MARCOS} rows={linhas} />
       {aberto && (
         <div data-print-hide className="mt-2 flex items-center gap-2">
           <button onClick={() => setPagina((p) => p - 1)} disabled={!paginacao.temAnterior} className={botaoDaPagina}>
-            Anterior
+            Previous
           </button>
           <span className="text-11 text-tertiary">{paginacao.rotulo}</span>
           <button onClick={() => setPagina((p) => p + 1)} disabled={!paginacao.temProxima} className={botaoDaPagina}>
-            Próxima
+            Next
           </button>
           <button
             onClick={() => {
@@ -124,7 +124,7 @@ function ChamadosDoUsuario({ usuario, contexto }: { usuario: any; contexto?: TCo
             }}
             className="ml-2 text-11 text-accent-primary hover:underline"
           >
-            Voltar ao resumo
+            Back to summary
           </button>
         </div>
       )}
@@ -137,8 +137,8 @@ function MilestonesByUser({ data, contexto }: { data: any; contexto?: TContextoD
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Chamados" value={data.total ?? 0} />
-        <KpiCard label="Pessoas" value={usuarios.length} />
+        <KpiCard label="Tickets" value={data.total ?? 0} />
+        <KpiCard label="People" value={usuarios.length} />
       </KpiGrid>
       {!usuarios.length && <EmptyHint />}
       {usuarios.map((u) => (
@@ -148,7 +148,7 @@ function MilestonesByUser({ data, contexto }: { data: any; contexto?: TContextoD
   );
 }
 
-// ── Sintético semanal ──────────────────────────────────────────────────────────
+// ── Weekly summary ──────────────────────────────────────────────────────────
 function WeeklySummary({ data }: { data: any }) {
   const tipos: { key: string; label: string }[] = data.tipos ?? [];
   const contagem = (grupo: "concluidos" | "pendentes", rotulo: string): Column<any>[] => [
@@ -166,22 +166,22 @@ function WeeklySummary({ data }: { data: any }) {
     },
   ];
   const cols: Column<any>[] = [
-    { key: "name", header: "Sistema", render: (r) => <span className="font-medium text-primary">{r.name}</span> },
-    { key: "interacoes", header: "Interações", align: "right" },
-    ...contagem("concluidos", "Concl."),
+    { key: "name", header: "System", render: (r) => <span className="font-medium text-primary">{r.name}</span> },
+    { key: "interacoes", header: "Interactions", align: "right" },
+    ...contagem("concluidos", "Done"),
     ...contagem("pendentes", "Pend."),
   ];
   const usuarios: any[] = data.usuarios ?? [];
   return (
     <div>
       <p className="text-12 text-secondary">
-        Semana de {fmtData(data.periodo?.inicio)} a {fmtData(data.periodo?.fim)}
+        Week of {fmtData(data.periodo?.inicio)} to {fmtData(data.periodo?.fim)}
       </p>
       {!usuarios.length && <EmptyHint />}
       {usuarios.map((u) => (
         <div key={u.user_id} className="print-avoid-break">
           <SectionTitle
-            hint={`${u.totais.interacoes} interações · ${u.totais.concluidos} concluídos · ${u.totais.pendentes} pendentes`}
+            hint={`${u.totais.interacoes} interactions · ${u.totais.concluidos} completed · ${u.totais.pendentes} pending`}
           >
             {u.name}
           </SectionTitle>
@@ -192,18 +192,18 @@ function WeeklySummary({ data }: { data: any }) {
   );
 }
 
-// ── Devolvidos ─────────────────────────────────────────────────────────────────
+// ── Returned ─────────────────────────────────────────────────────────────────
 function Returned({ data }: { data: any }) {
   const cols: Column<any>[] = [
     colunaChamado,
     colunaTitulo,
-    { key: "project", header: "Sistema" },
-    { key: "entity", header: "Entidade", render: (r) => r.entity ?? "—" },
-    { key: "state", header: "Etapa atual" },
-    { key: "total_devolucoes", header: "Devoluções", align: "right" },
+    { key: "project", header: "System" },
+    { key: "entity", header: "Entity", render: (r) => r.entity ?? "—" },
+    { key: "state", header: "Current stage" },
+    { key: "total_devolucoes", header: "Returns", align: "right" },
     {
       key: "devolucoes",
-      header: "Devolvido por",
+      header: "Returned by",
       render: (r) => (
         <span className="flex flex-col leading-tight">
           {r.devolucoes.map((d: any) => (
@@ -218,32 +218,32 @@ function Returned({ data }: { data: any }) {
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Chamados devolvidos" value={data.kpis?.chamados ?? 0} accent="amber" />
-        <KpiCard label="Devoluções" value={data.kpis?.devolucoes ?? 0} accent="red" />
+        <KpiCard label="Returned tickets" value={data.kpis?.chamados ?? 0} accent="amber" />
+        <KpiCard label="Returns" value={data.kpis?.devolucoes ?? 0} accent="red" />
       </KpiGrid>
-      <SectionTitle>Chamados</SectionTitle>
-      <ReportTable columns={cols} rows={data.rows ?? []} emptyLabel="Nenhuma devolução no período." />
+      <SectionTitle>Tickets</SectionTitle>
+      <ReportTable columns={cols} rows={data.rows ?? []} emptyLabel="No returns in the period." />
     </div>
   );
 }
 
-// ── Log de chamados ────────────────────────────────────────────────────────────
+// ── Ticket log ────────────────────────────────────────────────────────────
 function TicketLog({ data }: { data: any }) {
   const cols: Column<any>[] = [
-    { key: "em", header: "Data e hora", render: (r) => fmtDataHora(r.em) },
-    { key: "chamado", header: "Chamado", render: (r) => <ChamadoRef row={r.chamado} /> },
+    { key: "em", header: "Date and time", render: (r) => fmtDataHora(r.em) },
+    { key: "chamado", header: "Ticket", render: (r) => <ChamadoRef row={r.chamado} /> },
     {
       key: "titulo",
-      header: "Título",
+      header: "Title",
       render: (r) => <span className="line-clamp-2">{r.chamado.name}</span>,
     },
-    { key: "sistema", header: "Sistema", render: (r) => r.chamado.project ?? "—" },
-    { key: "usuario", header: "Usuário", render: (r) => r.usuario.name },
-    { key: "funcao", header: "Função", render: (r) => r.funcao?.nome ?? "—" },
-    { key: "acao", header: "Ação" },
+    { key: "sistema", header: "System", render: (r) => r.chamado.project ?? "—" },
+    { key: "usuario", header: "User", render: (r) => r.usuario.name },
+    { key: "funcao", header: "Role", render: (r) => r.funcao?.nome ?? "—" },
+    { key: "acao", header: "Action" },
     {
       key: "detalhe",
-      header: "Detalhe",
+      header: "Detail",
       render: (r) => r.texto ?? ([r.de, r.para].some(Boolean) ? `${r.de ?? "—"} → ${r.para ?? "—"}` : "—"),
     },
   ];
@@ -251,14 +251,14 @@ function TicketLog({ data }: { data: any }) {
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Registros" value={data.total ?? 0} />
+        <KpiCard label="Records" value={data.total ?? 0} />
       </KpiGrid>
       {data.truncado && (
         <p className="mt-3 text-12 text-secondary">
-          Mostrando os {rows.length} mais recentes. Use os filtros para ver o restante.
+          Showing the {rows.length} most recent. Use the filters to see the rest.
         </p>
       )}
-      <SectionTitle>Histórico</SectionTitle>
+      <SectionTitle>History</SectionTitle>
       <ReportTable columns={cols} rows={rows} />
     </div>
   );
@@ -266,31 +266,31 @@ function TicketLog({ data }: { data: any }) {
 
 const saldo = (valor: number) => <span className={valor > 0 ? "text-red-600" : "text-green-600"}>{valor}</span>;
 
-// ── Balanço ────────────────────────────────────────────────────────────────────
+// ── Balance ────────────────────────────────────────────────────────────────────
 function Balance({ data }: { data: any }) {
   const t = data.totais ?? {};
   const cols: Column<any>[] = [
-    { key: "periodo", header: data.granularidade === "ano" ? "Ano" : "Mês" },
-    { key: "saldo_anterior", header: "Saldo anterior", align: "right" },
-    { key: "abertos", header: "Abertos", align: "right" },
-    { key: "encerrados", header: "Encerrados", align: "right" },
+    { key: "periodo", header: data.granularidade === "ano" ? "Year" : "Month" },
+    { key: "saldo_anterior", header: "Previous balance", align: "right" },
+    { key: "abertos", header: "Opened", align: "right" },
+    { key: "encerrados", header: "Closed", align: "right" },
     {
       key: "diferenca",
-      header: "Encerrados menos abertos",
+      header: "Closed minus opened",
       align: "right",
       render: (r) => <span className={r.diferenca < 0 ? "text-red-600 font-semibold" : ""}>{r.diferenca}</span>,
     },
-    { key: "saldo_atual", header: "Saldo atual", align: "right", render: (r) => saldo(r.saldo_atual) },
+    { key: "saldo_atual", header: "Current balance", align: "right", render: (r) => saldo(r.saldo_atual) },
   ];
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Saldo no início" value={t.saldo_inicial ?? 0} />
-        <KpiCard label="Abertos" value={t.abertos ?? 0} accent="blue" />
-        <KpiCard label="Encerrados" value={t.encerrados ?? 0} accent="green" />
-        <KpiCard label="Saldo no fim" value={t.saldo_final ?? 0} accent="amber" />
+        <KpiCard label="Balance at start" value={t.saldo_inicial ?? 0} />
+        <KpiCard label="Opened" value={t.abertos ?? 0} accent="blue" />
+        <KpiCard label="Closed" value={t.encerrados ?? 0} accent="green" />
+        <KpiCard label="Balance at end" value={t.saldo_final ?? 0} accent="amber" />
       </KpiGrid>
-      <SectionTitle hint={`${fmtData(data.periodo?.inicio)} a ${fmtData(data.periodo?.fim)}`}>Balanço</SectionTitle>
+      <SectionTitle hint={`${fmtData(data.periodo?.inicio)} to ${fmtData(data.periodo?.fim)}`}>Balance</SectionTitle>
       <ReportTable columns={cols} rows={data.linhas ?? []} />
     </div>
   );
@@ -304,29 +304,29 @@ export const RENDERERS_DE_CHAMADOS: Record<string, TRendererDeRelatorio> = {
   balance: Balance,
 };
 
-// ── Seções que estendem relatórios existentes ─────────────────────────────────
+// ── Sections that extend existing reports ─────────────────────────────────
 
 const SITUACOES = [
-  { key: "pendente", label: "Pendente" },
-  { key: "em_andamento", label: "Em andamento" },
-  { key: "a_homologar", label: "A homologar" },
-  { key: "concluido", label: "Concluído" },
+  { key: "pendente", label: "Pending" },
+  { key: "em_andamento", label: "In progress" },
+  { key: "a_homologar", label: "To approve" },
+  { key: "concluido", label: "Completed" },
 ];
 
 const TIPOS = [
-  { key: "correcao", label: "Correção" },
-  { key: "melhoria", label: "Melhoria" },
-  { key: "projeto", label: "Projeto" },
-  { key: "outros", label: "Outros" },
+  { key: "correcao", label: "Fix" },
+  { key: "melhoria", label: "Improvement" },
+  { key: "projeto", label: "Project" },
+  { key: "outros", label: "Other" },
 ];
 
 const colunaSistema: Column<any> = {
   key: "name",
-  header: "Sistema",
+  header: "System",
   render: (r) => <span className="font-medium text-primary">{r.name}</span>,
 };
 
-/** "Chamados por sistema": situação do painel do SAC e cruzamento com o tipo. */
+/** "Tickets by system": service desk panel status and cross-tab with the type. */
 export function SituacaoPorSistema({ rows }: { rows: any[] }) {
   const comSituacao = rows.filter((r) => r.situacoes);
   const situacaoCols: Column<any>[] = [
@@ -349,7 +349,7 @@ export function SituacaoPorSistema({ rows }: { rows: any[] }) {
       },
       {
         key: `${t.key}-aberto`,
-        header: `${t.label} em aberto`,
+        header: `${t.label} open`,
         align: "right" as const,
         render: (r: any) => r.por_tipo[t.key].total - r.por_tipo[t.key].concluido - r.por_tipo[t.key].cancelado,
       },
@@ -357,15 +357,15 @@ export function SituacaoPorSistema({ rows }: { rows: any[] }) {
   ];
   return (
     <>
-      <SectionTitle>Situação por sistema</SectionTitle>
+      <SectionTitle>Status by system</SectionTitle>
       <ReportTable columns={situacaoCols} rows={comSituacao} />
-      <SectionTitle>Sistema por tipo</SectionTitle>
+      <SectionTitle>System by type</SectionTitle>
       <ReportTable columns={tipoCols} rows={comSituacao} />
     </>
   );
 }
 
-/** "Chamados por tipo": matriz sistema × tipo. */
+/** "Tickets by type": system × type matrix. */
 export function MatrizSistemaPorTipo({ rows }: { rows: any[] }) {
   const cols: Column<any>[] = [
     colunaSistema,
@@ -374,31 +374,31 @@ export function MatrizSistemaPorTipo({ rows }: { rows: any[] }) {
   ];
   return (
     <>
-      <SectionTitle>Sistema por tipo</SectionTitle>
+      <SectionTitle>System by type</SectionTitle>
       <ReportTable columns={cols} rows={rows} />
     </>
   );
 }
 
-/** "Tempo gasto": os lançamentos de cada analista. */
+/** "Time spent": each analyst's entries. */
 export function LancamentosPorAnalista({ analistas }: { analistas: any[] }) {
   const cols: Column<any>[] = [
     {
       key: "logged_date",
-      header: "Data",
+      header: "Date",
       render: (r) => r.logged_date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1"),
     },
-    { key: "chamado", header: "Chamado", render: (r) => <ChamadoRef row={r.issue} /> },
-    { key: "titulo", header: "Título", render: (r) => <span className="line-clamp-2">{r.issue.name}</span> },
-    { key: "sistema", header: "Sistema", render: (r) => r.issue.project ?? "—" },
-    { key: "description", header: "Descrição", render: (r) => r.description || "—" },
-    { key: "hours", header: "Horas", align: "right", render: (r) => fmtHours(r.hours) },
+    { key: "chamado", header: "Ticket", render: (r) => <ChamadoRef row={r.issue} /> },
+    { key: "titulo", header: "Title", render: (r) => <span className="line-clamp-2">{r.issue.name}</span> },
+    { key: "sistema", header: "System", render: (r) => r.issue.project ?? "—" },
+    { key: "description", header: "Description", render: (r) => r.description || "—" },
+    { key: "hours", header: "Hours", align: "right", render: (r) => fmtHours(r.hours) },
   ];
   return (
     <>
       {analistas.map((a) => (
         <div key={a.user_id} className="print-avoid-break">
-          <SectionTitle hint={`${fmtHours(a.hours)} em ${a.entries.length} lançamento(s)`}>{a.name}</SectionTitle>
+          <SectionTitle hint={`${fmtHours(a.hours)} in ${a.entries.length} entry(ies)`}>{a.name}</SectionTitle>
           <ReportTable columns={cols} rows={a.entries} />
         </div>
       ))}

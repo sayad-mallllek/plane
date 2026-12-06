@@ -5,18 +5,18 @@
  */
 
 /**
- * Regras puras da grade de widgets da página inicial.
+ * Pure rules of the home page widget grid.
  *
- * O catálogo (widgets nativos + instalados do marketplace) diz o que EXISTE; a
- * preferência salva diz a ordem, o tamanho e o ligado/desligado de cada um. A
- * grade é a junção dos dois: o que foi salvo e ainda existe, na ordem salva; o
- * que é novo, no fim. A posição no array É a ordem.
+ * The catalog (native widgets + installed from the marketplace) says what EXISTS; the
+ * saved preference says the order, size and on/off state of each. The
+ * grid is the join of the two: what was saved and still exists, in the saved order;
+ * what is new, at the end. The position in the array IS the order.
  */
 
 export const TAMANHOS_DE_WIDGET = ["1/3", "1/2", "2/3", "1/1"] as const;
 export type TTamanhoDeWidget = (typeof TAMANHOS_DE_WIDGET)[number];
 
-/** O que a API guarda por widget. `tamanho: null` = o padrão do widget. */
+/** What the API stores per widget. `tamanho: null` = the widget default. */
 export type TPreferenciaDeWidget = {
   chave: string;
   ordem: number;
@@ -34,10 +34,10 @@ export const ROTULO_DO_TAMANHO: Record<TTamanhoDeWidget, string> = {
   "1/3": "1/3",
   "1/2": "1/2",
   "2/3": "2/3",
-  "1/1": "Inteiro",
+  "1/1": "Full",
 };
 
-/** Tamanho de um instalado cujo manifesto não declara `defaultSize`: meia largura, como a grade antiga. */
+/** Size of an installed widget whose manifest does not declare `defaultSize`: half width, like the old grid. */
 const TAMANHO_PADRAO_DE_INSTALADO: TTamanhoDeWidget = "1/2";
 const PREFIXO_DE_INSTALADO = "widget:";
 
@@ -55,7 +55,7 @@ const isPrimeiraOcorrencia = (item: { chave: string }, indice: number, todos: { 
 
 export const mergeLayout = (catalogo: TEntradaDoCatalogo[], salvos: TPreferenciaDeWidget[]): TItemDaGrade[] => {
   const padraoPorChave = new Map(catalogo.map((entrada) => [entrada.chave, entrada.tamanhoPadrao]));
-  // `toSorted` não está no `lib` do web (ES2022); ordena uma cópia.
+  // `toSorted` is not in the web `lib` (ES2022); sorts a copy.
   // oxlint-disable-next-line unicorn/no-array-sort
   const ordenados = [...salvos].sort((a, b) => a.ordem - b.ordem);
   const mantidos = ordenados
@@ -84,7 +84,7 @@ export const moveWidget = (layout: TItemDaGrade[], chave: string, destino: numbe
 export const moveWidgetBy = (layout: TItemDaGrade[], chave: string, passo: number): TItemDaGrade[] =>
   moveWidget(layout, chave, layout.findIndex((item) => item.chave === chave) + passo);
 
-/** Arrastar e soltar: o widget vai para antes ou depois do alvo em que foi solto. */
+/** Drag and drop: the widget goes before or after the target it was dropped on. */
 export const moveWidgetAoLado = (
   layout: TItemDaGrade[],
   chave: string,
@@ -105,7 +105,7 @@ type TResolverDePasso = (visiveis: { chave: string }[], indice: number) => TDest
 const destino = (item: { chave: string } | undefined, lado: TLadoDaSoltura) =>
   item ? { alvo: item.chave, lado } : null;
 
-/** Cada passo do teclado vira "soltar antes/depois de tal vizinho visível" (o oculto não conta). */
+/** Each keyboard step becomes "drop before/after such visible neighbor" (the hidden one does not count). */
 const RESOLVER_DO_PASSO: Record<TPassoDoTeclado, TResolverDePasso> = {
   anterior: (visiveis, indice) => destino(visiveis[indice - 1], "antes"),
   proximo: (visiveis, indice) => destino(visiveis[indice + 1], "depois"),
@@ -130,7 +130,7 @@ const LADO_DA_BORDA: Record<string, TLadoDaSoltura> = {
   right: "depois",
 };
 
-/** Borda mais próxima do ponteiro ao soltar: em cima ou à esquerda cai antes do alvo. */
+/** Closest edge to the pointer on drop: above or to the left lands before the target. */
 export const resolveLadoDaBorda = (borda: string | null): TLadoDaSoltura => LADO_DA_BORDA[borda ?? ""] ?? "depois";
 
 const updateItem = (layout: TItemDaGrade[], chave: string, mudanca: Partial<TItemDaGrade>) =>
@@ -143,9 +143,9 @@ export const setLigado = (layout: TItemDaGrade[], chave: string, ligado: boolean
   updateItem(layout, chave, { ligado });
 
 /**
- * O que vai para a API. `orfas` são preferências de widgets que não estão no
- * catálogo AGORA porque a lista de instalados não carregou: elas seguem no fim
- * para a pessoa não perder o que configurou por causa de uma falha de rede.
+ * What goes to the API. `orfas` are preferences of widgets that are not in the
+ * catalog NOW because the installed list did not load: they stay at the end
+ * so the person does not lose what they configured because of a network failure.
  */
 export const toPreferencias = (layout: TItemDaGrade[], orfas: TPreferenciaDeWidget[] = []): TPreferenciaDeWidget[] =>
   [...layout, ...orfas].map(({ chave, tamanho, ligado }, ordem) => ({ chave, ordem, tamanho, ligado }));
@@ -155,7 +155,7 @@ export const buildChaveDeInstalado = (id: string) => `${PREFIXO_DE_INSTALADO}${i
 export const readIdDeInstalado = (chave: string): string | null =>
   chave.startsWith(PREFIXO_DE_INSTALADO) ? chave.slice(PREFIXO_DE_INSTALADO.length) : null;
 
-/** Título do cartão e tamanho padrão que o `manifest.json` de um instalado declara. */
+/** Card title and default size that the `manifest.json` of an installed widget declares. */
 export const readManifestoDaHome = (manifesto: unknown, nome: string) => {
   const campos = (typeof manifesto === "object" && manifesto !== null ? manifesto : {}) as Record<string, unknown>;
   const titulo = typeof campos.title === "string" && campos.title.trim() ? campos.title.trim() : nome;
@@ -163,4 +163,4 @@ export const readManifestoDaHome = (manifesto: unknown, nome: string) => {
 };
 
 export const buildAnuncioDaPosicao = (titulo: string, indice: number, total: number) =>
-  `${titulo} movido para a posição ${indice + 1} de ${total}.`;
+  `${titulo} moved to position ${indice + 1} of ${total}.`;

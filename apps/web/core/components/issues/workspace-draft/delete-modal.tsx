@@ -38,7 +38,7 @@ export function WorkspaceDraftIssueDeleteIssueModal(props: Props) {
   const { t } = useTranslation();
   const { data: currentUser } = useUser();
 
-  // O rascunho é de quem o escreveu; além dele, só quem exclui qualquer chamado (issue.delete.all).
+  // A draft belongs to whoever wrote it; besides them, only whoever deletes any ticket (issue.delete.all).
   const canDeleteAnyIssue = can("issue.delete.all");
 
   useEffect(() => {
@@ -81,7 +81,7 @@ export function WorkspaceDraftIssueDeleteIssueModal(props: Props) {
           onClose();
         })
         .catch((errors) => {
-          const isPermissionError = errors?.error === "Apenas o administrador ou o criador pode excluir o chamado";
+          const isPermissionError = errors?.error === "Only admin or creator can delete the issue";
           const currentError = isPermissionError
             ? PROJECT_ERROR_MESSAGES.permissionError
             : PROJECT_ERROR_MESSAGES.issueDeleteError;

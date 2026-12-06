@@ -12,8 +12,8 @@ import type { SeletorDeBanco } from "@/store/seletor-de-banco.store";
 const OPCOES = { revalidateOnFocus: false } as const;
 
 /**
- * "/banco": escolhe mês, sistema e entidade (a ordem das pastas do servidor de
- * backups) e o arquivo; o bloco entra no texto no lugar do comando.
+ * "/banco": chooses month, system and entity (the order of the backup server
+ * folders) and the file; the block enters the text in place of the command.
  */
 export const SeletorDeBancoModal = observer(function SeletorDeBancoModal({
   seletor: seletorDeBanco,
@@ -58,14 +58,14 @@ export const SeletorDeBancoModal = observer(function SeletorDeBancoModal({
   return (
     <ModalCore isOpen={isOpen} handleClose={close} position={EModalPosition.CENTER} width={EModalWidth.XXL}>
       <div className="space-y-3 p-5">
-        <h3 className="text-16 font-medium">Anexar banco</h3>
+        <h3 className="text-16 font-medium">Attach database</h3>
         <p className="text-13 text-secondary">
-          Bancos deste mês e do anterior. Quem abrir o texto baixa com um clique, sem link que expira.
+          Databases from this month and the previous one. Whoever opens the text downloads with one click, with no expiring link.
         </p>
-        {erro && <p className="text-13 text-danger-primary">{erro.detail ?? "Não foi possível buscar os backups."}</p>}
+        {erro && <p className="text-13 text-danger-primary">{erro.detail ?? "Could not fetch the backups."}</p>}
         <div className="grid gap-3 sm:grid-cols-3">
           <SelectPesquisavel
-            label="Mês"
+            label="Month"
             value={mes}
             onChange={(valor) => {
               setMes(valor);
@@ -75,30 +75,30 @@ export const SeletorDeBancoModal = observer(function SeletorDeBancoModal({
             opcoes={(meses.data ?? []).map((m) => ({
               value: m.mes,
               label: m.mes,
-              descricao: `${m.arquivos} arquivos`,
+              descricao: `${m.arquivos} files`,
             }))}
-            placeholder="Mês do envio"
+            placeholder="Month of submission"
           />
           <SelectPesquisavel
-            label="Sistema"
+            label="System"
             value={sistema}
             onChange={(valor) => {
               setSistema(valor);
               setEntidade("");
             }}
             opcoes={(sistemas.data ?? []).map((s) => ({ value: s.system_id, label: s.system_name ?? s.system_id }))}
-            placeholder="Sistema"
+            placeholder="System"
             disabled={!mes}
           />
           <SelectPesquisavel
-            label="Entidade"
+            label="Entity"
             value={entidade}
             onChange={setEntidade}
             opcoes={(entidades.data ?? []).map((e) => ({
               value: e.entity_code,
-              label: e.entity_name ?? `Entidade ${e.entity_code}`,
+              label: e.entity_name ?? `Entity ${e.entity_code}`,
             }))}
-            placeholder="Entidade"
+            placeholder="Entity"
             disabled={!sistema}
           />
         </div>
@@ -118,13 +118,13 @@ export const SeletorDeBancoModal = observer(function SeletorDeBancoModal({
             );
           })}
           {entidade && !arquivos.isLoading && !arquivos.data?.length && (
-            <li className="text-13 text-secondary">Nenhum arquivo dessa entidade no mês.</li>
+            <li className="text-13 text-secondary">No files from this entity in the month.</li>
           )}
         </ul>
       </div>
       <div className="flex justify-end border-t-[0.5px] border-subtle px-5 py-4">
         <Button variant="secondary" onClick={close}>
-          Cancelar
+          Cancel
         </Button>
       </div>
     </ModalCore>

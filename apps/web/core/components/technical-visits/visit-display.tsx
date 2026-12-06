@@ -1,16 +1,16 @@
 /**
- * Peças de exibição da visita usadas pela lista, pelo detalhe e pela impressão.
+ * Visit display pieces used by the list, the detail and printing.
  */
 import { cn } from "@plane/utils";
 import { VISIT_STATUS } from "./visit-rules";
 
 export const VISIT_STATUS_OPTIONS = [
-  { value: VISIT_STATUS.AGENDADA, label: "Agendada" },
-  { value: VISIT_STATUS.EM_ANDAMENTO, label: "Em Andamento" },
-  { value: VISIT_STATUS.RELATORIO, label: "Relatório" },
-  { value: VISIT_STATUS.AGUARDANDO_ASSINATURA, label: "Aguard. Assinatura" },
-  { value: VISIT_STATUS.CONCLUIDA, label: "Concluída" },
-  { value: VISIT_STATUS.CANCELADA, label: "Cancelada" },
+  { value: VISIT_STATUS.AGENDADA, label: "Scheduled" },
+  { value: VISIT_STATUS.EM_ANDAMENTO, label: "In Progress" },
+  { value: VISIT_STATUS.RELATORIO, label: "Report" },
+  { value: VISIT_STATUS.AGUARDANDO_ASSINATURA, label: "Awaiting Signature" },
+  { value: VISIT_STATUS.CONCLUIDA, label: "Completed" },
+  { value: VISIT_STATUS.CANCELADA, label: "Cancelled" },
 ] as const;
 
 const STATUS_COLORS: Record<number, string> = {
@@ -22,14 +22,14 @@ const STATUS_COLORS: Record<number, string> = {
   [VISIT_STATUS.CANCELADA]: "bg-red-100 text-red-800",
 };
 
-/** Os 6 motivos do relatório, na ordem do SAC. */
+/** The 6 report reasons, in service desk order. */
 export const VISIT_MOTIVOS = [
-  { key: "mot_commercial", label: "Comercial" },
-  { key: "mot_update", label: "Atualização" },
-  { key: "mot_bug_fix", label: "Correção de erros" },
-  { key: "mot_training", label: "Acompanhamento ou treinamento" },
-  { key: "mot_improvement", label: "Solicitação de melhoria" },
-  { key: "mot_other", label: "Outros" },
+  { key: "mot_commercial", label: "Commercial" },
+  { key: "mot_update", label: "Update" },
+  { key: "mot_bug_fix", label: "Bug fix" },
+  { key: "mot_training", label: "Follow-up or training" },
+  { key: "mot_improvement", label: "Improvement request" },
+  { key: "mot_other", label: "Other" },
 ] as const;
 
 export type TVisitMotivoKey = (typeof VISIT_MOTIVOS)[number]["key"];
@@ -48,10 +48,10 @@ export function VisitStatusBadge({ status, label }: { status: number; label: str
 }
 
 export function VisitOverdueBadge() {
-  return <span className="rounded-full bg-danger-primary px-2 py-0.5 text-11 font-medium text-white">Vencida</span>;
+  return <span className="rounded-full bg-danger-primary px-2 py-0.5 text-11 font-medium text-white">Overdue</span>;
 }
 
-/** Mensagem da API embaixo do campo recusado. */
+/** API message below the refused field. */
 export function VisitFieldError({ message }: { message?: string }) {
   if (!message) return null;
   return <p className="mt-1 text-11 text-danger-primary">{message}</p>;

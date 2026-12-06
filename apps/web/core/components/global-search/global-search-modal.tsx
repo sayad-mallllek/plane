@@ -22,9 +22,9 @@ function useDebounce<T>(value: T, delay: number): T {
 const workspaceService = new WorkspaceService();
 
 const CATEGORY_LABEL: Record<string, string> = {
-  "Work Items": "Chamados",
-  Intakes: "Solicitações",
-  Pages: "Páginas",
+  "Work Items": "Tickets",
+  Intakes: "Requests",
+  Pages: "Pages",
 };
 
 const CATEGORIES = ["Work Items", "Intakes", "Pages"] as const;
@@ -54,7 +54,7 @@ type TResults = { issues: SearchResult[]; intakes: SearchResult[]; pages: Search
 
 const SEM_RESULTADOS: TResults = { issues: [], intakes: [], pages: [] };
 
-/** Para onde cada tipo de resultado leva. A página sem sistema abre na wiki. */
+/** Where each result type leads to. A page without a system opens in the wiki. */
 const PATH_BY_TYPE: Record<SearchResult["type"], (slug: string, item: SearchResult) => string> = {
   intake: (slug, item) => buildLinkDaSolicitacao(slug, { projectId: item.project?.id ?? "", issueId: item.id }),
   issue: (slug, item) => `/${slug}/projects/${item.project?.id}/issues/${item.id}/`,
@@ -164,7 +164,7 @@ export function GlobalSearchModal({ isOpen, onClose }: Props) {
                       setQuery(e.target.value);
                       setSelected(0);
                     }}
-                    placeholder="Buscar chamados, solicitações, páginas… (#1234-2026)"
+                    placeholder="Search tickets, requests, pages… (#1234-2026)"
                     className="text-15 flex-1 bg-transparent text-primary outline-none placeholder:text-tertiary"
                   />
                   {loading && (
@@ -184,13 +184,13 @@ export function GlobalSearchModal({ isOpen, onClose }: Props) {
                 <div className="max-h-[60vh] overflow-y-auto p-2">
                   {!query && (
                     <p className="px-4 py-6 text-center text-13 text-secondary">
-                      Digite para buscar chamados, solicitações, páginas da wiki, chamados legados ou identificadores de
-                      sistema.
+                      Type to search tickets, requests, wiki pages, legacy tickets or system
+                      identifiers.
                     </p>
                   )}
                   {query && !loading && allResults.length === 0 && (
                     <p className="px-4 py-6 text-center text-13 text-secondary">
-                      Nenhum resultado encontrado para &ldquo;{query}&rdquo;
+                      No results found for &ldquo;{query}&rdquo;
                     </p>
                   )}
 
@@ -233,7 +233,7 @@ export function GlobalSearchModal({ isOpen, onClose }: Props) {
                                 </span>
                               )}
 
-                              {/* Número anual e, quando for outro, o legado */}
+                              {/* Annual number and, when different, the legacy one */}
                               <NumerosDoChamado issue={item} />
 
                               {/* Priority indicator */}
@@ -272,10 +272,10 @@ export function GlobalSearchModal({ isOpen, onClose }: Props) {
 
                 {/* Footer hint */}
                 <div className="flex items-center gap-4 border-t border-subtle px-4 py-2">
-                  <span className="text-11 text-tertiary">↑↓ navegar</span>
-                  <span className="text-11 text-tertiary">↵ abrir</span>
-                  <span className="text-11 text-tertiary">Esc fechar</span>
-                  <span className="ml-auto text-11 text-tertiary">Busca com tolerância a erros habilitada</span>
+                  <span className="text-11 text-tertiary">↑↓ navigate</span>
+                  <span className="text-11 text-tertiary">↵ open</span>
+                  <span className="text-11 text-tertiary">Esc close</span>
+                  <span className="ml-auto text-11 text-tertiary">Typo-tolerant search enabled</span>
                 </div>
               </Dialog.Panel>
             </Transition.Child>

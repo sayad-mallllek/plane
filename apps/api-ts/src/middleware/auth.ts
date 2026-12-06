@@ -28,26 +28,26 @@ async function resolveApiKey(apiKey: string, isSemRastro = false): Promise<AuthU
   });
   if (!token) return null;
   if (token.expiredAt && token.expiredAt < new Date()) return null;
-  // Usuário congelado ou desativado perde também o acesso por chave de API.
+  // Frozen or deactivated user also loses API key access.
   if (token.user.isActive === false) return null;
-  // Rota sem rastro (denúncia): o "último uso" seria a hora exata da denúncia.
+  // Route without trace (anonymous report): "last use" would be the exact time of the report.
   if (!isSemRastro) prisma.apiToken.update({ where: { id: token.id }, data: { lastUsed: new Date() } }).catch(() => {});
   const { isActive: _isActive, ...user } = token.user;
   return user;
 }
 
 /**
- * Falha temporária de infraestrutura (banco fora do ar, pool esgotado).
- * Precisa de um tipo próprio porque um `catch` genérico aqui transformava
- * indisponibilidade em 401: para o usuário isso aparecia como logout aleatório,
- * e o front ainda limpava a sessão. Token inválido é 401; banco fora é 503.
+ * Temporary infrastructure failure (database down, pool exhausted).
+ * Needs its own type because a generic `catch` here turned
+ * unavailability into 401: to the user this looked like a random logout,
+ * and the front end would also clear the session. Invalid token is 401; database down is 503.
  */
 class AuthUnavailableError extends Error {}
 
 async function resolveJwt(rawToken: string): Promise<AuthUser | null> {
   const claims = await readSessionClaims(rawToken);
   if (!claims) return null;
-  // Fora do try: erro de banco NÃO pode virar "credencial inválida".
+  // Outside the try: a database error must NOT become "invalid credential".
   const found = await prisma.user.findUnique({
     where: { id: String(claims.sub), isActive: true, deletedAt: null },
     select: { ...AUTH_USER_SELECT, tokenUpdatedAt: true },
@@ -57,21 +57,21 @@ async function resolveJwt(rawToken: string): Promise<AuthUser | null> {
   return user;
 }
 
-/** Executa uma tentativa de autenticação convertendo falha de banco em 503. */
+/** Runs an authentication attempt, converting a database failure into 503. */
 async function tentar(resolver: () => Promise<AuthUser | null>): Promise<AuthUser | null> {
   try {
     return await resolver();
   } catch (error) {
-    throw new AuthUnavailableError("Serviço de autenticação indisponível. Tente novamente.", { cause: error });
+    throw new AuthUnavailableError("Authentication service unavailable. Please try again.", { cause: error });
   }
 }
 
 type Cabecalhos = Record<string, string | undefined>;
 
 /**
- * Por onde a pessoa entrou. A sessão (cookie ou Bearer) é gente na tela; a
- * chave de API é script ou integração. Há regra que só vale para gente: mudar
- * a etapa do chamado exige comentário antes (@modules/issue/movimentacao.rules).
+ * How the person got in. The session (cookie or Bearer) is a person on screen; the
+ * API key is a script or integration. Some rules only apply to people: changing
+ * the ticket stage requires a comment first (@modules/issue/movimentacao.rules).
  */
 export type Credencial = "sessao" | "chave-de-api";
 
@@ -101,11 +101,11 @@ function buildTentativas(headers: Cabecalhos, request: Request): Tentativa[] {
 }
 
 /**
- * Quem está falando e por qual credencial, ou `null` quando não há credencial
- * válida. Falha de banco continua sendo `AuthUnavailableError`.
+ * Who is speaking and with which credential, or `null` when there is no valid
+ * credential. A database failure remains `AuthUnavailableError`.
  */
 export async function resolveAutenticado(headers: Cabecalhos, request: Request): Promise<Autenticado | null> {
-  // Em série de propósito: a primeira credencial válida vence, na ordem acima.
+  // Serial on purpose: the first valid credential wins, in the order above.
   for (const { credencial, resolver } of buildTentativas(headers, request)) {
     // oxlint-disable-next-line no-await-in-loop
     const user = await tentar(resolver);
@@ -115,10 +115,10 @@ export async function resolveAutenticado(headers: Cabecalhos, request: Request):
 }
 
 /**
- * Quem está falando, ou `null` quando não há credencial nenhuma. Não recusa:
- * é para rota que aceita MAIS DE UMA forma de autenticação (o painel de TV
- * aceita sessão do Plane ou chave de painel). Falha de banco continua sendo
- * `AuthUnavailableError`, nunca "credencial inválida".
+ * Who is speaking, or `null` when there is no credential at all. Does not refuse:
+ * it is for routes that accept MORE THAN ONE form of authentication (the TV panel
+ * accepts a Plane session or a panel key). A database failure remains
+ * `AuthUnavailableError`, never "invalid credential".
  */
 export async function resolveUsuarioOpcional(headers: Cabecalhos, request: Request): Promise<AuthUser | null> {
   return (await resolveAutenticado(headers, request))?.user ?? null;
@@ -130,11 +130,11 @@ export const authPlugin = new Elysia({ name: "auth" }).derive({ as: "global" }, 
     if (autenticado) return autenticado;
   } catch (error) {
     if (!(error instanceof AuthUnavailableError)) throw error;
-    console.error("[auth] falha ao resolver credencial:", error.cause);
+    console.error("[auth] failed to resolve credential:", error.cause);
     ctx.set.status = 503;
     throw new Error(error.message, { cause: error });
   }
 
   ctx.set.status = 401;
-  throw new Error("Credenciais de autenticação não foram fornecidas.");
+  throw new Error("Authentication credentials were not provided.");
 });

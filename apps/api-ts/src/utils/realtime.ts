@@ -30,14 +30,14 @@ export type RealtimeEvent = {
   /** Primary id of the affected entity (issue id, comment id, …). */
   id?: string | null;
   /**
-   * Para quem o evento interessa. Só as notificações usam: o barramento é por
-   * espaço de trabalho, então sem isto o sino de todo mundo piscaria a cada
-   * aviso de qualquer pessoa.
+   * Who the event is of interest to. Only notifications use it: the bus is per
+   * workspace, so without this everyone's bell would blink on every
+   * notice for any person.
    */
   receiver?: string | null;
   /**
-   * Prioridade do chamado depois da mudança (eventos de chamado). A faixa de
-   * urgentes do web decide por ela se busca a lista de novo na hora.
+   * Ticket priority after the change (ticket events). The web's urgent
+   * strip decides by it whether to fetch the list again right away.
    */
   priority?: string | null;
   /** Related issue id, when the entity hangs off an issue (comments, reactions). */

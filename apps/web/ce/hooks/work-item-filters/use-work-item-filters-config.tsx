@@ -69,7 +69,7 @@ import { useFiltersOperatorConfigs } from "@/plane-web/hooks/rich-filters/use-fi
 export type TWorkItemFiltersEntityProps = {
   workspaceSlug: string;
   cycleIds?: string[];
-  /** Workspace entities (clientes/órgãos). `undefined` while still loading. */
+  /** Workspace entities (customers/agencies). `undefined` while still loading. */
   entities?: TEntity[];
   labelIds?: string[];
   memberIds?: string[];

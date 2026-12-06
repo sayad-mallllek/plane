@@ -84,7 +84,7 @@ export default function HomeScreen() {
       </Row>
 
       <View>
-        <Text variant="title">Olá, {displayName(me).split(" ")[0]}</Text>
+        <Text variant="title">Hello, {displayName(me).split(" ")[0]}</Text>
         <Text variant="secondary">Seu papel: {label}</Text>
       </View>
 
@@ -94,12 +94,12 @@ export default function HomeScreen() {
             <Row align="space-between">
               <View style={{ flex: 1 }}>
                 <Text weight="bold" color={colors.pending}>
-                  {online ? "Itens pendentes de sincronização" : "Você está offline"}
+                  {online ? "Items pending sync" : "You are offline"}
                 </Text>
                 <Text variant="secondary">
                   {pendingCount > 0
-                    ? `${pendingCount} item(ns) aguardando envio${online ? " — toque para sincronizar" : ""}.`
-                    : "Alterações novas serão sincronizadas quando a conexão voltar."}
+                    ? `${pendingCount} item(s) waiting to be sent${online ? " — tap to sync" : ""}.`
+                    : "New changes will be synced when the connection returns."}
                 </Text>
               </View>
               {pendingCount > 0 ? <SyncBadge compact /> : null}
@@ -111,19 +111,19 @@ export default function HomeScreen() {
       <Pressable onPress={() => router.push("/search")}>
         <Card style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <Search size={18} color={colors.textSecondary} />
-          <Text variant="secondary">Buscar work items, intakes, chamados…</Text>
+          <Text variant="secondary">Search work items, intakes, tickets…</Text>
         </Card>
       </Pressable>
 
       {/* Useful stats from my dashboard */}
-      <Text variant="heading">Meus chamados</Text>
+      <Text variant="heading">My tickets</Text>
       {dash.loading && !dash.data ? (
         <Loading />
       ) : (
         <Row gap={spacing.sm} style={{ flexWrap: "wrap" }}>
-          <StatCard label="Atribuídos" value={issues.length} />
-          <StatCard label="Em aberto" value={openCount} />
-          <StatCard label="Urgentes" value={urgent.length} tone="danger" />
+          <StatCard label="Assigned" value={issues.length} />
+          <StatCard label="Open" value={openCount} />
+          <StatCard label="Urgent" value={urgent.length} tone="danger" />
         </Row>
       )}
 
@@ -131,7 +131,7 @@ export default function HomeScreen() {
       {urgent.length > 0 && (
         <View style={{ gap: spacing.sm }}>
           <Row gap={6}>
-            <Text variant="heading" color={colors.danger}>Urgentes</Text>
+            <Text variant="heading" color={colors.danger}>Urgent</Text>
             <PriorityBadge priority="urgent" />
           </Row>
           {urgent.slice(0, 5).map((i) => (
@@ -151,7 +151,7 @@ export default function HomeScreen() {
       {/* Recent assigned */}
       {issues.length > 0 && (
         <View style={{ gap: spacing.sm }}>
-          <Text variant="heading">Atribuídos a mim</Text>
+          <Text variant="heading">Assigned to me</Text>
           {issues.slice(0, 6).map((i) => (
             <Pressable key={i.id} onPress={() => openWorkItem(i)}>
               <Card style={{ gap: 6 }}>
@@ -167,15 +167,15 @@ export default function HomeScreen() {
         </View>
       )}
 
-      <Text variant="heading" style={{ marginTop: spacing.sm }}>Acesso rápido</Text>
+      <Text variant="heading" style={{ marginTop: spacing.sm }}>Quick access</Text>
       <Row gap={spacing.md} style={{ flexWrap: "wrap" }}>
-        <QuickAction icon={LayoutGrid} label="Chamados" onPress={() => router.push("/(tabs)/work-items")} />
-        <QuickAction icon={Inbox} label="Solicitações" onPress={() => router.push("/(tabs)/intake")} />
-        <QuickAction icon={Plane} label="Visitas" onPress={() => router.push("/(tabs)/visits")} />
+        <QuickAction icon={LayoutGrid} label="Tickets" onPress={() => router.push("/(tabs)/work-items")} />
+        <QuickAction icon={Inbox} label="Requests" onPress={() => router.push("/(tabs)/intake")} />
+        <QuickAction icon={Plane} label="Visits" onPress={() => router.push("/(tabs)/visits")} />
         <QuickAction icon={FileText} label="Wiki" onPress={() => router.push("/wiki")} />
       </Row>
 
-      {syncing ? <Text variant="tertiary">Sincronizando…</Text> : null}
+      {syncing ? <Text variant="tertiary">Syncing…</Text> : null}
     </Screen>
   );
 }

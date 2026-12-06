@@ -27,7 +27,7 @@ export type ISlashCommandItem = {
   badge?: React.ReactNode;
 };
 
-/** Item a mais no menu "/", com a seção e o item depois do qual entra. */
+/** Extra item in the "/" menu, with the section and the item after which it goes. */
 export type TSlashCommandExtraOption = ISlashCommandItem & {
   section: TSlashCommandSectionKeys;
   pushAfter: TEditorCommands;

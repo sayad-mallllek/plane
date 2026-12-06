@@ -11,7 +11,7 @@ import { serializePlugin } from "@modules/plugin-registry/serializar";
 function requireInstanceAdmin(user: { isInstanceAdmin: boolean; isSuperuser: boolean }, set: any) {
   if (!user.isInstanceAdmin && !user.isSuperuser) {
     set.status = 403;
-    throw Object.assign(new Error("Apenas administradores da instância podem gerenciar plugins."), { status: 403 });
+    throw Object.assign(new Error("Only instance administrators can manage plugins."), { status: 403 });
   }
 }
 
@@ -46,21 +46,21 @@ export const pluginRegistryModule = new Elysia({ prefix: "/plugins" })
 
   // ── Upload plugin (multipart ZIP) ────────────────────────────────────────────
   .post("/", async ({ body, user, set, request }) => {
-    // Admins de instância, superusuários, usuários do grupo TI e quem tem
-    // `plugin.manage` em algum espaço podem enviar.
+    // Instance admins, superusers, users in the IT group and whoever has
+    // `plugin.manage` in some workspace can upload.
     await requireUploader(user, set);
 
     // Rate limit: 5 uploads per minute per user
     const ip = request.headers.get("x-forwarded-for") ?? user.id;
     if (!checkRateLimit(`plugin-upload:${user.id}:${ip}`, 5, 60_000)) {
       set.status = 429;
-      return { detail: "Muitas solicitações de envio. Aguarde antes de tentar novamente." };
+      return { detail: "Too many upload requests. Wait before trying again." };
     }
 
     const file: Blob | null = (body as any).file ?? null;
     if (!file) {
       set.status = 400;
-      return { detail: "O campo multipart 'file' (plugin.zip) é obrigatório." };
+      return { detail: "The multipart field 'file' (plugin.zip) is required." };
     }
 
     const { plugin, status } = await savePluginBundle(Buffer.from(await file.arrayBuffer()), user.id);
@@ -109,7 +109,7 @@ export const pluginRegistryModule = new Elysia({ prefix: "/plugins" })
   // ── Get plugin by ID ─────────────────────────────────────────────────────────
   .get("/:id", async ({ params: { id }, set }) => {
     const plugin = await prisma.plugin.findFirst({ where: { id, deletedAt: null } });
-    if (!plugin) { set.status = 404; return { detail: "Plugin não encontrado." }; }
+    if (!plugin) { set.status = 404; return { detail: "Plugin not found." }; }
     return serializePlugin(plugin);
   })
 
@@ -118,7 +118,7 @@ export const pluginRegistryModule = new Elysia({ prefix: "/plugins" })
     requireInstanceAdmin(user, set);
     const b = body as any;
     const plugin = await prisma.plugin.findFirst({ where: { id, deletedAt: null } });
-    if (!plugin) { set.status = 404; return { detail: "Plugin não encontrado." }; }
+    if (!plugin) { set.status = 404; return { detail: "Plugin not found." }; }
 
     const data: any = {};
     if (b.name !== undefined) data.name = String(b.name).trim().slice(0, 255);
@@ -132,7 +132,7 @@ export const pluginRegistryModule = new Elysia({ prefix: "/plugins" })
   .post("/:id/activate", async ({ params: { id }, user, set }) => {
     requireInstanceAdmin(user, set);
     const plugin = await prisma.plugin.findFirst({ where: { id, deletedAt: null } });
-    if (!plugin) { set.status = 404; return { detail: "Plugin não encontrado." }; }
+    if (!plugin) { set.status = 404; return { detail: "Plugin not found." }; }
     auditLog("plugin.activate", user.id, id);
     const updated = await prisma.plugin.update({ where: { id }, data: { status: "ACTIVE" } });
     return serializePlugin(updated);
@@ -142,7 +142,7 @@ export const pluginRegistryModule = new Elysia({ prefix: "/plugins" })
   .post("/:id/deactivate", async ({ params: { id }, user, set }) => {
     requireInstanceAdmin(user, set);
     const plugin = await prisma.plugin.findFirst({ where: { id, deletedAt: null } });
-    if (!plugin) { set.status = 404; return { detail: "Plugin não encontrado." }; }
+    if (!plugin) { set.status = 404; return { detail: "Plugin not found." }; }
     auditLog("plugin.deactivate", user.id, id);
     const updated = await prisma.plugin.update({ where: { id }, data: { status: "INACTIVE" } });
     return serializePlugin(updated);
@@ -152,7 +152,7 @@ export const pluginRegistryModule = new Elysia({ prefix: "/plugins" })
   .delete("/:id", async ({ params: { id }, user, set }) => {
     requireInstanceAdmin(user, set);
     const plugin = await prisma.plugin.findFirst({ where: { id, deletedAt: null } });
-    if (!plugin) { set.status = 404; return { detail: "Plugin não encontrado." }; }
+    if (!plugin) { set.status = 404; return { detail: "Plugin not found." }; }
     auditLog("plugin.delete", user.id, id);
     await prisma.plugin.update({
       where: { id },
@@ -168,8 +168,8 @@ export const pluginRegistryModule = new Elysia({ prefix: "/plugins" })
     const wildcard = (params as any)["*"] as string;
 
     const plugin = await prisma.plugin.findFirst({ where: { id, deletedAt: null } });
-    if (!plugin) { set.status = 404; return { detail: "Plugin não encontrado." }; }
-    if (plugin.status !== "ACTIVE") { set.status = 403; return { detail: "O plugin não está ativo." }; }
+    if (!plugin) { set.status = 404; return { detail: "Plugin not found." }; }
+    if (plugin.status !== "ACTIVE") { set.status = 403; return { detail: "The plugin is not active." }; }
 
     const baseDir = plugin.storageKey.split("/").slice(0, -1).join("/");
     // Guard against path traversal in the wildcard segment.
@@ -181,7 +181,7 @@ export const pluginRegistryModule = new Elysia({ prefix: "/plugins" })
       buffer = await pluginStorage.get(key);
     } catch {
       set.status = 404;
-      return { detail: "Arquivo não encontrado." };
+      return { detail: "File not found." };
     }
 
     return new Response(new Uint8Array(buffer), {
@@ -196,7 +196,7 @@ export const pluginRegistryModule = new Elysia({ prefix: "/plugins" })
   // ── List versions ─────────────────────────────────────────────────────────────
   .get("/:id/versions", async ({ params: { id }, set }) => {
     const plugin = await prisma.plugin.findFirst({ where: { id, deletedAt: null } });
-    if (!plugin) { set.status = 404; return { detail: "Plugin não encontrado." }; }
+    if (!plugin) { set.status = 404; return { detail: "Plugin not found." }; }
     const versions = await prisma.pluginVersion.findMany({
       where: { pluginId: id },
       orderBy: { createdAt: "desc" },

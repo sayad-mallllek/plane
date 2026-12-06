@@ -60,15 +60,15 @@ export function CommentHistoryModal({ isOpen, onClose, workspaceSlug, projectId,
           >
             <Dialog.Panel className="w-full max-w-lg rounded-xl bg-surface-1 p-5 shadow-xl">
               <div className="mb-4 flex items-center justify-between">
-                <Dialog.Title className="text-base font-semibold">Histórico de edições</Dialog.Title>
+                <Dialog.Title className="text-base font-semibold">Edit history</Dialog.Title>
                 <button onClick={onClose} className="rounded p-1 text-secondary hover:bg-surface-2 hover:text-primary">
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              {loading && <p className="py-4 text-center text-13 text-secondary">Carregando...</p>}
+              {loading && <p className="py-4 text-center text-13 text-secondary">Loading...</p>}
               {!loading && versions.length === 0 && (
-                <p className="py-4 text-center text-13 text-secondary">Nenhuma versão anterior encontrada.</p>
+                <p className="py-4 text-center text-13 text-secondary">No previous versions found.</p>
               )}
 
               <div className="max-h-80 space-y-3 overflow-y-auto">
@@ -88,7 +88,7 @@ export function CommentHistoryModal({ isOpen, onClose, workspaceSlug, projectId,
                   onClick={onClose}
                   className="rounded px-3 py-1.5 text-13 font-medium text-secondary hover:text-primary transition-colors"
                 >
-                  Fechar
+                  Close
                 </button>
               </div>
             </Dialog.Panel>

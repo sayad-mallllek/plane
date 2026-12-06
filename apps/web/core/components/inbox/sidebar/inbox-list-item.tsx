@@ -28,11 +28,11 @@ import { EtiquetaDevolvido } from "@/components/issues/devolvido/etiqueta-devolv
 import { InboxIssueStatus } from "../inbox-issue-status";
 
 const PRIORIDADE_ROTULO: Record<string, string> = {
-  urgent: "Urgente",
-  high: "Alta",
-  medium: "Média",
-  low: "Baixa",
-  none: "Sem prioridade",
+  urgent: "Urgent",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  none: "No priority",
 };
 
 type InboxIssueListItemProps = {
@@ -77,7 +77,7 @@ export const InboxIssueListItem = observer(function InboxIssueListItem(props: In
           className={cn(
             `relative flex cursor-pointer flex-col gap-2 border border-t-transparent border-r-transparent border-b-subtle-1 border-l-transparent py-4 transition-all hover:bg-accent-primary/5`,
             { "border border-accent-strong": selectedInboxIssueId === issue.id },
-            // Cliente parado ou devolvido à Qualidade: o pedido se destaca na triagem.
+            // Stalled client or returned to Quality: the request stands out in triage.
             { "rounded-sm border-2 border-priority-urgent": isChamadoEmDestaque(issue) }
           )}
         >
@@ -98,7 +98,7 @@ export const InboxIssueListItem = observer(function InboxIssueListItem(props: In
           <div className="flex items-center justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <Tooltip
-                tooltipHeading="Criado em"
+                tooltipHeading="Created on"
                 tooltipContent={`${renderFormattedDate(issue.created_at ?? "")}`}
                 isMobile={isMobile}
               >
@@ -119,7 +119,7 @@ export const InboxIssueListItem = observer(function InboxIssueListItem(props: In
               {issue.label_ids && issue.label_ids.length > 3 ? (
                 <div className="relative flex !h-[17.5px] items-center gap-1 rounded-sm border border-strong px-1 text-11">
                   <span className="bg-orange-400 h-2 w-2 rounded-full" />
-                  <span className="max-w-28 truncate normal-case">{`${issue.label_ids.length} etiquetas`}</span>
+                  <span className="max-w-28 truncate normal-case">{`${issue.label_ids.length} labels`}</span>
                 </div>
               ) : (
                 <>

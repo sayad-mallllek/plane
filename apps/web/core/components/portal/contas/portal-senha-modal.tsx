@@ -18,20 +18,20 @@ import type { TPortalConta } from "./portal-conta-rules";
 type Props = {
   workspaceSlug: string;
   conta: TPortalConta | null;
-  /** Há SMTP configurado? Sem ele, só a senha provisória. */
+  /** Is SMTP configured? Without it, only the temporary password. */
   emailLigado: boolean;
   onClose: () => void;
 };
 
 /**
- * Redefinir a senha da conta do portal: link por e-mail (quando há SMTP) ou
- * senha provisória, mostrada uma vez só para o administrador repassar.
+ * Reset the portal account password: link by email (when SMTP exists) or
+ * temporary password, shown only once for the administrator to pass on.
  */
 export function PortalSenhaModal({ workspaceSlug, conta, emailLigado, onClose }: Props) {
   const [enviando, setEnviando] = useState<"email" | "provisoria" | null>(null);
   const [provisoria, setProvisoria] = useState<string | null>(null);
 
-  // A senha provisória sai da tela junto com o diálogo: ela não aparece de novo.
+  // The temporary password leaves the screen along with the dialog: it does not appear again.
   const close = () => {
     setProvisoria(null);
     onClose();
@@ -46,11 +46,11 @@ export function PortalSenhaModal({ workspaceSlug, conta, emailLigado, onClose }:
         setProvisoria(resultado.password);
         return;
       }
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Enviado", message: resultado.detail });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Sent", message: resultado.detail });
       close();
     } catch (error) {
-      const message = (error as { detail?: string })?.detail ?? "Não foi possível redefinir a senha.";
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message });
+      const message = (error as { detail?: string })?.detail ?? "Could not reset the password.";
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message });
     } finally {
       setEnviando(null);
     }
@@ -59,7 +59,7 @@ export function PortalSenhaModal({ workspaceSlug, conta, emailLigado, onClose }:
   const copy = async () => {
     if (!provisoria) return;
     await navigator.clipboard.writeText(provisoria).catch(() => undefined);
-    setToast({ type: TOAST_TYPE.SUCCESS, title: "Copiada", message: "Senha copiada." });
+    setToast({ type: TOAST_TYPE.SUCCESS, title: "Copied", message: "Password copied." });
   };
 
   return (
@@ -67,7 +67,7 @@ export function PortalSenhaModal({ workspaceSlug, conta, emailLigado, onClose }:
       <Dialog.Panel width={EDialogWidth.LG}>
         <div className="p-6">
           <div className="mb-4 flex items-center justify-between">
-            <Dialog.Title>Redefinir senha</Dialog.Title>
+            <Dialog.Title>Reset password</Dialog.Title>
             <button type="button" onClick={close} className="rounded p-1 text-secondary hover:bg-surface-2">
               <X className="h-4 w-4" />
             </button>
@@ -76,28 +76,28 @@ export function PortalSenhaModal({ workspaceSlug, conta, emailLigado, onClose }:
           {provisoria ? (
             <div className="space-y-3">
               <p className="text-13 text-secondary">
-                Senha provisória de {conta?.name}. Ela não aparece de novo: repasse ao cliente agora.
+                Temporary password for {conta?.name}. It will not appear again: pass it on to the customer now.
               </p>
               <div className="flex items-center gap-2">
                 <code className="flex-1 rounded border border-subtle bg-surface-2 px-3 py-2 text-14">{provisoria}</code>
                 <Button variant="secondary" size="sm" onClick={copy}>
-                  Copiar
+                  Copy
                 </Button>
               </div>
               <div className="flex justify-end">
                 <Button variant="primary" size="lg" onClick={close}>
-                  Pronto
+                  Done
                 </Button>
               </div>
             </div>
           ) : (
             <div className="space-y-4">
               <p className="text-13 text-secondary">
-                {conta?.name} ({conta?.email}). As sessões abertas caem quando a senha muda.
+                {conta?.name} ({conta?.email}). Open sessions end when the password changes.
               </p>
               {!emailLigado && (
                 <p className="rounded border border-subtle px-3 py-2 text-12 text-tertiary">
-                  O envio de e-mail não está configurado. Gere uma senha provisória.
+                  Email sending is not configured. Generate a temporary password.
                 </p>
               )}
               <div className="flex flex-wrap justify-end gap-2">
@@ -107,7 +107,7 @@ export function PortalSenhaModal({ workspaceSlug, conta, emailLigado, onClose }:
                   onClick={() => reset("provisoria")}
                   loading={enviando === "provisoria"}
                 >
-                  Gerar senha provisória
+                  Generate temporary password
                 </Button>
                 <Button
                   variant="primary"
@@ -116,7 +116,7 @@ export function PortalSenhaModal({ workspaceSlug, conta, emailLigado, onClose }:
                   loading={enviando === "email"}
                   disabled={!emailLigado}
                 >
-                  Enviar link por e-mail
+                  Send link by email
                 </Button>
               </div>
             </div>

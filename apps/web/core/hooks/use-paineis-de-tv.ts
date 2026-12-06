@@ -1,6 +1,6 @@
 /**
- * Chaves e colunas dos painéis de TV (Configurações do espaço). SWR, como o
- * resto das telas de configuração.
+ * Keys and columns of the TV panels (workspace Settings). SWR, like the
+ * rest of the settings screens.
  */
 import useSWR from "swr";
 import paineisDeTvService, { type TChaveDePainel, type TColunasDoPainel } from "@/services/painel-tv.service";

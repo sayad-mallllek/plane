@@ -1,17 +1,17 @@
 /**
- * Rotas das ferramentas do atendente e da gestão do chat (W05). Finas:
- * autenticam, conferem a ação da matriz, chamam o service e traduzem
- * `AtendenteError` por `instanceof` (status, `detail` e `errors` por campo).
+ * Routes for the agent tools and chat management (W05). Thin:
+ * they authenticate, check the matrix action, call the service and translate
+ * `AtendenteError` via `instanceof` (status, `detail` and per-field `errors`).
  *
- *   chat.atender           frases do compositor e as próprias (com dono), chave, cadastro,
- *                          WhatsApp do responsável
- *   chat.pausar            pausar e retomar o alerta de cliente sem resposta
- *   chat.frases_do_espaco  cadastro das frases do espaço
- *   chat.configurar        feriados
- *   chat.ver_todas         gerenciador de conversas
- *   chat.relatorios        monitor ao vivo
+ *   chat.atender           composer phrases and personal ones (with owner), key, registration,
+ *                          requester WhatsApp
+ *   chat.pausar            pause and resume the unanswered-customer alert
+ *   chat.frases_do_espaco  space phrase registration
+ *   chat.configurar        holidays
+ *   chat.ver_todas         conversation manager
+ *   chat.relatorios        live monitor
  *
- * Caminhos completos (sem prefixo com :slug) pelo bug do Elysia 1.4 descrito em
+ * Full paths (no prefix with :slug) because of the Elysia 1.4 bug described in
  * config-routes.ts.
  */
 
@@ -59,7 +59,7 @@ async function respond<T>(set: Set, fn: () => Promise<T>, okStatus?: number) {
 
 type Ctx = { params: Record<string, string>; headers: unknown; body: unknown; query: unknown; set: Set };
 
-/** Rota que exige `action` e chama `fn` com o id de quem pediu. */
+/** Route that requires `action` and calls `fn` with the id of the requester. */
 const guarded =
   <T>(action: ChatAction, fn: (ctx: Ctx, userId: string) => Promise<T>, okStatus?: number) =>
   (ctx: Ctx) =>
@@ -71,7 +71,7 @@ const pessoal = (slug: string, userId: string): DonoDaFrase => ({ slug, escopo: 
 const doEspaco = (slug: string, userId: string): DonoDaFrase => ({ slug, escopo: ESCOPO_DA_FRASE.ESPACO, userId });
 
 export const atendenteModule = new Elysia()
-  // ── Frases prontas: no compositor (as do espaço e as próprias) e as pessoais ──
+  // ── Ready-made phrases: in the composer (space and personal) and personal ones ──
   .get(
     "/workspaces/:slug/frases/",
     guarded(ATENDER, ({ params }, userId) => listFrasesVisiveis(params.slug!, userId))
@@ -88,7 +88,7 @@ export const atendenteModule = new Elysia()
     "/workspaces/:slug/frases/:id/",
     guarded(ATENDER, ({ params }, userId) => deleteFrase(pessoal(params.slug!, userId), params.id!))
   )
-  // ── Frases do espaço (configuração) ──
+  // ── Space phrases (configuration) ──
   .get(
     "/workspaces/:slug/config/frases/",
     guarded(FRASES_DO_ESPACO, ({ params }, userId) => listFrasesDoDono(doEspaco(params.slug!, userId)))
@@ -112,7 +112,7 @@ export const atendenteModule = new Elysia()
     guarded(FRASES_DO_ESPACO, ({ params }, userId) => deleteFrase(doEspaco(params.slug!, userId), params.id!))
   )
 
-  // ── Feriados (aba Horários) ──
+  // ── Holidays (Hours tab) ──
   .get(
     "/workspaces/:slug/config/feriados/",
     guarded(ATENDER, ({ params }) => readFeriados(params.slug!))
@@ -148,7 +148,7 @@ export const atendenteModule = new Elysia()
     guarded(ATENDER, ({ params, body }, userId) => startWhatsappDoResponsavel(params.slug!, userId, body), 201)
   )
 
-  // ── Gestão ──
+  // ── Management ──
   .get(
     "/workspaces/:slug/gerenciador/",
     guarded(VER_TODAS, ({ params, query }) => listGerenciador(params.slug!, (query ?? {}) as Consulta))

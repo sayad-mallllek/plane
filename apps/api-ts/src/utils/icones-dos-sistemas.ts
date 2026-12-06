@@ -1,12 +1,12 @@
-// Ícone de cada sistema (projeto) vindo do painel de TV do SAC.
+// Icon of each system (project) coming from the SAC TV panel.
 //
-// O painel legado desenhava os ícones de um sprite único
-// (`intranet/painel/img/imgFundoIcones.png`), indexado pelo `sistemas_id`. O
-// recorte está em `scripts/data/icones-sistemas.json` (sistemas_id → data URI)
-// e o `external_id` do projeto migrado é esse mesmo `sistemas_id`.
+// The legacy panel drew the icons from a single sprite
+// (`intranet/painel/img/imgFundoIcones.png`), indexed by `sistemas_id`. The
+// crop is in `scripts/data/icones-sistemas.json` (sistemas_id → data URI)
+// and the migrated project's `external_id` is that same `sistemas_id`.
 //
-// O ícone vai como data URI no próprio logo do projeto: não depende de storage
-// nem de login, então também aparece nos painéis de TV, que abrem sem sessão.
+// The icon goes as a data URI in the project's own logo: it depends on neither storage
+// nor login, so it also shows on the TV panels, which open without a session.
 
 export type IconeDoSistema = { in_use: "image"; image: { url: string } };
 
@@ -25,7 +25,7 @@ export const buildIconeDoSistema = (url: string): IconeDoSistema => ({ in_use: "
 
 const readLogo = (iconProp: unknown) => (iconProp ?? {}) as { in_use?: string; image?: { url?: string } };
 
-// Emoji ou ícone escolhido no Plane é decisão de alguém: o import não toca.
+// An emoji or icon chosen in Plane is someone's decision: the import does not touch it.
 const isLogoEscolhidoNoPlane = (iconProp: unknown) => {
   const inUse = readLogo(iconProp).in_use;
   return inUse === "emoji" || inUse === "icon";

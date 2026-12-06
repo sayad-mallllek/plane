@@ -21,8 +21,8 @@ type Props = {
 };
 
 /**
- * Documento de impressão para qualquer listagem de chamados (lista, tabela,
- * ciclo, módulo, visão). Recebe apenas os chamados já filtrados pela tela.
+ * Print document for any ticket list (list, table,
+ * cycle, module, view). Receives only the tickets already filtered by the screen.
  */
 export const WorkItemsPrintDocument = observer(function WorkItemsPrintDocument(props: Props) {
   const { title, subtitle, meta, issues, showProject = true } = props;

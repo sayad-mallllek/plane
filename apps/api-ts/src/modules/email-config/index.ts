@@ -1,6 +1,6 @@
-// Configuração do servidor de e-mail (SMTP), da instância inteira. Fica no
-// registro da instância (`configurations.smtp`), no mesmo padrão do S3. A senha
-// nunca volta: a leitura só diz se há uma gravada.
+// Email server (SMTP) configuration for the whole instance. It lives in the
+// instance record (`configurations.smtp`), following the same pattern as S3. The password
+// never comes back: reads only say whether one is stored.
 
 import { Elysia } from "elysia";
 import { authPlugin } from "@middleware/auth";
@@ -15,7 +15,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function readInstanceOrFail() {
   const instance = await prisma.instance.findFirst();
-  if (!instance) throw { status: 400, message: "Conclua a configuração inicial da instância antes." };
+  if (!instance) throw { status: 400, message: "Complete the initial instance setup first." };
   return instance;
 }
 
@@ -43,12 +43,12 @@ function readPort(value: unknown, fallback: number | undefined): number {
   if (value === undefined || value === null || value === "") return fallback ?? 587;
   const port = Number(value);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw createFieldError("port", "Informe uma porta entre 1 e 65535.");
+    throw createFieldError("port", "Enter a port between 1 and 65535.");
   }
   return port;
 }
 
-/** Senha vazia ou ausente mantém a gravada: o administrador não precisa redigitar. */
+/** An empty or missing password keeps the stored one: the administrator does not need to retype it. */
 function readPassword(value: unknown, current: string | undefined): string {
   return typeof value === "string" && value.trim() ? value : (current ?? "");
 }
@@ -64,9 +64,9 @@ function buildNextSmtp(body: any, current: SmtpConfig): SmtpConfig {
     from_name: readText(body.from_name, current.from_name),
     security: isSmtpSecurity(body.security) ? body.security : (current.security ?? readDefaultSecurity(port)),
   };
-  if (!next.host) throw createFieldError("host", "Informe o servidor SMTP.");
+  if (!next.host) throw createFieldError("host", "Enter the SMTP server.");
   if (!EMAIL_RE.test(next.from_address ?? ""))
-    throw createFieldError("from_address", "Informe um e-mail de remetente válido.");
+    throw createFieldError("from_address", "Enter a valid sender email.");
   return next;
 }
 
@@ -86,7 +86,7 @@ export const emailConfigModule = new Elysia({ prefix: "/workspaces/:slug" })
     const instance = await readInstanceOrFail();
     const configurations = (instance.configurations as any) ?? {};
     const b = (body as any) ?? {};
-    // `enabled: false` apaga a configuração da tela; as variáveis SMTP_* voltam a valer.
+    // `enabled: false` erases the configuration from the screen; the SMTP_* variables apply again.
     const smtp = b.enabled === false ? {} : buildNextSmtp(b, configurations.smtp ?? {});
     const next = { ...configurations, smtp };
     await prisma.instance.update({ where: { id: instance.id }, data: { configurations: next } });
@@ -98,14 +98,14 @@ export const emailConfigModule = new Elysia({ prefix: "/workspaces/:slug" })
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.WORKSPACE_SETTINGS);
     try {
       await sendEmail(user.email, {
-        subject: "Teste de envio de e-mail",
-        title: "O envio de e-mail está funcionando",
-        paragraphs: ["Esta é uma mensagem de teste enviada pela tela de configuração de e-mail."],
+        subject: "Email sending test",
+        title: "Email sending is working",
+        paragraphs: ["This is a test message sent from the email settings screen."],
       });
     } catch (e: any) {
-      console.error("[email-config] teste falhou:", e);
+      console.error("[email-config] test failed:", e);
       set.status = 502;
-      return { detail: `Não foi possível enviar: ${e?.message ?? "erro desconhecido"}. Confira os dados do servidor.` };
+      return { detail: `Could not send: ${e?.message ?? "unknown error"}. Check the server settings.` };
     }
-    return { detail: `E-mail de teste enviado para ${user.email}.` };
+    return { detail: `Test email sent to ${user.email}.` };
   });

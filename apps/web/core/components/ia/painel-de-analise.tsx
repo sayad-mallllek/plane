@@ -1,14 +1,14 @@
 /**
- * O resultado da análise ao salvar, na modal do chamado (e abaixo da caixa de
- * comentário, que não tem modal).
+ * The result of the analysis on save, in the ticket modal (and below the
+ * comment box, which has no modal).
  *
- * A ordem é a de quem lê com pressa: primeiro a nota, depois a frase curta que
- * resume, depois o que exatamente falta, e só então os trechos prontos e os
- * cinco porquês. No modo `exigir` a faixa de bloqueio vem antes de tudo, porque
- * é ela que explica por que o botão parou.
+ * The order is that of someone reading in a hurry: first the score, then the short sentence that
+ * summarizes, then what exactly is missing, and only then the ready-made passages and the
+ * five whys. In `exigir` mode the blocking banner comes before everything, because
+ * it is what explains why the button stopped.
  *
- * Nada a dizer → o componente não existe. Recurso desligado nunca chega aqui:
- * quem decide é o `useAnaliseDeChamado`.
+ * Nothing to say → the component does not exist. A disabled feature never gets here:
+ * `useAnaliseDeChamado` decides.
  */
 import { RefreshCw, Sparkles } from "lucide-react";
 // plane imports
@@ -25,14 +25,14 @@ import { itensFaltantesDosBlocos } from "@/services/analise-de-chamado.service";
 
 type TPainelDeAnaliseProps = {
   analise: TAnaliseDeChamado | null;
-  /** `mostrar_indicador` da configuração do espaço. */
+  /** `mostrar_indicador` from the workspace configuration. */
   mostrarIndicador?: boolean;
-  /** Modo `exigir` com nota abaixo do mínimo: o salvar está travado. */
+  /** `exigir` mode with a score below the minimum: saving is locked. */
   bloqueado?: boolean;
   minimoAceitacao?: number;
   analisando?: boolean;
   aoReanalisar?: () => void;
-  /** Cola um trecho sugerido no editor de onde a análise veio. */
+  /** Pastes a suggested passage into the editor the analysis came from. */
   aoColar?: (trecho: string) => void;
   rotuloColar?: string;
   className?: string;
@@ -66,7 +66,7 @@ export const PainelDeAnalise = (props: TPainelDeAnaliseProps) => {
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <Sparkles className="size-3.5 shrink-0 text-accent-primary" />
-          <span className="text-11 font-medium text-tertiary">Análise de levantamento de requisitos</span>
+          <span className="text-11 font-medium text-tertiary">Requirements gathering analysis</span>
         </div>
         {aoReanalisar && (
           <Button
@@ -84,7 +84,7 @@ export const PainelDeAnalise = (props: TPainelDeAnaliseProps) => {
 
       {bloqueado && (
         <p className="rounded-sm bg-danger-subtle px-2.5 py-1.5 text-12 text-danger-primary">
-          Este espaço exige {minimoAceitacao}% de aceitação para salvar. Complete os itens abaixo e analise de novo.
+          This workspace requires {minimoAceitacao}% acceptance to save. Complete the items below and analyze again.
         </p>
       )}
 

@@ -14,14 +14,14 @@ export interface ExtractedPlugin {
 
 export function extractPluginZip(zipBuffer: Buffer): ExtractedPlugin {
   if (zipBuffer.byteLength > MAX_ZIP_BYTES) {
-    throw Object.assign(new Error(`O ZIP excede o tamanho máximo de ${MAX_ZIP_BYTES / 1024 / 1024} MB.`), { status: 400 });
+    throw Object.assign(new Error(`The ZIP exceeds the maximum size of ${MAX_ZIP_BYTES / 1024 / 1024} MB.`), { status: 400 });
   }
 
   let files: ReturnType<typeof unzipSync>;
   try {
     files = unzipSync(new Uint8Array(zipBuffer));
   } catch {
-    throw Object.assign(new Error("Arquivo ZIP inválido ou corrompido."), { status: 400 });
+    throw Object.assign(new Error("Invalid or corrupted ZIP file."), { status: 400 });
   }
 
   // Normalize paths: strip the wrapping directory only when the whole archive
@@ -29,25 +29,25 @@ export function extractPluginZip(zipBuffer: Buffer): ExtractedPlugin {
   const normalized = normalizeZipEntries(files);
 
   if (!normalized["manifest.json"]) {
-    throw Object.assign(new Error("manifest.json ausente no ZIP."), { status: 400 });
+    throw Object.assign(new Error("manifest.json missing from the ZIP."), { status: 400 });
   }
 
   let manifest: Record<string, unknown>;
   try {
     manifest = JSON.parse(strFromU8(normalized["manifest.json"]));
   } catch {
-    throw Object.assign(new Error("manifest.json não é um JSON válido."), { status: 400 });
+    throw Object.assign(new Error("manifest.json is not valid JSON."), { status: 400 });
   }
 
   const entryFilename = String(manifest.entry ?? "plugin.js");
   if (!normalized[entryFilename]) {
-    throw Object.assign(new Error(`Arquivo de entrada "${entryFilename}" não encontrado no ZIP.`), { status: 400 });
+    throw Object.assign(new Error(`Entry file "${entryFilename}" not found in the ZIP.`), { status: 400 });
   }
 
   const entryBuffer = Buffer.from(normalized[entryFilename]);
   if (entryBuffer.byteLength > MAX_BUNDLE_BYTES) {
     throw Object.assign(
-      new Error(`O bundle excede o tamanho máximo de ${MAX_BUNDLE_BYTES / 1024 / 1024} MB.`),
+      new Error(`The bundle exceeds the maximum size of ${MAX_BUNDLE_BYTES / 1024 / 1024} MB.`),
       { status: 400 }
     );
   }

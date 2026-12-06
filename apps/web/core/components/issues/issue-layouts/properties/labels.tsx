@@ -56,7 +56,7 @@ const NoLabel = observer(function NoLabel({ isMobile, noLabelBorder, fullWidth, 
     <Tooltip
       position="top"
       tooltipHeading={t("common.labels")}
-      tooltipContent="Nenhuma"
+      tooltipContent="None"
       isMobile={isMobile}
       renderByDefault={false}
     >

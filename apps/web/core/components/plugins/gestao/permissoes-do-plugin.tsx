@@ -1,8 +1,8 @@
 /**
- * Grade função × permissão de um plugin (Configurações > Plugins).
+ * Role × permission grid of a plugin (Settings > Plugins).
  *
- * As permissões são as que o manifesto do plugin declara; as funções são as do
- * espaço. Gravar é idempotente: o servidor só mexe no que mudou.
+ * The permissions are the ones the plugin manifest declares; the roles are the
+ * workspace's. Saving is idempotent: the server only touches what changed.
  */
 import { useEffect, useState } from "react";
 import { Button } from "@plane/propel/button";
@@ -33,10 +33,10 @@ export function PermissoesDoPlugin({ workspaceSlug, pluginId }: Props) {
     if (doServidor) setGrade(doServidor.grants);
   }, [doServidor]);
 
-  if (isLoading || !doServidor) return <p className="py-4 text-13 text-secondary">Carregando permissões…</p>;
+  if (isLoading || !doServidor) return <p className="py-4 text-13 text-secondary">Loading permissions…</p>;
 
   if (doServidor.permissions.length === 0) {
-    return <p className="py-4 text-13 text-secondary">Este plugin não declara permissões próprias.</p>;
+    return <p className="py-4 text-13 text-secondary">This plugin does not declare its own permissions.</p>;
   }
 
   const salvar = async () => {
@@ -45,11 +45,11 @@ export function PermissoesDoPlugin({ workspaceSlug, pluginId }: Props) {
     try {
       await pluginsService.saveGrants(workspaceSlug, pluginId, grade);
       await refetch();
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Permissões salvas" });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Permissions saved" });
     } catch (erro) {
       const doCampo = readErrosDeCampo(erro);
       setErros(doCampo);
-      if (doCampo[""]) setToast({ type: TOAST_TYPE.ERROR, title: "Não deu para salvar", message: doCampo[""] });
+      if (doCampo[""]) setToast({ type: TOAST_TYPE.ERROR, title: "Could not save", message: doCampo[""] });
     } finally {
       setSalvando(false);
     }
@@ -61,7 +61,7 @@ export function PermissoesDoPlugin({ workspaceSlug, pluginId }: Props) {
         <table className="w-full text-14">
           <thead className="bg-layer-1 text-13 text-secondary">
             <tr>
-              <th className="px-4 py-2 text-left">Função</th>
+              <th className="px-4 py-2 text-left">Role</th>
               {doServidor.permissions.map((permissao) => (
                 <th key={permissao.key} className="px-4 py-2 text-left" title={permissao.description ?? permissao.key}>
                   {permissao.label}
@@ -96,7 +96,7 @@ export function PermissoesDoPlugin({ workspaceSlug, pluginId }: Props) {
         </table>
       </div>
       <Button onClick={salvar} loading={salvando} disabled={salvando}>
-        Salvar permissões
+        Save permissions
       </Button>
     </div>
   );

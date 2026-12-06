@@ -1,6 +1,6 @@
 /**
- * Guarda do disparo: quem é a pessoa e se ela tem `chat.disparo` NESTE espaço,
- * pela matriz de ações (src/permissoes.ts). Toda rota do módulo passa por aqui.
+ * Bulk messaging guard: who the person is and whether they have `chat.disparo` IN THIS space,
+ * via the action matrix (src/permissoes.ts). Every route of the module goes through here.
  */
 
 import { resolveAttendant, type PlaneUser } from "@/auth";

@@ -5,17 +5,17 @@
  */
 
 /**
- * A janela que pede a resposta ao cliente quando um chamado do portal é concluído.
+ * The window that asks for the customer reply when a portal ticket is completed.
  *
- * Fica montada no espaço de trabalho inteiro, não em uma tela: concluir acontece
- * no quadro, no detalhe, no peek, na planilha e na triagem, e a janela precisa
- * aparecer venha a conclusão de onde vier. Quem manda é o servidor — ver
+ * It is mounted across the whole workspace, not in one screen: completing happens
+ * on the board, in the detail, in the peek, in the spreadsheet and in triage, and the window must
+ * appear wherever the completion comes from. The server decides — see
  * `use-resposta-ao-cliente`.
  *
- * Responder é OPCIONAL. Bloquear a conclusão faria o cartão voltar sozinho para
- * a coluna anterior e travaria o time por um texto que ninguém escreveu ainda.
- * Em vez disso a conclusão passa, a janela cobra, e "concluir sem responder" é
- * um clique explícito que fica gravado com nome e hora.
+ * Replying is OPTIONAL. Blocking completion would make the card go back by itself to
+ * the previous column and would stall the team over a text nobody has written yet.
+ * Instead the completion goes through, the window nags, and "complete without replying" is
+ * an explicit click that is recorded with name and time.
  */
 
 import { useEffect, useState } from "react";
@@ -28,17 +28,17 @@ import { EditorDeResposta } from "@/components/portal/editor-de-resposta";
 import { useRespostaAoCliente } from "@/hooks/use-resposta-ao-cliente";
 
 /**
- * O que a janela promete depende de onde veio a solicitação.
+ * What the window promises depends on where the request came from.
  *
- * Prometer "aparece em Minhas solicitações" para um pedido que o atendimento
- * abriu pelo telefone seria mentira: não existe portal do outro lado. Ali a
- * resposta chega pelo sino de quem abriu, e é isso que a frase diz.
+ * Promising "shows up in My requests" for a request the service desk
+ * opened by phone would be a lie: there is no portal on the other side. There the
+ * reply arrives through the bell of whoever opened it, and that is what the sentence says.
  */
 function ondeVaiAparecer(atual: { cliente?: string; origem?: string }): string {
-  const quem = atual.cliente || "Quem abriu";
+  const quem = atual.cliente || "Whoever opened it";
   if (atual.origem === "portal")
-    return `${quem} abriu esta solicitação pelo portal. O que você escrever aqui aparece para ele em “Minhas solicitações”.`;
-  return `${quem} abriu esta solicitação. O que você escrever aqui fica no chamado e avisa essa pessoa.`;
+    return `${quem} opened this request through the portal. What you write here shows up for them in “My requests”.`;
+  return `${quem} opened this request. What you write here stays on the ticket and notifies that person.`;
 }
 
 export function RespostaAoClienteModal() {
@@ -47,8 +47,8 @@ export function RespostaAoClienteModal() {
   const [html, setHtml] = useState("<p></p>");
   const [enviando, setEnviando] = useState(false);
 
-  // Cada chamado começa com a caixa em branco: texto que sobrou do anterior iria
-  // para o cliente errado (o editor também é recriado pela `key`).
+  // Each ticket starts with a blank box: text left over from the previous one would go
+  // to the wrong customer (the editor is also recreated by the `key`).
   useEffect(() => setHtml("<p></p>"), [atual?.issue_id]);
 
   if (!atual) return null;
@@ -61,8 +61,8 @@ export function RespostaAoClienteModal() {
     } catch (erro: unknown) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Não foi possível registrar a resposta",
-        message: (erro as { detail?: string })?.detail ?? "Tente novamente em instantes.",
+        title: "Could not record the reply",
+        message: (erro as { detail?: string })?.detail ?? "Try again in a moment.",
       });
     } finally {
       setEnviando(false);
@@ -76,7 +76,7 @@ export function RespostaAoClienteModal() {
       <div className="flex flex-col gap-4 p-5">
         <div>
           <h3 className="text-lg font-medium text-primary">
-            {doPortal ? "Responder ao cliente" : "Responder a solicitação"}
+            {doPortal ? "Reply to the customer" : "Reply to the request"}
           </h3>
           <p className="mt-1 text-13 text-secondary">
             <span className="font-medium">{atual.codigo}</span> · {atual.titulo}
@@ -91,22 +91,22 @@ export function RespostaAoClienteModal() {
             variant="link"
             size="lg"
             disabled={enviando}
-            onClick={() => void executar(undefined, "Chamado concluído sem resposta ao cliente")}
+            onClick={() => void executar(undefined, "Ticket completed without a reply to the customer")}
           >
-            Concluir sem responder
+            Complete without replying
           </Button>
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="lg" disabled={enviando} onClick={adiar}>
-              Agora não
+              Not now
             </Button>
             <Button
               variant="primary"
               size="lg"
               loading={enviando}
               disabled={enviando || isCommentEmpty(html)}
-              onClick={() => void executar(html, "Resposta enviada ao cliente")}
+              onClick={() => void executar(html, "Reply sent to the customer")}
             >
-              Enviar resposta
+              Send reply
             </Button>
           </div>
         </div>

@@ -56,11 +56,11 @@ export const PaidPlanUpgradeModal = observer(function PaidPlanUpgradeModal(props
         <div className="grid h-full grid-cols-12 gap-6">
           {/* Free Plan Section */}
           <div className={cn(COMMON_CARD_CLASSNAME)}>
-            <div className="flex text-24 leading-8 font-bold">Faça upgrade para um plano pago e desbloqueie os recursos que faltam.</div>
+            <div className="flex text-24 leading-8 font-bold">Upgrade to a paid plan and unlock the features you are missing.</div>
             <div className="mt-4 mb-2">
               <p className="mb-4 pr-8 text-13 text-primary">
-                Painéis, fluxos de trabalho, aprovações, gestão de tempo e outros superpoderes estão a um clique de
-                distância. Faça o upgrade hoje e libere os recursos que a sua equipe já precisava ontem.
+                Dashboards, workflows, approvals, time tracking and other superpowers are one click
+                away. Upgrade today and unlock the features your team needed yesterday.
               </p>
             </div>
 
@@ -78,7 +78,7 @@ export const PaidPlanUpgradeModal = observer(function PaidPlanUpgradeModal(props
               extraFeatures={
                 <p className={COMMON_EXTRA_FEATURES_CLASSNAME}>
                   <a href={SUBSCRIPTION_WEBPAGE_URLS[EProductSubscriptionEnum.PRO]} target="_blank" rel="noreferrer">
-                    Ver lista completa de recursos
+                    See the full feature list
                   </a>
                 </p>
               }
@@ -100,7 +100,7 @@ export const PaidPlanUpgradeModal = observer(function PaidPlanUpgradeModal(props
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Ver lista completa de recursos
+                    See the full feature list
                   </a>
                 </p>
               }
@@ -122,7 +122,7 @@ export const PaidPlanUpgradeModal = observer(function PaidPlanUpgradeModal(props
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Ver lista completa de recursos
+                    See the full feature list
                   </a>
                 </p>
               }

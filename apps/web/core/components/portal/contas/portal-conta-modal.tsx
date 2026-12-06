@@ -29,9 +29,9 @@ type TErros = Partial<Record<keyof TPortalContaForm, string>>;
 type TCampoDeTexto = { campo: "name" | "email" | "password"; rotulo: string; tipo?: string; placeholder?: string };
 
 const CAMPOS_DE_TEXTO: TCampoDeTexto[] = [
-  { campo: "name", rotulo: "Nome", placeholder: "Nome de quem vai usar o portal" },
+  { campo: "name", rotulo: "Name", placeholder: "Name of the person who will use the portal" },
   { campo: "email", rotulo: "E-mail", tipo: "email", placeholder: "contato@prefeitura.gov.br" },
-  { campo: "password", rotulo: "Senha", tipo: "password" },
+  { campo: "password", rotulo: "Password", tipo: "password" },
 ];
 
 type Props = {
@@ -42,7 +42,7 @@ type Props = {
   onSaved: () => void;
 };
 
-/** Criar e editar a conta do portal: dados, entidade e sistemas liberados. */
+/** Create and edit the portal account: data, entity and enabled systems. */
 export const PortalContaModal = observer(function PortalContaModal(props: Props) {
   const { workspaceSlug, conta, open, onClose, onSaved } = props;
   const criando = !conta;
@@ -73,7 +73,7 @@ export const PortalContaModal = observer(function PortalContaModal(props: Props)
       await (conta
         ? portalContasService.update(workspaceSlug, conta.id, payload)
         : portalContasService.create(workspaceSlug, payload));
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: criando ? "Conta criada." : "Conta atualizada." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: criando ? "Account created." : "Account updated." });
       onSaved();
       onClose();
     } catch (error) {
@@ -83,10 +83,10 @@ export const PortalContaModal = observer(function PortalContaModal(props: Props)
         (path, texto) => {
           novos[path as keyof TPortalContaForm] = texto;
         },
-        "Não foi possível salvar a conta."
+        "Could not save the account."
       );
       setErros(novos);
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message });
     } finally {
       setSalvando(false);
     }
@@ -97,7 +97,7 @@ export const PortalContaModal = observer(function PortalContaModal(props: Props)
       <Dialog.Panel width={EDialogWidth.XL}>
         <div className="max-h-[85vh] overflow-y-auto p-6">
           <div className="mb-5 flex items-center justify-between">
-            <Dialog.Title>{criando ? "Nova conta do portal" : "Editar conta do portal"}</Dialog.Title>
+            <Dialog.Title>{criando ? "New portal account" : "Edit portal account"}</Dialog.Title>
             <button type="button" onClick={onClose} className="rounded p-1 text-secondary hover:bg-surface-2">
               <X className="h-4 w-4" />
             </button>
@@ -115,7 +115,7 @@ export const PortalContaModal = observer(function PortalContaModal(props: Props)
                   value={form[campo]}
                   onChange={(e) => update(campo, e.target.value)}
                   hasError={Boolean(erros[campo])}
-                  placeholder={campo === "password" && !criando ? "Em branco mantém a senha atual" : placeholder}
+                  placeholder={campo === "password" && !criando ? "Leave blank to keep the current password" : placeholder}
                   className="w-full"
                 />
                 {erros[campo] && <p className="mt-1 text-12 text-danger-primary">{erros[campo]}</p>}
@@ -123,19 +123,19 @@ export const PortalContaModal = observer(function PortalContaModal(props: Props)
             ))}
 
             <div>
-              <span className="mb-1 block text-12 font-medium text-secondary">Entidade</span>
+              <span className="mb-1 block text-12 font-medium text-secondary">Entity</span>
               <SelectPesquisavel
                 value={form.entity_id}
                 onChange={(valor) => update("entity_id", valor)}
                 opcoes={opcoesDeEntidade}
-                opcaoVazia={{ value: null, label: "Nenhuma" }}
+                opcaoVazia={{ value: null, label: "None" }}
               />
               {erros.entity_id && <p className="mt-1 text-12 text-danger-primary">{erros.entity_id}</p>}
-              <p className="mt-1 text-11 text-tertiary">A entidade libera as visitas técnicas dela no portal.</p>
+              <p className="mt-1 text-11 text-tertiary">The entity unlocks its technical visits in the portal.</p>
             </div>
 
             <div>
-              <span className="mb-1 block text-12 font-medium text-secondary">Sistemas liberados</span>
+              <span className="mb-1 block text-12 font-medium text-secondary">Enabled systems</span>
               <SeletorDeSistemas
                 value={form.project_ids}
                 onChange={(ids) => update("project_ids", ids)}
@@ -150,16 +150,16 @@ export const PortalContaModal = observer(function PortalContaModal(props: Props)
                 onChange={(e) => update("is_active", e.target.checked)}
                 className="accent-accent-primary h-4 w-4 rounded"
               />
-              Ativa
+              Active
             </label>
           </div>
 
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="secondary" size="lg" onClick={onClose}>
-              Cancelar
+              Cancel
             </Button>
             <Button variant="primary" size="lg" onClick={save} loading={salvando}>
-              {salvando ? "Salvando..." : "Salvar"}
+              {salvando ? "Saving..." : "Save"}
             </Button>
           </div>
         </div>

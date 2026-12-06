@@ -32,7 +32,7 @@ export const PowerKOpenProjectSettingsMenu = observer(function PowerKOpenProject
   const { getProjectRoleByWorkspaceSlugAndProjectId } = useUserPermissions();
   const { canInProject } = useMyWorkspaceActions(workspaceSlug);
   // derived values
-  // Participar do sistema é o vínculo; o item ainda pode exigir uma ação da matriz.
+  // Being in the system is the link; the item may still require a matrix action.
   const isProjectMember =
     !!workspaceSlug && !!projectId && getProjectRoleByWorkspaceSlugAndProjectId(workspaceSlug, projectId) !== undefined;
   const settingsList = Object.values(PROJECT_SETTINGS).filter(

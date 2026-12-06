@@ -44,7 +44,7 @@ export const CycleEmptyState = observer(function CycleEmptyState() {
   const isCompletedCycleSnapshotAvailable = !isEmpty(cycleDetails?.progress_snapshot ?? {});
   const isCompletedAndEmpty = isCompletedCycleSnapshotAvailable || cycleDetails?.status?.toLowerCase() === "completed";
   const canCreateIssue = canInProject("issue.create", projectId);
-  // Pôr chamados existentes no ciclo: a rota de chamados do ciclo confere cycle.manage.
+  // Put existing tickets in the cycle: the cycle's tickets route checks cycle.manage.
   const canManageCycle = canInProject("cycle.manage", projectId);
 
   const handleAddIssuesToCycle = async (data: ISearchIssueResponse[]) => {
@@ -57,15 +57,15 @@ export const CycleEmptyState = observer(function CycleEmptyState() {
       .then(() =>
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Sucesso!",
-          message: "Chamados adicionados ao ciclo com sucesso.",
+          title: "Success!",
+          message: "Tickets added to the cycle successfully.",
         })
       )
       .catch(() =>
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: "Não foi possível adicionar os itens selecionados ao ciclo. Tente novamente.",
+          title: "Error!",
+          message: "Could not add the selected items to the cycle. Please try again.",
         })
       );
   };
@@ -95,7 +95,7 @@ export const CycleEmptyState = observer(function CycleEmptyState() {
             description={t("common_empty_state.search.description")}
             actions={[
               {
-                label: "Limpar filtros",
+                label: "Clear filters",
                 onClick: cycleWorkItemFilter?.clearFilters,
                 disabled: !cycleWorkItemFilter,
                 variant: "secondary",

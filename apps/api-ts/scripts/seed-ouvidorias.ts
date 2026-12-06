@@ -1,7 +1,7 @@
 /**
- * Grava ouvidorias fictícias para a equipe testar o fluxo em homologação.
- * Idempotente: o protocolo `TESTE-OUV-NN` marca o que já foi gravado, então
- * rodar de novo só repõe o que faltar (inclusive o que alguém apagou).
+ * Saves fictitious ombudsman entries for the team to test the flow in staging.
+ * Idempotent: the `TESTE-OUV-NN` protocol marks what was already saved, so
+ * running again only restores what is missing (including what someone deleted).
  *
  * Usage:
  *   DATABASE_URL=postgresql://... bun run scripts/seed-ouvidorias.ts
@@ -12,7 +12,7 @@ import { PROTOCOLO_DE_TESTE, buildOuvidoriasDeTeste } from "@scripts/ouvidorias-
 
 const WORKSPACE_SLUG = process.env.WORKSPACE_SLUG ?? "quality";
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@plane.so";
-/** Quantas entidades revezam entre os registros. */
+/** How many entities rotate among the records. */
 const ENTIDADES = 5;
 
 const findEntidadesComCnpj = (workspaceId: string) =>
@@ -42,7 +42,7 @@ async function main() {
   ]);
 
   if (!entidades.length) {
-    console.log("[ouvidorias] nenhuma entidade ativa com CNPJ; nada a criar.");
+    console.log("[ouvidorias] no active entity with a CNPJ; nothing to create.");
     return;
   }
 
@@ -54,7 +54,7 @@ async function main() {
   }).filter((linha) => !gravados.has(linha.protocol ?? null));
 
   const { count } = await prisma.ouvidoria.createMany({ data: linhas });
-  console.log(`[ouvidorias] ${count} criada(s), ${gravados.size} já existia(m), em ${entidades.length} entidade(s).`);
+  console.log(`[ouvidorias] ${count} created, ${gravados.size} already existed, across ${entidades.length} entity(ies).`);
 }
 
 main()

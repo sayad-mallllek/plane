@@ -1,9 +1,9 @@
 /**
- * Como a conversa terminou e, quando o cliente a deixou, qual dos cinco tipos de
- * abandono do SAC (`sac_chat_regrasupdate.php`) ela é.
+ * How the conversation ended and, when the customer left it, which of the five SAC
+ * abandonment types (`sac_chat_regrasupdate.php`) it is.
  *
- * Os números são os do legado, de propósito: os relatórios antigos e os novos
- * falam do mesmo "tipo 3". Só regra pura, sem banco.
+ * The numbers are the legacy ones, on purpose: the old and new reports
+ * talk about the same "type 3". Pure rules only, no database.
  */
 
 export const TIPO_ABANDONO = {
@@ -16,17 +16,17 @@ export const TIPO_ABANDONO = {
 export type TipoAbandono = (typeof TIPO_ABANDONO)[keyof typeof TIPO_ABANDONO];
 
 const ROTULO: Record<TipoAbandono, string> = {
-  1: "Durante a conversa",
-  2: "Antes de iniciar",
-  3: "Na fila de espera",
-  4: "Não voltou da pausa",
-  5: "Inatividade",
+  1: "During the conversation",
+  2: "Before starting",
+  3: "In the waiting queue",
+  4: "Did not return from pause",
+  5: "Inactivity",
 };
 
 export const rotuloDoAbandono = (tipo: number | null | undefined): string =>
-  ROTULO[tipo as TipoAbandono] ?? "Não informado";
+  ROTULO[tipo as TipoAbandono] ?? "Not reported";
 
-/** O que provocou o fim. Vira `chat_sessions.end_kind`. */
+/** What caused the end. Becomes `chat_sessions.end_kind`. */
 export const CAUSA_DO_FIM = {
   ATENDENTE: "atendente",
   CLIENTE_ENCERROU: "cliente",
@@ -35,7 +35,7 @@ export const CAUSA_DO_FIM = {
   PAUSA_VENCIDA: "pausa_vencida",
   FIM_DO_DIA: "fim_do_dia",
   ROBO: "robo",
-  /** O chamado aberto a partir da conversa foi concluído ou cancelado. */
+  /** The ticket opened from the conversation was completed or cancelled. */
   CHAMADO: "chamado",
 } as const;
 export type CausaDoFim = (typeof CAUSA_DO_FIM)[keyof typeof CAUSA_DO_FIM];
@@ -46,7 +46,7 @@ type Classificador = (situacao: SituacaoNoFim) => TipoAbandono | null;
 
 const AINDA_SEM_ATENDENTE = new Set(["bot", "queued"]);
 
-/** Cliente que foi embora (fechou o chat ou ficou em silêncio). */
+/** Customer who left (closed the chat or went silent). */
 const classifySaida =
   (emConversa: TipoAbandono): Classificador =>
   (situacao) => {
@@ -71,6 +71,6 @@ const CLASSIFICADOR_POR_CAUSA: Record<CausaDoFim, Classificador> = {
 export const classifyAbandono = (causa: CausaDoFim, situacao: SituacaoNoFim): TipoAbandono | null =>
   CLASSIFICADOR_POR_CAUSA[causa](situacao);
 
-/** `end_kind` "abandono" é o histórico do SAC, que não trouxe o tipo. */
+/** `end_kind` "abandono" is the SAC history, which did not carry the type. */
 export const isAbandonado = (s: { abandonType?: number | null; endKind?: string | null }): boolean =>
   s.abandonType != null || s.endKind === "abandono";

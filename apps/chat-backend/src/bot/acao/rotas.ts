@@ -1,7 +1,7 @@
 /**
- * Catálogo dos destinos do passo "ação", para a tela de fluxos do robô montar
- * o passo (destino, parâmetros e as perguntas de cada campo). Quem configura
- * o robô é `chat.configurar`.
+ * Catalog of the destinations of the "action" step, for the bot flows screen to build
+ * the step (destination, parameters and the questions of each field). Whoever configures
+ * the bot is `chat.configurar`.
  */
 import { Elysia } from "elysia";
 import { authorizeChat, isNegado } from "@/acesso";

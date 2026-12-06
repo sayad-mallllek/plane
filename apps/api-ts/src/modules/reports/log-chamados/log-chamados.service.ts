@@ -1,7 +1,7 @@
 /**
- * Log consolidado de chamados com filtros de etapa (a atual do chamado), função
- * de quem agiu, pessoa, período e sistema. Devolve até `limite` linhas, as mais
- * recentes, e avisa quando o filtro tinha mais que isso.
+ * Consolidated ticket log with filters for stage (the ticket's current one), role
+ * of the actor, person, period and system. Returns up to `limite` rows, the most
+ * recent, and warns when the filter had more than that.
  */
 import { formatNumeroDoChamado } from "@utils/numero-do-chamado";
 import { DEFAULT_STATES } from "@utils/project-defaults";
@@ -47,7 +47,7 @@ const serializeChamadoDoLog = (c: ChamadoDoLog) => ({
   state: c.state?.name ?? null,
 });
 
-/** Autores permitidos pelos filtros de função e de pessoa; undefined = sem filtro. */
+/** Authors allowed by the role and person filters; undefined = no filter. */
 function readAutores(funcoes: Map<string, { key: string }>, p: ParamsDoLog): string[] | undefined {
   if (!p.funcao && !p.usuarioId) return undefined;
   return [...funcoes.keys()].filter(
@@ -106,7 +106,7 @@ export async function findLogDeChamados(workspaceId: string, p: ParamsDoLog) {
     rows: linhas.map(({ autorId, chamado, em, ...linha }) => ({
       ...linha,
       em: em.toISOString(),
-      usuario: { id: autorId, name: autorId ? (nomes.get(autorId) ?? "—") : "Sistema" },
+      usuario: { id: autorId, name: autorId ? (nomes.get(autorId) ?? "—") : "System" },
       funcao: autorId ? (funcoes.get(autorId) ?? null) : null,
       chamado: serializeChamadoDoLog(chamado),
     })),

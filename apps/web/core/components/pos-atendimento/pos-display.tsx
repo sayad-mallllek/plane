@@ -1,6 +1,6 @@
 /**
- * Peças de exibição do pós-atendimento usadas pela fila, pelo painel do detalhe e
- * pelo relatório.
+ * Display pieces of the after-service follow-up used by the queue, the detail panel and
+ * the report.
  */
 import { cn } from "@plane/utils";
 import { VisitFieldError } from "@/components/technical-visits/visit-display";
@@ -27,31 +27,31 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: string | null | undef
   );
 }
 
-/** "22/09/2026 por Ana" (ou só a data, se a conta não existe mais). */
+/** "22/09/2026 by Ana" (or just the date, if the account no longer exists). */
 const describeQuando = (data: string | null, pessoa: TPosPessoa | null) => {
   if (!data) return null;
-  return pessoa ? `${formatData(data)} por ${pessoa.display_name}` : formatData(data);
+  return pessoa ? `${formatData(data)} by ${pessoa.display_name}` : formatData(data);
 };
 
-/** O que foi respondido, quem registrou e quem verificou. */
+/** What was answered, who recorded it and who verified it. */
 export function PosDetalhes({ pos }: { pos: TPosAtendimento }) {
   return (
     <div className="space-y-1.5">
-      <Linha rotulo="Atendeu a expectativa" valor={pos.expectativa_label} />
-      <Linha rotulo="Classificação" valor={pos.classificacao_label} />
-      <Linha rotulo="Problema resolvido" valor={pos.problema_resolvido_label} />
-      <Linha rotulo="Meio de contato" valor={pos.meio_contato_label} />
-      <Linha rotulo="Observação" valor={pos.observacao} />
-      <Linha rotulo="Registrado" valor={describeQuando(pos.recorded_at, pos.recorded_by)} />
-      <Linha rotulo="Verificado" valor={describeQuando(pos.verified_at, pos.verified_by)} />
-      <Linha rotulo="Comentário da verificação" valor={pos.verification_comment} />
+      <Linha rotulo="Met expectations" valor={pos.expectativa_label} />
+      <Linha rotulo="Rating" valor={pos.classificacao_label} />
+      <Linha rotulo="Problem solved" valor={pos.problema_resolvido_label} />
+      <Linha rotulo="Contact method" valor={pos.meio_contato_label} />
+      <Linha rotulo="Note" valor={pos.observacao} />
+      <Linha rotulo="Recorded" valor={describeQuando(pos.recorded_at, pos.recorded_by)} />
+      <Linha rotulo="Verified" valor={describeQuando(pos.verified_at, pos.verified_by)} />
+      <Linha rotulo="Verification comment" valor={pos.verification_comment} />
     </div>
   );
 }
 
 type TOpcao = { value: string; label: string };
 
-/** Grupo de opções do formulário, com a mensagem da API embaixo. */
+/** Group of form options, with the API message underneath. */
 export function OpcoesRadio(props: {
   name: string;
   titulo: string;

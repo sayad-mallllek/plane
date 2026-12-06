@@ -20,9 +20,9 @@ function GeneralPage() {
   return (
     <PageWrapper
       header={{
-        title: "Configurações gerais",
+        title: "General settings",
         description:
-          "Altere o nome da sua instância e os e-mails do administrador. Ative ou desative a telemetria na sua instância.",
+          "Change your instance name and admin emails. Turn telemetry on or off for your instance.",
       }}
     >
       {instance && instanceAdmins && <GeneralConfigurationForm instance={instance} instanceAdmins={instanceAdmins} />}
@@ -30,6 +30,6 @@ function GeneralPage() {
   );
 }
 
-export const meta: Route.MetaFunction = () => [{ title: "Configurações gerais - God Mode" }];
+export const meta: Route.MetaFunction = () => [{ title: "General Settings - God Mode" }];
 
 export default observer(GeneralPage);

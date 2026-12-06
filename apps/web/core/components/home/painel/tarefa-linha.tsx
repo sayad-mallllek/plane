@@ -14,12 +14,12 @@ import type { TTarefaDaHome } from "@/services/home-painel.service";
 // local imports
 import { formatPrazoRelativo, readReferenciaDoChamado } from "./painel-rules";
 
-/** Pastilha de prioridade: as cores são os tokens de prioridade do tema. */
+/** Priority pill: the colors are the theme priority tokens. */
 const PRIORIDADES: Record<string, { rotulo: string; classe: string }> = {
-  urgent: { rotulo: "Urgente", classe: "border-priority-urgent text-priority-urgent" },
-  high: { rotulo: "Alta", classe: "border-priority-high text-priority-high" },
-  medium: { rotulo: "Média", classe: "border-priority-medium text-priority-medium" },
-  low: { rotulo: "Baixa", classe: "border-priority-low text-priority-low" },
+  urgent: { rotulo: "Urgent", classe: "border-priority-urgent text-priority-urgent" },
+  high: { rotulo: "High", classe: "border-priority-high text-priority-high" },
+  medium: { rotulo: "Medium", classe: "border-priority-medium text-priority-medium" },
+  low: { rotulo: "Low", classe: "border-priority-low text-priority-low" },
 };
 
 function PastilhaDePrioridade({ prioridade }: { prioridade: string }) {
@@ -53,14 +53,14 @@ type Props = {
   agora: Date;
   isAtrasada: boolean;
   isConcluindo: boolean;
-  /** Alguma tarefa da lista pode ser concluída: as que não podem guardam o espaço do checkbox. */
+  /** Some task in the list can be completed: those that cannot keep the checkbox space. */
   isComColunaDeConcluir: boolean;
   onComplete: (tarefa: TTarefaDaHome) => Promise<void>;
 };
 
-/** A API devolve `{ detail }` quando a função não permite a transição. */
+/** The API returns `{ detail }` when the role does not allow the transition. */
 const readMensagemDeErro = (erro: unknown) =>
-  (erro as { detail?: string } | undefined)?.detail ?? "Não foi possível concluir o chamado. Tente de novo.";
+  (erro as { detail?: string } | undefined)?.detail ?? "Could not complete the ticket. Try again.";
 
 type TCheckboxProps = { referencia: string; isConcluindo: boolean; onChange: () => void };
 
@@ -70,7 +70,7 @@ function CheckboxDeConcluir({ referencia, isConcluindo, onChange }: TCheckboxPro
       <input
         type="checkbox"
         checked={isConcluindo}
-        aria-label={`Concluir o chamado ${referencia}`}
+        aria-label={`Complete ticket ${referencia}`}
         disabled={isConcluindo}
         onChange={onChange}
         className="peer size-4 cursor-pointer appearance-none rounded-full border border-strong transition-colors checked:border-accent-strong checked:bg-accent-primary hover:border-accent-strong focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
@@ -84,8 +84,8 @@ function CheckboxDeConcluir({ referencia, isConcluindo, onChange }: TCheckboxPro
 }
 
 /**
- * Uma tarefa: checkbox de concluir (com confirmação na própria linha), título,
- * etiquetas e prazo. O checkbox só existe para quem a API diz que pode concluir.
+ * A task: complete checkbox (with confirmation on the row itself), title,
+ * labels and due date. The checkbox only exists for whoever the API says can complete it.
  */
 export function TarefaLinha({
   tarefa,
@@ -109,9 +109,9 @@ export function TarefaLinha({
   const onConfirm = async () => {
     try {
       await onComplete(tarefa);
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Chamado concluído", message: `${referencia} foi concluído.` });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Ticket completed", message: `${referencia} was completed.` });
     } catch (erro) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Chamado não concluído", message: readMensagemDeErro(erro) });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Ticket not completed", message: readMensagemDeErro(erro) });
     } finally {
       setConfirmando(false);
     }
@@ -128,20 +128,20 @@ export function TarefaLinha({
       <div className="min-w-0 flex-1">
         {isConfirmando ? (
           <div className="flex flex-wrap items-center gap-2 text-13">
-            <span className="text-primary">Concluir o chamado {referencia}?</span>
+            <span className="text-primary">Complete ticket {referencia}?</span>
             <button
               type="button"
               onClick={() => void onConfirm()}
               className="rounded-md bg-accent-primary px-2 py-0.5 text-12 font-medium text-on-color hover:bg-accent-primary-hover focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none"
             >
-              Concluir
+              Complete
             </button>
             <button
               type="button"
               onClick={() => setConfirmando(false)}
               className="rounded-md px-2 py-0.5 text-12 text-secondary hover:bg-layer-1 focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none"
             >
-              Cancelar
+              Cancel
             </button>
           </div>
         ) : (

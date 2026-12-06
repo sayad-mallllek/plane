@@ -1,10 +1,10 @@
 /**
- * Mapeamentos puros do chat legado (SAC / MySQL `quality_site_dev`) para o
- * schema do chat atual (`chat_sessions` / `chat_messages` / `chat_contacts`).
+ * Pure mappings from the legacy chat (service desk / MySQL `quality_site_dev`) to the
+ * current chat schema (`chat_sessions` / `chat_messages` / `chat_contacts`).
  *
- * Tudo aqui é função pura e sem I/O — o script de migração
- * (`scripts/migrate-sac-chat.ts`) apenas orquestra. Isso mantém as regras de
- * conversão testáveis (`tests/migrate-sac-chat.test.ts`).
+ * Everything here is a pure function with no I/O — the migration script
+ * (`scripts/migrate-sac-chat.ts`) only orchestrates. That keeps the
+ * conversion rules testable (`tests/migrate-sac-chat.test.ts`).
  */
 
 export type ChatSender = "attendant" | "client" | "bot";
@@ -12,12 +12,12 @@ export type ChatMessageType = "text" | "image" | "video" | "audio" | "file";
 export type ChatChannel = "whatsapp" | "native";
 export type ClosedReason = "finished" | "abandoned" | "unfinished" | "unknown";
 
-/** Prefixo dos protocolos importados — nunca colide com o formato atual YYYYMMDD-####. */
+/** Prefix of the imported protocols — never collides with the current YYYYMMDD-#### format. */
 export const LEGACY_PROTOCOL_PREFIX = "LEG-";
 
-// ── Autor → sender ────────────────────────────────────────────────────────────
-// chat_mensagens_id_autor: 0 = atendente, 1 = cliente, 2 = mensagem automática.
-// Registros antigos gravavam o próprio usuarios_id do atendente nessa coluna.
+// ── Author → sender ────────────────────────────────────────────────────────────
+// chat_mensagens_id_autor: 0 = agent, 1 = client, 2 = automatic message.
+// Old records stored the agent own usuarios_id in that column.
 const SENDER_BY_AUTOR: Record<number, ChatSender> = { 0: "attendant", 1: "client", 2: "bot" };
 
 export type SenderMapping = { sender: ChatSender; attendantLegacyId: number | null };
@@ -25,21 +25,21 @@ export type SenderMapping = { sender: ChatSender; attendantLegacyId: number | nu
 export function mapSender(autor: number | null | undefined): SenderMapping {
   const known = SENDER_BY_AUTOR[autor as number];
   if (known) return { sender: known, attendantLegacyId: null };
-  // Sem autor: mensagem de sistema do chat antigo — entra como bot.
+  // No author: system message from the old chat — comes in as bot.
   if (autor === null || autor === undefined) return { sender: "bot", attendantLegacyId: null };
   return { sender: "attendant", attendantLegacyId: autor };
 }
 
 // ── chat_tipo_msg → type ──────────────────────────────────────────────────────
-// 1 texto, 2 imagem, 3 sticker, 4 documento, 5 áudio, 6 vídeo, 7 contato.
+// 1 text, 2 image, 3 sticker, 4 document, 5 audio, 6 video, 7 contact.
 const TYPE_BY_TIPO_MSG: Record<number, ChatMessageType> = {
   1: "text",
   2: "image",
-  3: "image", // sticker é renderizado como imagem
+  3: "image", // sticker is rendered as an image
   4: "file",
   5: "audio",
   6: "video",
-  7: "text", // cartão de contato: o texto já traz nome + telefone
+  7: "text", // contact card: the text already carries name + phone
 };
 
 export function mapMessageType(tipo: number | null | undefined): ChatMessageType {
@@ -49,8 +49,8 @@ export function mapMessageType(tipo: number | null | undefined): ChatMessageType
 const TYPE_BY_MIME_PREFIX: Record<string, ChatMessageType> = { image: "image", video: "video", audio: "audio" };
 
 /**
- * Boa parte das mensagens do WhatsApp tem `chat_tipo_msg` nulo mesmo carregando
- * anexo: quem manda no tipo final é o mime do arquivo que veio junto.
+ * Many WhatsApp messages have a null `chat_tipo_msg` even when carrying an
+ * attachment: what decides the final type is the mime of the file that came along.
  */
 export function typeWithMedia(mapped: ChatMessageType, mime: string | null | undefined): ChatMessageType {
   if (!mime) return mapped;
@@ -58,9 +58,9 @@ export function typeWithMedia(mapped: ChatMessageType, mime: string | null | und
 }
 
 // ── chat_atendido → status ────────────────────────────────────────────────────
-// 0 não iniciado, 1 em atendimento, 2 finalizado pelo atendimento, 3 finalizado,
-// 4 abandono do cliente, 5 pausa. Todo o histórico entra encerrado: são conversas
-// mortas, não podem reaparecer na fila/kanban do atendimento.
+// 0 not started, 1 in service, 2 finished by the service, 3 finished,
+// 4 client abandonment, 5 pause. All history comes in closed: these are dead
+// conversations, they must not reappear in the service queue/kanban.
 const CLOSED_REASON_BY_ATENDIDO: Record<number, ClosedReason> = {
   0: "unfinished",
   1: "unfinished",
@@ -76,10 +76,10 @@ export function mapSessionStatus(atendido: number | null | undefined): SessionSt
   return { status: "closed", closedReason: CLOSED_REASON_BY_ATENDIDO[atendido as number] ?? "unknown" };
 }
 
-// ── Classificação do encerramento (0013_ciclo_de_vida.sql) ─────────────────────
-// `chat_tipo_atendimento` (opEscolhida do popChatAt_fimchatmot.php): os rótulos
-// são os do catálogo padrão de BotConfig.closeReasons, para o relatório por
-// motivo juntar o histórico com o que for encerrado daqui em diante.
+// ── Closing classification (0013_ciclo_de_vida.sql) ─────────────────────
+// `chat_tipo_atendimento` (opEscolhida of popChatAt_fimchatmot.php): the labels
+// are those of the default BotConfig.closeReasons catalog (kept in Portuguese, they are stored values), so the by-reason
+// report joins the history with whatever is closed from here on.
 const MOTIVO_POR_TIPO_DE_ATENDIMENTO: Record<number, string> = {
   1: "Acesso",
   2: "Dúvida",
@@ -88,7 +88,7 @@ const MOTIVO_POR_TIPO_DE_ATENDIMENTO: Record<number, string> = {
   5: "Senha",
 };
 
-// O SAC não guardou o tipo do abandono: "abandono" marca abandono sem tipo.
+// The service desk did not store the abandonment type: "abandono" marks abandonment without a type.
 const END_KIND_POR_FIM: Partial<Record<ClosedReason, string>> = { finished: "atendente", abandoned: "abandono" };
 
 export function mapClassificacaoDoSac(
@@ -105,12 +105,12 @@ export function mapChannel(chatZap: number | null | undefined): ChatChannel {
   return Number(chatZap) === 1 ? "whatsapp" : "native";
 }
 
-// ── Protocolo ─────────────────────────────────────────────────────────────────
+// ── Protocol ─────────────────────────────────────────────────────────────────
 /**
- * `chat_numero` é o protocolo conhecido pelo cliente ("6492-2026") e é
- * reaproveitado, mas NÃO é único no legado (43 números se repetem). Nos
- * repetidos — e quando não há número — o chat_id entra como desempate, o que
- * mantém o protocolo determinístico entre execuções.
+ * `chat_numero` is the protocol known to the client ("6492-2026") and is
+ * reused, but is NOT unique in the legacy (43 numbers repeat). In the
+ * repeated ones — and when there is no number — the chat_id comes in as a tie-breaker, which
+ * keeps the protocol deterministic across runs.
  */
 export function legacyProtocol(chatId: number, chatNumero: string | null | undefined, duplicated = false): string {
   const numero = (chatNumero ?? "").trim();
@@ -119,7 +119,7 @@ export function legacyProtocol(chatId: number, chatNumero: string | null | undef
   return `${LEGACY_PROTOCOL_PREFIX}${numero}`;
 }
 
-// ── Telefone / cliente ────────────────────────────────────────────────────────
+// ── Phone / client ────────────────────────────────────────────────────────
 export function normalizePhone(raw: string | null | undefined): string | null {
   const digits = String(raw ?? "").replace(/\D/g, "");
   if (digits.length < 10 || digits.length > 15) return null;
@@ -129,9 +129,9 @@ export function normalizePhone(raw: string | null | undefined): string | null {
 export type ClienteInfo = { phone: string | null; name: string | null; browserId: string | null };
 
 /**
- * `chat_cliente_info` é uma linha separada por "|". Dois formatos convivem:
- *   antigo  → versao|banco|computador|data|navegador|SO
- *   atual   → ...|telefone|ZAP ou 0|nome|uuid:cust_<browserId>
+ * `chat_cliente_info` is a line separated by "|". Two formats coexist:
+ *   old     → version|database|computer|date|browser|OS
+ *   current → ...|phone|ZAP or 0|name|uuid:cust_<browserId>
  */
 export function parseClienteInfo(info: string | null | undefined): ClienteInfo {
   const parts = String(info ?? "").split("|");
@@ -149,10 +149,10 @@ function cleanName(raw: string | undefined): string | null {
   return name.slice(0, 120);
 }
 
-// ── Texto ─────────────────────────────────────────────────────────────────────
+// ── Text ─────────────────────────────────────────────────────────────────────
 
-// Nomes das entidades HTML de U+00A0 a U+00FF, em ordem — cobrem todo o
-// acentuado do português, que o chat antigo gravava como &aacute;, &ccedil;…
+// Names of the HTML entities from U+00A0 to U+00FF, in order — they cover all the
+// Portuguese accented characters, which the old chat stored as &aacute;, &ccedil;…
 const LATIN1_ENTITY_NAMES =
   ("nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute " +
     "micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring " +
@@ -168,15 +168,15 @@ LATIN1_ENTITY_NAMES.forEach((name, index) => {
 
 const MAX_TEXT_LENGTH = 20000;
 
-// UTF-8 gravado em coluna latin1 e reconvertido para UTF-8 pelo servidor:
-// "número" chega como "nÃºmero". Só parte das linhas tem o problema, então a
-// correção é decidida linha a linha.
+// UTF-8 stored in a latin1 column and reconverted to UTF-8 by the server:
+// "número" arrives as "nÃºmero". Only some of the rows have the problem, so the
+// fix is decided row by row.
 const MOJIBAKE = /[\u00C3\u00C2][\u0080-\u00BF]/;
 
-/** Reinterpreta o texto como bytes latin1 quando ele é UTF-8 duplamente codificado. */
+/** Reinterprets the text as latin1 bytes when it is double-encoded UTF-8. */
 export function fixMojibake(text: string): string {
   if (!MOJIBAKE.test(text)) return text;
-  // Há algo fora do latin1 → a linha é uma mistura; reinterpretar corromperia.
+  // Something outside latin1 → the row is a mix; reinterpreting would corrupt it.
   if (/[^\u0000-\u00FF]/.test(text)) return text;
   try {
     const bytes = Uint8Array.from(text, (c) => c.charCodeAt(0));
@@ -194,20 +194,20 @@ function decodeEntities(text: string): string {
   });
 }
 
-/** Mensagem que sobrou só com pontuação depois de remover o HTML. */
+/** Message left with only punctuation after removing the HTML. */
 const ONLY_PUNCTUATION = /^[\s\-–—:.;|]*$/;
 
-/** Tags de mídia: o legado embutia o arquivo inteiro em base64 dentro delas. */
+/** Media tags: the legacy embedded the whole file in base64 inside them. */
 const MEDIA_TAG = /<(img|video|audio|source|embed|iframe)\b[^>]*>/gi;
 const INLINE_BASE64 = /data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]+/g;
 
 /**
- * O chat antigo gravava HTML no corpo da mensagem: negrito, quebras, links para
- * arquivos da intranet e — o caso perigoso — `<img src="data:image/jpeg;base64,…">`
- * com a foto inteira embutida (o mesmo arquivo que já vai para o storage). O chat
- * atual renderiza texto puro: corrige a codificação, preserva o destino dos links,
- * descarta a mídia embutida, remove tags, decodifica entidades e tira os caracteres
- * de controle que o Postgres rejeita.
+ * The old chat stored HTML in the message body: bold, breaks, links to
+ * intranet files and — the dangerous case — `<img src="data:image/jpeg;base64,…">`
+ * with the whole photo embedded (the same file that already goes to storage). The
+ * current chat renders plain text: fixes the encoding, preserves the link targets,
+ * discards the embedded media, strips tags, decodes entities and removes the control
+ * characters that Postgres rejects.
  */
 export function sanitizeLegacyText(raw: string | null | undefined): string {
   if (!raw) return "";
@@ -217,8 +217,8 @@ export function sanitizeLegacyText(raw: string | null | undefined): string {
       .replace(/<a\b[^>]*href=["']([^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi, (_m, href: string, label: string) =>
         !href || href.startsWith("data:") ? label : `${label} (${href})`
       )
-      // A quebra vinha como <br> (web) ou como o token "|br|" (ponte do
-      // WhatsApp), quase sempre acompanhada do CRLF e da indentação do HTML.
+      // The break came as <br> (web) or as the "|br|" token (WhatsApp
+      // bridge), almost always accompanied by the CRLF and the HTML indentation.
       .replace(/\s*(<br\s*\/?>|\|br\|)\s*/gi, "\n")
       .replace(/<\/(p|div|li|tr)>/gi, "\n")
       .replace(/<[^>]{0,400}>/g, "")
@@ -236,7 +236,7 @@ export function sanitizeLegacyText(raw: string | null | undefined): string {
   return text.length > MAX_TEXT_LENGTH ? text.slice(0, MAX_TEXT_LENGTH) : text;
 }
 
-// ── Anexos ────────────────────────────────────────────────────────────────────
+// ── Attachments ────────────────────────────────────────────────────────────────────
 const MIME_BY_LEGACY_TYPE: Record<string, string> = {
   image: "image/jpeg",
   jpg: "image/jpeg",
@@ -277,7 +277,7 @@ const EXTENSION_BY_MIME: Record<string, string> = {
   "text/plain": "txt",
 };
 
-/** Deriva o mime a partir de `tipo_arquivo` e, quando genérico, da extensão do nome. */
+/** Derives the mime from `tipo_arquivo` and, when generic, from the extension of the name. */
 export function mimeForLegacyFile(tipo: string | null | undefined, nome: string | null | undefined): string {
   const byName = MIME_BY_LEGACY_TYPE[extensionOf(nome) ?? ""];
   const byType = MIME_BY_LEGACY_TYPE[String(tipo ?? "").toLowerCase().trim()];
@@ -293,9 +293,9 @@ function extensionOf(nome: string | null | undefined): string | null {
 export type LegacyAttachment = { base64: string; mime: string; name: string };
 
 /**
- * `chat_mensagens_arq_zap.chat_arquivo` guarda o arquivo inteiro: quase sempre
- * como data URI (`data:image/jpeg;base64,...`), às vezes só o base64 cru — nesse
- * caso o mime vem de `tipo_arquivo`/`nome_arquivo`.
+ * `chat_mensagens_arq_zap.chat_arquivo` holds the whole file: almost always
+ * as a data URI (`data:image/jpeg;base64,...`), sometimes just raw base64 — in that
+ * case the mime comes from `tipo_arquivo`/`nome_arquivo`.
  */
 export function parseLegacyAttachment(
   raw: string | null | undefined,
@@ -318,17 +318,17 @@ function defaultFileName(mime: string, id: number | string): string {
 }
 
 /**
- * Chave determinística no storage: reexecutar a migração sobrescreve o mesmo
- * objeto em vez de deixar órfãos. Espelha o layout `<sessionId>/<arquivo>` usado
- * pelo upload do atendimento.
+ * Deterministic key in storage: re-running the migration overwrites the same
+ * object instead of leaving orphans. Mirrors the `<sessionId>/<file>` layout used
+ * by the service upload.
  */
 export function mediaKeyFor(sessionId: string, legacyMessageId: number): string {
   return `${sessionId}/legacy-${legacyMessageId}`;
 }
 
 /**
- * Mídia sem blob no banco mas com link do WhatsApp: guarda a URL externa na
- * mesma convenção já usada pelo webhook (`ext:<url>`).
+ * Media with no blob in the database but with a WhatsApp link: stores the external URL in the
+ * same convention already used by the webhook (`ext:<url>`).
  */
 export function externalMediaKey(link: string | null | undefined): string | null {
   const url = String(link ?? "").trim();

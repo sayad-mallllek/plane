@@ -80,35 +80,35 @@ function errorHandler({ code, error, set }: any) {
   }
   if (code === "NOT_FOUND") {
     set.status = 404;
-    return { detail: "Não encontrado." };
+    return { detail: "Not found." };
   }
   if (code === "VALIDATION") {
     set.status = 400;
-    return { detail: "Dados da requisição inválidos.", errors: (error as any)?.message };
+    return { detail: "Invalid request data.", errors: (error as any)?.message };
   }
-  // Erros do Prisma que têm equivalente HTTP direto. Sem isso, buscar um
-  // registro inexistente (findFirstOrThrow/update) vira 500 em vez de 404.
+  // Prisma errors that have a direct HTTP equivalent. Without this, looking up a
+  // missing record (findFirstOrThrow/update) becomes a 500 instead of a 404.
   const prismaCode = (error as any)?.code;
   if (prismaCode === "P2025") {
     set.status = 404;
-    return { detail: "Não encontrado." };
+    return { detail: "Not found." };
   }
   if (prismaCode === "P2002") {
     set.status = 409;
-    return { detail: "Registro já existe." };
+    return { detail: "Record already exists." };
   }
   if (prismaCode === "P2003") {
     set.status = 400;
-    return { detail: "Referência inválida." };
+    return { detail: "Invalid reference." };
   }
   const msg = error?.message ?? "";
-  if (msg.includes("Credenciais de autenticação") || msg.includes("Não autenticado")) {
+  if (msg.includes("Authentication credentials") || msg.includes("Not authenticated")) {
     set.status = 401;
     return { detail: msg };
   }
   set.status = 500;
   console.error("[error]", error);
-  return { detail: "Erro interno do servidor." };
+  return { detail: "Internal server error." };
 }
 
 // ── Auth routes live at /auth/* (no /api/v1 prefix) ──────────────────────────
@@ -197,10 +197,10 @@ const apiApp = new Elysia({ prefix: "/api/v1" })
   .use(userModule)
   .use(authModule) // API token management (/users/api-tokens/)
   .use(projectModule)
-  // Chamado aberto a partir de uma conversa do chat (transcrição + arquivos).
+  // Ticket opened from a chat conversation (transcript + files).
   .use(chatChamadoModule)
   .use(solicitacaoModule)
-  // Páginas da wiki parecidas com o problema, no modal de abrir solicitação.
+  // Wiki pages similar to the problem, in the open-request modal.
   .use(wikiSugestoesModule)
   .use(stateModule)
   .use(labelModule)
@@ -227,8 +227,8 @@ const apiApp = new Elysia({ prefix: "/api/v1" })
   .use(premiumModule)
   .use(estimateModule)
   .use(workItemModule)
-  // Resolve "ESIC-150" → chamado. É o endpoint da rota /browse/ do frontend,
-  // usada por todo link de notificação.
+  // Resolves "ESIC-150" → ticket. This is the endpoint of the frontend /browse/ route,
+  // used by every notification link.
   .use(workItemPorIdentificadorModule)
   .use(assetV2Module)
   .use(userAssetV2Module)
@@ -236,7 +236,7 @@ const apiApp = new Elysia({ prefix: "/api/v1" })
   .use(technicalVisitModule)
   .use(reportsModule)
   .use(reportsDeChamadosModule)
-  // Gestão das chaves e das colunas dos painéis de TV (panel.manage).
+  // Management of keys and columns of the TV panels (panel.manage).
   .use(painelDeTvModule)
   // rolesModule MUST be registered before the SDK gateways: those use a
   // `.derive({ as: "global" })` widget-auth hook that leaks to any module mounted
@@ -254,13 +254,13 @@ const apiApp = new Elysia({ prefix: "/api/v1" })
   .use(realtimeModule)
   .use(muralModule)
   .use(posAtendimentoModule)
-  // Ouvidoria, denúncia interna, currículos e lista de e-mails (W15).
+  // Ombudsman, internal anonymous report, résumés and email list (W15).
   .use(ouvidoriaModule)
   .use(bancoAnexoModule)
   .use(denunciaModule)
   .use(curriculoModule)
   .use(contatoEmailModule)
-  // Links úteis: os endereços públicos do espaço reunidos numa página (W21).
+  // Useful links: the workspace's public addresses gathered on one page (W21).
   .use(linksUteisModule)
   .use(customWidgetModule)
   .use(customWebhookModule)
@@ -269,44 +269,44 @@ const apiApp = new Elysia({ prefix: "/api/v1" })
   // SDK gateways — their global widget-auth hook would otherwise leak onto it and
   // make /plugins/active demand an X-Widget-Id header.
   .use(pluginRegistryModule)
-  // Configurações do espaço > Plugins (plugin.manage).
+  // Workspace settings > Plugins (plugin.manage).
   .use(pluginGestaoModule)
   .use(widgetSdkGatewayModule)
   .use(pluginSdkGatewayModule);
 
 // ── Compose into root app ────────────────────────────────────────────────────
-// O app é montado sem escutar porta. Só o processo executado como script abre o
-// socket — assim os testes podem importar `app` e chamar `app.handle(request)`
-// no MESMO processo, o que faz `src/modules/*` entrar na medição de cobertura
-// (via HTTP contra outro processo, os handlers rodam mas não são medidos).
+// The app is mounted without listening on a port. Only the process run as a script opens the
+// socket — so tests can import `app` and call `app.handle(request)`
+// in the SAME process, which brings `src/modules/*` into the coverage measurement
+// (over HTTP against another process, the handlers run but are not measured).
 /**
- * Mesma blindagem do chat: uma rejeição não capturada encerra o processo no Bun
- * e leva a API inteira junto. Registra com contexto e segue no ar — a causa se
- * corrige onde ela está, não derrubando todo mundo.
+ * Same shielding as the chat: an uncaptured rejection ends the process in Bun
+ * and takes the whole API with it. Logs with context and stays up — the cause is
+ * fixed where it is, not by taking everyone down.
  */
 for (const evento of ["unhandledRejection", "uncaughtException"] as const) {
   process.on(evento, (erro: unknown) => {
-    console.error(`[${evento}] a API seguiu no ar apesar de:`, erro);
+    console.error(`[${evento}] the API stayed up despite:`, erro);
   });
 }
 
-// ── Portal do cliente: fora do /api/v1 ───────────────────────────────────────
-// O endereço é do cliente, não da integração: `/portal?workspace=quality` é o
-// que vai no ofício e no rodapé do e-mail. Ele também não é uma rota do produto
-// — não usa o `authPlugin` e não conhece o crachá do Plane.
+// ── Customer portal: outside /api/v1 ───────────────────────────────────────
+// The address belongs to the client, not the integration: `/portal?workspace=quality` is what
+// goes in the official letter and the email footer. It is also not a product route
+// — it does not use `authPlugin` and does not know the Plane badge.
 const portalApp = new Elysia().use(corsConfig).onError(errorHandler).use(portalModule);
 
-// ── Trabalhe conosco: inscrição pública de currículo, também fora do /api/v1 ─
+// ── Work with us: public résumé submission, also outside /api/v1 ─
 const trabalheConoscoApp = new Elysia().use(corsConfig).onError(errorHandler).use(trabalheConoscoModule);
 
-// ── Rotas internas do robô do chat: autenticação de serviço, sem usuário ─────
-// Montadas ANTES do apiApp: o `authPlugin` de lá é global e passaria a exigir
-// usuário logado de toda rota registrada depois dele.
+// ── Chat bot internal routes: service authentication, no user ─────
+// Mounted BEFORE apiApp: the `authPlugin` there is global and would start requiring
+// a logged-in user on every route registered after it.
 const internoApp = new Elysia().onError(errorHandler).use(internoChatModule);
 
-// ── Painéis de TV: chave de painel OU sessão, nunca o `authPlugin` global ────
-// Montado ANTES do `apiApp` pelo mesmo motivo das rotas internas: o `authPlugin`
-// de lá exigiria usuário logado, e a TV não tem login.
+// ── TV panels: panel key OR session, never the global `authPlugin` ────
+// Mounted BEFORE `apiApp` for the same reason as the internal routes: the `authPlugin`
+// there would require a logged-in user, and the TV has no login.
 const painelApp = new Elysia().use(corsConfig).onError(errorHandler).use(painelDaTvModule);
 
 export const app = new Elysia().use(authApp).use(portalApp).use(trabalheConoscoApp).use(internoApp).use(painelApp).use(apiApp);
@@ -318,16 +318,16 @@ if (import.meta.main) {
   console.log(`📖 Swagger: http://localhost:${PORT}/api/v1/schema`);
 }
 
-// Expurgo diário dos currículos que passaram do prazo de guarda (LGPD).
+// Daily purge of résumés past their retention period (LGPD).
 if (import.meta.main) scheduleExpurgoDeCurriculos();
 
-// Funções de sistema gravadas em todo espaço, e ações novas do catálogo levadas
-// às funções já existentes (idempotente; edições do admin sobrevivem).
+// System roles written to every workspace, and new catalog actions carried over
+// to the existing roles (idempotent; admin edits survive).
 if (import.meta.main) {
   import("@utils/seed-funcoes")
     .then(({ seedWorkflowRolesForAllWorkspaces }) => seedWorkflowRolesForAllWorkspaces())
-    .then((n) => console.log(`🛡️  Funções sincronizadas em ${n} espaço(s)`))
-    .catch((e) => console.warn("🛡️  Falha ao sincronizar funções:", e?.message ?? e));
+    .then((n) => console.log(`🛡️  Roles synced in ${n} workspace(s)`))
+    .catch((e) => console.warn("🛡️  Failed to sync roles:", e?.message ?? e));
 }
 
 // Ensure full-text search extensions/indexes exist (idempotent, best-effort).

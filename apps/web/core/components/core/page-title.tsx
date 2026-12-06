@@ -16,7 +16,7 @@ export function PageHead(props: PageHeadTitleProps) {
 
   useEffect(() => {
     if (title) {
-      document.title = title ?? "Avião | Ferramenta de gestão de projetos simples, extensível e de código aberto.";
+      document.title = title ?? "Avião | Simple, extensible, open-source project management tool.";
     }
   }, [title]);
 

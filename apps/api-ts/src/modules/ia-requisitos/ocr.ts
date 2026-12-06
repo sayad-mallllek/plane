@@ -1,17 +1,17 @@
 /**
- * Extração de texto das imagens anexadas ao chamado.
+ * Text extraction from the images attached to the ticket.
  *
- * O chamado tem prints, e é neles que costuma estar o texto do erro; o modelo
- * é de texto. Quem extrai é o worker do modelo, em `POST /ocr`.
+ * The ticket has screenshots, and that is where the error text usually is; the model
+ * is text-only. The model's worker does the extraction, at `POST /ocr`.
  *
- * O endpoint pode ainda não existir no serviço: o caminho fica pronto e degrada
- * calado (string vazia), então o anexo entra no contexto só com o nome — que já
- * é informação.
+ * The endpoint may not exist in the service yet: the path is ready and degrades
+ * silently (empty string), so the attachment enters the context with just its name — which is
+ * already information.
  */
 
 import type {ConfigIaRequisitos} from "@modules/ia-requisitos/config";
 
-/** Campos aceitos como texto extraído, em ordem de preferência. */
+/** Fields accepted as extracted text, in order of preference. */
 const CAMPOS_DE_TEXTO = ["texto_extraido", "texto", "text"] as const;
 
 export async function extrairTextoDeImagem(
@@ -33,7 +33,7 @@ export async function extrairTextoDeImagem(
     const campo = CAMPOS_DE_TEXTO.find((c) => typeof corpo?.[c] === "string");
     return campo ? String(corpo[campo]) : "";
   } catch (e: any) {
-    console.warn(`[ia-requisitos] OCR indisponível para "${arquivo.nome}":`, e?.message ?? e);
+    console.warn(`[ia-requisitos] OCR unavailable for "${arquivo.nome}":`, e?.message ?? e);
     return "";
   }
 }

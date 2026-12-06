@@ -1,7 +1,7 @@
 {
   "name": "@mateusseiboth/widgets-aviao",
   "version": "1.0.0",
-  "description": "SDK oficial dos widgets da página inicial do Avião: hooks React, APIs de dados e o contrato com a plataforma.",
+  "description": "Official SDK for Avião home page widgets: React hooks, data APIs and the contract with the platform.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mateusseiboth/plane.git",

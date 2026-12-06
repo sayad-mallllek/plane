@@ -34,8 +34,8 @@ export const ActivityList = observer(function ActivityList(props: Props) {
   const { t } = useTranslation();
   // derived values
   const workspaceId = getWorkspaceBySlug(workspaceSlug?.toString() ?? "")?.id ?? "";
-  // Atividade sem frase sairia como uma linha só com o ícone (ver
-  // `hasActivityMessage`): é melhor não listar do que listar em branco.
+  // An activity without a sentence would come out as a single row with just the icon (see
+  // `hasActivityMessage`): better not to list it than to list it blank.
   const atividades = (activity?.results ?? []).filter((item) => item.field === "comment" || hasActivityMessage(item));
 
   // TODO: refactor this component

@@ -1,7 +1,7 @@
 /**
- * Filtros comuns dos relatórios (`project_ids` em csv, `entity_id`, `date_from`,
- * `date_to`) e os nomes que quase todo relatório precisa resolver. Fonte única:
- * o `index.ts` dos relatórios antigos e os relatórios novos leem daqui.
+ * Common report filters (`project_ids` as csv, `entity_id`, `date_from`,
+ * `date_to`) and the names almost every report needs to resolve. Single source:
+ * the `index.ts` of the old reports and the new reports read from here.
  */
 import prisma from "@db";
 import { Prisma } from "@prisma/client";
@@ -41,11 +41,11 @@ export function parseFilters(query: Query): Filters {
   };
 }
 
-/** Texto opcional da query, sem espaços nas pontas; vazio vira undefined. */
+/** Optional query text, without spaces at the ends; empty becomes undefined. */
 export const readTexto = (valor: unknown): string | undefined =>
   valor ? String(valor).trim() || undefined : undefined;
 
-// Prisma `where` para a tabela Issue a partir dos filtros comuns.
+// Prisma `where` for the Issue table from the common filters.
 export function issueWhere(wsId: string, f: Filters, extra: Record<string, any> = {}) {
   const where: any = { workspaceId: wsId, deletedAt: null, isDraft: false, ...extra };
   if (f.projectIds) where.projectId = { in: f.projectIds };
@@ -58,10 +58,10 @@ export function issueWhere(wsId: string, f: Filters, extra: Record<string, any> 
   return where;
 }
 
-/** Os filtros de sistema e entidade, sem o período (para quem filtra por outra data). */
+/** The system and entity filters, without the period (for whoever filters by another date). */
 export const withoutPeriodo = (f: Filters): Filters => ({ projectIds: f.projectIds, entityId: f.entityId });
 
-// Fragmento SQL com os mesmos filtros, para os $queryRaw (médias temporais).
+// SQL fragment with the same filters, for the $queryRaw calls (time averages).
 export function issueSqlFilter(wsId: string, f: Filters): Prisma.Sql {
   const clauses: Prisma.Sql[] = [
     Prisma.sql`workspace_id = ${wsId}::uuid`,
@@ -90,7 +90,7 @@ export function round(n: number | null | undefined, digits = 2) {
   return Math.round(Number(n) * f) / f;
 }
 
-// Helper p/ mapa de nomes de usuários a partir de uma lista de ids.
+// Helper for the map of user names from a list of ids.
 export async function userNameMap(ids: (string | null | undefined)[]) {
   const clean = [...new Set(ids.filter((x): x is string => !!x))];
   if (!clean.length) return new Map<string, string>();
@@ -101,7 +101,7 @@ export async function userNameMap(ids: (string | null | undefined)[]) {
   return new Map(users.map((u) => [u.id, userName(u)]));
 }
 
-// Helper p/ mapa de nomes de projetos.
+// Helper for the map of project names.
 export async function projectNameMap(wsId: string, ids: string[]) {
   if (!ids.length) return new Map<string, { name: string; identifier: string }>();
   const projects = await prisma.project.findMany({
@@ -111,7 +111,7 @@ export async function projectNameMap(wsId: string, ids: string[]) {
   return new Map(projects.map((p) => [p.id, { name: p.name, identifier: p.identifier }]));
 }
 
-/** `null` vira null e o resto vira o nome; útil para "por" dos marcos. */
+/** `null` becomes null and the rest becomes the name; useful for the milestones "by". */
 export const readNome = (nomes: Map<string, string>, id: string | null) => (id ? (nomes.get(id) ?? "—") : null);
 
 export const toIso = (d: Date | null | undefined) => (d ? d.toISOString() : null);

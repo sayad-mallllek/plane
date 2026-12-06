@@ -1,11 +1,11 @@
 /**
- * Painel de TV do atendimento: os dados são do CHAT, então o api-ts só
- * atravessa o pedido.
+ * Service TV panel: the data belongs to the CHAT, so api-ts only
+ * passes the request through.
  *
- * Por que passar por aqui, e não a TV falar direto com o chat: a chave do
- * painel é do api-ts, e a regra dela precisa existir em um lugar só. A TV
- * conversa com uma origem só (`/api/v1/tv/...`), e o chat confere apenas o
- * segredo de serviço que os dois já compartilham (`CHAT_SERVICE_TOKEN`).
+ * Why go through here, rather than the TV talking directly to the chat: the panel
+ * key belongs to api-ts, and its rule must exist in one place only. The TV
+ * talks to a single origin (`/api/v1/tv/...`), and the chat only checks the
+ * service secret the two already share (`CHAT_SERVICE_TOKEN`).
  */
 
 import { CHAT_INTERNAL_URL } from "@modules/chat-chamado/anexos";
@@ -16,7 +16,7 @@ const TIMEOUT_MS = 8_000;
 
 export class PainelDoChatIndisponivelError extends PainelError {
   constructor() {
-    super("O painel do atendimento está indisponível. Tente em instantes.", 503);
+    super("The service panel is unavailable. Try again shortly.", 503);
   }
 }
 

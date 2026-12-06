@@ -1,11 +1,11 @@
 /**
- * O que se perde ao fechar o chamado, por chamado: comentário em processamento
- * (a análise da IA e a gravação levam alguns segundos) e comentário escrito e
- * ainda não enviado. Quem fechava o peek nesses casos perdia o texto sem aviso.
- * O peek e a página consultam este registro antes de sair.
+ * What gets lost when closing the ticket, per ticket: a comment being processed
+ * (the AI analysis and saving take a few seconds) and a comment written but
+ * not yet sent. Whoever closed the peek in those cases lost the text without warning.
+ * The peek and the page consult this registry before leaving.
  *
- * O processamento é uma contagem, não um booleano: dois envios no mesmo chamado
- * só liberam quando os dois terminam.
+ * Processing is a count, not a boolean: two submissions on the same ticket
+ * only release when both finish.
  */
 import { action, computed, makeObservable, observable } from "mobx";
 
@@ -48,7 +48,7 @@ export class ComentariosEmProcessamento {
     this.rascunhos.delete(issueId);
   };
 
-  /** Esperar vence descartar: com o envio em curso, o aviso é para aguardar. */
+  /** Waiting beats discarding: with a submission in progress, the notice is to wait. */
   readAvisoDeSaida = (issueId: string): TAvisoDeSaida | null => {
     if (this.isProcessando(issueId)) return "processando";
     if (this.rascunhos.has(issueId)) return "rascunho";

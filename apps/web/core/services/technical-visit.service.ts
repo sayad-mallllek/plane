@@ -1,6 +1,6 @@
 /**
- * Visitas técnicas (`/workspaces/:slug/technical-visits/`). Erros de escrita
- * sobem com o corpo da API (`{detail, errors}`) para a tela pôr cada um no campo.
+ * Technical visits (`/workspaces/:slug/technical-visits/`). Write errors
+ * bubble up with the API body (`{detail, errors}`) so the screen can put each one in its field.
  */
 import { API_BASE_URL } from "@plane/constants";
 import type { TPaginatedVisits, TTechnicalVisit } from "@/components/technical-visits/types";
@@ -19,7 +19,7 @@ export class TechnicalVisitService extends APIService {
     return `/api/workspaces/${slug}/technical-visits/${sufixo}`;
   }
 
-  /** Endereço do anexo para um `<img>`: a sessão vai pelo cookie, como nas imagens do editor. */
+  /** Attachment address for an `<img>`: the session goes via cookie, as with editor images. */
   getAttachmentSrc(slug: string, visitId: string, attachmentId: string) {
     return `${API_BASE_URL}${this.url(slug, `${visitId}/attachments/${attachmentId}/`)}`;
   }

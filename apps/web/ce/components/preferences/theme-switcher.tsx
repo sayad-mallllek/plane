@@ -62,12 +62,12 @@ export const ThemeSwitcher = observer(function ThemeSwitcher(props: {
         setPromiseToast(updatePromise, {
           loading: "Updating theme...",
           success: {
-            title: "Tema atualizado",
-            message: () => "Recarregando para aplicar as alterações...",
+            title: "Theme updated",
+            message: () => "Reloading to apply the changes...",
           },
           error: {
-            title: "Erro!",
-            message: () => "Não foi possível atualizar o tema. Tente novamente.",
+            title: "Error!",
+            message: () => "Could not update the theme. Please try again.",
           },
         });
         // Wait for the promise to resolve, then reload after showing toast

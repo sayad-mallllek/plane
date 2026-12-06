@@ -131,7 +131,7 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
               <Breadcrumbs.Item
                 component={
                   <BreadcrumbLink
-                    label="Módulos"
+                    label="Modules"
                     href={`/${workspaceSlug}/projects/${projectId}/modules/`}
                     icon={<ModuleIcon className="h-4 w-4 text-tertiary" />}
                     isLast
@@ -158,7 +158,7 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
               <Tooltip
                 isMobile={isMobile}
                 tooltipContent={`There are ${workItemsCount} ${
-                  workItemsCount > 1 ? "chamados" : "chamado"
+                  workItemsCount > 1 ? "tickets" : "ticket"
                 } in this module`}
                 position="bottom"
               >
@@ -170,9 +170,9 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
           </div>
         </Header.LeftItem>
         <Header.RightItem className="items-center">
-          {/* Antes escondida no celular (`hidden md:flex`): sem ela não havia como
-              filtrar nem trocar de layout fora do desktop. Os controles se
-              compactam para ícone e o excedente rola na horizontal. */}
+          {/* Previously hidden on mobile (`hidden md:flex`): without it there was no way to
+              filter or switch layouts outside desktop. The controls
+              collapse to icons and the overflow scrolls horizontally. */}
           <div className="flex min-w-0 gap-2 overflow-x-auto scrollbar-hide">
             <div className="hidden @4xl:flex">
               <LayoutSelection
@@ -202,7 +202,7 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
             </div>
             {moduleId && <WorkItemFiltersToggle entityType={EIssuesStoreType.MODULE} entityId={moduleId} />}
             <FiltersDropdown
-              title="Exibir"
+              title="Display"
               placement="bottom-end"
               miniIcon={<SlidersHorizontal className="size-3.5" />}
             >
@@ -224,7 +224,7 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
           {canUserCreateIssue ? (
             <>
               <Button className="hidden md:block" onClick={() => setAnalyticsModal(true)} variant="secondary" size="lg">
-                <span className="hidden @4xl:flex">Análises</span>
+                <span className="hidden @4xl:flex">Analytics</span>
                 <span className="@4xl:hidden">
                   <ChartNoAxesColumn className="size-3.5" />
                 </span>
@@ -238,7 +238,7 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
                 }}
                 data-ph-element={WORK_ITEM_TRACKER_ELEMENTS.HEADER_ADD_BUTTON.MODULE}
               >
-                Adicionar chamado
+                Add ticket
               </Button>
             </>
           ) : (

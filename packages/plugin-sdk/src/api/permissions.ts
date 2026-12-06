@@ -5,7 +5,7 @@ import { currentWorkspaceSlug, sdkRequest } from "../http";
 // resolves the effective permissions of the current user. Authorization is always
 // re-enforced server-side (gateway + the plugin's own backend) — this is for UX.
 //
-// Sem `workspaceSlug`, vale o workspace em que o plugin está aberto (initializeSDK).
+// Without `workspaceSlug`, the workspace the plugin is open in applies (initializeSDK).
 
 let _cache: { key: string; list: string[]; at: number } | null = null;
 const TTL = 30_000;

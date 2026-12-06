@@ -1,376 +1,376 @@
 import type { WidgetPermission } from "../contrato";
 
-/** Página de uma listagem do gateway. A numeração começa em 0. */
+/** A page of a gateway listing. Numbering starts at 0. */
 export interface PaginatedResponse<T> {
-  /** Itens da página. */
+  /** Items on the page. */
   data: T[];
-  /** Número da página devolvida, a partir de 0. */
+  /** Number of the returned page, starting at 0. */
   page: number;
-  /** Total de itens em todas as páginas. */
+  /** Total items across all pages. */
   total: number;
-  /** Quantidade de páginas com o `limit` usado. */
+  /** Number of pages with the `limit` used. */
   total_pages: number;
 }
 
-/** Etapa (estado) de um chamado. */
+/** Stage (state) of a ticket. */
 export interface WorkerItemState {
-  /** Id da etapa. */
+  /** Stage id. */
   id: string;
-  /** Nome exibido da etapa, por exemplo "Em atendimento". */
+  /** Displayed stage name, for example "Em atendimento". */
   name: string;
-  /** Grupo da etapa: backlog, unstarted, started, completed ou cancelled. */
+  /** Stage group: backlog, unstarted, started, completed or cancelled. */
   group: string;
 }
 
-/** Chamado, como o gateway devolve. */
+/** Ticket, as the gateway returns it. */
 export interface WorkerItem {
-  /** Id do chamado. */
+  /** Ticket id. */
   id: string;
-  /** Número sequencial do chamado dentro do sistema (o 42 de SUP-42). */
+  /** Sequential number of the ticket within the system (the 42 in SUP-42). */
   sequence_id: number;
-  /** Título do chamado. */
+  /** Ticket title. */
   name: string;
-  /** Descrição em HTML, quando o gateway a inclui. */
+  /** Description in HTML, when the gateway includes it. */
   description_html?: string | null;
-  /** Prioridade do chamado. */
+  /** Ticket priority. */
   priority: "urgent" | "high" | "medium" | "low" | "none";
-  /** Etapa atual, ou null quando não há etapa. */
+  /** Current stage, or null when there is no stage. */
   state: WorkerItemState | null;
-  /** Responsáveis pelo chamado. */
+  /** Ticket assignees. */
   assignees: Array<{ id: string; display_name: string; email?: string }>;
-  /** Etiquetas do chamado. */
+  /** Ticket labels. */
   labels: Array<{ id: string; name: string; color: string }>;
-  /** Entidade (cliente) do chamado, ou null. */
+  /** Entity (client) of the ticket, or null. */
   entity_id: string | null;
-  /** Sistema (projeto) do chamado. */
+  /** System (project) of the ticket. */
   project_id: string;
-  /** Espaço do chamado. */
+  /** Space of the ticket. */
   workspace_id: string;
-  /** Criação, em ISO 8601. */
+  /** Creation, in ISO 8601. */
   created_at: string;
-  /** Última alteração, em ISO 8601. */
+  /** Last change, in ISO 8601. */
   updated_at: string;
-  /** Conclusão, em ISO 8601, ou null se está aberto. */
+  /** Completion, in ISO 8601, or null if it is open. */
   completed_at: string | null;
 }
 
-/** Filtros da listagem de chamados. Todos opcionais. */
+/** Filters of the ticket listing. All optional. */
 export interface WorkerItemFilters {
-  /** Espaço da consulta. Sem ele, vale o espaço em que o widget está aberto. */
+  /** Query space. Without it, the space the widget is open in applies. */
   workspace_slug?: string;
-  /** Só os chamados desta entidade (cliente). */
+  /** Only tickets of this entity (client). */
   entity_id?: string;
-  /** Só os chamados com etapa deste grupo: backlog, unstarted, started, completed ou cancelled. */
+  /** Only tickets with a stage in this group: backlog, unstarted, started, completed or cancelled. */
   status?: string;
-  /** Só os chamados deste responsável. */
+  /** Only tickets of this assignee. */
   assignee_id?: string;
-  /** Busca no título e no número do chamado. */
+  /** Search in the ticket title and number. */
   search?: string;
-  /** Página, a partir de 0. Padrão: 0. */
+  /** Page, starting at 0. Default: 0. */
   page?: number;
-  /** Itens por página. Padrão: 20; máximo: 100. */
+  /** Items per page. Default: 20; maximum: 100. */
   limit?: number;
 }
 
-/** Totais de chamados. */
+/** Ticket totals. */
 export interface WorkerItemStats {
-  /** Todos os chamados visíveis. */
+  /** All visible tickets. */
   total: number;
-  /** Chamados abertos. */
+  /** Open tickets. */
   open: number;
-  /** Chamados concluídos ou cancelados. */
+  /** Completed or cancelled tickets. */
   closed: number;
-  /** Quantidade por prioridade (urgent, high, medium, low, none). */
+  /** Count by priority (urgent, high, medium, low, none). */
   by_priority: Record<string, number>;
 }
 
-/** Solicitação da triagem (intake). */
+/** Triage request (intake). */
 export interface Intake {
-  /** Id da solicitação. */
+  /** Request id. */
   id: string;
-  /** Título da solicitação. */
+  /** Request title. */
   name: string;
-  /** Descrição em texto, ou null. */
+  /** Description as text, or null. */
   description: string | null;
-  /** Sistema (projeto) da triagem. */
+  /** System (project) of the triage. */
   project_id: string;
-  /** Espaço da solicitação. */
+  /** Space of the request. */
   workspace_id: string;
-  /** Criação, em ISO 8601. */
+  /** Creation, in ISO 8601. */
   created_at: string;
-  /** Última alteração, em ISO 8601. */
+  /** Last change, in ISO 8601. */
   updated_at: string;
 }
 
-/** Filtros da listagem de solicitações. Todos opcionais. */
+/** Filters of the request listing. All optional. */
 export interface IntakeFilters {
-  /** Espaço da consulta. Sem ele, vale o espaço em que o widget está aberto. */
+  /** Query space. Without it, the space the widget is open in applies. */
   workspace_slug?: string;
-  /** Só as solicitações deste sistema (projeto). */
+  /** Only requests of this system (project). */
   project_id?: string;
-  /** Reservado: o gateway ainda não filtra por situação. */
+  /** Reserved: the gateway does not filter by status yet. */
   status?: number;
-  /** Página, a partir de 0. Padrão: 0. */
+  /** Page, starting at 0. Default: 0. */
   page?: number;
-  /** Itens por página. Padrão: 20; máximo: 100. */
+  /** Items per page. Default: 20; maximum: 100. */
   limit?: number;
 }
 
-/** Totais de solicitações. */
+/** Request totals. */
 export interface IntakeStats {
-  /** Todas as solicitações visíveis. */
+  /** All visible requests. */
   total: number;
 }
 
-/** Chamado na visão resumida de ações. */
+/** Ticket in the summarized actions view. */
 export interface Action {
-  /** Id do chamado. */
+  /** Ticket id. */
   id: string;
-  /** Título do chamado. */
+  /** Ticket title. */
   name: string;
-  /** Prioridade do chamado. */
+  /** Ticket priority. */
   priority: string;
-  /** Etapa atual, ou null. */
+  /** Current stage, or null. */
   state: WorkerItemState | null;
-  /** Entidade (cliente) do chamado, ou null. */
+  /** Entity (client) of the ticket, or null. */
   entity_id: string | null;
-  /** Criação, em ISO 8601. */
+  /** Creation, in ISO 8601. */
   created_at: string;
-  /** Última alteração, em ISO 8601. */
+  /** Last change, in ISO 8601. */
   updated_at: string;
 }
 
-/** Filtros da listagem de ações. Todos opcionais. */
+/** Filters of the action listing. All optional. */
 export interface ActionFilters {
-  /** Espaço da consulta. Sem ele, vale o espaço em que o widget está aberto. */
+  /** Query space. Without it, the space the widget is open in applies. */
   workspace_slug?: string;
-  /** Só as ações desta entidade (cliente). */
+  /** Only actions of this entity (client). */
   entity_id?: string;
-  /** Só as ações deste responsável. */
+  /** Only actions of this assignee. */
   assignee_id?: string;
-  /** Página, a partir de 0. Padrão: 0. */
+  /** Page, starting at 0. Default: 0. */
   page?: number;
-  /** Itens por página. Padrão: 20; máximo: 100. */
+  /** Items per page. Default: 20; maximum: 100. */
   limit?: number;
 }
 
-/** Totais de ações. */
+/** Action totals. */
 export interface ActionStats {
-  /** Todas as ações visíveis. */
+  /** All visible actions. */
   total: number;
-  /** Ações abertas. */
+  /** Open actions. */
   open: number;
-  /** Ações concluídas ou canceladas. */
+  /** Completed or cancelled actions. */
   closed: number;
 }
 
-/** Visão geral do espaço. */
+/** Space overview. */
 export interface StatsOverview {
-  /** Todos os chamados visíveis. */
+  /** All visible tickets. */
   worker_items_total: number;
-  /** Chamados abertos. */
+  /** Open tickets. */
   worker_items_open: number;
-  /** Chamados concluídos ou cancelados. */
+  /** Completed or cancelled tickets. */
   worker_items_closed: number;
-  /** Solicitações da triagem. */
+  /** Triage requests. */
   intakes_total: number;
-  /** Ações (chamados na visão resumida). */
+  /** Actions (tickets in the summarized view). */
   actions_total: number;
 }
 
-/** Totais de chamados de uma entidade. */
+/** Ticket totals of an entity. */
 export interface EntityStats {
-  /** Entidade consultada. */
+  /** Queried entity. */
   entity_id: string;
-  /** Todos os chamados da entidade. */
+  /** All tickets of the entity. */
   total: number;
-  /** Chamados abertos. */
+  /** Open tickets. */
   open: number;
-  /** Chamados concluídos ou cancelados. */
+  /** Completed or cancelled tickets. */
   closed: number;
 }
 
-/** Movimento de chamados num período. */
+/** Ticket activity in a period. */
 export interface PeriodStats {
-  /** Início do período, como foi pedido. */
+  /** Start of the period, as requested. */
   start_date: string;
-  /** Fim do período, como foi pedido. */
+  /** End of the period, as requested. */
   end_date: string;
-  /** Chamados criados no período. */
+  /** Tickets created in the period. */
   worker_items_created: number;
-  /** Chamados concluídos no período. */
+  /** Tickets completed in the period. */
   worker_items_completed: number;
 }
 
-/** Pessoa (membro do espaço ou a pessoa logada). */
+/** Person (member of the space or the signed-in person). */
 export interface User {
-  /** Id da pessoa. */
+  /** Person id. */
   id: string;
-  /** E-mail. */
+  /** Email. */
   email: string;
-  /** Nome de exibição. */
+  /** Display name. */
   display_name: string;
-  /** Primeiro nome. */
+  /** First name. */
   first_name?: string;
-  /** Sobrenome. */
+  /** Last name. */
   last_name?: string;
-  /** Endereço da foto, ou null. */
+  /** Photo URL, or null. */
   avatar_url: string | null;
 }
 
-/** Filtros da listagem de pessoas. Todos opcionais. */
+/** Filters of the people listing. All optional. */
 export interface UserFilters {
-  /** Busca no e-mail e no nome de exibição. */
+  /** Search in the email and display name. */
   search?: string;
-  /** Página, a partir de 0. Padrão: 0. */
+  /** Page, starting at 0. Default: 0. */
   page?: number;
-  /** Itens por página. Padrão: 20; máximo: 100. */
+  /** Items per page. Default: 20; maximum: 100. */
   limit?: number;
 }
 
-/** Entidade (cliente atendido). */
+/** Entity (client served). */
 export interface Entity {
-  /** Id da entidade. */
+  /** Entity id. */
   id: string;
-  /** Nome da entidade. */
+  /** Entity name. */
   name: string;
-  /** Código do tipo da entidade, ou null. */
+  /** Entity type code, or null. */
   entity_type: number | null;
-  /** Cidade, ou null. */
+  /** City, or null. */
   city: string | null;
-  /** UF, ou null. */
+  /** State (UF), or null. */
   state: string | null;
-  /** Espaço da entidade. */
+  /** Space of the entity. */
   workspace_id: string;
-  /** Criação, em ISO 8601. */
+  /** Creation, in ISO 8601. */
   created_at: string;
 }
 
-/** Filtros da listagem de entidades. Todos opcionais. */
+/** Filters of the entity listing. All optional. */
 export interface EntityFilters {
-  /** Espaço da consulta. Sem ele, vale o espaço em que o widget está aberto. */
+  /** Query space. Without it, the space the widget is open in applies. */
   workspace_slug?: string;
-  /** Busca no nome. */
+  /** Search in the name. */
   search?: string;
-  /** Inclui entidades inativas e congeladas. Padrão: só as ativas. */
+  /** Includes inactive and frozen entities. Default: active ones only. */
   include_inactive?: boolean;
-  /** Página, a partir de 0. Padrão: 0. */
+  /** Page, starting at 0. Default: 0. */
   page?: number;
-  /** Itens por página. Padrão: 20; máximo: 100. */
+  /** Items per page. Default: 20; maximum: 100. */
   limit?: number;
 }
 
-/** Parâmetros de `statsApi.period`. */
+/** Parameters of `statsApi.period`. */
 export interface PeriodFilters {
-  /** Início do período (AAAA-MM-DD). */
+  /** Start of the period (YYYY-MM-DD). */
   start_date: string;
-  /** Fim do período (AAAA-MM-DD). */
+  /** End of the period (YYYY-MM-DD). */
   end_date: string;
-  /** Espaço da consulta. Sem ele, vale o espaço em que o widget está aberto. */
+  /** Query space. Without it, the space the widget is open in applies. */
   workspace_slug?: string;
 }
 
-/** Configuração de `uiApi.modal`. */
+/** Configuration of `uiApi.modal`. */
 export interface ModalConfig {
-  /** Título do modal. */
+  /** Modal title. */
   title: string;
-  /** Conteúdo: texto ou elemento React. */
+  /** Content: text or React element. */
   content: React.ReactNode | string;
-  /** Chamado quando o modal fecha. */
+  /** Called when the modal closes. */
   onClose?: () => void;
-  /** Largura do modal. Padrão: md. */
+  /** Modal width. Default: md. */
   size?: "sm" | "md" | "lg";
 }
 
-/** Configuração de `uiApi.drawer`. */
+/** Configuration of `uiApi.drawer`. */
 export interface DrawerConfig {
-  /** Título da gaveta. */
+  /** Drawer title. */
   title: string;
-  /** Conteúdo: texto ou elemento React. */
+  /** Content: text or React element. */
   content: React.ReactNode | string;
-  /** Chamado quando a gaveta fecha. */
+  /** Called when the drawer closes. */
   onClose?: () => void;
-  /** Lado em que a gaveta abre. Padrão: right. */
+  /** Side the drawer opens on. Default: right. */
   position?: "left" | "right";
 }
 
-/** Configuração de `uiApi.confirm`. */
+/** Configuration of `uiApi.confirm`. */
 export interface ConfirmConfig {
-  /** Título da confirmação. */
+  /** Confirmation title. */
   title: string;
-  /** Pergunta mostrada à pessoa. */
+  /** Question shown to the person. */
   message: string;
-  /** Texto do botão de confirmar. Padrão: Confirmar. */
+  /** Confirm button text. Default: Confirm. */
   confirmLabel?: string;
-  /** Texto do botão de cancelar. Padrão: Cancelar. */
+  /** Cancel button text. Default: Cancel. */
   cancelLabel?: string;
-  /** Chamado quando a pessoa confirma. */
+  /** Called when the person confirms. */
   onConfirm: () => void;
-  /** Chamado quando a pessoa cancela. */
+  /** Called when the person cancels. */
   onCancel?: () => void;
 }
 
-/** Opções de `initializeSDK`. A home já chama por você; use só em desenvolvimento e testes. */
+/** Options of `initializeSDK`. The home page already calls it for you; use only in development and tests. */
 export interface SDKInitOptions {
-  /** Origem da plataforma, por exemplo `https://chamados.empresa.com.br`. */
+  /** Platform origin, for example `https://tickets.company.com`. */
   baseUrl: string;
-  /** Id do widget, enviado no cabeçalho X-Widget-Id. */
+  /** Widget id, sent in the X-Widget-Id header. */
   widgetId: string;
-  /** Workspace em que o widget está aberto; vai como `workspace_slug` em toda chamada. */
+  /** Workspace the widget is open in; goes as `workspace_slug` in every call. */
   workspaceSlug?: string;
 }
 
-/** Tamanho de um widget na grade da página inicial, em fração da largura: 1/3, 1/2, 2/3 ou 1/1. */
+/** Size of a widget in the home page grid, as a fraction of the width: 1/3, 1/2, 2/3 or 1/1. */
 export type WidgetSize = "1/3" | "1/2" | "2/3" | "1/1";
 
 /**
- * Conteúdo do `manifest.json` do pacote. Campos de plugin (`slug`,
- * `contributions`, `configSchema`) não valem para widget: o envio os ignora.
+ * Content of the package's `manifest.json`. Plugin fields (`slug`,
+ * `contributions`, `configSchema`) do not apply to widgets: the upload ignores them.
  * @example
  * {
- *   "name": "Fila do suporte",
+ *   "name": "Support queue",
  *   "version": "1.0.0",
- *   "author": "Equipe de TI",
+ *   "author": "IT team",
  *   "entry": "widget.js",
- *   "description": "Chamados em atendimento, do mais recente para o mais antigo.",
+ *   "description": "Tickets in service, from most recent to oldest.",
  *   "permissions": ["worker-items.read", "stats.read"],
- *   "title": "Fila do suporte",
+ *   "title": "Support queue",
  *   "defaultSize": "1/2"
  * }
  */
 export interface WidgetManifest {
-  /** Nome do widget. Junto com `version`, identifica o pacote: o mesmo par não entra duas vezes. Até 255 caracteres. */
+  /** Widget name. Together with `version`, it identifies the package: the same pair cannot be uploaded twice. Up to 255 characters. */
   name: string;
-  /** Versão semver `major.minor.patch`, só números (1.0.0). Outro formato recusa o pacote. */
+  /** Semver version `major.minor.patch`, digits only (1.0.0). Any other format rejects the package. */
   version: string;
-  /** Quem fez o widget. Aparece no cartão e na administração. Até 255 caracteres. */
+  /** Who made the widget. Shown on the card and in the administration. Up to 255 characters. */
   author: string;
-  /** Caminho, dentro do zip, do módulo ES com o componente React no export default. Ex.: widget.js. */
+  /** Path, inside the zip, of the ES module with the React component as default export. E.g.: widget.js. */
   entry: string;
-  /** Uma frase sobre o widget, mostrada em Gerenciar widgets. */
+  /** One sentence about the widget, shown in Manage widgets. */
   description?: string;
-  /** Permissões pedidas ao gateway, entre as de WIDGET_PERMISSIONS. Permissão desconhecida recusa o pacote. */
+  /** Permissions requested from the gateway, from those in WIDGET_PERMISSIONS. An unknown permission rejects the package. */
   permissions?: WidgetPermission[];
-  /** Título do cartão na home. Sem ele, vale o `name`. Até 80 caracteres. */
+  /** Card title on the home page. Without it, `name` applies. Up to 80 characters. */
   title?: string;
-  /** Tamanho com que o widget entra na grade: 1/3, 1/2, 2/3 ou 1/1. Sem ele, 1/2. Outro valor recusa o pacote. */
+  /** Size the widget enters the grid with: 1/3, 1/2, 2/3 or 1/1. Without it, 1/2. Any other value rejects the package. */
   defaultSize?: WidgetSize;
 }
 
-/** Props que a home entrega ao componente do widget. */
+/** Props the home page passes to the widget component. */
 export interface WidgetHomeProps {
-  /** Tamanho atual do cartão na grade, para o widget adaptar o conteúdo. */
+  /** Current size of the card in the grid, for the widget to adapt its content. */
   size: WidgetSize;
 }
 
-/** Retorno de todo hook de dados do SDK. */
+/** Return value of every SDK data hook. */
 export interface WidgetQueryResult<T> {
-  /** O dado carregado, ou null enquanto carrega e quando falha. */
+  /** The loaded data, or null while loading and on failure. */
   data: T | null;
-  /** true enquanto a consulta está em andamento. */
+  /** true while the query is in progress. */
   loading: boolean;
-  /** Mensagem do erro da última consulta, ou null. */
+  /** Error message of the last query, or null. */
   error: string | null;
-  /** Refaz a consulta com os mesmos parâmetros. */
+  /** Re-runs the query with the same parameters. */
   refetch: () => void;
 }

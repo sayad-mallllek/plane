@@ -12,9 +12,9 @@ import { MuralRecadoFormModal } from "./recado-form-modal";
 import { MuralRecadoModal } from "./recado-modal";
 
 /**
- * Estado dos modais do mural: recado aberto e formulário (novo ou edição). Home
- * e página usam o mesmo. `inicial` é o recado do link (`?recado=`), aberto até
- * ser fechado uma vez.
+ * State of the message board modals: open message and form (new or edit). Home
+ * and page use the same one. `inicial` is the message from the link (`?recado=`), open until
+ * it is closed once.
  */
 export function useMuralModais(inicial?: TMuralRecado) {
   const [selecionado, setSelecionado] = useState<TMuralRecado | undefined>();

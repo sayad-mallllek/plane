@@ -1,19 +1,19 @@
 import { sortBy } from "lodash-es";
 
 /**
- * O quadro de "Todos os chamados" por etapa (`state_detail.name`, 23/11/2026).
+ * The "All tickets" board by stage (`state_detail.name`, 11/23/2026).
  *
- * Por grupo de estado, Em Análise, Em Desenvolvimento e Em Teste se misturavam
- * em "Em andamento", e a Triagem não tinha coluna. Cada sistema tem o seu id
- * para a mesma etapa, então a coluna é o NOME (o backend agrupa por
- * `state__name`). Arrastar grava o estado de mesmo nome no sistema do chamado.
+ * By state group, Em Análise, Em Desenvolvimento and Em Teste were mixed
+ * into "Em andamento", and Triagem had no column. Each system has its own id
+ * for the same stage, so the column is the NAME (the backend groups by
+ * `state__name`). Dragging writes the state of the same name in the ticket's system.
  */
 
 type EstadoDaEtapa = { id: string; name: string; group: string; sequence: number; project_id: string };
 
 export type EtapaDoQuadro<E extends EstadoDaEtapa = EstadoDaEtapa> = { nome: string; estado: E };
 
-/** Uma coluna por nome, na ordem das etapas (menor `sequence`): a Triagem vem primeiro. */
+/** One column per name, in stage order (lowest `sequence`): Triagem comes first. */
 export const buildEtapasDoQuadro = <E extends EstadoDaEtapa>(estados: E[]): EtapaDoQuadro<E>[] => {
   const porNome = new Map<string, E>();
   for (const estado of sortBy(estados, (item) => item.sequence)) {
@@ -22,11 +22,11 @@ export const buildEtapasDoQuadro = <E extends EstadoDaEtapa>(estados: E[]): Etap
   return [...porNome.entries()].map(([nome, estado]) => ({ nome, estado }));
 };
 
-/** O estado de mesmo nome no sistema do chamado: é ele que o arrastar grava. */
+/** The state with the same name in the ticket's system: it is what dragging writes. */
 export const findEstadoDaEtapa = (estados: EstadoDaEtapa[], projectId: string, nome: string): string | undefined =>
   estados.find((estado) => estado.project_id === projectId && estado.name === nome)?.id;
 
-/** As etapas que o filtro de estado deixa passar, pelo nome; sem filtro, todas. */
+/** The stages the state filter lets through, by name; with no filter, all of them. */
 export const readEtapasPermitidas = (
   idsDoFiltro: string[] | undefined,
   readNome: (id: string) => string | undefined
@@ -35,5 +35,5 @@ export const readEtapasPermitidas = (
   return [...new Set(idsDoFiltro.map(readNome).filter((nome): nome is string => !!nome))];
 };
 
-/** As colunas do quadro por grupo de estado: a Triagem também, primeiro. */
+/** The board columns by state group: Triagem too, first. */
 export const readChavesDosGruposDoQuadro = <G extends string>(grupos: G[]): (G | "triage")[] => ["triage", ...grupos];

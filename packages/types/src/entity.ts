@@ -6,7 +6,7 @@
 
 /**
  * Entity = the customer/organization a work item belongs to
- * (Prefeitura, Câmara, Escola, ...).
+ * (City Hall, City Council, School, ...).
  */
 export type TEntity = {
   id: string;
@@ -63,8 +63,8 @@ export type TFrozenMember = {
 };
 
 /**
- * Responsável = the flesh-and-blood person inside an entity (prefeito,
- * secretário, técnico de T.I., usuário do sistema). Contract:
+ * Responsável (contact) = the flesh-and-blood person inside an entity (mayor,
+ * secretary, IT technician, system user). Contract:
  * `.claude/CONTRATO_RESPONSAVEIS.md`.
  */
 export type TEntityContact = {
@@ -96,7 +96,7 @@ export type TEntityContact = {
   updated_at?: string;
 };
 
-/** Papel do responsável dentro do órgão (Prefeito, Secretário, Técnico T.I.). */
+/** Role of the contact inside the organization (Mayor, Secretary, IT Technician). */
 export type TEntityContactType = {
   id: string;
   name: string;

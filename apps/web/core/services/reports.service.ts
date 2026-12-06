@@ -2,9 +2,9 @@ import { API_BASE_URL } from "@plane/constants";
 import { APIService } from "@/services/api.service";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Serviço dos relatórios gerenciais — 1 método por endpoint do módulo `reports`
-// do backend (apps/api-ts/src/modules/reports). Todos aceitam filtros opcionais
-// de período (date_from/date_to), projeto (project_ids) e entidade (entity_id).
+// Management reports service — 1 method per endpoint of the backend's
+// `reports` module (apps/api-ts/src/modules/reports). All accept optional filters
+// for period (date_from/date_to), project (project_ids) and entity (entity_id).
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type ReportFilters = {
@@ -21,7 +21,7 @@ export type ReportFilters = {
   etapa?: string;
   funcao?: string;
   setor?: string;
-  /** Amostra por pessoa no analítico por usuário. */
+  /** Sample per person in the per-user breakdown. */
   por_usuario?: number;
   page?: number;
   per_page?: number;
@@ -83,8 +83,8 @@ export class ReportsService extends APIService {
   }
 
   /**
-   * Os chamados de uma pessoa no analítico por usuário, paginados. A listagem
-   * do relatório traz só uma amostra por pessoa; o resto vem por aqui.
+   * A person's tickets in the per-user breakdown, paginated. The report
+   * listing brings only a sample per person; the rest comes from here.
    */
   chamadosDoUsuario<T = any>(slug: string, userId: string, params?: ReportFilters): Promise<T> {
     return this.get(`/api/workspaces/${slug}/reports/milestones-by-user/${userId}/`, { params })
@@ -94,7 +94,7 @@ export class ReportsService extends APIService {
       });
   }
 
-  /** Igual a `byReportId`, mas deixa o erro subir: a tela mostra o motivo (sem permissão, filtro inválido). */
+  /** Same as `byReportId`, but lets the error bubble up: the screen shows the reason (no permission, invalid filter). */
   load<T = any>(slug: string, reportId: string, params?: ReportFilters): Promise<T> {
     return this.get(`/api/workspaces/${slug}/reports/${reportId}/`, { params })
       .then((res) => res?.data as T)

@@ -31,11 +31,11 @@ import { auditService, type TAuditFilters, type TAuditLog } from "@/services/aud
 import { AuditoriaWorkspaceSettingsHeader } from "./header";
 
 /**
- * Campo de seleção dos filtros da trilha.
+ * Select field for the audit trail filters.
  *
- * Usa o `CustomSelect` do design system em vez do `<select>` nativo: o nativo
- * não herda o tema, e no modo escuro o menu abria com fundo branco e texto
- * branco — praticamente ilegível.
+ * Uses the design system `CustomSelect` instead of the native `<select>`: the native one
+ * does not inherit the theme, and in dark mode the menu opened with a white background and white
+ * text, practically unreadable.
  */
 function FiltroSelect(props: {
   id: string;
@@ -70,63 +70,63 @@ function FiltroSelect(props: {
   );
 }
 
-/** Rótulos em português para o vocabulário fechado da trilha. */
+/** Labels for the closed vocabulary of the audit trail. */
 const ACTION_LABELS: Record<string, string> = {
-  view: "Visualizou",
-  list: "Listou",
-  create: "Criou",
-  update: "Alterou",
-  delete: "Excluiu",
-  print: "Imprimiu",
-  export: "Exportou",
-  download: "Baixou",
-  comment: "Comentou",
-  state_change: "Mudou o estado",
-  assign: "Atribuiu",
-  close: "Encerrou",
-  reopen: "Reabriu",
-  login: "Entrou no sistema",
-  login_failed: "Falha de login",
-  logout: "Saiu do sistema",
-  permission_change: "Alterou permissão",
-  freeze: "Congelou",
-  unfreeze: "Descongelou",
-  password_change: "Trocou a senha",
-  password_reset_request: "Pediu nova senha",
-  send: "Enviou",
+  view: "Viewed",
+  list: "Listed",
+  create: "Created",
+  update: "Updated",
+  delete: "Deleted",
+  print: "Printed",
+  export: "Exported",
+  download: "Downloaded",
+  comment: "Commented",
+  state_change: "Changed the state",
+  assign: "Assigned",
+  close: "Closed",
+  reopen: "Reopened",
+  login: "Logged in",
+  login_failed: "Login failed",
+  logout: "Logged out",
+  permission_change: "Changed permission",
+  freeze: "Froze",
+  unfreeze: "Unfroze",
+  password_change: "Changed the password",
+  password_reset_request: "Requested a new password",
+  send: "Sent",
 };
 
 const ENTITY_LABELS: Record<string, string> = {
-  issue: "Chamado",
-  intake: "Solicitação",
-  comment: "Comentário",
-  attachment: "Anexo",
-  project: "Projeto",
-  workspace: "Espaço de trabalho",
-  member: "Membro",
-  user: "Usuário",
-  entity: "Entidade",
-  entity_contact: "Responsável",
-  entity_contact_type: "Tipo de responsável",
-  technical_visit: "Visita técnica",
-  page: "Página",
-  cycle: "Ciclo",
-  module: "Módulo",
-  report: "Relatório",
-  chat_session: "Atendimento",
-  chat_attendant: "Atendente",
-  chat_disparo: "Disparo de mensagens",
-  audit_log: "Trilha de auditoria",
-  panel_key: "Chave de painel",
-  ouvidoria: "Ouvidoria",
-  curriculo: "Currículo",
+  issue: "Ticket",
+  intake: "Request",
+  comment: "Comment",
+  attachment: "Attachment",
+  project: "Project",
+  workspace: "Workspace",
+  member: "Member",
+  user: "User",
+  entity: "Entity",
+  entity_contact: "Contact",
+  entity_contact_type: "Contact type",
+  technical_visit: "Technical visit",
+  page: "Page",
+  cycle: "Cycle",
+  module: "Module",
+  report: "Report",
+  chat_session: "Conversation",
+  chat_attendant: "Agent",
+  chat_disparo: "Bulk messaging",
+  audit_log: "Audit trail",
+  panel_key: "Panel key",
+  ouvidoria: "Ombudsman",
+  curriculo: "Résumé",
 };
 
 const PAGE_SIZE = 50;
 
 function formatDateTime(value: string): string {
   const date = new Date(value);
-  return isNaN(date.getTime()) ? value : date.toLocaleString("pt-BR");
+  return isNaN(date.getTime()) ? value : date.toLocaleString("en-US");
 }
 
 const formatDia = (data: string) => data.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
@@ -145,8 +145,8 @@ function summarizeChanges(changes: Record<string, unknown>): string {
     .join("; ");
 }
 
-// O filtro por e-mail é local: a trilha guarda o e-mail do ator, e filtrar no
-// cliente evita mais um índice no banco para um caso de uso pontual.
+// The email filter is local: the trail stores the actor's email, and filtering on the
+// client avoids one more database index for a one-off use case.
 function filterPorEmail(logs: TAuditLog[], email: string): TAuditLog[] {
   const term = email.trim().toLowerCase();
   if (!term) return logs;
@@ -156,8 +156,8 @@ function filterPorEmail(logs: TAuditLog[], email: string): TAuditLog[] {
 const tituloDoTipo = (log: TAuditLog) => ENTITY_LABELS[log.entity] ?? log.entity;
 
 /**
- * Coluna "Registro": o rótulo abre o registro em outra aba, para o administrador
- * conferir sem perder os filtros da trilha. Passar o mouse mostra o id completo.
+ * "Record" column: the label opens the record in another tab, so the administrator
+ * can check it without losing the trail filters. Hovering shows the full id.
  */
 function RegistroDaLinha({ log }: { log: TAuditLog }) {
   const rotulo = rotuloDoRegistro(log, tituloDoTipo(log));
@@ -222,14 +222,14 @@ function AuditoriaSettingsPage() {
 
   const visibleLogs = useMemo(() => filterPorEmail(logs, actorEmail), [logs, actorEmail]);
 
-  // Impressão: busca de uma vez os registros dos filtros atuais (não só a página
-  // na tela) e imprime. Imprimir a trilha também vai para a própria trilha.
+  // Printing: fetches at once the records for the current filters (not just the page
+  // on screen) and prints. Printing the trail is also recorded in the trail itself.
   const [linhasDaImpressao, setLinhasDaImpressao] = useState<TLinhaDaAuditoria[]>([]);
   const [imprimindo, setImprimindo] = useState(false);
   const loadParaImpressao = useAuditLogsParaImpressao(slug);
   const recordAudit = useAuditRecorder(slug);
   const { print } = usePrint();
-  const tituloDaImpressao = actorEmail.trim() ? `Auditoria de ${actorEmail.trim()}` : "Auditoria";
+  const tituloDaImpressao = actorEmail.trim() ? `Audit of ${actorEmail.trim()}` : "Audit";
 
   const imprimir = async () => {
     setImprimindo(true);
@@ -245,7 +245,7 @@ function AuditoriaSettingsPage() {
     window.setTimeout(() => print({ documentTitle: tituloDaImpressao }), 0);
   };
 
-  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Auditoria` : undefined;
+  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Audit` : undefined;
 
   if (workspaceUserInfo && !isLoadingActions && !canViewAudit)
     return <NotAuthorizedView section="settings" className="h-auto" />;
@@ -264,16 +264,16 @@ function AuditoriaSettingsPage() {
       <PageHead title={pageTitle} />
       <SettingsHeading
         title={t("workspace_settings.settings.auditoria.title")}
-        description="Registro de quem acessou, alterou, imprimiu ou exportou dados neste espaço de trabalho. Exigido pela LGPD para comprovar o tratamento de dados pessoais."
+        description="Record of who accessed, changed, printed or exported data in this workspace. Required by LGPD (Brazil's data protection law) to demonstrate the handling of personal data."
       />
 
       <div className="flex flex-col gap-4 py-2">
         <div className="flex flex-wrap items-end gap-3">
           <FiltroSelect
             id="audit-action"
-            rotulo="Ação"
+            rotulo="Action"
             valor={action}
-            rotuloVazio="Todas"
+            rotuloVazio="All"
             opcoes={ACTION_LABELS}
             onChange={(v) => {
               setAction(v);
@@ -283,9 +283,9 @@ function AuditoriaSettingsPage() {
 
           <FiltroSelect
             id="audit-entity"
-            rotulo="Tipo de registro"
+            rotulo="Record type"
             valor={entity}
-            rotuloVazio="Todos"
+            rotuloVazio="All"
             opcoes={ENTITY_LABELS}
             onChange={(v) => {
               setEntity(v);
@@ -295,21 +295,21 @@ function AuditoriaSettingsPage() {
 
           <div className="flex flex-col gap-1">
             <label className="text-13 font-medium text-secondary" htmlFor="audit-actor">
-              E-mail do usuário
+              User email
             </label>
             <Input
               id="audit-actor"
               type="text"
               value={actorEmail}
               onChange={(e) => setActorEmail(e.target.value)}
-              placeholder="fulano@empresa.com"
+              placeholder="john@company.com"
               className="h-8 w-56"
             />
           </div>
 
           <div className="flex flex-col gap-1">
             <label className="text-13 font-medium text-secondary" htmlFor="audit-from">
-              De
+              From
             </label>
             <Input
               id="audit-from"
@@ -325,7 +325,7 @@ function AuditoriaSettingsPage() {
 
           <div className="flex flex-col gap-1">
             <label className="text-13 font-medium text-secondary" htmlFor="audit-to">
-              Até
+              To
             </label>
             <Input
               id="audit-to"
@@ -340,43 +340,43 @@ function AuditoriaSettingsPage() {
           </div>
 
           <Button variant="secondary" size="sm" onClick={resetFilters}>
-            Limpar
+            Clear
           </Button>
 
           <Button variant="secondary" size="sm" onClick={() => void imprimir()} disabled={imprimindo}>
-            {imprimindo ? "Preparando…" : "Imprimir"}
+            {imprimindo ? "Preparing…" : "Print"}
           </Button>
 
           {slug && (
             <a href={auditService.exportUrl(slug, { ...filters, cursor: undefined })} download>
               <Button variant="primary" size="sm">
-                Exportar CSV
+                Export CSV
               </Button>
             </a>
           )}
         </div>
 
         <p className="text-13 text-secondary">
-          {isLoading ? "Carregando…" : `${totalCount} registro(s) encontrado(s).`}
+          {isLoading ? "Loading…" : `${totalCount} record(s) found.`}
         </p>
 
         <div className="overflow-x-auto rounded-md border border-subtle">
           <table className="text-sm w-full min-w-[900px] text-left">
             <thead className="bg-surface-2 text-13 text-secondary">
               <tr>
-                <th className="px-3 py-2 font-medium">Data e hora</th>
-                <th className="px-3 py-2 font-medium">Usuário</th>
+                <th className="px-3 py-2 font-medium">Date and time</th>
+                <th className="px-3 py-2 font-medium">User</th>
                 <th className="px-3 py-2 font-medium">IP</th>
-                <th className="px-3 py-2 font-medium">Ação</th>
-                <th className="px-3 py-2 font-medium">Registro</th>
-                <th className="px-3 py-2 font-medium">Alterações</th>
+                <th className="px-3 py-2 font-medium">Action</th>
+                <th className="px-3 py-2 font-medium">Record</th>
+                <th className="px-3 py-2 font-medium">Changes</th>
               </tr>
             </thead>
             <tbody>
               {visibleLogs.length === 0 && !isLoading && (
                 <tr>
                   <td className="px-3 py-6 text-center text-secondary" colSpan={6}>
-                    Nenhum registro para os filtros selecionados.
+                    No records for the selected filters.
                   </td>
                 </tr>
               )}
@@ -405,11 +405,11 @@ function AuditoriaSettingsPage() {
             disabled={page === 0}
             onClick={() => setPage((p) => Math.max(0, p - 1))}
           >
-            Anterior
+            Previous
           </Button>
-          <span className="text-13 text-secondary">Página {page + 1}</span>
+          <span className="text-13 text-secondary">Page {page + 1}</span>
           <Button variant="secondary" size="sm" disabled={!hasNextPage} onClick={() => setPage((p) => p + 1)}>
-            Próxima
+            Next
           </Button>
         </div>
       </div>
@@ -417,14 +417,14 @@ function AuditoriaSettingsPage() {
         titulo={tituloDaImpressao}
         linhas={linhasDaImpressao}
         meta={[
-          { label: "Ação", value: action ? ACTION_LABELS[action] : "Todas" },
-          { label: "Tipo de registro", value: entity ? ENTITY_LABELS[entity] : "Todos" },
+          { label: "Action", value: action ? ACTION_LABELS[action] : "All" },
+          { label: "Record type", value: entity ? ENTITY_LABELS[entity] : "All" },
           {
-            label: "Período",
+            label: "Period",
             value:
               dateFrom || dateTo
-                ? `${dateFrom ? formatDia(dateFrom) : "início"} a ${dateTo ? formatDia(dateTo) : "hoje"}`
-                : "Todo o período",
+                ? `${dateFrom ? formatDia(dateFrom) : "start"} to ${dateTo ? formatDia(dateTo) : "today"}`
+                : "Entire period",
           },
         ]}
       />

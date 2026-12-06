@@ -1,35 +1,35 @@
 /**
- * Rastro das alterações do corpo do chamado.
+ * Trail of changes to the ticket body.
  *
- * Regra do produto: qualquer um com permissão reescreve a descrição — o que
- * fica gravado é o rastro. Antes de a nova descrição entrar, o estado ANTERIOR
- * (`description_html`, `description_json`, `name`) vira uma linha em
- * `issue_versions` com quem alterou e quando. É essa tabela que alimenta o
- * seletor "Última edição por…" e a restauração de versões.
+ * Product rule: anyone with permission rewrites the description — what
+ * stays recorded is the trail. Before the new description goes in, the PREVIOUS state
+ * (`description_html`, `description_json`, `name`) becomes a row in
+ * `issue_versions` with who changed it and when. That table feeds the
+ * "Last edited by…" picker and the version restore.
  *
- * A conferência é por CONTEÚDO, não pela presença do campo: reenviar a MESMA
- * descrição junto de uma troca de estado não é alteração e não gera versão.
- * Sem isso, qualquer cliente que devolvesse o chamado inteiro no PATCH
- * encheria o histórico de versões idênticas.
+ * The check is by CONTENT, not by the presence of the field: resending the SAME
+ * description along with a state change is not a change and creates no version.
+ * Without that, any client that returned the whole ticket in the PATCH
+ * would fill the history with identical versions.
  *
- * VOLUME. O editor salva sozinho a cada ~1,5 s de digitação: uma versão por
- * autosave encheria a tabela (são 51 mil chamados em produção). Gravações
- * seguidas do MESMO autor dentro de uma janela de 10 minutos contam como uma
- * única sessão de edição — a primeira versão da sessão já guarda o "antes", as
- * seguintes não acrescentam nada. Autor diferente sempre abre sessão nova, que
- * é justamente o caso que o dono do produto quer enxergar. É o mesmo
- * agrupamento do Django legado (`track_page_version`: 600 s por usuário, com
- * poda do histórico).
+ * VOLUME. The editor autosaves every ~1.5 s of typing: one version per
+ * autosave would fill the table (there are 51 thousand tickets in production). Consecutive
+ * writes by the SAME author within a 10-minute window count as a
+ * single editing session — the first version of the session already stores the "before", the
+ * following ones add nothing. A different author always opens a new session, which
+ * is exactly the case the product owner wants to see. It is the same
+ * grouping as the legacy Django (`track_page_version`: 600 s per user, with
+ * history pruning).
  */
 import prisma from "@db";
 
-/** Duas gravações do mesmo autor dentro desta janela são a mesma edição. */
+/** Two writes by the same author within this window are the same edit. */
 export const JANELA_DE_SESSAO_MS = 600_000;
 
-/** Quantas versões cada chamado guarda; as mais antigas são podadas. */
+/** How many versions each ticket keeps; the oldest are pruned. */
 export const VERSOES_MANTIDAS = 20;
 
-/** O que o rastro precisa saber do chamado já gravado. */
+/** What the trail needs to know about the ticket already stored. */
 export type ChamadoAntesDoPatch = {
   id: string;
   workspaceId: string;
@@ -54,9 +54,9 @@ const texto = (valor: unknown): string => (valor === null || valor === undefined
 const json = (valor: unknown): string => (valor === null || valor === undefined ? "" : JSON.stringify(valor));
 
 /**
- * Campos de PATCH que escrevem o corpo do chamado, e como comparar cada um com
- * o que está gravado. `description` é o nome legado do JSON — a criação aceita
- * os dois nomes, então a comparação também.
+ * PATCH fields that write the ticket body, and how to compare each one with
+ * what is stored. `description` is the legacy name of the JSON — creation accepts
+ * both names, so the comparison does too.
  */
 const CAMPOS_DO_CORPO: Record<string, (antes: ChamadoAntesDoPatch, enviado: unknown) => boolean> = {
   description_html: (antes, enviado) => texto(enviado) !== texto(antes.descriptionHtml),
@@ -65,7 +65,7 @@ const CAMPOS_DO_CORPO: Record<string, (antes: ChamadoAntesDoPatch, enviado: unkn
   description: (antes, enviado) => json(enviado) !== json(antes.descriptionJson),
 };
 
-/** `true` quando o pedido MUDA de fato a descrição gravada. */
+/** `true` when the request actually CHANGES the stored description. */
 export function descricaoMudou(antes: ChamadoAntesDoPatch | null | undefined, corpo: Corpo): boolean {
   if (!antes || !corpo) return false;
   return Object.entries(CAMPOS_DO_CORPO).some(
@@ -74,24 +74,24 @@ export function descricaoMudou(antes: ChamadoAntesDoPatch | null | undefined, co
 }
 
 /**
- * Gravação automática do editor, não edição de gente.
+ * Automatic save by the editor, not a human edit.
  *
- * Ao abrir um chamado com HTML legado, o editor normaliza o conteúdo e dispara
- * um PATCH sozinho, marcado com `skip_activity`. Esse PATCH não é alteração de
- * ninguém: não gera versão nem entra na trilha.
+ * When opening a ticket with legacy HTML, the editor normalizes the content and fires
+ * a PATCH on its own, marked with `skip_activity`. That PATCH is not anyone's
+ * change: it creates no version and does not enter the trail.
  */
 export function ehGravacaoAutomatica(corpo: Corpo): boolean {
   const marca = corpo?.skip_activity;
   return marca === true || marca === "true";
 }
 
-/** A última versão (do chamado ou da página) ainda é da sessão de edição deste autor? */
+/** Is the last version (of the ticket or the page) still in this author's editing session? */
 export const isMesmaSessao = (versao: {ownedById: string | null; lastSavedAt: Date} | null, autorId: string): boolean => {
   if (!versao || versao.ownedById !== autorId) return false;
   return Date.now() - versao.lastSavedAt.getTime() <= JANELA_DE_SESSAO_MS;
 };
 
-/** Mantém só as `VERSOES_MANTIDAS` mais recentes, como o Django legado. */
+/** Keeps only the most recent `VERSOES_MANTIDAS`, like the legacy Django. */
 async function podarHistorico(issueId: string): Promise<void> {
   const excedentes = await prisma.issueVersion.findMany({
     where: {issueId},
@@ -104,12 +104,12 @@ async function podarHistorico(issueId: string): Promise<void> {
 }
 
 /**
- * Guarda o estado anterior do chamado antes de a descrição ser reescrita.
+ * Stores the previous state of the ticket before the description is rewritten.
  *
- * Devolve `true` quando abriu uma versão nova — é o sinal de que a alteração
- * também deve entrar na trilha de atividades. `false` quando não havia nada a
- * registrar (descrição igual, gravação automática, ou a sessão do mesmo autor
- * que já tem sua versão).
+ * Returns `true` when it opened a new version — it is the signal that the change
+ * should also enter the activity trail. `false` when there was nothing to
+ * record (same description, automatic save, or the session of the same author
+ * that already has their version).
  */
 export async function registrarVersaoDaDescricao(params: {
   antes: ChamadoAntesDoPatch | null | undefined;
@@ -153,11 +153,11 @@ export async function registrarVersaoDaDescricao(params: {
 }
 
 /**
- * Serialização das versões para o frontend (`TDescriptionVersion`).
+ * Serialization of the versions for the frontend (`TDescriptionVersion`).
  *
- * As três rotas de leitura — chamado, apelido work-items e triagem — devolvem
- * exatamente a mesma forma; sem um lugar só, cada uma inventava campos que o
- * modelo não tem (`updatedAt`, `descriptionStripped`).
+ * The three read routes — ticket, work-items alias and triage — return
+ * exactly the same shape; without a single place, each one invented fields that the
+ * model does not have (`updatedAt`, `descriptionStripped`).
  */
 export function serializarVersao(versao: any, escopo: {issueId: string; workspaceId: string; projectId: string}) {
   const gravadaEm = versao.lastSavedAt ?? versao.createdAt;

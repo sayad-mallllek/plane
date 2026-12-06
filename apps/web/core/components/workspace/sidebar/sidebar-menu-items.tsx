@@ -47,7 +47,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
   // hooks
   const { preferences: workspacePreferences } = useWorkspaceNavigationPreferences();
 
-  // Referência de widgets para desenvolvedores: quem envia extensões.
+  // Widget reference for developers: those who upload extensions.
   const canAccessExtensions = can("extension.upload");
   // translation
   const { t } = useTranslation();
@@ -56,7 +56,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
     toggleWorkspaceMenu(isOpen);
   };
 
-  // Página inicial sempre; os pessoais e os do espaço só quando fixados.
+  // Home page always; personal and workspace items only when pinned.
   const itensPessoais = useMemo(
     () => [
       ...WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS_LINKS,
@@ -153,7 +153,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
                     )}
                   >
                     <Ellipsis className="size-4 flex-shrink-0" />
-                    <span>{isExtendedSidebarOpened ? "Ocultar" : "Mais"}</span>
+                    <span>{isExtendedSidebarOpened ? "Hide" : "More"}</span>
                   </button>
                 </SidebarNavItem>
               </>

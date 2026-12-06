@@ -1,9 +1,9 @@
 /**
- * Quem edita o conteúdo de uma solicitação da triagem.
+ * Who edits the content of a triage request.
  *
- * O PATCH da solicitação no api-ts aceita `intake.review` ou `intake.create`.
- * A tela restringe um pouco mais: quem tria edita qualquer uma; quem abre
- * pedidos edita só a que abriu. Nada de nível de papel aqui.
+ * The request PATCH in api-ts accepts `intake.review` or `intake.create`.
+ * The screen restricts a bit more: whoever triages edits any one; whoever opens
+ * requests edits only the one they opened. No role level here.
  */
 type Pergunta = { can: (acao: string) => boolean; isOwner: boolean };
 

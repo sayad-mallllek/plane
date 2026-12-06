@@ -1,17 +1,17 @@
-/* Abertura do Avião: a cena de carregamento que cobre a tela em todo
-   carregamento completo da página.
+/* Avião opening: the loading scene that covers the screen during every
+      full page load.
 
-   Mora em CSS (e não em JS) para começar a rodar no primeiro paint: a marcação
-   está no HTML pré-renderizado e a cena anima antes de o bundle chegar. O JS só
-   decide QUANDO ela sai (ver `core/components/abertura`).
+      It lives in CSS (not JS) so it starts running on first paint: the markup
+      is in the prerendered HTML and the scene animates before the bundle arrives. JS only
+      decides WHEN it leaves (see `core/components/abertura`).
 
-   Coreografia de um ciclo (6.5 s): corrida na pista, rotação e subida, cruzeiro,
-   aproximação, toque e frenagem. O chão rola exatamente uma vez por ciclo, então
-   a pista que recebe o pouso é a mesma de onde o avião decola em seguida: o
-   ciclo fecha sem salto. A pista ocupa metade do tile do chão porque o avião
-   passa 44% do ciclo no solo (pouso do ciclo anterior + corrida do seguinte).
+      Choreography of one cycle (6.5 s): ground roll on the runway, rotation and climb, cruise,
+      approach, touchdown and braking. The ground scrolls exactly once per cycle, so
+      the runway that receives the landing is the same one the plane takes off from next: the
+      cycle closes with no jump. The runway takes up half of the ground tile because the plane
+      spends 44% of the cycle on the ground (landing of the previous cycle + the next roll).
 
-   Camadas de paralaxe: montanhas (lentas), colinas, chão (um tile por ciclo). */
+      Parallax layers: mountains (slow), hills, ground (one tile per cycle). */
 
 .abertura {
   --ab-ciclo: 6.5s;
@@ -52,7 +52,7 @@
   font-family: "Inter Variable", "Inter", system-ui, sans-serif;
 }
 
-/* Noite: tema escuro escolhido, ou preferência do sistema sem tema escolhido. */
+/* Night: dark theme chosen, or system preference with no theme chosen. */
 .dark .abertura,
 .dark-contrast .abertura,
 [data-theme*="dark"] .abertura {
@@ -128,7 +128,7 @@
   stop-color: var(--ab-ceu-baixo);
 }
 
-/* Astro: sol de dia, lua à noite (a "mordida" só aparece à noite). */
+/* Celestial body: sun by day, moon at night (the "bite" only shows at night). */
 .abertura__halo-centro {
   stop-color: var(--ab-halo);
 }
@@ -200,8 +200,8 @@
   fill: var(--ab-predio-sombra);
 }
 
-/* Camadas que rolam. Cada uma desenha o tile duas vezes (0 e 1600) e anda
-   exatamente um tile por volta, então a emenda é invisível. */
+/* Scrolling layers. Each one draws the tile twice (0 and 1600) and moves
+      exactly one tile per lap, so the seam is invisible. */
 .abertura__camada {
   animation: abertura-rolar linear infinite;
   will-change: transform;
@@ -219,7 +219,7 @@
   animation-duration: var(--ab-ciclo);
 }
 
-/* O avião: rotação em volta do trem principal (40% da largura, base). */
+/* The plane: rotation around the main landing gear (40% of the width, base). */
 .abertura__aviao {
   transform-box: fill-box;
   transform-origin: 40% 100%;
@@ -291,7 +291,7 @@
   animation: abertura-respirar 2.2s ease-in-out infinite;
 }
 
-/* Saída: a cena some quando o avião pousa. */
+/* Exit: the scene fades when the plane lands. */
 .abertura--saindo {
   animation: abertura-sair 0.7s ease-in forwards;
   pointer-events: none;
@@ -306,9 +306,9 @@
   }
 }
 
-/* Percentuais casados com a pista do tile do chão (ver `cena.tsx`):
-   0-26% corrida, 26-34% rotação, 34-56% subida, 56-64% cruzeiro,
-   64-86% aproximação, 86-90% flare e toque, 90-100% frenagem. */
+/* Percentages matched to the ground tile's runway (see `cena.tsx`):
+      0-26% roll, 26-34% rotation, 34-56% climb, 56-64% cruise,
+      64-86% approach, 86-90% flare and touchdown, 90-100% braking. */
 @keyframes abertura-voo {
   0%,
   26% {
@@ -343,7 +343,7 @@
   }
 }
 
-/* O trem recolhe logo depois da decolagem e baixa na aproximação. */
+/* The gear retracts right after takeoff and lowers on approach. */
 @keyframes abertura-trem {
   0%,
   36% {
@@ -362,7 +362,7 @@
   }
 }
 
-/* O rastro só existe em voo. */
+/* The trail only exists in flight. */
 @keyframes abertura-rastro {
   0%,
   34% {
@@ -378,7 +378,7 @@
   }
 }
 
-/* A sombra no chão encolhe e some conforme o avião sobe. */
+/* The shadow on the ground shrinks and fades as the plane climbs. */
 @keyframes abertura-sombra {
   0%,
   28% {
@@ -424,7 +424,7 @@
   }
 }
 
-/* Indicador embutido (painéis, listas): a marca balança de leve. */
+/* Embedded indicator (panels, lists): the mark bobs gently. */
 .aviao-loader__bob {
   animation: aviao-bob 1.6s ease-in-out infinite;
 }
@@ -438,7 +438,7 @@
   }
 }
 
-/* Acessibilidade: sem movimento, o avião fica em cruzeiro e a cena parada. */
+/* Accessibility: without motion, the plane stays in cruise and the scene is still. */
 @media (prefers-reduced-motion: reduce) {
   .abertura__camada,
   .abertura__trem,

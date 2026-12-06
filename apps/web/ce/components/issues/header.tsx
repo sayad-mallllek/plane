@@ -100,10 +100,10 @@ export const IssuesHeader = observer(function IssuesHeader() {
         )}
       </Header.LeftItem>
       <Header.RightItem>
-        {/* No celular a barra inteira era escondida (`hidden md:flex`) e não
-            sobrava jeito de filtrar nem de trocar de layout. Agora ela aparece
-            em qualquer largura: os controles já se compactam para ícone, e o
-            que ainda não couber rola na horizontal. */}
+        {/* On mobile the whole bar was hidden (`hidden md:flex`) and there was
+                no way left to filter or switch layout. Now it shows up
+                at any width: the controls already compact to icons, and what
+                still does not fit scrolls horizontally. */}
         <div className="flex min-w-0 gap-2 overflow-x-auto scrollbar-hide">
           <HeaderFilters
             projectId={projectId}
@@ -114,7 +114,7 @@ export const IssuesHeader = observer(function IssuesHeader() {
         </div>
         <WorkItemsPrintAction
           storeType={EIssuesStoreType.PROJECT}
-          title={`Chamados — ${currentProjectDetails?.name ?? ""}`}
+          title={`Tickets — ${currentProjectDetails?.name ?? ""}`}
           subtitle={currentProjectDetails?.name}
           showProject={false}
         />

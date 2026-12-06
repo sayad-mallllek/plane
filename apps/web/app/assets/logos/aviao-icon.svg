@@ -7,8 +7,8 @@
     </linearGradient>
   </defs>
 
-  <!-- Variante sem a rota de voo: em 16–32px os traços finos do arco viram ruído.
-       Só a silhueta, enquadrada justa — é a versão para favicon e sidebar. -->
+  <!-- Variant without the flight path: at 16–32px the thin arc strokes become noise.
+            Only the silhouette, tightly framed — it is the version for favicon and sidebar. -->
   <g transform="rotate(45 36 28) translate(2 -1) scale(0.94)">
     <path
       fill="url(#aviaoIconBody)"

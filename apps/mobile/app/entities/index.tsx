@@ -9,14 +9,14 @@ import { useAsync } from "@/hooks/useAsync";
 import { useTheme } from "@/theme";
 
 const ENTITY_TYPES: Record<number, string> = {
-  0: "Prefeitura",
-  1: "Câmara",
-  2: "Outros",
-  3: "Escola",
-  4: "Autarquia",
+  0: "City Hall",
+  1: "Council",
+  2: "Other",
+  3: "School",
+  4: "Public agency",
   5: "RPPS",
   6: "SAAE",
-  7: "Consórcio",
+  7: "Consortium",
 };
 
 export default function EntitiesScreen() {
@@ -39,7 +39,7 @@ export default function EntitiesScreen() {
   return (
     <Screen padded={false}>
       <View style={{ padding: spacing.lg }}>
-        <Input value={q} onChangeText={setQ} placeholder="Buscar entidade, cidade, CNPJ…" autoCapitalize="none" />
+        <Input value={q} onChangeText={setQ} placeholder="Search entity, city, CNPJ…" autoCapitalize="none" />
       </View>
       <FlashList
         data={filtered}
@@ -47,7 +47,7 @@ export default function EntitiesScreen() {
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 40 }}
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
         refreshControl={<RefreshControl refreshing={entities.loading} onRefresh={entities.refetch} tintColor={colors.primary} />}
-        ListEmptyComponent={<EmptyState title="Nenhuma entidade" description="Nenhuma entidade encontrada." />}
+        ListEmptyComponent={<EmptyState title="No entities" description="No entities found." />}
         renderItem={({ item }) => (
           <Card style={{ gap: 4 }}>
             <Row align="space-between">

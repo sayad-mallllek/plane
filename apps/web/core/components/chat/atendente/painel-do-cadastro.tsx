@@ -26,13 +26,13 @@ type Props = {
   apiUrl: string;
   sessao: ChatSession;
   projetos: { value: string; label: string }[];
-  /** A conversa mudou no servidor: a lista troca a linha. */
+  /** The conversation changed on the server: the list swaps the row. */
   onAtualizada: (sessao: ChatSession) => void;
 };
 
 const TITULO = "mb-2 text-11 font-semibold tracking-wider text-tertiary uppercase";
 
-/** O cadastro de Responsáveis devolve a pessoa com a entidade; o seletor só precisa disto. */
+/** The registry of responsible people returns the person with the entity; the selector only needs this. */
 const toContato = (r: NonNullable<CadastroDaConversa["responsavel"]>): TEntityContact => ({
   id: r.id,
   name: r.name,
@@ -44,10 +44,10 @@ const toContato = (r: NonNullable<CadastroDaConversa["responsavel"]>): TEntityCo
 });
 
 /**
- * Entidade, sistema e responsável definidos DURANTE o atendimento, mais os
- * dados técnicos que o sistema do cliente mandou. Antes só dava para definir no
- * encerramento. Legado: `popChatAt_defineentsis*.php` e `popChatAt_defineresp.php`.
- * Cada escolha grava na hora.
+ * Entity, system and responsible person set DURING the service, plus the
+ * technical data the customer's system sent. Before, they could only be set at
+ * closing. Legacy: `popChatAt_defineentsis*.php` and `popChatAt_defineresp.php`.
+ * Each choice is saved right away.
  */
 export function PainelDoCadastro({ slug, apiUrl, sessao, projetos, onAtualizada }: Props) {
   const versao = `${sessao.entity_id ?? ""}:${sessao.project_id ?? ""}:${sessao.entity_contact_id ?? ""}`;
@@ -67,7 +67,7 @@ export function PainelDoCadastro({ slug, apiUrl, sessao, projetos, onAtualizada 
       const recusa = e as ErroDoChat;
       setErro(recusa);
       if (!recusa?.errors?.length)
-        setToast({ type: TOAST_TYPE.ERROR, title: "Não gravado", message: recusa?.detail ?? "Tente de novo." });
+        setToast({ type: TOAST_TYPE.ERROR, title: "Not saved", message: recusa?.detail ?? "Try again." });
     } finally {
       setGravando(false);
     }
@@ -79,13 +79,13 @@ export function PainelDoCadastro({ slug, apiUrl, sessao, projetos, onAtualizada 
   return (
     <>
       <div className="border-b border-subtle p-4">
-        <div className={TITULO}>Cadastro do atendimento</div>
+        <div className={TITULO}>Service record</div>
         {responsavel?.photo && (
           <img src={responsavel.photo} alt="" className="mb-3 h-14 w-14 rounded-full object-cover" />
         )}
         <div className="flex flex-col gap-3 text-13">
           <div className="flex flex-col gap-1">
-            <span className="text-12 text-secondary">Responsável</span>
+            <span className="text-12 text-secondary">Responsible</span>
             <SeletorDeContato
               workspaceSlug={slug}
               value={responsavel ? toContato(responsavel) : null}
@@ -97,13 +97,13 @@ export function PainelDoCadastro({ slug, apiUrl, sessao, projetos, onAtualizada 
             />
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-12 text-secondary">Entidade</span>
+            <span className="text-12 text-secondary">Entity</span>
             <SelectPesquisavel
               value={cadastro?.entity?.id ?? ""}
               onChange={(valor) => void save({ entity_id: valor })}
               opcoes={(entities ?? []).map((e) => ({ value: e.id, label: e.name }))}
-              opcaoVazia={{ value: "", label: "Sem entidade" }}
-              searchPlaceholder="Buscar entidade"
+              opcaoVazia={{ value: "", label: "No entity" }}
+              searchPlaceholder="Search entity"
               disabled={gravando}
             />
             {readErroDoCampo(erro, "entity_id") && (
@@ -111,13 +111,13 @@ export function PainelDoCadastro({ slug, apiUrl, sessao, projetos, onAtualizada 
             )}
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-12 text-secondary">Sistema</span>
+            <span className="text-12 text-secondary">System</span>
             <SelectPesquisavel
               value={cadastro?.project?.id ?? sessao.project_id ?? ""}
               onChange={(valor) => void save({ project_id: valor })}
               opcoes={projetos}
-              opcaoVazia={{ value: "", label: "Sem sistema" }}
-              searchPlaceholder="Buscar sistema"
+              opcaoVazia={{ value: "", label: "No system" }}
+              searchPlaceholder="Search system"
               disabled={gravando}
             />
             {readErroDoCampo(erro, "project_id") && (
@@ -129,7 +129,7 @@ export function PainelDoCadastro({ slug, apiUrl, sessao, projetos, onAtualizada 
 
       {dadosDoCliente.length > 0 && (
         <div className="border-b border-subtle p-4">
-          <div className={TITULO}>Dados técnicos do cliente</div>
+          <div className={TITULO}>Customer technical data</div>
           <dl className="flex flex-col gap-1.5 text-13">
             {dadosDoCliente.map(({ rotulo, valor }) => (
               <div key={rotulo} className="flex flex-col">

@@ -43,7 +43,7 @@ function AnalyticsPage({ params }: Route.ComponentProps) {
     ? t(`workspace_analytics.page_label`, { workspace: currentWorkspace?.name })
     : undefined;
 
-  // O botão do estado vazio cria um sistema.
+  // The empty state button creates a system.
   const canPerformEmptyStateActions = canDo("project.create", params.workspaceSlug);
 
   const workspaceSlug = params.workspaceSlug;
@@ -75,9 +75,9 @@ function AnalyticsPage({ params }: Route.ComponentProps) {
                 <div className={"flex h-full w-full flex-col"} data-print-area>
                   <div data-print-only>
                     <PrintHeader
-                      title="Análises"
+                      title="Analytics"
                       subtitle={currentWorkspace?.name}
-                      meta={[{ label: "Aba", value: activeTabLabel }]}
+                      meta={[{ label: "Tab", value: activeTabLabel }]}
                     />
                   </div>
                   <div
@@ -107,10 +107,10 @@ function AnalyticsPage({ params }: Route.ComponentProps) {
 
                     <div className="flex shrink-0 items-center gap-2">
                       <AnalyticsFilterActions />
-                      {/* LGPD: relatórios agregam dados de pessoas — a impressão vai para a trilha. */}
+                      {/* LGPD: reports aggregate people's data — printing goes to the audit trail. */}
                       <PrintButton
                         mode="area"
-                        documentTitle={`Análises — ${activeTabLabel}`}
+                        documentTitle={`Analytics — ${activeTabLabel}`}
                         auditEntity="report"
                         auditEntityId={currentWorkspace?.id ?? ""}
                         auditMetadata={{ aba: selectedTab }}
@@ -139,7 +139,7 @@ function AnalyticsPage({ params }: Route.ComponentProps) {
               description={t("workspace_projects.empty_state.no_projects.description")}
               actions={[
                 {
-                  label: "Criar um sistema",
+                  label: "Create a system",
                   onClick: () => {
                     toggleCreateProjectModal(true);
                   },

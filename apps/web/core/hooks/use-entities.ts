@@ -12,7 +12,7 @@ import entityService from "@/services/entity.service";
 export const WORKSPACE_ENTITIES_KEY = (workspaceSlug: string) => `WORKSPACE_ENTITIES_${workspaceSlug}`;
 
 /**
- * Active entities (clientes/órgãos) of a workspace, shared through the SWR cache
+ * Active entities (customers/agencies) of a workspace, shared through the SWR cache
  * so every consumer (filters, dropdowns, columns) hits the API only once.
  */
 export const useEntities = (workspaceSlug: string | undefined) => {
@@ -40,7 +40,7 @@ export const useEntities = (workspaceSlug: string | undefined) => {
 
 export const ALL_WORKSPACE_ENTITIES_KEY = (workspaceSlug: string) => `ALL_WORKSPACE_ENTITIES_${workspaceSlug}`;
 
-/** Todas as entidades (ativas, inativas e congeladas): a lista da tela de cadastro. */
+/** All entities (active, inactive and frozen): the list for the registration screen. */
 export const useAllEntities = (workspaceSlug: string | undefined) => {
   const key = workspaceSlug ? ALL_WORKSPACE_ENTITIES_KEY(workspaceSlug) : null;
   const { data, error, isLoading, isValidating, mutate } = useSWR<TEntity[]>(

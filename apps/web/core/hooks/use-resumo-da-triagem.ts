@@ -23,9 +23,9 @@ const inboxIssueService = new InboxIssueService();
 const buildChaveDoResumo = (slug: string) => `RESUMO_DA_TRIAGEM_${slug}`;
 
 /**
- * Solicitações da pessoa já resolvidas e que ela ainda não viu: o número do
- * item Solicitação/Triagem do menu. Revalida ao voltar para a aba e quando
- * chega mudança de solicitação ou de chamado pelo tempo real.
+ * The person's requests already resolved and not yet seen by them: the number on the
+ * Request/Triage menu item. Revalidates when returning to the tab and when
+ * a request or ticket change arrives through realtime.
  */
 export function useResumoDaTriagem(slug: string | undefined) {
   const { data, error, isLoading, isValidating, mutate } = useSWR(
@@ -47,9 +47,9 @@ export function useResumoDaTriagem(slug: string | undefined) {
 type TSolicitacaoVista = { issueId: string; autorId: string | null | undefined; isResolvida: boolean };
 
 /**
- * Marca como vista a solicitação resolvida que quem a abriu está olhando, e
- * põe no menu o número que a API devolve na mesma hora. Outra pessoa olhando
- * não marca nada.
+ * Marks as seen the resolved request that whoever opened it is looking at, and
+ * puts in the menu the number the API returns right away. Someone else looking
+ * does not mark anything.
  */
 export function useVistoDaSolicitacao(slug: string | undefined) {
   const { data: usuario } = useUser();
@@ -61,8 +61,8 @@ export function useVistoDaSolicitacao(slug: string | undefined) {
         const resumo = await inboxIssueService.markSolicitacaoVista(slug, issueId);
         await mutateGlobal(buildChaveDoResumo(slug), resumo, { revalidate: false });
       } catch (error) {
-        // Marcar como vista é só o número do menu: falhar não pode atrapalhar a tela.
-        console.error("Falha ao marcar a solicitação como vista", error);
+        // Marking as seen is just the menu number: failing must not get in the way of the screen.
+        console.error("Failed to mark the request as seen", error);
       }
     },
     [slug, userId]

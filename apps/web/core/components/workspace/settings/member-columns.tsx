@@ -44,7 +44,7 @@ export interface RowData {
 type NameProps = {
   rowData: RowData;
   workspaceSlug: string;
-  /** `workspace.members`: redefinir senha, congelar e remover outra pessoa. */
+  /** `workspace.members`: reset password, freeze and remove another person. */
   canManageMembers: boolean;
   currentUser: IUser | undefined;
   setRemoveMemberModal: (rowData: RowData) => void;
@@ -76,7 +76,7 @@ export function NameColumn(props: NameProps) {
     remove: () => setRemoveMemberModal(rowData),
   };
 
-  // Congelado some da lista de membros e aparece na de congelados.
+  // A frozen member disappears from the member list and shows in the frozen list.
   const onFrozen = () => {
     void fetchWorkspaceMembers(workspaceSlug);
     void mutate(FROZEN_MEMBERS_KEY(workspaceSlug));
@@ -155,7 +155,7 @@ export function NameColumn(props: NameProps) {
                       >
                         {action === "reset-password" && (
                           <>
-                            <KeyRound className="size-3.5 align-middle" /> Redefinir senha
+                            <KeyRound className="size-3.5 align-middle" /> Reset password
                           </>
                         )}
                         {action === "freeze" && (
@@ -198,7 +198,7 @@ export const AccountTypeColumn = observer(function AccountTypeColumn(props: Acco
 
   // derived values
   const isCurrentUser = currentUser?.id === rowData.member.id;
-  // Trocar a função de alguém é o que o PATCH /members/:pk/ confere (`workspace.members`).
+  // Changing someone's role is what PATCH /members/:pk/ checks (`workspace.members`).
   const isRoleNonEditable = isCurrentUser || !can("workspace.members");
   const isSuspended = rowData.is_active === false;
 
@@ -218,7 +218,7 @@ export const AccountTypeColumn = observer(function AccountTypeColumn(props: Acco
         <Controller
           name="role"
           control={control}
-          rules={{ required: "O cargo é obrigatório." }}
+          rules={{ required: "Role is required." }}
           render={({ field: { value } }) => (
             <CustomSelect
               value={value as EUserPermissions}
@@ -234,8 +234,8 @@ export const AccountTypeColumn = observer(function AccountTypeColumn(props: Acco
 
                   setToast({
                     type: TOAST_TYPE.ERROR,
-                    title: "Erro!",
-                    message: error?.detail ?? errorString ?? "Não foi possível alterar o cargo. Tente de novo.",
+                    title: "Error!",
+                    message: error?.detail ?? errorString ?? "Could not change the role. Please try again.",
                   });
                 }
               }}

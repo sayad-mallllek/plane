@@ -43,12 +43,12 @@ async function findContact(session: any) {
 }
 
 /**
- * Quem está do outro lado do número.
+ * Who is on the other end of the number.
  *
- * O Responsável cadastrado vem na frente do histórico do chat: é o cadastro
- * oficial do cliente, escrito por gente, enquanto o contato do chat guarda o
- * nome de perfil que o WhatsApp mandou ("Zé Celular"). É pelo nome do
- * responsável que o bot pergunta "Você é {name}?".
+ * The registered Requester comes ahead of the chat history: it is the
+ * customer's official record, written by people, while the chat contact keeps the
+ * profile name WhatsApp sent ("Zé Celular"). It is by the requester's name
+ * that the bot asks "Are you {name}?".
  */
 async function identifyPessoa(session: any) {
   const [responsavel, contato] = await Promise.all([
@@ -110,9 +110,9 @@ export async function startNativeSession(sessionId: string) {
   const cfg = await getConfig(session.workspaceId);
   await sendBot(session, cfg.welcomeMessage);
 
-  // Sempre a fila: o cliente não escolhe atendente. Escolher deixava a conversa
-  // parada na caixa de quem estava ocupado (ou fora do horário) com o resto da
-  // equipe livre — a distribuição por peso existe justamente para evitar isso.
+  // Always the queue: the customer does not choose an agent. Choosing left the conversation
+  // stuck in the inbox of someone busy (or outside business hours) with the rest of the
+  // team free — weighted distribution exists precisely to avoid that.
   await prisma.chatSession.update({ where: { id: session.id }, data: { status: "queued", botState: "done" } });
   sendToWorkspace(session.workspaceId, { type: "session.queued", session_id: session.id });
   const assigned = await routeQueuedSession(session.id);
@@ -137,7 +137,7 @@ async function enqueue(session: any, queueId: string) {
   }
 }
 
-/** Destinos do passo "ação" (ouvidoria, currículo, e-mail do responsável). */
+/** Destinations of the "action" step (ombudsman, résumé, requester email). */
 export const DESTINOS_DO_ROBO = createDestinos({ api: apiTsClient, readArquivo: readArquivoDaMensagem });
 
 const acao = createAcaoRunner({
@@ -154,14 +154,14 @@ const acao = createAcaoRunner({
 
 type Estado = Record<string, unknown>;
 
-/** "seguir" passa ao próximo passo; "parar" encerra a rodada (espera resposta, fila ou fim). */
+/** "seguir" moves on to the next step; "parar" ends the round (waits for a reply, queue or end). */
 type Seguimento = { next: "seguir" | "parar"; state: Estado };
 type StepCtx = { session: any; flow: any; index: number; state: Estado };
 
 const seguir = (state: Estado): Seguimento => ({ next: "seguir", state });
 const PARAR: Seguimento = { next: "parar", state: {} };
 
-/** O que cada tipo de passo faz (strategy map). Tipo desconhecido é pulado. */
+/** What each step type does (strategy map). Unknown type is skipped. */
 const STEP_RUNNERS: Record<string, (step: any, ctx: StepCtx) => Promise<Seguimento>> = {
   message: async (step, { session, state }) => {
     await sendBot(session, render(step.text, state as Record<string, string>));
@@ -200,7 +200,7 @@ async function runFlowFrom(session: any, flow: any, startIndex: number) {
   for (let i = startIndex; i < steps.length; i++) {
     const runner = STEP_RUNNERS[steps[i]!.type];
     if (!runner) continue;
-    // Em série de propósito: cada passo depende do que o anterior mandou e gravou.
+    // In series on purpose: each step depends on what the previous one sent and stored.
     // oxlint-disable-next-line no-await-in-loop
     const r = await runner(steps[i], { session: { ...session, flowState: state }, flow, index: i, state });
     if (r.next === "parar") return;
@@ -210,7 +210,7 @@ async function runFlowFrom(session: any, flow: any, startIndex: number) {
   await prisma.chatSession.update({ where: { id: session.id }, data: { botState: "done", flowState: state as any } });
 }
 
-/** Fluxo que termina em "close": mesmo caminho de encerramento de todo o chat. */
+/** Flow that ends in "close": same closing path as the whole chat. */
 async function closeByBot(session: any) {
   await prisma.chatSession.update({ where: { id: session.id }, data: { botState: "done" } });
   await closeAtendimento({ sessionId: session.id, causa: CAUSA_DO_FIM.ROBO });
@@ -239,9 +239,9 @@ export async function handleInboundClient(sessionId: string, text: string) {
         contact = await prisma.contact.create({
           data: { workspaceId: session.workspaceId, name, phone: session.clientPhone ?? null },
         });
-      // Quem digita o próprio nome aqui ou não tinha cadastro, ou disse que não
-      // é o responsável que identificamos: em qualquer dos casos o vínculo com
-      // o Responsável deixa de valer, e refazê-lo é papel do encerramento.
+      // Whoever types their own name here either had no record, or said they are not
+      // the requester we identified: in either case the link to
+      // the Requester stops being valid, and redoing it is the closing's job.
       await prisma.chatSession.update({
         where: { id: session.id },
         data: { contactId: contact.id, clientName: name, entityContactId: null },
@@ -265,7 +265,7 @@ export async function handleInboundClient(sessionId: string, text: string) {
         where: { workspaceId: session.workspaceId, isActive: true, key: body },
       });
       if (!option) {
-        await sendBot(session, "Opção inválida. " + cfg.menuHeader);
+        await sendBot(session, "Invalid option. " + cfg.menuHeader);
         await presentMenu(session);
         return;
       }

@@ -120,7 +120,7 @@ export const ProjectViewIssuesHeader = observer(function ProjectViewIssuesHeader
           <Breadcrumbs.Item
             component={
               <BreadcrumbLink
-                label="Visualizações"
+                label="Views"
                 href={`/${workspaceSlug}/projects/${projectId}/views/`}
                 icon={<ViewsIcon className="h-4 w-4 text-tertiary" />}
               />
@@ -148,7 +148,7 @@ export const ProjectViewIssuesHeader = observer(function ProjectViewIssuesHeader
 
         {viewDetails?.access === EViewAccess.PRIVATE ? (
           <div className="cursor-default text-tertiary">
-            <Tooltip tooltipContent={"Privado"}>
+            <Tooltip tooltipContent={"Private"}>
               <LockIcon className="h-4 w-4" />
             </Tooltip>
           </div>
@@ -173,7 +173,7 @@ export const ProjectViewIssuesHeader = observer(function ProjectViewIssuesHeader
           )}
           {viewId && <WorkItemFiltersToggle entityType={EIssuesStoreType.PROJECT_VIEW} entityId={viewId} />}
           {!viewDetails.is_locked && (
-            <FiltersDropdown title="Exibir" placement="bottom-end">
+            <FiltersDropdown title="Display" placement="bottom-end">
               <DisplayFiltersSelection
                 layoutDisplayFiltersOptions={
                   activeLayout ? ISSUE_DISPLAY_FILTERS_BY_PAGE.issues.layoutOptions[activeLayout] : undefined
@@ -190,7 +190,7 @@ export const ProjectViewIssuesHeader = observer(function ProjectViewIssuesHeader
         </>
         <WorkItemsPrintAction
           storeType={EIssuesStoreType.PROJECT_VIEW}
-          title={`Chamados — ${viewDetails?.name ?? ""}`}
+          title={`Tickets — ${viewDetails?.name ?? ""}`}
           subtitle={currentProjectDetails?.name}
           showProject={false}
         />
@@ -203,7 +203,7 @@ export const ProjectViewIssuesHeader = observer(function ProjectViewIssuesHeader
             }}
             data-ph-element={WORK_ITEM_TRACKER_ELEMENTS.HEADER_ADD_BUTTON.PROJECT_VIEW}
           >
-            Adicionar chamado
+            Add ticket
           </Button>
         )}
         <div className="hidden md:block">

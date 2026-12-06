@@ -112,8 +112,8 @@ export const CalendarDayTile = observer(function CalendarDayTile(props: Props) {
             if (diffInDays < 0) {
               setToast({
                 type: TOAST_TYPE.ERROR,
-                title: "Erro!",
-                message: "A data de vencimento não pode ser anterior à data de início do chamado.",
+                title: "Error!",
+                message: "The due date cannot be earlier than the ticket's start date.",
               });
               return;
             }

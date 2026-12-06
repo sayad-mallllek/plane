@@ -10,12 +10,12 @@ import { ChatService } from "@/services/chat.service";
 import { disparoApi, type DisparoApi, type FiltrosDoEnvio } from "@/services/disparo.service";
 
 const SWR_OPTIONS = { revalidateOnFocus: false, keepPreviousData: true } as const;
-// Envio em andamento: a tela acompanha o worker sem o atendente recarregar.
+// Send in progress: the screen follows the worker without the agent reloading.
 const ACOMPANHAMENTO_MS = 5000;
 
 const chatService = new ChatService();
 
-/** Endereço do chat-backend (vem da configuração do chat do espaço). */
+/** Chat-backend address (comes from the chat configuration of the workspace). */
 export function useChatConfig(slug: string) {
   const { data, error, isLoading, isValidating, mutate } = useSWR(
     slug ? ["CHAT_CONFIG", slug] : null,
@@ -37,7 +37,7 @@ export function useMensagensDeDisparo(apiUrl: string, slug: string) {
   return { data: data ?? [], error, isLoading, isFetching: isValidating, refetch: mutate, api };
 }
 
-/** Quantos recebem com os filtros escolhidos: refaz a conta a cada mudança. */
+/** How many receive with the chosen filters: recomputed on every change. */
 export function usePreviaDoEnvio(apiUrl: string, slug: string, filtros: FiltrosDoEnvio) {
   const api = useDisparoApi(apiUrl);
   const { data, error, isLoading, isValidating, mutate } = useSWR(

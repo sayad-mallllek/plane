@@ -1,17 +1,17 @@
-// Os seletores de layout são cinco botões só de ícone, agrupados na barra.
-// Clicamos por posição dentro do grupo — é o que o usuário faz.
+// The layout selectors are five icon-only buttons grouped in the bar.
+// We click by position within the group, which is what the user does.
 import { chromium } from "playwright";
-/** Os filtros ficam salvos por usuário: sem limpar, a captura sai filtrada. */
+/** Filters are saved per user: without clearing them, the capture comes out filtered. */
 async function limparFiltros(page) {
-  for (const nome of [/^limpar todos os filtros$/i, /^limpar tudo$/i]) {
+  for (const nome of [/^clear all filters$/i, /^clear all$/i]) {
     const botao = page.getByRole("button", { name: nome }).first();
     if (await botao.count()) {
       await botao.click().catch(() => {});
       await page.waitForTimeout(3500);
     }
   }
-  // Fallback: o interruptor "Meus chamados" desliga sozinho quando está ativo.
-  const meus = page.getByRole("button", { name: /meus chamados/i }).first();
+  // Fallback: the "My work items" toggle turns itself off when it is active.
+  const meus = page.getByRole("button", { name: /my work items/i }).first();
   if ((await meus.count()) && (await meus.getAttribute("aria-pressed")) === "true") {
     await meus.click();
     await page.waitForTimeout(3500);
@@ -21,7 +21,7 @@ async function limparFiltros(page) {
 const BASE = "http://10.1.2.12";
 const OUT = "/home/mateusseiboth/dev/plane/docs/manual/img";
 const b = await chromium.launch();
-const p = await (await b.newContext({ viewport: { width: 1680, height: 1050 }, locale: "pt-BR" })).newPage();
+const p = await (await b.newContext({ viewport: { width: 1680, height: 1050 }, locale: "en-US" })).newPage();
 await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
 await p.fill('input[type="email"]', "admin@plane.so"); await p.keyboard.press("Enter"); await p.waitForTimeout(2500);
 await p.fill('input[type="password"]', "admin"); await p.keyboard.press("Enter"); await p.waitForTimeout(9000);
@@ -36,9 +36,9 @@ await p.goto(`${BASE}/quality/projects/${proj}/issues`, { waitUntil: "domcontent
 await p.waitForTimeout(7000);
 await limparFiltros(p);
 
-// O grupo fica entre o título e o botão "Modelos".
+// The group sits between the title and the "Templates" button.
 const grupo = p.locator('button:has(svg)').filter({ hasNot: p.locator("text=/\\w/") });
-console.log("botões-ícone na página:", await grupo.count());
+console.log("icon buttons on the page:", await grupo.count());
 
 const alvos = [
   ["kanban", "24-kanban"],
@@ -48,7 +48,7 @@ const alvos = [
 ];
 for (const [chave, arquivo] of alvos) {
   const botao = p.locator(`button[data-layout="${chave}"]`).first();
-  if (!(await botao.count())) { console.log("❌ sem botão para", chave); continue; }
+  if (!(await botao.count())) { console.log("❌ no button for", chave); continue; }
   await botao.click();
   await p.waitForTimeout(7000);
   await p.screenshot({ path: `${OUT}/${arquivo}.png` });

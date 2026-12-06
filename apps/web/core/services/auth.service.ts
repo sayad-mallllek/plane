@@ -51,7 +51,7 @@ export class AuthService extends APIService {
       });
   }
 
-  /** Encerra todas as sessões do usuário, inclusive a atual. */
+  /** Ends all of the user's sessions, including the current one. */
   async signOutEverywhere(): Promise<void> {
     await this.post("/auth/sign-out-everywhere/", {}).catch((error) => {
       throw error?.response?.data;

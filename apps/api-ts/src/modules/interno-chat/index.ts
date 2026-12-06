@@ -1,12 +1,12 @@
 /**
- * Rotas internas que o robô do chat chama (sem usuário logado): ouvidoria,
- * currículo e troca do e-mail do responsável. Autenticação de SERVIÇO pelo
- * cabeçalho `X-Service-Token` (`CHAT_SERVICE_TOKEN`); sem o token configurado
- * as rotas respondem 503.
+ * Internal routes the chat bot calls (no logged-in user): ombudsman,
+ * résumé and change of the manager's email. SERVICE authentication via the
+ * `X-Service-Token` header (`CHAT_SERVICE_TOKEN`); without the token configured
+ * the routes answer 503.
  *
- * Ficam FORA do `/api/v1`: o `authPlugin` de lá é global e exigiria um usuário.
- * O proxy público reescreve `/api/*` para `/api/v1/*`, então este caminho só é
- * alcançado pela rede interna (o chat fala direto com `api-ts:8001`).
+ * They live OUTSIDE `/api/v1`: the `authPlugin` there is global and would require a user.
+ * The public proxy rewrites `/api/*` to `/api/v1/*`, so this path is only
+ * reached through the internal network (the chat talks directly to `api-ts:8001`).
  */
 import { Elysia } from "elysia";
 import { curriculoService } from "@modules/curriculo";
@@ -25,7 +25,7 @@ async function serviceWorkspace(headers: Headers, slug: string) {
   return getWorkspaceOrFail(slug);
 }
 
-/** Campos de texto do multipart (o arquivo vem à parte). */
+/** Text fields of the multipart body (the file comes separately). */
 const readCampos = (body: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(body).filter(([, valor]) => typeof valor === "string"));
 

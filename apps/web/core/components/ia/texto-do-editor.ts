@@ -1,20 +1,20 @@
 import { sanitizeHTML } from "@plane/utils";
 
 /**
- * O texto do editor como a IA precisa recebê-lo: uma linha por bloco.
+ * The editor text as the AI needs to receive it: one line per block.
  *
- * `sanitizeHTML` remove as tags e não põe nada no lugar, então
- * `<p>ofício</p><p>Situação atual</p>` chega do outro lado como
- * `"ofícioSituação atual"` — uma palavra só. O checklist da IA procura
- * conceitos por fronteira de palavra, e ali não existe mais fronteira: medido
- * no chamado das Sanções, a nota caiu de 86 para 56 e a tela cobrou do autor
- * "Falta a situação atual" num texto cuja segunda linha é "Situação atual".
- * Os cinco critérios em DADO/QUANDO/ENTÃO viravam uma linha só pelo mesmo
- * motivo.
+ * `sanitizeHTML` removes the tags and puts nothing in their place, so
+ * `<p>ofício</p><p>Situação atual</p>` arrives on the other side as
+ * `"ofícioSituação atual"` — a single word. The AI checklist looks for
+ * concepts by word boundary, and there is no boundary left: measured
+ * on the Sanções ticket, the score fell from 86 to 56 and the screen charged the author
+ * "Falta a situação atual" on a text whose second line is "Situação atual".
+ * The five criteria in DADO/QUANDO/ENTÃO (Gherkin) became a single line for the same
+ * reason.
  *
- * A quebra vai onde o bloco terminava — parágrafo, item de lista, título,
- * linha de tabela, `<br>` — antes de as tags serem removidas. Nada do texto do
- * autor é alterado: só se acrescenta a quebra que o HTML já dizia existir.
+ * The break goes where the block ended — paragraph, list item, heading,
+ * table row, `<br>` — before the tags are removed. Nothing in the
+ * author's text is altered: only the break the HTML already said existed is added.
  */
 const FIM_DE_BLOCO = /<\/(p|div|li|h[1-6]|tr|blockquote|pre)>|<br\s*\/?>/gi;
 

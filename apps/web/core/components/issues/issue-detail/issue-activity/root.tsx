@@ -36,7 +36,7 @@ type TIssueActivity = {
   issueId: string;
   disabled?: boolean;
   isIntakeIssue?: boolean;
-  /** Com ele, a caixa de comentário ganha o "Comentar e movimentar". */
+  /** With it, the comment box gains the "Comment and move". */
   issueOperations?: TIssueOperations;
 };
 
@@ -95,7 +95,7 @@ export const IssueActivity = observer(function IssueActivity(props: TIssueActivi
   const activityOperations = useWorkItemCommentOperations(workspaceSlug, projectId, issueId);
 
   const project = getProjectById(projectId);
-  // Na triagem a etapa muda pela decisão (aceitar, recusar), não pelo comentário.
+  // In triage the stage changes by the decision (accept, refuse), not by the comment.
   const movimentacao =
     issueOperations && !isIntakeIssue
       ? {

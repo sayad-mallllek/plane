@@ -38,7 +38,7 @@ export const AutoArchiveAutomation = observer(function AutoArchiveAutomation(pro
 
   const { currentProjectDetails } = useProject();
 
-  // A automação é gravada no PATCH do sistema (`project.settings`).
+  // The automation is saved in the system's PATCH (`project.settings`).
   const isAdmin = canInProject("project.settings", currentProjectDetails?.id);
 
   const autoArchiveStatus = useMemo(() => {

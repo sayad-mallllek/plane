@@ -17,13 +17,13 @@ export type ChatSession = {
   channel: string;
   client_name: string | null;
   client_phone: string | null;
-  /** Informado pelo cliente no pré-chat do site. */
+  /** Provided by the customer in the site pre-chat. */
   client_email?: string | null;
-  /** Histórico do chat (chat_contacts) — não é o cadastro do cliente. */
+  /** Chat history (chat_contacts) — not the customer record. */
   contact_id?: string | null;
   contact_email?: string | null;
   contact_entity_id?: string | null;
-  /** Contato (entity_contacts) identificado pelo telefone ou vinculado ao fechar. */
+  /** Contact (entity_contacts) identified by phone or linked on close. */
   entity_contact_id?: string | null;
   status: string;
   assigned_attendant_id: string | null;
@@ -37,7 +37,7 @@ export type ChatSession = {
   rating_state?: string | null;
   created_at: string;
   closed_at?: string | null;
-  /** Ciclo de vida: classificação do encerramento, abandono, pausa e chamado vinculado. */
+  /** Lifecycle: closing classification, abandonment, pause and linked ticket. */
   entity_id?: string | null;
   close_reason?: string | null;
   close_module_id?: string | null;
@@ -50,9 +50,9 @@ export type ChatSession = {
   issue_id?: string | null;
   issue_project_id?: string | null;
   issue_label?: string | null;
-  /** Ferramentas do atendente: até quando o alerta de cliente sem resposta está pausado. */
+  /** Agent tools: until when the no-reply customer alert is paused. */
   sla_alert_paused_until?: string | null;
-  /** Dados técnicos mandados pelo sistema que embute o widget (versão, computador, SO...). */
+  /** Technical data sent by the system that embeds the widget (version, computer, OS...). */
   client_info?: Record<string, string>;
   unread?: number;
   last_message?: string;
@@ -75,15 +75,15 @@ export type ChatMessage = {
   edited_at: string | null;
   edit_history?: { text: string; edited_at: string }[];
   deleted_at: string | null;
-  /** sent | delivered | read | failed. `failed` = não chegou ao WhatsApp; o atendente reenvia. */
+  /** sent | delivered | read | failed. `failed` = did not reach WhatsApp; the agent resends. */
   status?: string;
   send_error?: string | null;
-  /** Enviada sem o nome do atendente (o cliente não viu quem mandou). */
+  /** Sent without the agent's name (the customer did not see who sent it). */
   without_sender_name?: boolean;
   created_at: string;
 };
 
-/** Destino do passo "ação" do fluxo do robô: campos que o cliente responde e parâmetros do passo. */
+/** Destination of the bot flow's "action" step: fields the customer answers and the step's parameters. */
 export type ChatDestino = {
   key: string;
   label: string;
@@ -91,10 +91,10 @@ export type ChatDestino = {
   campos: { key: string; label: string; prompt: string; kind: "text" | "file" }[];
 };
 
-/** Item do catálogo de tipos de motivo do encerramento (configurável). */
+/** Item of the closing-reason types catalog (configurable). */
 export type ChatMotivo = { key: string; label: string };
 
-/** O que o atendente informa ao encerrar (`POST .../sessions/:id/close/`). */
+/** What the agent provides when closing (`POST .../sessions/:id/close/`). */
 export type DadosDoEncerramento = {
   project_id?: string;
   entity_id?: string;
@@ -145,13 +145,13 @@ export type RegistroDeAtendimento = {
   closed_at: string | null;
 };
 
-/** Chamado aberto a partir da conversa (`POST .../inbox-issues/from-chat/` do api-ts). */
+/** Ticket opened from the conversation (`POST .../inbox-issues/from-chat/` of api-ts). */
 export type NovoChamadoDoChat = {
   session_id: string;
   name?: string;
   priority: "urgent" | "none";
   module_id?: string;
-  /** Ausente: a entidade da conversa. Null: sem entidade. */
+  /** Absent: the conversation's entity. Null: no entity. */
   entity_id?: string | null;
   description_html?: string;
   chat_url?: string;
@@ -251,7 +251,7 @@ export class ChatService extends APIService {
       });
   }
 
-  /** Abre o chamado a partir da conversa, com transcrição e arquivos (api-ts). */
+  /** Opens the ticket from the conversation, with transcript and files (api-ts). */
   async createChamadoFromChat(
     workspaceSlug: string,
     projectId: string,
@@ -275,7 +275,7 @@ export class ChatService extends APIService {
 
 // ── Direct chat-backend helpers (use the configured api_url) ──────────────────
 
-/** Chamada ao chat-backend com o cookie do Plane; erro vem como o JSON da resposta. */
+/** Call to the chat-backend with the Plane cookie; the error comes as the response JSON. */
 export function chatRequest(apiUrl: string) {
   const base = apiUrl.replace(/\/$/, "");
   return async (path: string, init?: RequestInit) => {
@@ -296,12 +296,12 @@ export function chatApi(apiUrl: string) {
       busca?: string,
       canal?: string
     ): Promise<{ results: ChatSession[] }> => {
-      // `q` vai ao servidor porque a aba de encerrados passou a trazer só o dia
-      // corrente: sem isso, procurar um protocolo de ontem não acharia nada.
+      // `q` goes to the server because the closed tab started bringing only the current
+      // day: without it, searching for yesterday's protocol would find nothing.
       const params = new URLSearchParams();
       if (status) params.set("status", status);
       if (busca?.trim()) params.set("q", busca.trim());
-      // `phone` (ligações) ou `whatsapp,native` (conversas).
+      // `phone` (calls) or `whatsapp,native` (conversations).
       if (canal) params.set("channel", canal);
       const query = params.toString();
       return req(`/workspaces/${slug}/sessions/${query ? `?${query}` : ""}`);
@@ -341,7 +341,7 @@ export function chatApi(apiUrl: string) {
           : `${base}/media/${key}${mime ? `?mime=${encodeURIComponent(mime)}` : ""}`
         : null,
 
-    // ── config registries (TUDO configurável) ──
+    // ── config registries (EVERYTHING configurable) ──
     getBot: (slug: string) => req(`/workspaces/${slug}/config/bot/`),
     saveBot: (slug: string, data: any) => req(`/workspaces/${slug}/config/bot/`, jsonPatch(data)),
     listMenu: (slug: string) => req(`/workspaces/${slug}/config/menu/`),
@@ -353,7 +353,7 @@ export function chatApi(apiUrl: string) {
     updateFlow: (slug: string, id: string, data: any) =>
       req(`/workspaces/${slug}/config/flows/${id}/`, jsonPatch(data)),
     deleteFlow: (slug: string, id: string) => req(`/workspaces/${slug}/config/flows/${id}/`, { method: "DELETE" }),
-    /** Destinos do passo "ação" do robô (ouvidoria, currículo, e-mail do responsável). */
+    /** Destinations of the bot's "action" step (ombudsman, résumé, manager's email). */
     listDestinos: (slug: string): Promise<ChatDestino[]> => req(`/workspaces/${slug}/config/bot/destinos/`),
     listQueues: (slug: string) => req(`/workspaces/${slug}/config/queues/`),
     createQueue: (slug: string, name: string) => req(`/workspaces/${slug}/config/queues/`, jsonPost({ name })),
@@ -386,7 +386,7 @@ export function chatApi(apiUrl: string) {
     }> => req(`/workspaces/${slug}/dashboard/`),
     ratingsReport: (slug: string): Promise<RatingsReport> => req(`/workspaces/${slug}/reports/ratings/`),
 
-    // ── ciclo de vida (src/ciclo-de-vida/rotas.ts do chat-backend) ──
+    // ── lifecycle (src/ciclo-de-vida/rotas.ts of the chat-backend) ──
     closeSession: (slug: string, sessionId: string, dados: DadosDoEncerramento): Promise<ChatSession> =>
       req(`/workspaces/${slug}/sessions/${sessionId}/close/`, jsonPost(dados)),
     pauseSession: (slug: string, sessionId: string): Promise<ChatSession> =>
@@ -399,7 +399,7 @@ export function chatApi(apiUrl: string) {
       req(`/workspaces/${slug}/sessions/${sessionId}/chamado/`, jsonPost({ issue_id: issueId })),
     closeReasons: (slug: string): Promise<{ results: ChatMotivo[] }> => req(`/workspaces/${slug}/close-reasons/`),
 
-    // ── relatórios de atendimento (src/relatorios/rotas.ts do chat-backend) ──
+    // ── service reports (src/relatorios/rotas.ts of the chat-backend) ──
     relatorioDeAtendimentos: (slug: string, filtro: FiltroDeAtendimentos): Promise<RelatorioDeAtendimentos> =>
       req(`/workspaces/${slug}/reports/atendimentos/${buildQuery(filtro)}`),
     registros: (
@@ -411,7 +411,7 @@ export function chatApi(apiUrl: string) {
   };
 }
 
-/** Só os filtros preenchidos entram na URL. */
+/** Only the filled-in filters go in the URL. */
 export function buildQuery(filtro: Record<string, string | undefined>): string {
   const params = new URLSearchParams(
     Object.entries(filtro).filter((par): par is [string, string] => Boolean(par[1]))

@@ -16,9 +16,9 @@ import { savePageVersion } from "@utils/versoes-da-pagina";
 import { findPaginas } from "@utils/search";
 
 /**
- * Contexto mínimo que os handlers de página consomem. Tipar só o que é usado
- * permite registrar a MESMA função nas duas árvores de rota (workspace e
- * projeto), que diferem apenas pelo `project_id` a mais em `params`.
+ * Minimal context the page handlers consume. Typing only what is used
+ * allows registering the SAME function in both route trees (workspace and
+ * project), which differ only by the extra `project_id` in `params`.
  */
 type PageContext = {
   params: Record<string, string>;
@@ -29,9 +29,9 @@ type PageContext = {
 };
 
 /**
- * Relações necessárias para serializar uma página. `projects` é obrigatório: o
- * frontend monta a URL de toda ação seguinte (editar, travar, duplicar) a partir
- * de `project_ids[0]`; sem ele a página até abre, mas nenhum botão funciona.
+ * Relations needed to serialize a page. `projects` is mandatory: the
+ * frontend builds the URL of every following action (edit, lock, duplicate) from
+ * `project_ids[0]`; without it the page even opens, but no button works.
  */
 const PAGE_RELATIONS = {
   labels: { include: { label: true } },
@@ -39,16 +39,16 @@ const PAGE_RELATIONS = {
   children: { where: { deletedAt: null }, select: { id: true } },
 } as const;
 
-/** `UserFavorite.entityType` das páginas — mesmo valor usado pelo Django. */
+/** `UserFavorite.entityType` of pages — same value used by Django. */
 const TIPO_FAVORITO_PAGINA = "page";
 
-/** Conjunto vazio reaproveitado: evita alocar um Set por página serializada. */
+/** Reused empty set: avoids allocating a Set per serialized page. */
 const SEM_FAVORITOS: ReadonlySet<string> = new Set();
 
 /**
- * Página no formato que o frontend consome (`TPage`, snake_case). O objeto cru do
- * Prisma chega com `isLocked`/`descriptionHtml`/`ownedById`, que a UI lê como
- * `undefined` — bloqueio, conteúdo e dono somem da tela.
+ * Page in the format the frontend consumes (`TPage`, snake_case). The raw
+ * Prisma object arrives with `isLocked`/`descriptionHtml`/`ownedById`, which the UI reads as
+ * `undefined` — lock, content and owner vanish from the screen.
  */
 function serializePage(p: any, favoritas: ReadonlySet<string> = SEM_FAVORITOS) {
   return {
@@ -81,8 +81,8 @@ function serializePage(p: any, favoritas: ReadonlySet<string> = SEM_FAVORITOS) {
 }
 
 /**
- * Versão no formato `TPageVersion`. A tela de histórico lê `description_html` e
- * `last_saved_at`; devolvendo o objeto cru do Prisma a versão abre em branco.
+ * Version in the `TPageVersion` format. The history screen reads `description_html` and
+ * `last_saved_at`; returning the raw Prisma object makes the version open blank.
  */
 function serializePageVersion(v: any) {
   return {
@@ -103,18 +103,18 @@ function serializePageVersion(v: any) {
   };
 }
 
-/** O que a rota faz com a página: ler ou escrever. Decide a ação exigida na wiki. */
+/** What the route does with the page: read or write. Decides the action required on the wiki. */
 type Acesso = "read" | "write";
 
 /**
- * As duas árvores de rota das páginas, como estratégias. Diferem em três pontos:
- *  - quem pode (`authorize`): no sistema, participar dele; na wiki, a ação da
- *    matriz (`wiki.view` para ler, `wiki.edit` para escrever);
- *  - o que se enxerga (`filtro`): no sistema, as páginas vinculadas a ele; na
- *    wiki, as SEM vínculo com sistema e, entre elas, as públicas ou da pessoa;
- *  - a que sistemas uma página nova se vincula (`vinculos`).
- * O escopo vem só da URL: o corpo não escolhe sistema (antes, `project_ids` no
- * corpo vinculava a página a qualquer sistema, sem conferir participação).
+ * The two page route trees, as strategies. They differ in three points:
+ *  - who can (`authorize`): in the system, take part in it; in the wiki, the matrix
+ *    action (`wiki.view` to read, `wiki.edit` to write);
+ *  - what is seen (`filtro`): in the system, the pages linked to it; in the
+ *    wiki, those WITHOUT a link to a system and, among them, the public ones or the person's own;
+ *  - which systems a new page links to (`vinculos`).
+ * Scope comes only from the URL: the body does not choose the system (before, `project_ids` in the
+ * body linked the page to any system, without checking participation).
  */
 type EscopoStrategy = {
   authorize: (workspaceId: string, params: Record<string, string>, userId: string, acesso: Acesso) => Promise<unknown>;
@@ -154,10 +154,10 @@ const pickEscopo = (params: Record<string, string>): EscopoStrategy =>
   params.project_id ? ESCOPO_DO_SISTEMA : ESCOPO_DA_WIKI;
 
 /**
- * Autoriza a requisição no escopo em que ela chegou e devolve o filtro das
- * páginas que ela enxerga. Devolve `isAdmin` porque a UI libera travar/arquivar/
- * apagar para o dono OU para quem tem `page.manage.all`; sem isso o admin veria
- * o botão e levaria 403.
+ * Authorizes the request in the scope it arrived in and returns the filter of the
+ * pages it sees. Returns `isAdmin` because the UI allows lock/archive/
+ * delete for the owner OR for whoever has `page.manage.all`; without that the admin would see
+ * the button and get a 403.
  */
 async function resolveScope(params: Record<string, string>, userId: string, acesso: Acesso) {
   const ws = await getWorkspaceOrFail(params.slug);
@@ -172,7 +172,7 @@ async function resolveScope(params: Record<string, string>, userId: string, aces
   };
 }
 
-/** Carrega a página com as relações da serialização, presa ao escopo da URL. */
+/** Loads the page with the serialization relations, tied to the URL scope. */
 function loadPageOrFail(filtro: Record<string, unknown>, pageId: string) {
   return prisma.page.findFirstOrThrow({
     where: { ...filtro, id: pageId },
@@ -180,14 +180,14 @@ function loadPageOrFail(filtro: Record<string, unknown>, pageId: string) {
   });
 }
 
-/** Chave do favorito de página: um registro por (usuário, página). */
+/** Page favorite key: one record per (user, page). */
 function chaveFavorita(workspaceId: string, pageId: string, userId: string) {
   return { workspaceId, userId, entityType: TIPO_FAVORITO_PAGINA, entityId: pageId };
 }
 
 /**
- * Quais das páginas informadas o usuário marcou como favoritas. `is_favorite`
- * vinha sempre `false`: a estrela apagava sozinha a cada recarga da listagem.
+ * Which of the given pages the user marked as favorites. `is_favorite`
+ * was always `false`: the star cleared itself on every reload of the listing.
  */
 async function favoritasDoUsuario(userId: string, pageIds: string[]): Promise<ReadonlySet<string>> {
   if (!pageIds.length) return SEM_FAVORITOS;
@@ -198,12 +198,12 @@ async function favoritasDoUsuario(userId: string, pageIds: string[]): Promise<Re
   return new Set(favoritos.map((f) => f.entityId));
 }
 
-/** Serializa uma página resolvendo antes se ela é favorita do usuário. */
+/** Serializes a page, first resolving whether it is a favorite of the user. */
 async function serializePageForUser(page: any, userId: string) {
   return serializePage(page, await favoritasDoUsuario(userId, [page.id]));
 }
 
-/** Serializa uma lista com uma única consulta de favoritos para todas. */
+/** Serializes a list with a single favorites query for all of them. */
 async function serializePagesForUser(pages: any[], userId: string) {
   const favoritas = await favoritasDoUsuario(
     userId,
@@ -212,7 +212,7 @@ async function serializePagesForUser(pages: any[], userId: string) {
   return pages.map((p) => serializePage(p, favoritas));
 }
 
-/** Aplica um patch e já devolve a página no formato do frontend. */
+/** Applies a patch and returns the page in the frontend format right away. */
 async function savePage(pageId: string, data: any, userId: string) {
   const page = await prisma.page.update({ where: { id: pageId }, data, include: PAGE_RELATIONS });
   return serializePageForUser(page, userId);
@@ -220,20 +220,20 @@ async function savePage(pageId: string, data: any, userId: string) {
 
 const HTML_TAGS = /<[^>]+>/g;
 
-/** Só o dono ou quem tem `page.manage.all` mexe no ciclo de vida da página. */
+/** Only the owner or whoever has `page.manage.all` touches the page lifecycle. */
 function canManage(page: { ownedById: string }, userId: string, isAdmin: boolean) {
   return page.ownedById === userId || isAdmin;
 }
 
-/** Filtro de "arquivadas ou não" das listagens. */
+/** Filter for "archived or not" of the listings. */
 const filtroDeArquivo = (arquivadas: boolean) => ({ archivedAt: arquivadas ? { not: null } : null });
 
-/** Ordem da árvore: a posição entre as irmãs, e a mais antiga primeiro no empate. */
+/** Tree order: the position among siblings, and the oldest first on a tie. */
 const ORDEM_DA_ARVORE = [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }];
 
 /**
- * Campos do PATCH da página e como cada um vira coluna. `parent_id` e
- * `sort_order` são o mover e o reordenar da árvore.
+ * PATCH fields of the page and how each becomes a column. `parent_id` and
+ * `sort_order` are the move and the reorder of the tree.
  */
 const CAMPOS_DO_PATCH: Record<string, (valor: any) => Record<string, unknown>> = {
   name: (valor) => ({ name: valor }),
@@ -255,11 +255,11 @@ function buildPatchData(corpo: Record<string, unknown>, userId: string) {
   return Object.assign({ updatedById: userId }, ...colunas);
 }
 
-/** O frontend manda o pai como `parent_id`; chamadas antigas, como `parent`. */
+/** The frontend sends the parent as `parent_id`; old calls, as `parent`. */
 const readParentId = (corpo: Record<string, any>): string | null => corpo.parent_id ?? corpo.parent ?? null;
 
 // ── Handlers ────────────────────────────────────────────────────────────────
-// Cada handler é registrado nas DUAS árvores de rota (wiki do espaço e sistema).
+// Each handler is registered in BOTH route trees (workspace wiki and system).
 
 async function listWorkspacePages({ params, query, user }: PageContext) {
   const { filtro } = await resolveScope(params, user.id, "read");
@@ -274,9 +274,9 @@ async function listWorkspacePages({ params, query, user }: PageContext) {
 }
 
 /**
- * `ProjectPageService.fetchAll` itera o retorno com `for..of` e tipa como
- * `TPage[]`: aqui a resposta é uma lista simples de páginas serializadas, não o
- * envelope paginado (que a UI não consegue percorrer).
+ * `ProjectPageService.fetchAll` iterates the return with `for..of` and types it as
+ * `TPage[]`: here the response is a plain list of serialized pages, not the paginated
+ * envelope (which the UI cannot walk through).
  */
 async function listProjectPages({ params, query, user }: PageContext) {
   const { filtro } = await resolveScope(params, user.id, "read");
@@ -289,9 +289,9 @@ async function listProjectPages({ params, query, user }: PageContext) {
 }
 
 /**
- * Árvore da wiki: TODAS as páginas ativas que a pessoa enxerga, em lista simples
- * com `parent_id` e `sort_order`. A tela monta a hierarquia; uma lista só evita
- * uma requisição por nível ao abrir a barra lateral.
+ * Wiki tree: ALL active pages the person sees, in a plain list
+ * with `parent_id` and `sort_order`. The screen builds the hierarchy; a single list avoids
+ * one request per level when opening the sidebar.
  */
 async function listWikiTree({ params, user }: PageContext) {
   const { filtro } = await resolveScope(params, user.id, "read");
@@ -303,7 +303,7 @@ async function listWikiTree({ params, user }: PageContext) {
   return serializePagesForUser(pages, user.id);
 }
 
-/** Busca dentro da wiki: título e texto das páginas que a pessoa enxerga. */
+/** Search inside the wiki: title and text of the pages the person sees. */
 async function searchWiki({ params, query, user }: PageContext) {
   const { ws } = await resolveScope(params, user.id, "read");
   const achadas = await findPaginas({
@@ -318,9 +318,9 @@ async function searchWiki({ params, query, user }: PageContext) {
 }
 
 /**
- * `ProjectPageService.fetchArchived` alimenta a aba "Arquivadas" e tipa o
- * retorno como `TPage[]`: a chamada não passa `?archived=true`, o filtro é a
- * própria rota. Envelope paginado aqui deixaria a aba vazia.
+ * `ProjectPageService.fetchArchived` feeds the "Archived" tab and types the
+ * return as `TPage[]`: the call does not pass `?archived=true`, the filter is the
+ * route itself. A paginated envelope here would leave the tab empty.
  */
 async function listArchivedPages({ params, user }: PageContext) {
   const { filtro } = await resolveScope(params, user.id, "read");
@@ -333,8 +333,8 @@ async function listArchivedPages({ params, user }: PageContext) {
 }
 
 /**
- * `ProjectPageService.fetchFavorites`, também tipado como `TPage[]`. Só páginas
- * ativas: arquivar remove o favorito, como no Django.
+ * `ProjectPageService.fetchFavorites`, also typed as `TPage[]`. Only active
+ * pages: archiving removes the favorite, as in Django.
  */
 async function listFavoritePages({ params, user }: PageContext) {
   const { ws, filtro } = await resolveScope(params, user.id, "read");
@@ -356,9 +356,9 @@ async function listFavoritePages({ params, user }: PageContext) {
 }
 
 /**
- * Marca/desmarca a página como favorita. Fábrica porque as duas pontas só
- * diferem pelo estado final: o frontend chama POST e DELETE na mesma URL e
- * ignora o corpo da resposta.
+ * Marks/unmarks the page as a favorite. A factory because the two ends only
+ * differ by the final state: the frontend calls POST and DELETE on the same URL and
+ * ignores the response body.
  */
 const favoriteHandler =
   (favoritar: boolean) =>
@@ -371,9 +371,9 @@ const favoriteHandler =
   };
 
 /**
- * Idempotente e sem lixo: favoritar duas vezes não duplica a linha, e ligar a
- * estrela de novo reaproveita o registro que o DELETE apenas marcou como
- * excluído (senão cada clique deixaria uma linha morta em `user_favorites`).
+ * Idempotent and leaves no garbage: favoriting twice does not duplicate the row, and turning the
+ * star on again reuses the record that DELETE merely marked as
+ * deleted (otherwise each click would leave a dead row in `user_favorites`).
  */
 async function markFavorita(workspaceId: string, page: { id: string; name: string }, userId: string) {
   const chave = chaveFavorita(workspaceId, page.id, userId);
@@ -386,7 +386,7 @@ async function markFavorita(workspaceId: string, page: { id: string; name: strin
   await prisma.userFavorite.create({ data: { ...chave, name: page.name } });
 }
 
-/** Exclusão lógica, como no resto do módulo de favoritos do workspace. */
+/** Soft delete, as in the rest of the workspace favorites module. */
 function unmarkFavorita(workspaceId: string, pageId: string, userId: string) {
   return prisma.userFavorite.updateMany({
     where: { ...chaveFavorita(workspaceId, pageId, userId), deletedAt: null },
@@ -400,9 +400,9 @@ async function createPage({ params, body, user, set }: PageContext) {
   const parentId = readParentId(b);
   await requireParentValido({ escopo: filtro, parentId });
 
-  // A página nasce SEM nome e ganha um ao ser digitado no título do editor: é
-  // assim que o botão "Nova página" funciona, ele manda só o `access`. Exigir
-  // nome aqui devolvia 400 e nenhuma página era criada.
+  // The page is born WITHOUT a name and gets one when typed in the editor title: that is
+  // how the "New page" button works, it sends only the `access`. Requiring a
+  // name here returned 400 and no page was created.
   const page = await prisma.page.create({
     data: {
       workspaceId: ws.id,
@@ -420,8 +420,8 @@ async function createPage({ params, body, user, set }: PageContext) {
     },
   });
 
-  // Na árvore de sistema o vínculo vem da URL: sem ele a página some da
-  // listagem. Na wiki não há vínculo nenhum.
+  // In the system tree the link comes from the URL: without it the page disappears from the
+  // listing. In the wiki there is no link at all.
   if (vinculos.length) {
     await prisma.projectPage.createMany({
       data: vinculos.map((pid) => ({ projectId: pid, pageId: page.id, workspaceId: ws.id })),
@@ -443,7 +443,7 @@ async function updatePage({ params, body, user, set }: PageContext) {
   const page = await loadPageOrFail(filtro, params.page_id);
   if (page.isLocked && !canManage(page, user.id, isAdmin)) {
     set.status = 403;
-    return { detail: "A página está bloqueada." };
+    return { detail: "The page is locked." };
   }
 
   const b = (body ?? {}) as Record<string, any>;
@@ -453,13 +453,13 @@ async function updatePage({ params, body, user, set }: PageContext) {
   return savePage(page.id, buildPatchData(b, user.id), user.id);
 }
 
-/** Excluir não leva as filhas junto: elas sobem para a raiz (como no Django). */
+/** Deleting does not take the children along: they go up to the root (as in Django). */
 async function deletePage({ params, user, set }: PageContext) {
   const { filtro, isAdmin } = await resolveScope(params, user.id, "write");
   const page = await loadPageOrFail(filtro, params.page_id);
   if (!canManage(page, user.id, isAdmin)) {
     set.status = 403;
-    return { detail: "Apenas o dono da página pode excluí-la." };
+    return { detail: "Only the page owner can delete it." };
   }
   await detachFilhas(page.id);
   await prisma.page.update({ where: { id: page.id }, data: { deletedAt: new Date() } });
@@ -467,7 +467,7 @@ async function deletePage({ params, user, set }: PageContext) {
   return null;
 }
 
-/** Fábrica dos handlers de trava: muda só o valor gravado e a mensagem de erro. */
+/** Factory of the lock handlers: changes only the stored value and the error message. */
 const lockHandler =
   (locked: boolean) =>
   async ({ params, user, set }: PageContext) => {
@@ -476,16 +476,16 @@ const lockHandler =
     if (!canManage(page, user.id, isAdmin)) {
       set.status = 403;
       return {
-        detail: locked ? "Apenas o dono da página pode bloqueá-la." : "Apenas o dono da página pode desbloqueá-la.",
+        detail: locked ? "Only the page owner can lock it." : "Only the page owner can unlock it.",
       };
     }
     return savePage(page.id, { isLocked: locked }, user.id);
   };
 
 /**
- * Arquivar e restaurar levam a subárvore inteira: uma filha ativa sob um pai
- * arquivado ficaria fora da árvore (nenhum ancestral dela aparece). Restaurar a
- * filha de um pai que continua arquivado a solta do pai.
+ * Archiving and restoring take the whole subtree: an active child under an
+ * archived parent would end up outside the tree (none of its ancestors appears). Restoring the
+ * child of a parent that remains archived detaches it from the parent.
  */
 const archiveHandler =
   (archived: boolean) =>
@@ -495,11 +495,11 @@ const archiveHandler =
     if (!canManage(page, user.id, isAdmin)) {
       set.status = 403;
       return {
-        detail: archived ? "Apenas o dono da página pode arquivá-la." : "Apenas o dono da página pode restaurá-la.",
+        detail: archived ? "Only the page owner can archive it." : "Only the page owner can restore it.",
       };
     }
-    // Página arquivada sai dos favoritos (mesma regra do Django): senão ela
-    // continuaria listada na barra lateral apontando para um item invisível.
+    // An archived page leaves the favorites (same rule as Django): otherwise it
+    // would stay listed in the sidebar pointing to an invisible item.
     if (archived) await unmarkFavorita(ws.id, page.id, user.id);
     if (!archived) await detachFromParentArquivado(page);
     await setArchivedSubarvore(page.id, archived ? new Date() : null);
@@ -511,7 +511,7 @@ async function updatePageAccess({ params, body, user, set }: PageContext) {
   const page = await loadPageOrFail(filtro, params.page_id);
   if (!canManage(page, user.id, isAdmin)) {
     set.status = 403;
-    return { detail: "Apenas o dono da página pode alterar o acesso." };
+    return { detail: "Only the page owner can change the access." };
   }
   const access = Number((body as any)?.access ?? page.access);
   return savePage(page.id, { access, updatedById: user.id }, user.id);
@@ -524,8 +524,8 @@ async function listPageVersions({ params, user }: PageContext) {
     where: { pageId: params.page_id, workspaceId: ws.id },
     orderBy: { lastSavedAt: "desc" },
   });
-  // `fetchAllVersions` tipa o retorno como `TPageVersion[]`; o envelope paginado
-  // quebraria o `.map` da linha do tempo do histórico.
+  // `fetchAllVersions` types the return as `TPageVersion[]`; the paginated envelope
+  // would break the `.map` of the history timeline.
   return versions.map(serializePageVersion);
 }
 
@@ -540,10 +540,10 @@ async function getPageVersion({ params, user }: PageContext) {
 }
 
 /**
- * O servidor `live` e o fallback do editor pedem o estado do documento Yjs em
- * binário puro (`Y.encodeStateAsUpdate`), não JSON. Página sem binário responde
- * com corpo vazio de propósito: `apps/live` trata `byteLength === 0`
- * reconstruindo o Yjs a partir de `description_html` e regravando aqui.
+ * The `live` server and the editor fallback ask for the Yjs document state in
+ * pure binary (`Y.encodeStateAsUpdate`), not JSON. A page without binary answers
+ * with an empty body on purpose: `apps/live` treats `byteLength === 0`
+ * by rebuilding the Yjs from `description_html` and writing it back here.
  */
 async function getPageDescription({ params, user }: PageContext) {
   const { filtro } = await resolveScope(params, user.id, "read");
@@ -557,9 +557,9 @@ async function getPageDescription({ params, user }: PageContext) {
 }
 
 /**
- * `TDocumentPayload.description_binary` trafega em base64 (o `live` gera com
- * `convertBinaryDataToBase64String`); a coluna guarda os bytes decodificados.
- * Gravar a string crua faria o `Y.applyUpdate` do próximo fetch estourar.
+ * `TDocumentPayload.description_binary` travels in base64 (`live` generates it with
+ * `convertBinaryDataToBase64String`); the column stores the decoded bytes.
+ * Writing the raw string would make the next fetch's `Y.applyUpdate` blow up.
  */
 function decodeBinario(valor: unknown): Uint8Array<ArrayBuffer> | undefined {
   if (typeof valor !== "string") return undefined;
@@ -567,15 +567,15 @@ function decodeBinario(valor: unknown): Uint8Array<ArrayBuffer> | undefined {
 }
 
 /**
- * Gravação do conteúdo, feita quase sempre pelo `live`. O conteúdo anterior vira
- * versão (por sessão de edição, ver `@utils/versoes-da-pagina`).
+ * Writing the content, done almost always by `live`. The previous content becomes a
+ * version (per editing session, see `@utils/versoes-da-pagina`).
  */
 async function updatePageDescription({ params, body, user, set }: PageContext) {
   const { filtro, isAdmin } = await resolveScope(params, user.id, "write");
   const page = await loadPageOrFail(filtro, params.page_id);
   if (page.isLocked && !canManage(page, user.id, isAdmin)) {
     set.status = 403;
-    return { detail: "A página está bloqueada." };
+    return { detail: "The page is locked." };
   }
 
   const b = (body ?? {}) as any;
@@ -595,18 +595,18 @@ async function updatePageDescription({ params, body, user, set }: PageContext) {
   return null;
 }
 
-/** Uma tag `<mention-component …>` do editor, com seus atributos. */
+/** A `<mention-component …>` tag of the editor, with its attributes. */
 const TAG_MENCAO = /<mention-component\b[^>]*>/gi;
 
-/** Lê um atributo da tag aceitando aspas simples ou duplas. */
+/** Reads an attribute of the tag accepting single or double quotes. */
 function atributo(tag: string, nome: string): string | undefined {
   return tag.match(new RegExp(`\\b${nome}=["']([^"']*)["']`, "i"))?.[1];
 }
 
 /**
- * Ids citados no HTML, na ordem em que aparecem e sem repetição. A menção vive
- * dentro do próprio conteúdo (`entity_identifier`/`entity_name`): não há tabela
- * de menções de página no schema.
+ * Ids cited in the HTML, in order of appearance and without repetition. The mention lives
+ * inside the content itself (`entity_identifier`/`entity_name`): there is no
+ * page mentions table in the schema.
  */
 function idsMencionados(html: string, tipo: string): string[] {
   const ids: string[] = [];
@@ -619,9 +619,9 @@ function idsMencionados(html: string, tipo: string): string[] {
 }
 
 /**
- * Usuários mencionados na página, no formato `TUserMention` que o `live` usa
- * para trocar a menção pelo nome ao exportar o PDF. Sem esta rota o export caía
- * no `recoverWithDefault([])` e o PDF saía com o UUID cru no lugar do nome.
+ * Users mentioned in the page, in the `TUserMention` format that `live` uses
+ * to swap the mention for the name when exporting the PDF. Without this route the export fell
+ * into `recoverWithDefault([])` and the PDF came out with the raw UUID in place of the name.
  */
 async function listPageMentions({ params, query, user }: PageContext) {
   const { filtro } = await resolveScope(params, user.id, "read");
@@ -635,8 +635,8 @@ async function listPageMentions({ params, query, user }: PageContext) {
     select: { id: true, displayName: true, avatarUrl: true, avatar: true },
   });
   const porId = new Map(usuarios.map((u) => [u.id, u]));
-  // `flatMap` preserva a ordem do texto e descarta id que não é de usuário
-  // (`mention_type` diferente de `user_mention` simplesmente não casa aqui).
+  // `flatMap` preserves the text order and discards ids that are not users
+  // (a different `mention_type` from `user_mention` simply does not match here).
   return ids.flatMap((id) => {
     const u = porId.get(id);
     return u ? [{ id: u.id, display_name: u.displayName, avatar_url: u.avatarUrl ?? u.avatar ?? undefined }] : [];
@@ -644,26 +644,26 @@ async function listPageMentions({ params, query, user }: PageContext) {
 }
 
 /**
- * Move a página para um sistema (`ProjectPageService.move`). Vale também para
- * tirar uma página da wiki e levá-la a um sistema. Regras:
- * - a página passa a valer só no destino: `project_ids[0]` monta toda URL da
- *   UI, e um vínculo remanescente no projeto antigo levaria de volta para lá;
- * - a subárvore vai junto, preservando a hierarquia interna;
- * - o vínculo com um pai que ficou para trás é desfeito, como o Django faz ao
- *   desarquivar uma página cujo pai continua arquivado.
+ * Moves the page to a system (`ProjectPageService.move`). Also valid for
+ * taking a page out of the wiki and bringing it to a system. Rules:
+ * - the page now applies only at the destination: `project_ids[0]` builds every
+ *   UI URL, and a remaining link on the old project would lead back there;
+ * - the subtree goes along, preserving the internal hierarchy;
+ * - the link to a parent that stayed behind is undone, as Django does when
+ *   unarchiving a page whose parent remains archived.
  */
 async function movePage({ params, body, user, set }: PageContext) {
   const { ws, filtro, isAdmin } = await resolveScope(params, user.id, "write");
   const page = await loadPageOrFail(filtro, params.page_id);
   if (!canManage(page, user.id, isAdmin)) {
     set.status = 403;
-    return { detail: "Apenas o dono da página pode movê-la." };
+    return { detail: "Only the page owner can move it." };
   }
 
   const destino = (body as any)?.new_project_id;
   if (!destino) {
     set.status = 400;
-    return { detail: "O projeto de destino é obrigatório." };
+    return { detail: "The destination project is required." };
   }
   await getProjectOrFail(ws.id, destino, user.id, { allowInstanceAdmin: true });
 
@@ -686,15 +686,15 @@ async function movePage({ params, body, user, set }: PageContext) {
 async function duplicatePage({ params, user, set }: PageContext) {
   const { ws, filtro } = await resolveScope(params, user.id, "write");
   const original = await loadPageOrFail(filtro, params.page_id);
-  // `descriptionBinary` NÃO é copiado de propósito (mesma decisão do Django): o
-  // documento Yjs carrega o histórico de edição do original, e o `live` remonta
-  // um estado limpo a partir do HTML na primeira abertura da cópia.
+  // `descriptionBinary` is NOT copied on purpose (same decision as Django): the
+  // Yjs document carries the editing history of the original, and `live` rebuilds
+  // a clean state from the HTML on the first opening of the copy.
   const copy = await prisma.page.create({
     data: {
       workspaceId: ws.id,
       ownedById: user.id,
       createdById: user.id,
-      name: `${original.name} (cópia)`,
+      name: `${original.name} (copy)`,
       descriptionHtml: original.descriptionHtml,
       descriptionStripped: original.descriptionStripped,
       descriptionJson: original.descriptionJson ?? undefined,
@@ -706,8 +706,8 @@ async function duplicatePage({ params, user, set }: PageContext) {
     },
   });
 
-  // A cópia herda os vínculos de projeto do original, senão nasce fora de
-  // qualquer listagem de projeto e o usuário não a encontra.
+  // The copy inherits the original's project links, otherwise it is born outside
+  // any project listing and the user cannot find it.
   const links = await prisma.projectPage.findMany({
     where: { pageId: original.id },
     select: { projectId: true },
@@ -726,9 +726,9 @@ async function duplicatePage({ params, user, set }: PageContext) {
 export const pageModule = new Elysia({ prefix: "/workspaces/:slug" })
   .use(authPlugin)
 
-  // ── Wiki do espaço (páginas sem sistema) ──────────────────────────────────
-  // A árvore `/pages/` sem projeto É a wiki: o servidor `live` e o editor falam
-  // por ela. As rotas `/wiki/` são as que só a wiki tem (árvore e busca).
+  // ── Workspace wiki (pages without a system) ──────────────────────────────────
+  // The `/pages/` tree without a project IS the wiki: the `live` server and the editor talk
+  // through it. The `/wiki/` routes are the ones only the wiki has (tree and search).
 
   .get("/wiki/pages/", listWikiTree)
   .get("/wiki/search/", searchWiki)
@@ -756,10 +756,10 @@ export const pageModule = new Elysia({ prefix: "/workspaces/:slug" })
   .post("/pages/:page_id/duplicate/", duplicatePage)
 
   // ── Project-scoped pages ───────────────────────────────────────────────────
-  // O frontend (ProjectPageService / ProjectPageVersionService) e o servidor
-  // `live` falam sempre por esta árvore. São os MESMOS handlers das rotas da
-  // wiki: o `project_id` extra em `params` escolhe a estratégia de escopo em
-  // `resolveScope`, e a listagem é a única que precisa de consulta própria.
+  // The frontend (ProjectPageService / ProjectPageVersionService) and the `live`
+  // server always talk through this tree. They are the SAME handlers as the wiki
+  // routes: the extra `project_id` in `params` picks the scope strategy in
+  // `resolveScope`, and the listing is the only one that needs its own query.
 
   .get("/projects/:project_id/pages/", listProjectPages)
   .post("/projects/:project_id/pages/", createPage)

@@ -23,58 +23,58 @@ import type { FiltroDoGerenciador, LinhaDoGerenciador } from "@/services/atenden
 const CAIXA = "h-9 rounded border border-subtle bg-surface-2 px-3 text-13 text-primary outline-none";
 
 const CANAIS = [
-  { value: "", label: "Todos os canais" },
+  { value: "", label: "All channels" },
   { value: "whatsapp", label: "WhatsApp" },
-  { value: "native", label: "Chat do site" },
-  { value: "phone", label: "Ligações" },
+  { value: "native", label: "Site chat" },
+  { value: "phone", label: "Calls" },
 ];
 
 const SITUACOES = [
-  { value: "", label: "Todas as situações" },
+  { value: "", label: "All statuses" },
   { value: "active,paused", label: "Em atendimento" },
-  { value: "queued,bot", label: "Na fila ou no robô" },
+  { value: "queued,bot", label: "Queued or with the bot" },
   { value: "closed", label: "Encerradas" },
 ];
 
 const POR_PAGINA = [
-  { value: "50", label: "50 por página" },
-  { value: "100", label: "100 por página" },
-  { value: "500", label: "500 por página" },
+  { value: "50", label: "50 per page" },
+  { value: "100", label: "100 per page" },
+  { value: "500", label: "500 per page" },
 ];
 
-const ROTULO_DO_CANAL: Record<string, string> = { whatsapp: "WhatsApp", native: "Site", phone: "Ligação" };
+const ROTULO_DO_CANAL: Record<string, string> = { whatsapp: "WhatsApp", native: "Site", phone: "Call" };
 const ROTULO_DA_SITUACAO: Record<string, string> = {
   active: "Em atendimento",
   paused: "Em pausa",
   queued: "Na fila",
-  bot: "Robô",
+  bot: "Bot",
   closed: "Encerrada",
 };
 
-const formatData = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR") : "-");
+const formatData = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-US") : "-");
 
 const situacaoDa = (l: LinhaDoGerenciador) =>
   l.abandonado ? `Abandono: ${l.abandono}` : (ROTULO_DA_SITUACAO[l.status] ?? l.status);
 
-/** Colunas da tela e da impressão (uma definição só). */
+/** Screen and print columns (a single definition). */
 const COLUNAS: { titulo: string; valor: (l: LinhaDoGerenciador) => string }[] = [
-  { titulo: "Aberta em", valor: (l) => formatData(l.created_at) },
-  { titulo: "Cliente", valor: (l) => l.client_name ?? l.client_phone ?? "-" },
-  { titulo: "Entidade", valor: (l) => l.entity_name ?? "-" },
-  { titulo: "Sistema", valor: (l) => l.project_name ?? "-" },
-  { titulo: "Atendente", valor: (l) => l.attendant_name ?? "-" },
+  { titulo: "Opened at", valor: (l) => formatData(l.created_at) },
+  { titulo: "Customer", valor: (l) => l.client_name ?? l.client_phone ?? "-" },
+  { titulo: "Entity", valor: (l) => l.entity_name ?? "-" },
+  { titulo: "System", valor: (l) => l.project_name ?? "-" },
+  { titulo: "Agent", valor: (l) => l.attendant_name ?? "-" },
   { titulo: "Canal", valor: (l) => ROTULO_DO_CANAL[l.channel] ?? l.channel },
-  { titulo: "Situação", valor: situacaoDa },
-  { titulo: "Duração", valor: (l) => formatSegundos(l.duracao_seg) },
+  { titulo: "Status", valor: situacaoDa },
+  { titulo: "Duration", valor: (l) => formatSegundos(l.duracao_seg) },
   { titulo: "Motivo", valor: (l) => l.close_reason ?? "-" },
 ];
 
 type Props = { slug: string; apiUrl: string; projetos: { value: string; label: string }[] };
 
 /**
- * Gerenciador de conversas (`chat.ver_todas`): todo o histórico do espaço, com
- * filtros por atendente, entidade, sistema, período, número ou protocolo, canal
- * e situação, paginado, e a lista impressa. Legado: `sac_chatGer_lista.php` e
+ * Conversation manager (`chat.ver_todas`): the whole workspace history, with
+ * filters by agent, entity, system, period, number or protocol, channel
+ * and status, paginated, and the printed list. Legacy: `sac_chatGer_lista.php` and
  * `popImprimeChatLista.php`.
  */
 export function GerenciadorDeConversas({ slug, apiUrl, projetos }: Props) {
@@ -86,7 +86,7 @@ export function GerenciadorDeConversas({ slug, apiUrl, projetos }: Props) {
   const { entities } = useEntities(slug);
   const { atendentes } = useAtendentesDoChat(apiUrl, slug);
 
-  /** Mudar um filtro volta para a primeira página. */
+  /** Changing a filter goes back to the first page. */
   const setCampo = (campo: keyof FiltroDoGerenciador) => (valor: string) =>
     setFiltro((atual) => ({ ...atual, [campo]: valor || undefined, page: undefined }));
   const goToPagina = (numero: number) => setFiltro((atual) => ({ ...atual, page: String(numero) }));
@@ -101,29 +101,29 @@ export function GerenciadorDeConversas({ slug, apiUrl, projetos }: Props) {
         <input
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Número, protocolo ou nome"
+          placeholder="Number, protocol or name"
           className={`${CAIXA} w-56`}
         />
         <SelectPesquisavel
           value={filtro.attendant_id ?? ""}
           onChange={setCampo("attendant_id")}
           opcoes={atendentes.map((a) => ({ value: a.user_id, label: a.name }))}
-          opcaoVazia={{ value: "", label: "Todos os atendentes" }}
+          opcaoVazia={{ value: "", label: "All agents" }}
           className="w-48"
         />
         <SelectPesquisavel
           value={filtro.entity_id ?? ""}
           onChange={setCampo("entity_id")}
           opcoes={(entities ?? []).map((e) => ({ value: e.id, label: e.name }))}
-          opcaoVazia={{ value: "", label: "Todas as entidades" }}
-          searchPlaceholder="Buscar entidade"
+          opcaoVazia={{ value: "", label: "All entities" }}
+          searchPlaceholder="Search entity"
           className="w-52"
         />
         <SelectPesquisavel
           value={filtro.project_id ?? ""}
           onChange={setCampo("project_id")}
           opcoes={projetos}
-          opcaoVazia={{ value: "", label: "Todos os sistemas" }}
+          opcaoVazia={{ value: "", label: "All systems" }}
           className="w-44"
         />
         <SelectPesquisavel
@@ -148,7 +148,7 @@ export function GerenciadorDeConversas({ slug, apiUrl, projetos }: Props) {
           />
         </label>
         <label className="flex items-center gap-1 text-12 text-secondary">
-          Até
+          Until
           <input
             type="date"
             value={filtro.to ?? ""}
@@ -164,7 +164,7 @@ export function GerenciadorDeConversas({ slug, apiUrl, projetos }: Props) {
         />
         <PrintButton
           appearance="label"
-          documentTitle="Lista de conversas"
+          documentTitle="Conversation list"
           auditEntity="chat_session"
           auditEntityId="gerenciador"
           auditMetadata={{ ...consulta }}
@@ -174,7 +174,7 @@ export function GerenciadorDeConversas({ slug, apiUrl, projetos }: Props) {
 
       <div className="flex items-center justify-between text-12 text-secondary">
         <span>
-          {pagina ? `${pagina.count} conversa(s)` : ""}
+          {pagina ? `${pagina.count} conversation(s)` : ""}
           {isFetching && !isLoading ? " · atualizando…" : ""}
         </span>
         <span className="flex items-center gap-2">
@@ -183,17 +183,17 @@ export function GerenciadorDeConversas({ slug, apiUrl, projetos }: Props) {
             disabled={paginaAtual <= 1}
             onClick={() => goToPagina(paginaAtual - 1)}
             className="rounded p-1 hover:bg-layer-2 disabled:opacity-40"
-            title="Página anterior"
+            title="Previous page"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          Página {paginaAtual} de {totalDePaginas}
+          Page {paginaAtual} of {totalDePaginas}
           <button
             type="button"
             disabled={paginaAtual >= totalDePaginas}
             onClick={() => goToPagina(paginaAtual + 1)}
             className="rounded p-1 hover:bg-layer-2 disabled:opacity-40"
-            title="Próxima página"
+            title="Next page"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -230,7 +230,7 @@ export function GerenciadorDeConversas({ slug, apiUrl, projetos }: Props) {
             {!linhas.length && (
               <tr>
                 <td colSpan={COLUNAS.length + 1} className="p-4 text-center text-13 text-secondary">
-                  {isLoading ? "Carregando…" : "Nenhuma conversa encontrada."}
+                  {isLoading ? "Loading…" : "No conversations found."}
                 </td>
               </tr>
             )}
@@ -239,8 +239,8 @@ export function GerenciadorDeConversas({ slug, apiUrl, projetos }: Props) {
       </div>
 
       <PrintDocument
-        title="Lista de conversas"
-        subtitle={pagina ? `Página ${paginaAtual} de ${totalDePaginas}` : null}
+        title="Conversation list"
+        subtitle={pagina ? `Page ${paginaAtual} of ${totalDePaginas}` : null}
         meta={[{ label: "Conversas", value: String(pagina?.count ?? 0) }]}
       >
         <PrintSection title="Conversas">

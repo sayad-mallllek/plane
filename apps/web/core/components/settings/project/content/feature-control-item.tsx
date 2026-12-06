@@ -41,14 +41,14 @@ export const ProjectSettingsFeatureControlItem = observer(function ProjectSettin
     const updateProjectPromise = updateProject(workspaceSlug, projectId, settingsPayload);
 
     setPromiseToast(updateProjectPromise, {
-      loading: "Atualizando recurso do projeto...",
+      loading: "Updating project feature...",
       success: {
-        title: "Sucesso!",
+        title: "Success!",
         message: () => "Project feature updated successfully.",
       },
       error: {
-        title: "Erro!",
-        message: () => "Algo deu errado ao atualizar o recurso do projeto. Tente novamente.",
+        title: "Error!",
+        message: () => "Something went wrong while updating the project feature. Please try again.",
       },
     });
     void updateProjectPromise.then(() => {

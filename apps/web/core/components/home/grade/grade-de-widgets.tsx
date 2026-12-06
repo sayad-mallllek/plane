@@ -37,7 +37,7 @@ type TProps = { workspaceSlug: string; userId: string };
 
 const readOrdem = (layout: TItemDaGrade[]) => layout.map((item) => item.chave).join("|");
 
-/** Mesmas larguras do layout padrão, para o esqueleto não pular quando a grade chega. */
+/** Same widths as the default layout, so the skeleton does not jump when the grid arrives. */
 const ESQUELETO = [
   "lg:col-span-6 h-14",
   "lg:col-span-4 h-80",
@@ -62,8 +62,8 @@ const GradeVazia = observer(function GradeVazia() {
     <div className={CLASSE_DO_CARTAO}>
       <VazioDoCartao
         icone={LayoutGrid}
-        titulo="Nenhum widget na página inicial"
-        detalhe="Escolha o que mostrar aqui."
+        titulo="No widgets on the home page"
+        detalhe="Choose what to show here."
       />
       <div className="flex justify-center pb-6">
         <button
@@ -71,7 +71,7 @@ const GradeVazia = observer(function GradeVazia() {
           onClick={() => toggleWidgetSettings(true)}
           className="rounded-md bg-accent-primary px-3 py-1.5 text-13 font-medium text-on-color focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none"
         >
-          Gerenciar widgets
+          Manage widgets
         </button>
       </div>
     </div>
@@ -79,10 +79,10 @@ const GradeVazia = observer(function GradeVazia() {
 });
 
 /**
- * A home é uma grade de widgets: cada cartão (nativo ou instalado do
- * marketplace) pode ser arrastado pela alça, levado com as setas do teclado,
- * redimensionado e ocultado. A grade salva a organização de cada pessoa em
- * cada espaço.
+ * The home is a grid of widgets: each card (native or installed from the
+ * marketplace) can be dragged by the handle, moved with the keyboard arrows,
+ * resized and hidden. The grid saves each person's arrangement in
+ * each workspace.
  */
 export function GradeDeWidgets({ workspaceSlug, userId }: TProps) {
   const grade = useGradeDaHome(workspaceSlug);
@@ -126,17 +126,17 @@ export function GradeDeWidgets({ workspaceSlug, userId }: TProps) {
     void grade.saveLayout(setTamanho(grade.layout, chave, tamanho));
 
   const onHide = (chave: string) => {
-    setAnuncio(`${tituloDe(chave)} oculto. Para mostrar de novo, use Gerenciar widgets.`);
+    setAnuncio(`${tituloDe(chave)} hidden. To show it again, use Manage widgets.`);
     void grade.saveLayout(setLigado(grade.layout, chave, false));
   };
 
-  // O monitor é registrado uma vez e chama sempre a versão mais nova do move (layout atual).
+  // The monitor is registered once and always calls the newest version of move (current layout).
   const refDoMoveAoLado = useRef(moveAoLado);
   useEffect(() => {
     refDoMoveAoLado.current = moveAoLado;
   });
 
-  // Quem decide o destino é o monitor da grade: o alvo sob o ponteiro e a borda mais próxima dele.
+  // The grid monitor decides the destination: the target under the pointer and the closest edge to it.
   useEffect(
     () =>
       monitorForElements({
@@ -157,9 +157,9 @@ export function GradeDeWidgets({ workspaceSlug, userId }: TProps) {
   return (
     <>
       <p id={idDaInstrucao} className="sr-only">
-        Arraste pela alça ou use as setas para mudar a posição.
+        Drag by the handle or use the arrow keys to change the position.
       </p>
-      <ul aria-label="Widgets da página inicial" className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
+      <ul aria-label="Home page widgets" className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
         {visiveis.map((item) => {
           const widget = grade.widgetPorChave.get(item.chave);
           if (!widget) return null;

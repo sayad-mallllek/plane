@@ -99,9 +99,9 @@ export type Entity = {
 };
 
 /**
- * Contato de uma entidade — cadastro reutilizável, compartilhado com a web e
- * com o chat. Numa visita técnica é ele quem figura como responsável, a pessoa
- * que recebeu a equipe.
+ * Contact of an entity — reusable record, shared with the web and
+ * with the chat. In a technical visit it is the one that appears as the contact, the person
+ * who received the team.
  */
 export type EntityContact = {
   id: string;
@@ -114,7 +114,7 @@ export type EntityContact = {
   name: string;
   email?: string | null;
   phone?: string | null;
-  /** Só dígitos, com DDI — derivado no servidor; o cliente nunca envia. */
+  /** Digits only, with country code — derived on the server; the client never sends it. */
   phone_digits?: string | null;
   photo?: string | null;
   birth_date?: string | null;
@@ -129,12 +129,12 @@ export type EntityContactType = {
   id: string;
   name: string;
   is_active?: boolean;
-  /** Quem opera o sistema (Usuário do Sistema, Técnico T.I.) e não só o órgão. */
+  /** Who operates the system (System User, IT Technician) and not only the agency. */
   is_system_user?: boolean;
   sequence?: number;
 };
 
-/** Corpo aceito ao cadastrar/editar um contato. */
+/** Body accepted when registering/editing a contact. */
 export type EntityContactDraft = {
   name: string;
   entity_id?: string | null;
@@ -179,14 +179,14 @@ export type TechnicalVisit = {
   conclusion?: string | null;
   entity_id?: string | null;
   /**
-   * Texto livre herdado do SAC com quem recebeu a equipe. Continua sendo
-   * devolvido pela API e é somente leitura: não dá para reconstituir esses
-   * nomes em pessoas do cadastro. Os responsáveis atuais são `contact_records`.
+   * Free text inherited from the service desk about who received the team. It is still
+   * returned by the API and is read-only: there is no way to reconstitute these
+   * names into people from the registry. The current contacts are `contact_records`.
    */
   contacts?: string | null;
-  /** Responsáveis vinculados à visita (resposta da API). */
+  /** Contacts linked to the visit (API response). */
   contact_records?: EntityContact[];
-  /** Vínculo enviado no POST/PATCH da visita. */
+  /** Link sent in the POST/PATCH of the visit. */
   contact_ids?: string[];
   mot_update?: boolean;
   mot_bug_fix?: boolean;

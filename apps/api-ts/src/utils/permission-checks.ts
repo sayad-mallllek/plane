@@ -1,7 +1,7 @@
-// Checagens de permissão em runtime (modelo v2). Lê a configuração viva:
-// WorkflowRole (função), RoleStateTransition (etapas) e as exceções por pessoa
-// de workspace_members. TODA pergunta "esta pessoa pode X?" passa por aqui; o
-// catálogo de ações mora em utils/permissions.ts. Ver .claude/permissoes-v2.md.
+// Runtime permission checks (v2 model). Reads the live configuration:
+// WorkflowRole (role), RoleStateTransition (stages) and the per-person exceptions
+// of workspace_members. EVERY "can this person do X?" question goes through here; the
+// action catalog lives in utils/permissions.ts. See .claude/permissoes-v2.md.
 import prisma from "@db";
 import {
   DEFAULT_TRANSITIONS,
@@ -38,13 +38,13 @@ export async function resolveRole(workspaceId: string, roleIntOrLevel: number, w
 
 type MemberLike = {memberId: string; role: number; workflowRoleId?: string | null};
 
-const DENIED = {status: 403, message: "Sua função não permite esta ação."};
+const DENIED = {status: 403, message: "Your role does not allow this action."};
 
 const denyAction = (): never => {
   throw DENIED;
 };
 
-/** Exceções por pessoa: moram na associação ao ESPAÇO e valem em todos os sistemas dele. */
+/** Per-person exceptions: they live on the WORKSPACE membership and apply to all of its systems. */
 async function readOverrides(workspaceId: string, memberId: string): Promise<{granted: unknown; revoked: unknown}> {
   const wm = await prisma.workspaceMember.findFirst({
     where: {workspaceId, memberId, isActive: true, deletedAt: null},
@@ -54,8 +54,8 @@ async function readOverrides(workspaceId: string, memberId: string): Promise<{gr
 }
 
 /**
- * Função efetiva de uma associação (ao espaço ou ao sistema): a função
- * configurável, com as concessões e negações da pessoa aplicadas por cima.
+ * Effective role of a membership (to the workspace or to the system): the
+ * configurable role, with the person's grants and denials applied on top.
  */
 export async function resolveMemberRole(workspaceId: string, member: MemberLike): Promise<EffectiveRole> {
   const role = await resolveRole(workspaceId, member.role, member.workflowRoleId);
@@ -89,12 +89,12 @@ export async function requireProjectAction(
 }
 
 /**
- * Variante de `requireProjectAction` para quando mais de uma permissão serve.
+ * Variant of `requireProjectAction` for when more than one permission works.
  *
- * "Quem pode abrir chamado" não é uma permissão só neste fork: Atendimento abre
- * pela triagem (`intake.create`) e os demais papéis abrem o item direto
- * (`issue.create`). Exigir uma delas sozinha deixaria de fora justamente metade
- * de quem escreve chamado.
+ * "Who can open a ticket" is not a single permission in this fork: Service opens
+ * through triage (`intake.create`) and the other roles open the item directly
+ * (`issue.create`). Requiring just one of them would leave out precisely half
+ * of those who write tickets.
  */
 export async function requireProjectAnyAction(
   workspaceId: string,
@@ -125,15 +125,15 @@ export async function requireOwnOrAll(
   return denyAction();
 }
 
-/** Guarda de uma ação sobre uma função já resolvida (ex.: prioridade dentro do PATCH). */
+/** Guard of an action on an already resolved role (e.g. priority inside the PATCH). */
 export function requireRoleAction(role: EffectiveRole, action: EProjectAction): void {
   if (!roleCan(role, action)) denyAction();
 }
 
 /**
- * Regras de transição vivas da função. Espaço de trabalho ainda sem as funções
- * gravadas caía num `return true`: NENHUMA transição era barrada ali. A regra
- * vale igual, só que lida da matriz padrão do código em vez do banco.
+ * Live transition rules of the role. A workspace without the roles
+ * stored fell into a `return true`: NO transition was blocked there. The rule
+ * applies the same, only read from the code's default matrix instead of the database.
  */
 export async function readTransitionRules(role: EffectiveRole): Promise<TransitionRule[]> {
   if (!role.id) return DEFAULT_TRANSITIONS[role.key] ?? [];
@@ -148,8 +148,8 @@ export async function canTransition(role: EffectiveRole, from: EtapaDaTransicao,
 }
 
 /**
- * Função efetiva da pessoa no ESPAÇO DE TRABALHO, ou `null` quando ela não é
- * membro ativo dele.
+ * Effective role of the person in the WORKSPACE, or `null` when they are not an
+ * active member of it.
  */
 export async function resolveWorkspaceRole(workspaceId: string, userId: string): Promise<EffectiveRole | null> {
   const member = await prisma.workspaceMember.findFirst({
@@ -162,11 +162,11 @@ export async function resolveWorkspaceRole(workspaceId: string, userId: string):
 }
 
 /**
- * Guarda de ação para rotas do ESPAÇO DE TRABALHO, sem projeto no caminho.
+ * Action guard for WORKSPACE routes, with no project in the path.
  *
- * `requireProjectAction` não serve para elas, e cair no nível (>= 15) seria pior
- * ainda: neste fork Atendimento é 6, Qualidade 8 e TI 12. O corte por nível
- * barraria justamente quem opera. O que separa é a permissão.
+ * `requireProjectAction` does not work for them, and falling back to the level (>= 15) would be worse
+ * still: in this fork Service is 6, Quality 8 and IT 12. The level cutoff
+ * would block precisely those who operate. What separates is the permission.
  */
 export async function requireWorkspaceAction(
   workspaceId: string,
@@ -180,8 +180,8 @@ export async function requireWorkspaceAction(
 }
 
 /**
- * Guarda de espaço que aceita QUALQUER uma das ações. Ex.: a fila do
- * pós-atendimento é de quem registra e também de quem só verifica.
+ * Workspace guard that accepts ANY of the actions. E.g.: the
+ * after-service follow-up queue belongs to whoever records and also to whoever only verifies.
  */
 export async function requireWorkspaceAnyAction(
   workspaceId: string,
@@ -194,13 +194,13 @@ export async function requireWorkspaceAnyAction(
   return role;
 }
 
-/** Versão que não lança: para decidir o que MOSTRAR (ex.: páginas de outros). */
+/** Version that does not throw: for deciding what to SHOW (e.g. other people's pages). */
 export async function hasWorkspaceAction(workspaceId: string, userId: string, action: EProjectAction): Promise<boolean> {
   const role = await resolveWorkspaceRole(workspaceId, userId);
   return !!role && roleCan(role, action);
 }
 
-/** O que a pessoa pode no espaço: função, permissões efetivas e as exceções dela. */
+/** What the person can do in the workspace: role, effective permissions and their exceptions. */
 export async function listMemberActions(workspaceId: string, userId: string) {
   const member = await requireWorkspaceMember(workspaceId, userId);
   const role = await resolveRole(workspaceId, member.role, member.workflowRoleId);

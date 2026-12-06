@@ -37,10 +37,10 @@ export const CustomThemeColorInputs = observer(function CustomThemeColorInputs(p
             control={control}
             name="background"
             rules={{
-              required: "A cor neutra é obrigatória",
+              required: "The neutral color is required",
               pattern: {
                 value: /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/,
-                message: "Insira um código hexadecimal válido",
+                message: "Enter a valid hex code",
               },
             }}
             render={({ field: { value, onChange } }) => (
@@ -70,10 +70,10 @@ export const CustomThemeColorInputs = observer(function CustomThemeColorInputs(p
             control={control}
             name="primary"
             rules={{
-              required: "A cor da marca é obrigatória",
+              required: "The brand color is required",
               pattern: {
                 value: /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/,
-                message: "Insira um código hexadecimal válido",
+                message: "Enter a valid hex code",
               },
             }}
             render={({ field: { value, onChange } }) => (

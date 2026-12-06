@@ -29,10 +29,10 @@ export default function IntakeDetailScreen() {
       setWorking(true);
       try {
         await endpoints.intake.setStatus(slug, projectId, id, status);
-        Alert.alert(status === 1 ? "Aprovado" : "Recusado", status === 1 ? "Chamado movido para o fluxo de trabalho." : "Solicitação recusada.");
+        Alert.alert(status === 1 ? "Approved" : "Declined", status === 1 ? "Ticket moved to the workflow." : "Request declined.");
         router.back();
       } catch {
-        Alert.alert("Erro", "Não foi possível atualizar o intake.");
+        Alert.alert("Error", "Could not update the intake.");
       } finally {
         setWorking(false);
       }
@@ -42,29 +42,29 @@ export default function IntakeDetailScreen() {
 
   if (item.loading && !item.data) return <Loading />;
   const wi = item.data;
-  if (!wi) return <Screen><Text>Item não encontrado.</Text></Screen>;
+  if (!wi) return <Screen><Text>Item not found.</Text></Screen>;
 
   return (
     <Screen scroll refreshControl={<RefreshControl refreshing={item.loading} onRefresh={item.refetch} tintColor={colors.primary} />}>
       <Row gap={6} style={{ flexWrap: "wrap" }}>
         <LegacyTicketBadge number={wi.legacy_ticket_number} />
         <PriorityBadge priority={wi.priority} />
-        <StateBadge name="Triagem" group="triage" />
+        <StateBadge name="Triage" group="triage" />
       </Row>
       <Text variant="title">{wi.name}</Text>
 
-      <Text variant="heading">Descrição</Text>
+      <Text variant="heading">Description</Text>
       <Card style={{ padding: 0, overflow: "hidden" }}>
         <RichTextViewer html={wi.description_html ?? ""} minHeight={120} />
       </Card>
 
       {can("createWorkItem") ? (
         <Row gap={spacing.md}>
-          <Button title="Recusar" variant="danger" onPress={() => decide(-1)} loading={working} style={{ flex: 1 }} />
-          <Button title="Aprovar" onPress={() => decide(1)} loading={working} style={{ flex: 1 }} />
+          <Button title="Decline" variant="danger" onPress={() => decide(-1)} loading={working} style={{ flex: 1 }} />
+          <Button title="Approve" onPress={() => decide(1)} loading={working} style={{ flex: 1 }} />
         </Row>
       ) : (
-        <Text variant="tertiary">Aguardando triagem por um revisor.</Text>
+        <Text variant="tertiary">Waiting for triage by a reviewer.</Text>
       )}
     </Screen>
   );

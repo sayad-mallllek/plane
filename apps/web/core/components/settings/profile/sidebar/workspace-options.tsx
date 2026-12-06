@@ -18,7 +18,7 @@ import { useWorkspace } from "@/hooks/store/use-workspace";
 export const ProfileSettingsSidebarWorkspaceOptions = observer(function ProfileSettingsSidebarWorkspaceOptions() {
   // store hooks
   const { workspaces } = useWorkspace();
-  // extensions access (admin de instância ou TI)
+  // extensions access (instance admin or IT)
   const canManageExtensions = useCanManageExtensions();
   // translation
   const { t } = useTranslation();
@@ -54,10 +54,10 @@ export const ProfileSettingsSidebarWorkspaceOptions = observer(function ProfileS
           />
         </div>
 
-        {/* Extensões (admin de instância ou grupo TI) */}
+        {/* Extensions (instance admin or IT group) */}
         {canManageExtensions && (
           <div className="mt-1.5">
-            <div className="p-2 text-caption-md-medium text-tertiary capitalize">Extensões</div>
+            <div className="p-2 text-caption-md-medium text-tertiary capitalize">Extensions</div>
             <SettingsSidebarItem as="link" href="/settings/plugins/" icon={Puzzle} label="Plugins" isActive={false} />
             <SettingsSidebarItem as="link" href="/settings/widgets/" icon={Blocks} label="Widgets" isActive={false} />
           </div>

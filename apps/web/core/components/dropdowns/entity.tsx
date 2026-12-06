@@ -6,7 +6,7 @@ import { useEntities } from "@/hooks/use-entities";
 
 type Props = {
   value: string | null | undefined;
-  /** A entidade escolhida vem junto: quem precisa da cidade dela não busca de novo. */
+  /** The chosen entity comes along: whoever needs its city does not search again. */
   onChange: (entityId: string | null, entity?: TEntity) => void;
   workspaceSlug: string;
   buttonVariant?: "border-with-text" | "transparent-without-text";
@@ -21,7 +21,7 @@ export function EntityDropdown({
   onChange,
   workspaceSlug,
   buttonVariant = "border-with-text",
-  placeholder = "Entidade",
+  placeholder = "Entity",
   disabled = false,
   className,
   tabIndex,
@@ -29,7 +29,7 @@ export function EntityDropdown({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
-  // Lista compartilhada (cache do SWR) com os filtros e as demais caixas.
+  // Shared list (SWR cache) with the filters and the other boxes.
   const { entities = [], isLoading: loading } = useEntities(workspaceSlug);
 
   const selected = entities.find((e) => e.id === value);
@@ -103,16 +103,16 @@ export function EntityDropdown({
               autoFocus
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar entidade..."
+              placeholder="Search entity..."
               className="w-full bg-transparent text-caption-sm-regular outline-none placeholder:text-secondary"
             />
           </div>
 
           <div className="max-h-48 overflow-y-auto py-1">
-            {loading && <p className="px-3 py-2 text-caption-sm-regular text-secondary">Carregando...</p>}
+            {loading && <p className="px-3 py-2 text-caption-sm-regular text-secondary">Loading...</p>}
 
             {!loading && filtered.length === 0 && (
-              <p className="px-3 py-2 text-caption-sm-regular text-secondary">Nenhuma entidade encontrada.</p>
+              <p className="px-3 py-2 text-caption-sm-regular text-secondary">No entity found.</p>
             )}
 
             {!loading && value && (
@@ -126,7 +126,7 @@ export function EntityDropdown({
                 className="flex w-full items-center gap-2 px-3 py-1.5 text-caption-sm-regular text-secondary hover:bg-layer-1"
               >
                 <X className="h-3 w-3" />
-                Remover entidade
+                Remove entity
               </button>
             )}
 

@@ -1,7 +1,7 @@
 /**
- * Inatividade na conversa em andamento (`zapi/buscaCliAbandonouResp.php` e
- * `zapi/menuRetomarAtendimento.php` do SAC): o atendente escreveu, o cliente
- * sumiu por 10 minutos, o robô pergunta se continua (1) ou encerra (99).
+ * Inactivity in the ongoing conversation (`zapi/buscaCliAbandonouResp.php` and
+ * `zapi/menuRetomarAtendimento.php` of the SAC): the agent wrote, the customer
+ * went silent for 10 minutes, the bot asks whether to continue (1) or close (99).
  */
 
 export const PRAZO_DE_INATIVIDADE_MS = 10 * 60 * 1000;
@@ -18,13 +18,13 @@ const RESPOSTA_POR_TEXTO: Record<string, RespostaDeInatividade> = {
   "99": RESPOSTA_DE_INATIVIDADE.ENCERRAR,
 };
 
-/** Aceita "*1*", " 99 " e afins: o cliente copia o negrito da pergunta. */
+/** Accepts "*1*", " 99 " and the like: the customer copies the bold from the question. */
 export const parseRespostaDeInatividade = (texto: string): RespostaDeInatividade =>
   RESPOSTA_POR_TEXTO[texto.replace(/[^\d]/g, "")] ?? RESPOSTA_DE_INATIVIDADE.INVALIDA;
 
 type Marcas = { lastAttendantMessageAt: Date | null; lastClientMessageAt: Date | null };
 
-/** A última palavra é do atendente, e já faz mais de 10 minutos. */
+/** The last word is the agent's, and it has been more than 10 minutes. */
 export function isAguardandoCliente(s: Marcas, agora: number): boolean {
   if (!s.lastAttendantMessageAt) return false;
   const atendente = s.lastAttendantMessageAt.getTime();
@@ -32,7 +32,7 @@ export function isAguardandoCliente(s: Marcas, agora: number): boolean {
   return agora - atendente > PRAZO_DE_INATIVIDADE_MS;
 }
 
-/** Perguntou e o cliente não respondeu em mais 10 minutos. */
+/** Asked and the customer did not answer within another 10 minutes. */
 export function isPerguntaVencida(
   s: { idlePromptedAt: Date | null; lastClientMessageAt: Date | null },
   agora: number

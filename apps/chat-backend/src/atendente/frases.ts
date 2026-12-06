@@ -1,24 +1,24 @@
 /**
- * Frases prontas do atendente, inseridas no compositor: as do espaço
- * (compartilhadas, configuradas por quem administra) e as pessoais de cada
- * atendente. O SAC tinha dez frases fixas no `popChatAtendimento.php`; as sete
- * primeiras viram o padrão oferecido na configuração. As três últimas eram a
- * pesquisa de satisfação digitada à mão, que o chat já faz sozinho
- * (`src/rating.ts`), e ficaram de fora.
+ * Ready-made agent phrases, inserted in the composer: the space ones
+ * (shared, configured by whoever administers) and each agent's personal
+ * ones. The SAC had ten fixed phrases in `popChatAtendimento.php`; the first
+ * seven became the default offered in the configuration. The last three were the
+ * satisfaction survey typed by hand, which the chat already does by itself
+ * (`src/rating.ts`), so they were left out.
  *
- * Puro: só valida o que chega.
+ * Pure: only validates what arrives.
  */
 
 import { asCorpo, erro, finish, readText, type CampoComErro, type Resultado } from "@/ligacoes/payload";
 
 export const FRASES_PADRAO: readonly string[] = [
-  "Agradecemos sua visita e estamos à disposição para lhe atender. Por favor, não hesite em nos chamar e volte sempre.",
-  "Farei uma solicitação de correção e entrarei em contato novamente quando estiver pronta.",
-  "Aguarde um momento, por favor.",
-  "Há algo em que eu possa ajudar?",
-  "Algo mais em que eu possa ajudar?",
-  "Um momento por favor, irei verificar sua solicitação.",
-  "Irei pegar o seu banco de dados para verificar o erro.",
+  "Thank you for your visit and we are at your disposal to assist you. Please do not hesitate to call us and come back anytime.",
+  "I will submit a correction request and get back to you when it is ready.",
+  "Please wait a moment.",
+  "Is there anything I can help with?",
+  "Is there anything else I can help with?",
+  "One moment please, I will check your request.",
+  "I will pull up your database to check the error.",
 ];
 
 const LIMITE_DO_TEXTO = 1000;
@@ -31,8 +31,8 @@ const readOrdem = (valor: unknown): number => {
 };
 
 /**
- * Frase do espaço: compartilhada, cadastrada por quem administra o chat.
- * Frase pessoal: só quem a cadastrou vê, edita e apaga.
+ * Space phrase: shared, registered by whoever administers the chat.
+ * Phrase for personal use: only who registered it sees, edits and deletes it.
  */
 export const ESCOPO_DA_FRASE = { ESPACO: "espaco", PESSOAL: "pessoal" } as const;
 export type EscopoDaFrase = (typeof ESCOPO_DA_FRASE)[keyof typeof ESCOPO_DA_FRASE];
@@ -42,14 +42,14 @@ const DONO_POR_ESCOPO: Record<EscopoDaFrase, (userId: string) => string | null> 
   [ESCOPO_DA_FRASE.PESSOAL]: (userId) => userId,
 };
 
-/** O `owner_user_id` gravado: nulo é do espaço. */
+/** The saved `owner_user_id`: null is the space's. */
 export const buildDonoDaFrase = (escopo: EscopoDaFrase, userId: string): string | null =>
   DONO_POR_ESCOPO[escopo](userId);
 
 export const readEscopoDaFrase = (frase: { ownerUserId: string | null }): EscopoDaFrase =>
   frase.ownerUserId ? ESCOPO_DA_FRASE.PESSOAL : ESCOPO_DA_FRASE.ESPACO;
 
-/** O que aparece no compositor de quem atende: as do espaço e as próprias. */
+/** What shows in the composer of whoever serves: space and personal ones. */
 export const buildFiltroDasFrasesVisiveis = (slug: string, userId: string) => ({
   workspaceId: slug,
   OR: [{ ownerUserId: null }, { ownerUserId: userId }],
@@ -59,8 +59,8 @@ export function parseFrase(body: unknown): Resultado<DadosDaFrase> {
   const corpo = asCorpo(body);
   const texto = readText(corpo.texto, Number.MAX_SAFE_INTEGER);
   const errors: CampoComErro[] = [];
-  if (!texto) errors.push(erro("texto", "Informe o texto da frase."));
+  if (!texto) errors.push(erro("texto", "Enter the phrase text."));
   if (texto && texto.length > LIMITE_DO_TEXTO)
-    errors.push(erro("texto", `A frase pode ter no máximo ${LIMITE_DO_TEXTO} caracteres.`));
+    errors.push(erro("texto", `The phrase can have at most ${LIMITE_DO_TEXTO} characters.`));
   return finish(errors, () => ({ texto: texto!, ordem: readOrdem(corpo.ordem) }));
 }

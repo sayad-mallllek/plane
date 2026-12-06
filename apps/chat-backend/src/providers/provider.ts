@@ -7,46 +7,46 @@ export type InboundMessage = {
   externalId?: string;
   phone: string;
   senderName?: string;
-  /** `reaction` e `call_missed` não viram mensagem comum: ver src/webhook/zapi.ts. */
+  /** `reaction` and `call_missed` do not become an ordinary message: see src/webhook/zapi.ts. */
   type: "text" | "image" | "video" | "audio" | "file" | "reaction" | "call_missed";
   text?: string;
   mediaUrl?: string;
   mediaMime?: string;
   mediaName?: string;
-  /** Reação do cliente a uma mensagem (id do provedor da mensagem reagida). */
+  /** Customer reaction to a message (provider id of the message reacted to). */
   reaction?: { emoji: string; externalId: string | null };
-  /** Instante da mensagem no WhatsApp (ms). Usado para descartar o que é velho. */
+  /** Instant of the message on WhatsApp (ms). Used to discard what is old. */
   momentMs?: number;
-  /** Foto de perfil do WhatsApp (link temporário do CDN). Ver src/atendente/foto.ts. */
+  /** WhatsApp profile photo (temporary CDN link). See src/atendente/foto.ts. */
   photoUrl?: string;
 };
 
-/** Edição/remoção feita pelo CLIENTE e notificada pelo provedor. */
+/** Edit/removal made by the CUSTOMER and notified by the provider. */
 export type InboundMutation =
   | { kind: "edit"; phone: string; externalId: string; text: string }
   | { kind: "delete"; phone?: string; externalIds: string[] };
 
-/** Mídia de saída. `caption` é a legenda (imagem, vídeo e documento). */
+/** Outbound media. `caption` is the caption (image, video and document). */
 export type MidiaDeSaida = { url?: string; base64?: string; mime: string; name?: string; type: string; caption?: string };
 
-/** Uma mensagem parada na fila de saída do provedor (diagnóstico do disparo). */
+/** A message stuck in the provider's outbound queue (bulk messaging diagnostics). */
 export type ItemDaFilaDeSaida = { id: string | null; telefone: string | null; mensagem: string | null; criadaEm: string | null };
 
 export interface WhatsAppProvider {
-  /** Retorna o id da mensagem no provedor (necessário para editar/apagar depois). */
+  /** Returns the message id at the provider (needed to edit/delete later). */
   sendText(phone: string, text: string): Promise<string | null>;
   sendMedia(phone: string, media: MidiaDeSaida): Promise<string | null>;
-  /** Publica uma imagem no Status do WhatsApp da conta. */
+  /** Publishes an image to the account's WhatsApp Status. */
   sendImageStatus(image: string): Promise<string | null>;
-  /** O que o provedor ainda não entregou. */
+  /** What the provider has not delivered yet. */
   getFilaDeSaida(): Promise<ItemDaFilaDeSaida[]>;
-  /** Edita uma mensagem já enviada por nós (id do provedor). */
+  /** Edits a message already sent by us (provider id). */
   editText(phone: string, externalId: string, text: string): Promise<void>;
-  /** Apaga uma mensagem já enviada por nós (id do provedor). */
+  /** Deletes a message already sent by us (provider id). */
   deleteMessage(phone: string, externalId: string): Promise<void>;
   /** Normalize a provider webhook body to InboundMessage (or null if irrelevant). */
   parseWebhook(body: any): InboundMessage | null;
-  /** Detecta edição/remoção vinda do cliente no webhook (ou null). */
+  /** Detects an edit/removal coming from the customer in the webhook (or null). */
   parseWebhookMutation(body: any): InboundMutation | null;
 }
 

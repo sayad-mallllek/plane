@@ -18,7 +18,7 @@ const PRINT_MODE_CLASS: Record<TPrintMode, string> = {
   area: "print-mode-area",
 };
 
-/** Teto da espera pelas imagens: imagem que não carrega não pode travar a impressão. */
+/** Cap on waiting for images: an image that does not load must not block printing. */
 const IMAGE_WAIT_MS = 8000;
 
 const waitForImage = (image: HTMLImageElement) =>
@@ -29,7 +29,7 @@ const waitForImage = (image: HTMLImageElement) =>
         image.addEventListener("error", () => resolve(), { once: true });
       });
 
-/** O diálogo congela o que já está pintado: imagem ainda baixando sairia em branco no PDF. */
+/** The dialog freezes what is already painted: an image still downloading would come out blank in the PDF. */
 const waitForPrintImages = () => {
   const images = Array.from(
     document.querySelectorAll<HTMLImageElement>(".print-document-root img, [data-print-area] img")

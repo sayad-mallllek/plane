@@ -31,7 +31,7 @@ type TEmailSecurityKeys = "EMAIL_USE_TLS" | "EMAIL_USE_SSL" | "NONE";
 const EMAIL_SECURITY_OPTIONS: { [key in TEmailSecurityKeys]: string } = {
   EMAIL_USE_TLS: "TLS",
   EMAIL_USE_SSL: "SSL",
-  NONE: "Sem criptografia",
+  NONE: "No encryption",
 };
 
 export function InstanceEmailForm(props: IInstanceEmailForm) {
@@ -79,9 +79,9 @@ export function InstanceEmailForm(props: IInstanceEmailForm) {
     {
       key: "EMAIL_FROM",
       type: "text",
-      label: "Endereço de e-mail do remetente",
+      label: "Sender email address",
       description:
-        "Este é o e-mail que seus usuários verão ao receber mensagens desta instância. Você precisará verificar este endereço.",
+        "This is the email your users will see when they receive messages from this instance. You will need to verify this address.",
       placeholder: "nao-responda@qualitysistemas.com.br",
       error: Boolean(errors.EMAIL_FROM),
       required: true,
@@ -92,7 +92,7 @@ export function InstanceEmailForm(props: IInstanceEmailForm) {
     {
       key: "EMAIL_HOST_USER",
       type: "text",
-      label: "Usuário",
+      label: "Username",
       placeholder: "suporte@qualitysistemas.com.br",
       error: Boolean(errors.EMAIL_HOST_USER),
       required: false,
@@ -100,8 +100,8 @@ export function InstanceEmailForm(props: IInstanceEmailForm) {
     {
       key: "EMAIL_HOST_PASSWORD",
       type: "password",
-      label: "Senha",
-      placeholder: "Senha",
+      label: "Password",
+      placeholder: "Password",
       error: Boolean(errors.EMAIL_HOST_PASSWORD),
       required: false,
     },
@@ -114,8 +114,8 @@ export function InstanceEmailForm(props: IInstanceEmailForm) {
       .then(() =>
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Sucesso",
-          message: "Configurações de e-mail atualizadas com sucesso",
+          title: "Success",
+          message: "Email settings updated successfully",
         })
       )
       .catch((err) => console.error(err));
@@ -163,7 +163,7 @@ export function InstanceEmailForm(props: IInstanceEmailForm) {
             />
           ))}
           <div className="flex flex-col gap-1">
-            <h4 className="text-13 text-tertiary">Segurança de e-mail</h4>
+            <h4 className="text-13 text-tertiary">Email security</h4>
             <CustomSelect
               value={emailSecurityKey}
               label={EMAIL_SECURITY_OPTIONS[emailSecurityKey]}
@@ -183,9 +183,9 @@ export function InstanceEmailForm(props: IInstanceEmailForm) {
           <div className="flex w-full max-w-xl flex-col gap-y-10 px-1">
             <div className="mr-8 flex items-center gap-10 pt-4">
               <div className="grow">
-                <div className="text-13 font-medium text-primary">Autenticação</div>
+                <div className="text-13 font-medium text-primary">Authentication</div>
                 <div className="text-11 font-regular text-tertiary">
-                  Isto é opcional, mas recomendamos configurar um usuário e uma senha para o seu servidor SMTP.
+                  This is optional, but we recommend setting up a username and password for your SMTP server.
                 </div>
               </div>
             </div>
@@ -215,7 +215,7 @@ export function InstanceEmailForm(props: IInstanceEmailForm) {
           loading={isSubmitting}
           disabled={!isValid || !isDirty}
         >
-          {isSubmitting ? "Salvando…" : "Salvar alterações"}
+          {isSubmitting ? "Saving…" : "Save changes"}
         </Button>
         <Button
           variant="secondary"
@@ -224,7 +224,7 @@ export function InstanceEmailForm(props: IInstanceEmailForm) {
           loading={isSubmitting}
           disabled={!isValid}
         >
-          Enviar e-mail de teste
+          Send test email
         </Button>
       </div>
     </div>

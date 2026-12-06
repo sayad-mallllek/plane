@@ -38,9 +38,9 @@ export function checkRateLimit(
 const PRUNE_AFTER_MS = 5 * 60_000;
 
 /**
- * Descarta buckets parados há mais de `maxIdleMs`, evitando vazamento de memória
- * quando o limitador é chaveado por IP. Exportada (em vez de embutida no
- * setInterval) para ser exercitável sem esperar o timer.
+ * Discards buckets idle for more than `maxIdleMs`, avoiding a memory leak
+ * when the limiter is keyed by IP. Exported (instead of inlined in
+ * setInterval) so it can be exercised without waiting for the timer.
  */
 export function pruneStaleBuckets(maxIdleMs = PRUNE_AFTER_MS): number {
   const cutoff = Date.now() - maxIdleMs;
@@ -54,6 +54,6 @@ export function pruneStaleBuckets(maxIdleMs = PRUNE_AFTER_MS): number {
   return removed;
 }
 
-// `unref` para o timer não segurar o processo (relevante em scripts e testes).
+// `unref` so the timer does not hold the process (relevant in scripts and tests).
 const pruneTimer = setInterval(pruneStaleBuckets, PRUNE_AFTER_MS);
 (pruneTimer as unknown as {unref?: () => void}).unref?.();

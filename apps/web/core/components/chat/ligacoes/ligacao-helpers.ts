@@ -5,21 +5,21 @@
  */
 
 /**
- * Regras de tela das ligações do FreePBX. Puro: nada aqui chama a API.
+ * Screen rules for FreePBX calls. Pure: nothing here calls the API.
  */
 
 export const PHONE_CHANNEL = "phone";
 
 export const isLigacao = (s: { channel: string }): boolean => s.channel === PHONE_CHANNEL;
 
-/** Opções do filtro por tipo na lista de atendimentos (`?channel=` do chat-backend). */
+/** Options of the type filter in the service list (`?channel=` of the chat-backend). */
 export const CANAL_FILTROS = [
-  { value: "", label: "Todos" },
-  { value: "whatsapp,native", label: "Conversas" },
-  { value: PHONE_CHANNEL, label: "Ligações" },
+  { value: "", label: "All" },
+  { value: "whatsapp,native", label: "Conversations" },
+  { value: PHONE_CHANNEL, label: "Calls" },
 ] as const;
 
-const STATUS_LABEL: Record<string, string> = { answered: "Atendida", missed: "Não atendida" };
+const STATUS_LABEL: Record<string, string> = { answered: "Answered", missed: "Missed" };
 
 export const statusDaLigacaoLabel = (status: string): string => STATUS_LABEL[status] ?? status;
 
@@ -37,7 +37,7 @@ export function formatDuracao(segundos: number | null | undefined): string {
 
 type ErroDoServidor = { detail?: string; errors?: { path: string; message: string }[] } | undefined;
 
-/** `errors: [{ path, message }]` do chat-backend vira mensagem por campo do formulário. */
+/** `errors: [{ path, message }]` from the chat-backend becomes a message per form field. */
 export const groupErrosPorCampo = (erro: ErroDoServidor): Record<string, string> =>
   Object.fromEntries((erro?.errors ?? []).map((e) => [e.path, e.message]));
 
@@ -55,18 +55,18 @@ type DadosDoChamado = {
 };
 
 /**
- * O chamado aberto a partir da ligação já sai preenchido: quem ligou, o que
- * pediu (escapado, porque é texto digitado) e a entidade do cliente.
+ * The ticket opened from the call already comes filled in: who called, what they
+ * asked for (escaped, because it is typed text) and the customer's entity.
  */
 export function buildChamadoDaLigacao(d: DadosDoChamado) {
-  const quem = d.clientName || d.clientPhone || "Cliente";
+  const quem = d.clientName || d.clientPhone || "Customer";
   const descricao = d.descricao ? `<p>${escapeHtml(d.descricao)}</p>` : "";
   return {
-    name: `Ligação ${d.protocol}: ${quem}`,
+    name: `Call ${d.protocol}: ${quem}`,
     description_html:
-      `<p><strong>Atendimento por telefone</strong>, ${escapeHtml(quem)} (protocolo ${escapeHtml(d.protocol)}).</p>` +
+      `<p><strong>Phone service</strong>, ${escapeHtml(quem)} (protocol ${escapeHtml(d.protocol)}).</p>` +
       descricao +
-      `<p><a href="${escapeHtml(d.chatUrl)}">Ver registro da ligação</a></p>`,
+      `<p><a href="${escapeHtml(d.chatUrl)}">View call record</a></p>`,
     ...(d.entityId ? { entity_id: d.entityId } : {}),
   };
 }

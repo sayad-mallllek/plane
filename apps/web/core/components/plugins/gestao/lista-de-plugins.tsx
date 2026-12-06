@@ -1,6 +1,6 @@
 /**
- * Lista dos plugins instalados (Configurações > Plugins): ligar/desligar,
- * remover e abrir os painéis de permissões e de configuração de cada um.
+ * List of installed plugins (Settings > Plugins): turn on/off,
+ * remove, and open each one's permissions and configuration panels.
  */
 import { Fragment, useState } from "react";
 import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
@@ -18,8 +18,8 @@ type Props = {
 };
 
 const ABAS = [
-  { chave: "permissoes", rotulo: "Permissões" },
-  { chave: "configuracao", rotulo: "Configuração" },
+  { chave: "permissoes", rotulo: "Permissions" },
+  { chave: "configuracao", rotulo: "Configuration" },
 ] as const;
 
 type Aba = (typeof ABAS)[number]["chave"];
@@ -40,27 +40,27 @@ export function ListaDePlugins({ workspaceSlug, plugins, recarregar }: Props) {
       await pluginsService.toggle(workspaceSlug, plugin.id, !plugin.is_active);
       recarregar();
     } catch (erro) {
-      avisarErro(erro, "Não deu para mudar o plugin");
+      avisarErro(erro, "Could not change the plugin");
     }
   };
 
   const remover = async (plugin: TPluginInstalado) => {
     // eslint-disable-next-line no-alert
-    if (!window.confirm(`Remover ${plugin.name}? As páginas e o menu do plugin saem do ar.`)) return;
+    if (!window.confirm(`Remove ${plugin.name}? The plugin's pages and menu go offline.`)) return;
     try {
       await pluginsService.remove(workspaceSlug, plugin.id);
       if (aberto === plugin.id) setAberto(null);
       recarregar();
       setToast({ type: TOAST_TYPE.SUCCESS, title: "Plugin removido" });
     } catch (erro) {
-      avisarErro(erro, "Não deu para remover");
+      avisarErro(erro, "Could not remove");
     }
   };
 
   if (plugins.length === 0) {
     return (
       <div className="rounded-lg border border-subtle px-4 py-8 text-center text-13 text-secondary">
-        Nenhum plugin instalado. Envie o pacote .zip acima para começar.
+        No plugins installed. Upload the .zip package above to get started.
       </div>
     );
   }
@@ -71,7 +71,7 @@ export function ListaDePlugins({ workspaceSlug, plugins, recarregar }: Props) {
         <thead className="bg-layer-1 text-13 text-secondary">
           <tr>
             <th className="px-4 py-2 text-left">Plugin</th>
-            <th className="px-4 py-2 text-left">Versão</th>
+            <th className="px-4 py-2 text-left">Version</th>
             <th className="px-4 py-2 text-left">Enviado em</th>
             <th className="px-4 py-2 text-left">Ligado</th>
             <th className="px-4 py-2" />
@@ -114,7 +114,7 @@ export function ListaDePlugins({ workspaceSlug, plugins, recarregar }: Props) {
                       onClick={() => void remover(plugin)}
                       className="text-danger inline-flex items-center gap-1 text-13"
                     >
-                      <Trash2 className="size-3.5" /> Remover
+                      <Trash2 className="size-3.5" /> Remove
                     </button>
                   </td>
                 </tr>

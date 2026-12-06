@@ -149,7 +149,7 @@ export const createIssuePayload: (projectId: string, formData: Partial<TIssue>) 
   return payload;
 };
 
-/** Um prazo entra em destaque nas últimas 24 horas — e continua destacado depois de estourar. */
+/** A due date is highlighted in the last 24 hours, and stays highlighted after it is overdue. */
 const HORAS_DE_ALERTA_DE_PRAZO = 24;
 
 const UMA_HORA_EM_MS = 1000 * 60 * 60;
@@ -157,11 +157,11 @@ const UMA_HORA_EM_MS = 1000 * 60 * 60;
 /**
  * @description check if the issue due date should be highlighted
  *
- * Prazo sem hora vale até o fim do dia, então o limite vira 23:59 daquela data.
- * Isso reproduz exatamente a regra antiga ("vence hoje ou já venceu"): o fim de
- * hoje está sempre a menos de 24h e o fim de amanhã está sempre a mais de 24h.
- * Prazo com hora usa o instante marcado, então "amanhã às 02:00" já fica
- * vermelho hoje à noite e "hoje às 14:00" só fica quando o relógio passa.
+ * A due date without a time is valid until the end of the day, so the limit becomes 23:59 of that date.
+ * This reproduces exactly the old rule ("due today or already overdue"): the end of
+ * today is always less than 24h away and the end of tomorrow is always more than 24h away.
+ * A due date with a time uses the set instant, so "tomorrow at 02:00" already turns
+ * red tonight and "today at 14:00" only when the clock passes it.
  *
  * @param date
  * @param stateGroup
@@ -361,9 +361,9 @@ type TComNumerosDoChamado = {
 };
 
 /**
- * Números do chamado para exibir: o anual ("12-2026") e, só quando for outro
- * número, o legado do SAC. Chamado migrado com legado N-AAAA recebe o mesmo
- * número como anual, e mostrar os dois seria repetir o número.
+ * Ticket numbers to display: the annual one ("12-2026") and, only when it is a different
+ * number, the SAC legacy one. A ticket migrated with legacy N-YYYY gets the same
+ * number as annual, and showing both would repeat the number.
  */
 export const getNumerosDoChamado = ({ ticket_number, legacy_ticket_number }: TComNumerosDoChamado) => ({
   numero: ticket_number || null,

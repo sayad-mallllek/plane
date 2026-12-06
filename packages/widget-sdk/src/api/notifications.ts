@@ -2,42 +2,42 @@ type NotificationType = "success" | "error" | "warning" | "info";
 
 function emit(type: NotificationType, message: string) {
   if (typeof window === "undefined") return;
-  // A plataforma escuta na mesma janela; o postMessage cobre o widget aberto num iframe.
+  // The platform listens in the same window; postMessage covers a widget opened in an iframe.
   window.parent.postMessage({ source: "widget-sdk", event: "notification", type, message }, "*");
   window.dispatchEvent(new CustomEvent("widget:notification", { detail: { type, message } }));
 }
 
 /**
- * Avisos (toasts) mostrados pela plataforma. Dispara o evento
- * `widget:notification`. Não precisa de permissão.
+ * Notices (toasts) shown by the platform. Fires the
+ * `widget:notification` event. No permission needed.
  */
 export const notificationsApi = {
   /**
-   * Aviso de sucesso.
-   * @param message Texto curto para a pessoa.
+   * Success notice.
+   * @param message Short text for the person.
    * @example
-   * notificationsApi.success("Filtro salvo.");
+   * notificationsApi.success("Filter saved.");
    */
   success: (message: string) => emit("success", message),
   /**
-   * Aviso de erro.
-   * @param message O que aconteceu e o que fazer.
+   * Error notice.
+   * @param message What happened and what to do.
    * @example
-   * notificationsApi.error("Não foi possível carregar os chamados. Tente de novo.");
+   * notificationsApi.error("Could not load the tickets. Try again.");
    */
   error: (message: string) => emit("error", message),
   /**
-   * Aviso de atenção.
-   * @param message Texto curto para a pessoa.
+   * Warning notice.
+   * @param message Short text for the person.
    * @example
-   * notificationsApi.warning("Há chamados sem responsável.");
+   * notificationsApi.warning("There are tickets with no assignee.");
    */
   warning: (message: string) => emit("warning", message),
   /**
-   * Aviso informativo.
-   * @param message Texto curto para a pessoa.
+   * Info notice.
+   * @param message Short text for the person.
    * @example
-   * notificationsApi.info("Lista atualizada.");
+   * notificationsApi.info("List updated.");
    */
   info: (message: string) => emit("info", message),
 };

@@ -29,7 +29,7 @@ export const EIssueGroupByToServerOptions = {
   priority: "priority",
   labels: "labels__id",
   "state_detail.group": "state__group",
-  // Etapa: a coluna é o nome do estado, igual em todos os sistemas.
+  // Stage: the column is the state name, the same across all systems.
   "state_detail.name": "state__name",
   assignees: "assignees__id",
   cycle: "cycle_id",
@@ -94,16 +94,16 @@ export const ISSUE_PRIORITIES: {
   },
   {
     key: "none",
-    // `common.none` é "Nenhum": prioridade é substantivo feminino, e a coluna
-    // do gráfico e o cabeçalho do quadro saíam com a concordância errada.
+    // `common.none` is "None": the priority labels use their own key so the chart column
+    // and the board header read correctly.
     title: "None",
     titleTranslationKey: "issue.priority.none",
   },
 ];
 
 /**
- * Chave de tradução do rótulo da prioridade. A trilha e a API guardam o valor
- * cru ("low", "high"), e era ele que aparecia na tela em inglês.
+ * Translation key of the priority label. The activity trail and the API store the raw
+ * value ("low", "high"), and that was what showed up on screen.
  */
 export const readPriorityTranslationKey = (priority: string | null | undefined): string =>
   ISSUE_PRIORITIES.find((p) => p.key === (priority || "none"))?.titleTranslationKey ?? "issue.priority.none";
@@ -134,8 +134,8 @@ export const ISSUE_GROUP_BY_OPTIONS: {
 }[] = [
   { key: "state", titleTranslationKey: "common.states" },
   { key: "state_detail.group", titleTranslationKey: "common.state_groups" },
-  // Etapa (state_detail.name) só aparece nas telas do espaço de trabalho, onde
-  // "state" não é oferecido: o mesmo rótulo "Estados" não se repete no menu.
+  // Stage (state_detail.name) only appears on the workspace screens, where
+  // "state" is not offered: the same "States" label is not repeated in the menu.
   { key: "state_detail.name", titleTranslationKey: "common.states" },
   { key: "priority", titleTranslationKey: "common.priority" },
   { key: "team_project", titleTranslationKey: "common.team_project" }, // required this on team issues

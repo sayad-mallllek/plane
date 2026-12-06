@@ -61,7 +61,7 @@ export const CycleIssueQuickActions = observer(function CycleIssueQuickActions(p
   // derived values
   const stateDetails = getStateById(issue.state_id);
   const projectIdentifier = getProjectIdentifierById(issue?.project_id);
-  // auth: editar e arquivar conferem issue.edit.*; excluir, issue.delete.* (dono ou todos), no sistema do chamado.
+  // auth: edit and archive check issue.edit.*; delete checks issue.delete.* (owner or all), in the ticket's system.
   const canInIssueProject = (action: string) => canInProject(action, issue.project_id ?? undefined);
   const isEditingAllowed = isIssueEditAllowed(canInIssueProject) && !readOnly;
   const isArchivingAllowed = handleArchive && isEditingAllowed;

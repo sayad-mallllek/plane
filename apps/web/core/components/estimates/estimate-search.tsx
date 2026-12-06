@@ -10,5 +10,5 @@ export const EstimateSearch = observer(function EstimateSearch() {
   // hooks
   const {} = {};
 
-  return <div>Buscar estimativa</div>;
+  return <div>Search estimate</div>;
 });

@@ -1,11 +1,11 @@
 /**
- * Frases prontas: as do espaço (cadastro de quem administra o chat) e as
- * pessoais (cada atendente cuida das próprias). Regras em `frases.ts`; aqui só a
- * orquestração com o banco.
+ * Ready-made phrases: the space ones (registered by whoever administers the chat) and
+ * personal ones (each agent looks after their own). Rules in `frases.ts`; here only the
+ * orchestration with the database.
  *
- * Toda leitura e escrita passa pelo DONO: a frase do espaço tem `ownerUserId`
- * nulo, a pessoal tem o id de quem a cadastrou. Frase de outro dono responde 404,
- * como se não existisse.
+ * Every read and write goes through the OWNER: a space phrase has a null `ownerUserId`,
+ * a personal one has the id of whoever registered it. A phrase from another owner answers 404,
+ * as if it did not exist.
  */
 
 import prisma from "@db";
@@ -23,7 +23,7 @@ import { asCorpo } from "@/ligacoes/payload";
 
 type Frase = { id: string; texto: string; ordem: number; ownerUserId: string | null };
 
-/** Quem age e sobre quais frases: o espaço (dono nulo) ou as próprias. */
+/** Who acts and on which phrases: the space (null owner) or their own. */
 export type DonoDaFrase = { slug: string; escopo: EscopoDaFrase; userId: string };
 
 const ORDEM = [{ ordem: "asc" as const }, { createdAt: "asc" as const }];
@@ -39,11 +39,11 @@ const listWhere = async (where: object) => ({
   results: (await prisma.chatFrasePronta.findMany({ where, orderBy: ORDEM })).map(serializeFrase),
 });
 
-/** O compositor de quem atende: as do espaço e as próprias. */
+/** The composer of whoever serves: space and personal ones. */
 export const listFrasesVisiveis = (slug: string, userId: string) =>
   listWhere(buildFiltroDasFrasesVisiveis(slug, userId));
 
-/** Só as do dono (a configuração do espaço lista só as compartilhadas). */
+/** Only the owner's (the space configuration lists only the shared ones). */
 export const listFrasesDoDono = (dono: DonoDaFrase) => listWhere(buildFiltroDoDono(dono));
 
 export async function createFrase(dono: DonoDaFrase, body: unknown) {
@@ -57,7 +57,7 @@ async function requireFrase(dono: DonoDaFrase, id: string) {
   return frase;
 }
 
-/** PATCH: o que não veio continua como estava. */
+/** PATCH: what did not come stays as it was. */
 export async function updateFrase(dono: DonoDaFrase, id: string, body: unknown) {
   const atual = await requireFrase(dono, id);
   const dados = requireValid(parseFrase({ texto: atual.texto, ordem: atual.ordem, ...asCorpo(body) }));
@@ -71,8 +71,8 @@ export async function deleteFrase(dono: DonoDaFrase, id: string) {
 }
 
 /**
- * As frases do SAC, só quando o espaço ainda não tem nenhuma frase compartilhada
- * (clicar de novo não duplica; frase pessoal não conta).
+ * The SAC phrases, only when the space does not yet have any shared phrase
+ * (clicking again does not duplicate; a personal phrase does not count).
  */
 export async function seedFrasesPadrao(slug: string, userId: string) {
   const doEspaco: DonoDaFrase = { slug, escopo: ESCOPO_DA_FRASE.ESPACO, userId };

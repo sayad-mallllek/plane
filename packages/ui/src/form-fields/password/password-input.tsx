@@ -24,7 +24,7 @@ export function PasswordInput({
   id,
   value,
   onChange,
-  placeholder = "Digite sua senha",
+  placeholder = "Enter your password",
   className,
   showToggle = true,
   error = false,
@@ -50,7 +50,7 @@ export function PasswordInput({
         autoComplete={autoComplete}
       />
       {showToggle && (
-        <Tooltip tooltipContent={showPassword ? "Ocultar senha" : "Mostrar senha"} position="top">
+        <Tooltip tooltipContent={showPassword ? "Hide password" : "Show password"} position="top">
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}

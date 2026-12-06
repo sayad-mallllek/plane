@@ -1,7 +1,7 @@
 import Elysia from "elysia";
 import prisma from "@db";
 import { authPlugin } from "@middleware/auth";
-// Relatórios exigem a ação `report.view` da matriz (.claude/permissoes-v2.md).
+// Reports require the `report.view` action from the matrix (.claude/permissoes-v2.md).
 import { PRIORIDADES } from "@utils/prioridade";
 import { getWorkspaceOrFail } from "@utils/workspace";
 import { Prisma } from "@prisma/client";
@@ -33,10 +33,10 @@ import {
 } from "@modules/reports/visitas/visitas.service";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Relatórios gerenciais (SAC) — agregações sobre chamados, visitas, sistemas,
-// entidades, usuários, tempo gasto, prioridade e interações.
+// Management reports (service desk) — aggregations over tickets, visits, systems,
+// entities, users, time spent, priority and interactions.
 // Todas as rotas: GET /workspaces/:slug/reports/<name>/
-// Filtros comuns: project_ids (csv), entity_id, date_from, date_to.
+// Common filters: project_ids (csv), entity_id, date_from, date_to.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PRIORITIES = PRIORIDADES;
@@ -45,7 +45,7 @@ const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled
 export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
   .use(authPlugin)
 
-  // ── 1. Visão geral de chamados ──────────────────────────────────────────────
+  // ── 1. Ticket overview ──────────────────────────────────────────────────────
   .get("/tickets-overview/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
@@ -65,7 +65,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
       Prisma.sql`SELECT AVG(EXTRACT(EPOCH FROM (completed_at - created_at)) / 86400) as avg FROM issues WHERE ${issueSqlFilter(ws.id, f)} AND completed_at IS NOT NULL`
     );
 
-    // distribuição por status (group)
+    // distribution by status (group)
     const byGroup = await prisma.issue.groupBy({ by: ["stateId"], where, _count: { id: true } });
     const stateIds = byGroup.map((g) => g.stateId).filter((x): x is string => !!x);
     const states = await prisma.state.findMany({ where: { id: { in: stateIds } }, select: { id: true, group: true } });
@@ -94,7 +94,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     };
   })
 
-  // ── 2. Chamados por sistema (projeto) ───────────────────────────────────────
+  // ── 2. Tickets per system (project) ─────────────────────────────────────────
   .get("/by-system/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
@@ -133,7 +133,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     return { total, count: rows.length, rows };
   })
 
-  // ── 3. Chamados por entidade (cliente) ──────────────────────────────────────
+  // ── 3. Tickets per entity (client) ──────────────────────────────────────────
   .get("/by-entity/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
@@ -164,7 +164,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
         const meta = g.entityId ? entMap.get(g.entityId) : null;
         return {
           entity_id: g.entityId,
-          name: meta?.name ?? "Sem entidade",
+          name: meta?.name ?? "No entity",
           city: meta?.city ?? null,
           state: meta?.state ?? null,
           total: g._count.id,
@@ -180,7 +180,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     return { total, count: rows.length, rows };
   })
 
-  // ── 4. Chamados por prioridade / urgência ───────────────────────────────────
+  // ── 4. Tickets per priority / urgency ───────────────────────────────────────
   .get("/by-priority/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
@@ -208,7 +208,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
       })
     );
 
-    // lista crítica: urgentes/altos abertos há mais tempo
+    // critical list: urgent/high open for the longest time
     const critical = await prisma.issue.findMany({
       where: {
         ...where,
@@ -245,7 +245,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     return { rows, critical: criticalList };
   })
 
-  // ── 5. Chamados por tipo de atividade (labels) ──────────────────────────────
+  // ── 5. Tickets per activity type (labels) ───────────────────────────────────
   .get("/by-type/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
@@ -280,8 +280,8 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
         untagged++;
         continue;
       }
-      // A etiqueta é por sistema: "Correção" existe uma vez em cada projeto. O
-      // relatório agrupa pelo NOME, senão o mesmo tipo aparece dezenas de vezes.
+      // The label is per system: "Correção" exists once in each project. The
+      // report groups by NAME, otherwise the same type shows up dozens of times.
       for (const l of issue.labels) {
         const lab = l.label;
         if (!lab) continue;
@@ -320,13 +320,13 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     return { total_issues: issues.length, untagged, rows, by_system: await findMatrizSistemaPorTipo(ws.id, where) };
   })
 
-  // ── 6. Produtividade por usuário/técnico ────────────────────────────────────
+  // ── 6. Productivity per user/technician ─────────────────────────────────────
   .get("/productivity/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
     const f = parseFilters(query);
 
-    // chamados atribuídos por responsável (via IssueAssignee)
+    // tickets assigned per assignee (via IssueAssignee)
     const assigned = await prisma.issueAssignee.findMany({
       where: { deletedAt: null, issue: issueWhere(ws.id, f) },
       select: {
@@ -351,7 +351,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
       agg.set(a.assigneeId, cur);
     }
 
-    // tempo registrado por usuário (IssueTimeLog)
+    // time logged per user (IssueTimeLog)
     const timeWhere: any = { issue: issueWhere(ws.id, f) };
     const timeByUser = await prisma.issueTimeLog.groupBy({
       by: ["memberId"],
@@ -360,7 +360,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     });
     const timeMap = new Map(timeByUser.map((t) => [t.memberId, t._sum.durationMinutes ?? 0]));
 
-    // interações por usuário (IssueComment)
+    // interactions per user (IssueComment)
     const commentsByUser = await prisma.issueComment.groupBy({
       by: ["actorId"],
       where: { deletedAt: null, issue: issueWhere(ws.id, f) },
@@ -394,14 +394,14 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     return { count: rows.length, rows };
   })
 
-  // ── 7. Tempo gasto (time tracking) ──────────────────────────────────────────
+  // ── 7. Time spent (time tracking) ───────────────────────────────────────────
   .get("/time-tracking/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
     const f = parseFilters(query);
 
-    // O período vale para a data do lançamento, não para a abertura do chamado:
-    // hora lançada hoje num chamado antigo é hora deste período.
+    // The period applies to the log entry date, not to the ticket opening:
+    // hours logged today on an old ticket count in this period.
     const logWhere: any = { issue: issueWhere(ws.id, withoutPeriodo(f)) };
     if (f.dateFrom || f.dateTo) {
       logWhere.loggedDate = {};
@@ -426,7 +426,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
 
     const totalMinutes = totalAgg._sum.durationMinutes ?? 0;
 
-    // top chamados por tempo
+    // top tickets by time
     const topIssuesRaw = await prisma.issueTimeLog.groupBy({
       by: ["issueId"],
       where: logWhere,
@@ -486,7 +486,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     };
   })
 
-  // ── 8. Interações / mensagens ───────────────────────────────────────────────
+  // ── 8. Interactions / messages ──────────────────────────────────────────────
   .get("/interactions/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
@@ -558,7 +558,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     };
   })
 
-  // ── 9. Visão geral de visitas técnicas ──────────────────────────────────────
+  // ── 9. Technical visits overview ────────────────────────────────────────────
   .get("/visits-overview/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
@@ -573,12 +573,12 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     }
 
     const VISIT_STATUS_LABELS: Record<number, string> = {
-      0: "Agendada",
-      1: "Em Andamento",
-      2: "Relatório em Elaboração",
-      3: "Aguardando Assinatura",
-      4: "Concluída",
-      5: "Cancelada",
+      0: "Scheduled",
+      1: "In Progress",
+      2: "Report in Preparation",
+      3: "Awaiting Signature",
+      4: "Completed",
+      5: "Cancelled",
     };
 
     const lidas = await prisma.technicalVisit.findMany({
@@ -602,7 +602,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
         entity: { select: { name: true, city: true, state: true } },
       },
     });
-    // UF, cidade e sistema: recorte em memória (a UF é da entidade e os sistemas são JSON).
+    // State, city and system: in-memory slice (the state is the entity's and the systems are JSON).
     const visits = filterVisitas(lidas.map(toVisitaDoRecorte), readFiltroDeVisitas(query, f));
 
     const byStatus: Record<number, number> = {};
@@ -617,7 +617,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
       byStatus[v.status] = (byStatus[v.status] ?? 0) + 1;
       if (v.city) byCity.set(v.city, (byCity.get(v.city) ?? 0) + 1);
       if (v.technicianId) byTech.set(v.technicianId, (byTech.get(v.technicianId) ?? 0) + 1);
-      const entName = v.entity?.name ?? "Sem entidade";
+      const entName = v.entity?.name ?? "No entity";
       byEntity.set(entName, (byEntity.get(entName) ?? 0) + 1);
       if (v.motUpdate) motives.update++;
       if (v.motBugFix) motives.bug_fix++;
@@ -650,12 +650,12 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
         count,
       })),
       by_motive: [
-        { key: "update", label: "Atualização", count: motives.update },
-        { key: "bug_fix", label: "Correção de Erros", count: motives.bug_fix },
-        { key: "training", label: "Treinamento/Acompanhamento", count: motives.training },
-        { key: "improvement", label: "Solicitação de Melhoria", count: motives.improvement },
-        { key: "commercial", label: "Comercial", count: motives.commercial },
-        { key: "other", label: "Outros", count: motives.other },
+        { key: "update", label: "Update", count: motives.update },
+        { key: "bug_fix", label: "Bug Fix", count: motives.bug_fix },
+        { key: "training", label: "Training/Follow-up", count: motives.training },
+        { key: "improvement", label: "Improvement Request", count: motives.improvement },
+        { key: "commercial", label: "Commercial", count: motives.commercial },
+        { key: "other", label: "Other", count: motives.other },
       ],
       by_technician: [...byTech.entries()]
         .map(([id, count]) => ({ technician_id: id, name: techNames.get(id) ?? "—", count }))
@@ -666,12 +666,12 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     };
   })
 
-  // ── 10. Tendência temporal (criados vs concluídos por mês) ──────────────────
+  // ── 10. Time trend (created vs completed per month) ─────────────────────────
   .get("/trends/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
     const f = parseFilters(query);
-    // Período livre; sem ele, os últimos 12 meses. O mês é o de Brasília.
+    // Free period; without it, the last 12 months. The month is Brasília's.
     const { inicio, fim } = resolvePeriodo(f, () => resolveUltimos12Meses(new Date()));
     const filter = issueSqlFilter(ws.id, withoutPeriodo(f));
     const mesLocal = (coluna: Prisma.Sql) => Prisma.sql`date_trunc('month', ${coluna} - INTERVAL '3 hours')`;
@@ -744,16 +744,16 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     return {
       total_open: open.length,
       buckets: [
-        { range: "0-7 dias", key: "0-7", count: buckets["0-7"] },
-        { range: "8-30 dias", key: "8-30", count: buckets["8-30"] },
-        { range: "31-90 dias", key: "31-90", count: buckets["31-90"] },
-        { range: "90+ dias", key: "90+", count: buckets["90+"] },
+        { range: "0-7 days", key: "0-7", count: buckets["0-7"] },
+        { range: "8-30 days", key: "8-30", count: buckets["8-30"] },
+        { range: "31-90 days", key: "31-90", count: buckets["31-90"] },
+        { range: "90+ days", key: "90+", count: buckets["90+"] },
       ],
       oldest: oldest.slice(0, 25),
     };
   })
 
-  // ── 12. SLA / tempo de resolução ────────────────────────────────────────────
+  // ── 12. SLA / resolution time ───────────────────────────────────────────────
   .get("/sla/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
@@ -776,7 +776,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     }
     const totalResolved = rows.length;
 
-    // por prioridade — tempo médio
+    // per priority — average time
     const byPriority = await Promise.all(
       PRIORITIES.map(async (p) => {
         const r = await prisma.$queryRaw<[{ avg: number | null; cnt: bigint }]>(
@@ -801,14 +801,14 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
       bands: [
         { range: "≤ 24h", count: bands.le24 },
         { range: "24h – 72h", count: bands.le72 },
-        { range: "72h – 7 dias", count: bands.le168 },
-        { range: "> 7 dias", count: bands.gt168 },
+        { range: "72h – 7 days", count: bands.le168 },
+        { range: "> 7 days", count: bands.gt168 },
       ],
       by_priority: byPriority,
     };
   })
 
-  // ── 13. Dashboard executivo (consolidado) ───────────────────────────────────
+  // ── 13. Executive dashboard (consolidated) ──────────────────────────────────
   .get("/executive/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
@@ -878,16 +878,16 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
       })),
       top_entities: byEntity.map((e) => ({
         entity_id: e.entityId,
-        name: e.entityId ? (entNames.get(e.entityId) ?? "—") : "Sem entidade",
+        name: e.entityId ? (entNames.get(e.entityId) ?? "—") : "No entity",
         count: e._count.id,
       })),
     };
   })
 
-  // ── 14. Tempo em cada etapa (Triagem, Em Teste, Em Desenvolvimento…) ─────────
-  // Reconstrói o tempo gasto por cada work item em cada estado a partir do
-  // histórico de mudanças de estado (issue_activities field='state'). Estados
-  // sem histórico (itens antigos pré-log) acumulam todo o tempo no estado atual.
+  // ── 14. Time in each stage (Triagem, Em Teste, Em Desenvolvimento…) ─────────
+  // Rebuilds the time spent by each work item in each state from the
+  // state change history (issue_activities field='state'). States
+  // without history (old pre-log items) accumulate all the time in the current state.
   .get("/time-in-state/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.REPORT_VIEW);
@@ -900,7 +900,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     });
     if (!issues.length) return { by_state: [], by_group: [] };
 
-    // Mesmo histórico de etapa que os marcos leem (@modules/reports/marcos).
+    // Same stage history that the milestones read (@modules/reports/marcos).
     const actsByIssue = await findTransicoesDeEtapa(issues.map((i) => i.id));
 
     // name → group (for labelling); built from current states + activity history
@@ -921,9 +921,9 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
     for (const issue of issues) {
       const acts = actsByIssue.get(issue.id) ?? [];
       let lastTs = new Date(issue.createdAt).getTime();
-      // Estado inicial: o oldValue da primeira atividade, ou o estado atual se não houver histórico
+      // Initial state: the oldValue of the first activity, or the current state if there is no history
       let currentName: string | null = acts.length ? acts[0].de : (issue.state?.name ?? null);
-      // Estado terminal (completed/cancelled) "congela" o tempo na conclusão
+      // Terminal state (completed/cancelled) "freezes" the time at completion
       const endTs = issue.completedAt ? new Date(issue.completedAt).getTime() : now;
       for (const a of acts) {
         const ts = a.em.getTime();
@@ -949,7 +949,7 @@ export const reportsModule = new Elysia({ prefix: "/workspaces/:slug/reports" })
       })
       .sort((a, b) => (b.total_hours ?? 0) - (a.total_hours ?? 0));
 
-    // agregação por grupo
+    // aggregation per group
     const groupAgg = new Map<string, { minutes: number }>();
     for (const s of by_state) {
       if (!s.group) continue;

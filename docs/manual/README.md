@@ -1,82 +1,83 @@
-# Manual do usuário
+# User manual
 
-- **`manual.md`** — a fonte. Edite aqui.
-- **`manual-aviao.pdf`** — o entregável, gerado a partir do `.md`.
-- **`estilo.css`** — tipografia e quebras de página do PDF.
-- **`gerar-pdf.sh`** — pipeline `pandoc → HTML → Chrome headless → PDF`.
-- **`img/`** — capturas de tela (80), tiradas do ambiente 10.1.2.12: o app, as
-  configurações do espaço de trabalho e o god-mode.
-- **`capturas.json`** — inventário das capturas + o que a varredura encontrou
-  (erros de JS, rotas 404 e frases em inglês na interface).
-- **`demo-dados.mjs`** — cria (e depois apaga) os dados de demonstração usados
-  em algumas capturas.
+- **`manual.md`**: the source. Edit here.
+- **`manual-aviao.pdf`**: the deliverable, generated from the `.md`.
+- **`estilo.css`**: typography and page breaks of the PDF.
+- **`gerar-pdf.sh`**: `pandoc → HTML → headless Chrome → PDF` pipeline.
+- **`img/`**: screenshots (80), taken from the 10.1.2.12 environment: the app, the
+  workspace settings and god-mode.
+- **`capturas.json`**: inventory of the captures + what the sweep found
+  (JS errors, 404 routes and English phrases in the interface).
+- **`demo-dados.mjs`**: creates (and later deletes) the demo data used in some
+  captures.
 
-## Regerar o PDF
+## Regenerating the PDF
 
 ```bash
 cd docs/manual && ./gerar-pdf.sh
 ```
 
-Requer `pandoc` e `google-chrome`/`chromium`. O `\newpage` do Markdown vira uma
-quebra de página no PDF.
+Requires `pandoc` and `google-chrome`/`chromium`. The Markdown `\newpage` becomes a
+page break in the PDF.
 
-## Regerar as capturas
+## Regenerating the captures
 
-`capturar.mjs` percorre as telas e `capturar-layouts.mjs` troca de layout
-(kanban, calendário, planilha, linha do tempo). Juntos eles:
+`capturar.mjs` walks through the screens and `capturar-layouts.mjs` switches layout
+(kanban, calendar, spreadsheet, timeline). Together they:
 
-1. entra no sistema,
-2. percorre todas as rotas,
-3. tira a captura de cada tela,
-4. **varre todo o texto visível procurando inglês** — o critério é a presença de
-   palavra funcional inglesa (the, your, add, settings…) numa frase sem acento,
-   não uma lista fixa de termos, que era o que deixava passar coisas como
-   "All work items",
-5. registra erros de JavaScript, respostas HTTP 5xx e rotas que caem no 404.
+1. log in,
+2. visit every route,
+3. take a capture of each screen,
+4. **sweep all visible text looking for English**. The criterion is the
+   presence of an English function word (the, your, add, settings...) in a phrase
+   without accents, not a fixed list of terms, which was what let things like
+   "All work items" slip through. It was written for the Portuguese UI; with the
+   English UI it flags almost everything,
+5. record JavaScript errors, HTTP 5xx responses and routes that fall to the 404.
 
-O resultado da varredura vai para `capturas.json`. Ruído esperado: nomes de
-entidades migradas do SAC ("CAMARA MUNICIPAL DE … DO SUL") casam com a palavra
-"do".
+The result of the sweep goes to `capturas.json`. Expected noise: names of
+entities migrated from the SAC ("CAMARA MUNICIPAL DE ... DO SUL") match the word
+"do" (back when the sweep looked for English).
 
-Para rodá-lo (o Playwright não é dependência do monorepo):
+To run it (Playwright is not a dependency of the monorepo):
 
 ```bash
 mkdir -p /tmp/pw && cd /tmp/pw && npm i playwright && npx playwright install chromium
-cp <repo>/docs/manual/capturar*.mjs .          # ESM não respeita NODE_PATH:
-                                               # o script tem de estar ao lado
-                                               # do node_modules do Playwright
+cp <repo>/docs/manual/capturar*.mjs .          # ESM ignores NODE_PATH:
+                                               # the script has to sit next to
+                                               # Playwright's node_modules
 BASE=http://10.1.2.12 OUT=<repo>/docs/manual/img node capturar.mjs
 node capturar-layouts.mjs
 ```
 
-Login das capturas: `EMAIL`/`SENHA` (padrão `mateus@qualitysistemas.com.br`).
+Login for the captures: `EMAIL`/`SENHA` (default `mateus@qualitysistemas.com.br`).
 
-## Dados de demonstração
+## Demo data
 
-Algumas telas só existem com dado dentro: as conversas do atendimento, o banner
-de chamado urgente e as filas/menu do bot. O `demo-dados.mjs` cria esse conteúdo,
-com as conversas seguindo o fluxo real do bot (problema → confirmação →
-número do menu), e depois o remove por lista exata de identificadores.
+Some screens only exist with data in them: the support conversations, the urgent
+ticket banner and the bot queues/menu. `demo-dados.mjs` creates that content,
+with the conversations following the bot's real flow (problem → confirmation →
+menu number), and then removes it by an exact list of identifiers.
 
 ```bash
 cd docs/manual
 DATABASE_URL="postgresql://plane:plane@10.1.2.12:5432/plane" bun demo-dados.mjs criar
-# … capturar as telas …
+# ... capture the screens ...
 DATABASE_URL="postgresql://plane:plane@10.1.2.12:5432/plane" bun demo-dados.mjs apagar
 ```
 
-> Os telefones fictícios usam DDD 99 (`5599900…`) porque o prefixo `5567999`
-> colide com centenas de contatos reais migrados do SAC — e a remoção é por lista
-> de ids, nunca por prefixo.
+> The fictitious phone numbers use area code 99 (`5599900...`) because the
+> `5567999` prefix collides with hundreds of real contacts migrated from the SAC,
+> and removal is by id list, never by prefix.
 
-## Ao mexer em `packages/*`
+## When changing `packages/*`
 
-O build do `web` consome o **`dist/` dos pacotes `@plane/*`**, não o `src/`.
-Alterou `packages/constants` e a tela continua igual? Falta
-`pnpm --filter @plane/constants build` antes do `pnpm --filter web build`.
+The `web` build consumes the **`dist/` of the `@plane/*` packages**, not `src/`.
+Changed `packages/constants` and the screen is still the same? You need
+`pnpm --filter @plane/constants build` before `pnpm --filter web build`.
 
-## Ao alterar a interface
+## When changing the interface
 
-Se uma tela mudar de layout, refaça a captura correspondente e atualize o
-trecho do `manual.md` que a descreve — o manual é escrito em cima do que a
-imagem mostra.
+If a screen changes layout, redo the matching capture and update the part of
+`manual.md` that describes it: the manual is written on top of what the image
+shows.

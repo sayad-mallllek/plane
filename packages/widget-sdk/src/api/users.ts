@@ -2,13 +2,13 @@ import { sdkFetch } from "../http";
 import type { PaginatedResponse, User, UserFilters } from "../types";
 
 /**
- * A pessoa logada e os membros do espaço.
+ * The signed-in person and the members of the space.
  * @permission users.read
  */
 export const usersApi = {
   /**
-   * Lê a pessoa logada. Não depende do espaço.
-   * @returns A pessoa logada.
+   * Reads the signed-in person. Does not depend on the space.
+   * @returns The signed-in person.
    * @example
    * const eu = await usersApi.current();
    */
@@ -17,9 +17,9 @@ export const usersApi = {
   },
 
   /**
-   * Lista os membros do espaço, em ordem de nome.
-   * @param filters Busca e paginação.
-   * @returns Uma página de pessoas.
+   * Lists the members of the space, in name order.
+   * @param filters Search and pagination.
+   * @returns A page of people.
    * @example
    * const { data } = await usersApi.find({ search: "ana" });
    */
@@ -28,9 +28,9 @@ export const usersApi = {
   },
 
   /**
-   * Lê um membro do espaço pelo id.
-   * @param id Id da pessoa.
-   * @returns A pessoa. Rejeita com 404 se ela não participa do espaço.
+   * Reads a member of the space by id.
+   * @param id Person id.
+   * @returns The person. Rejects with 404 if they are not part of the space.
    * @example
    * const pessoa = await usersApi.findById(id);
    */

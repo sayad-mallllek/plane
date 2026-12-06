@@ -1,6 +1,6 @@
 /**
- * A ligação no JSON da API (snake_case, como o resto do chat). Nada aqui lê o
- * banco: a entrada é o registro do Prisma já carregado.
+ * The call in the API JSON (snake_case, like the rest of the chat). Nothing here reads the
+ * database: the input is the already loaded Prisma record.
  */
 
 import { withoutAvaliacao, serializeSession } from "@/sessoes";
@@ -30,7 +30,7 @@ export function serializeLigacao(l: any) {
 
 export type LigacaoSerializada = ReturnType<typeof serializeLigacao>;
 
-/** Sessão + ligação, sem a avaliação do cliente (ligação não tem pesquisa). */
+/** Session + call, without the customer rating (a call has no survey). */
 export const serializeSessaoComLigacao = (s: any) => ({
   session: withoutAvaliacao(serializeSession(s)),
   ligacao: s.ligacao ? serializeLigacao(s.ligacao) : null,

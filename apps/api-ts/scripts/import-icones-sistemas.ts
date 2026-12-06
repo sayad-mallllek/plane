@@ -1,17 +1,17 @@
 /**
- * Põe nos sistemas (projetos) migrados do SAC o ícone que o painel de TV do
- * legado usava. Regra em `utils/icones-dos-sistemas.ts`.
+ * Puts on the systems (projects) migrated from the service desk the icon that the legacy
+ * TV panel used. Rule in `utils/icones-dos-sistemas.ts`.
  *
- * `scripts/data/icones-sistemas.json` (sistemas_id → PNG 50x50 em data URI) foi
- * recortado do sprite `intranet/painel/img/imgFundoIcones.png` com as posições
- * de `intranet/painel/painel_ti_posico.php`. Sistemas que o legado marcava como
- * "colocar o ícone" ou "sem sistema" não têm ícone e ficam como estão.
+ * `scripts/data/icones-sistemas.json` (sistemas_id → 50x50 PNG as a data URI) was
+ * cut from the sprite `intranet/painel/img/imgFundoIcones.png` with the positions
+ * of `intranet/painel/painel_ti_posico.php`. Systems the legacy marked as
+ * "put the icon" or "no system" have no icon and stay as they are.
  *
- * Idempotente, e não troca emoji nem ícone escolhidos no Plane.
+ * Idempotent, and does not replace an emoji or icon chosen in Plane.
  *
- * Uso:
+ * Usage:
  *   DATABASE_URL=postgresql://... bun run scripts/import-icones-sistemas.ts
- *   DRY_RUN=true ...                    só relata
+ *   DRY_RUN=true ...                    only reports
  */
 import prisma from "@db";
 import { planIconesDosSistemas } from "@utils/icones-dos-sistemas";
@@ -33,6 +33,6 @@ for (const { projectId, iconProp } of atualizacoes) {
 }
 
 console.log(
-  `[import-icones-sistemas] ${projetos.length} sistema(s) migrado(s), ${atualizacoes.length} ${DRY_RUN ? "receberiam" : "receberam"} o ícone.`
+  `[import-icones-sistemas] ${projetos.length} migrated system(s), ${atualizacoes.length} ${DRY_RUN ? "would receive" : "received"} the icon.`
 );
 await prisma.$disconnect();

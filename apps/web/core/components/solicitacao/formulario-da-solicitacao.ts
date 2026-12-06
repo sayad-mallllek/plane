@@ -1,20 +1,20 @@
 /**
- * Regras do modal de solicitação, sem React: o pedido que vai para a API e o
- * que falta para enviar. O mesmo modal abre a solicitação pela conversa do chat
- * (rota from-chat) e pelo botão "Nova solicitação" (rota padrão da triagem).
+ * Rules of the request modal, without React: the request sent to the API and what
+ * is missing before it can be submitted. The same modal opens the request from the chat conversation
+ * (from-chat route) and from the "New request" button (default triage route).
  */
 
 export type FormularioDaSolicitacao = {
   projectId: string;
   titulo: string;
   moduloId: string;
-  /** Vazio: sem entidade. */
+  /** Empty: no entity. */
   entidadeId: string;
-  /** HTML do editor de texto rico. */
+  /** Rich text editor HTML. */
   complementoHtml: string;
-  /** Cliente parado: prioridade urgente (como no SAC). */
+  /** Customer blocked: urgent priority (as in the service desk). */
   clienteParado: boolean;
-  /** Imagens coladas no complemento, já no storage do sistema; vinculam-se ao chamado depois de criado. */
+  /** Images pasted into the details, already in the system storage; linked to the ticket after it is created. */
   assetIds: string[];
 };
 
@@ -30,7 +30,7 @@ export type PedidoDeSolicitacao = { projectId: string; dados: DadosDaSolicitacao
 
 export type ErroDoCampo = { path: string; message: string };
 
-/** Imagem colada no editor sai como `<image-component>`: conta como descrição. */
+/** An image pasted into the editor comes out as `<image-component>`: it counts as a description. */
 const isComplementoVazio = (html: string) =>
   !/<(img|image-component)\b/i.test(html) &&
   !html
@@ -51,29 +51,29 @@ export const buildPedidoDaSolicitacao = (formulario: FormularioDaSolicitacao): P
 });
 
 export type RegrasDaSolicitacao = {
-  /** Na avulsa a descrição é obrigatória; pela conversa ela é a transcrição. */
+  /** On the standalone one the description is required; from the conversation it is the transcript. */
   isDescricaoObrigatoria: boolean;
 };
 
 type Pendencia = [(formulario: FormularioDaSolicitacao, regras: RegrasDaSolicitacao) => boolean, string];
 
-// A mesma ordem e as mesmas regras do servidor (`findCamposQueFaltamNaSolicitacao`).
+// Same order and same rules as the server (`findCamposQueFaltamNaSolicitacao`).
 const PENDENCIAS: Pendencia[] = [
-  [(f) => !f.projectId, "Escolha o sistema."],
-  [(f) => !f.titulo.trim(), "Informe o título."],
-  [(f) => !f.entidadeId, "Escolha a entidade."],
+  [(f) => !f.projectId, "Choose the system."],
+  [(f) => !f.titulo.trim(), "Enter the title."],
+  [(f) => !f.entidadeId, "Choose the entity."],
   [
     (f, regras) => regras.isDescricaoObrigatoria && isComplementoVazio(f.complementoHtml),
-    "Descreva o problema do cliente.",
+    "Describe the customer's problem.",
   ],
 ];
 
-/** A primeira coisa que falta para enviar, ou `undefined` quando nada falta. */
+/** The first thing missing before submitting, or `undefined` when nothing is missing. */
 export const findPendenciaDaSolicitacao = (
   formulario: FormularioDaSolicitacao,
   regras: RegrasDaSolicitacao
 ): string | undefined => PENDENCIAS.find(([isFaltando]) => isFaltando(formulario, regras))?.[1];
 
-/** A mensagem que a API devolveu para um campo (`errors: [{ path, message }]`). */
+/** The message the API returned for a field (`errors: [{ path, message }]`). */
 export const readErroDoCampoDaSolicitacao = (erros: ErroDoCampo[], path: string): string | undefined =>
   erros.find((erro) => erro.path === path)?.message;

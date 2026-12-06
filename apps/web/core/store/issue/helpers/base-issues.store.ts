@@ -117,7 +117,7 @@ export const ISSUE_GROUP_BY_KEY: Record<TIssueDisplayFilterOptions, keyof TIssue
   project: "project_id",
   state: "state_id",
   "state_detail.group": "state_id", // state_detail.group is only being used for state_group display,
-  // Etapa: o chamado fica na coluna do NOME do seu estado (ver getDefaultGroupValue).
+  // Stage: the ticket stays in the column of its state's NAME (see getDefaultGroupValue).
   "state_detail.name": "state_id",
   priority: "priority",
   labels: "label_ids",
@@ -1650,8 +1650,8 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
   //  * @returns Default group value as string array
   //  */
   /**
-   * Agrupamentos cuja coluna não é o próprio `state_id`: o grupo do estado e a
-   * etapa (o nome, igual em todos os sistemas no quadro de "Todos os chamados").
+   * Groupings whose column is not `state_id` itself: the state group and the
+   * stage (the name, the same in every system on the "Todos os chamados" board).
    */
   private VALOR_DO_GRUPO_PELO_ESTADO: Partial<
     Record<NonNullable<TIssueGroupByOptions>, (issueObject: Partial<TIssue>, stateId: string) => string>

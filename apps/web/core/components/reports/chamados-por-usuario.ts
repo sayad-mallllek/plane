@@ -1,13 +1,13 @@
 /**
- * Regras da tela "Chamados por usuário" (relatório milestones-by-user).
+ * Rules of the "Tickets by user" screen (milestones-by-user report).
  *
- * A API devolve, por pessoa, os totais e só uma AMOSTRA dos chamados mais
- * recentes: em produção são dezenas de milhares de chamados, e montar tudo de
- * uma vez travava o navegador. A lista completa de uma pessoa vem paginada por
- * `milestones-by-user/:userId/`. Aqui ficam só as contas e os rótulos; puro.
+ * The API returns, per person, the totals and only a SAMPLE of the most recent
+ * tickets: in production there are tens of thousands of tickets, and assembling everything at
+ * once froze the browser. A person's full list comes paginated from
+ * `milestones-by-user/:userId/`. Only the calculations and labels live here; pure.
  */
 
-/** Mesmo padrão da API (`per_page`). */
+/** Same default as the API (`per_page`). */
 export const TAMANHO_DA_PAGINA = 50;
 
 export type TUsuarioDoAnalitico = {
@@ -20,21 +20,21 @@ export type TUsuarioDoAnalitico = {
   chamados: unknown[];
 };
 
-/** Quantos chamados a pessoa tem no filtro, mesmo que a amostra traga menos. */
+/** How many tickets the person has in the filter, even if the sample brings fewer. */
 export const readTotalDoUsuario = (u: TUsuarioDoAnalitico) => u.chamados_total ?? u.total ?? u.chamados.length;
 
-/** Ficou chamado fora da amostra? Só então vale oferecer a lista completa. */
+/** Is any ticket outside the sample? Only then is it worth offering the full list. */
 export const isAmostraParcial = (u: TUsuarioDoAnalitico) => readTotalDoUsuario(u) > u.chamados.length;
 
-export const buildRotuloVerTodos = (u: TUsuarioDoAnalitico) => `Ver todos os ${readTotalDoUsuario(u)} chamados`;
+export const buildRotuloVerTodos = (u: TUsuarioDoAnalitico) => `View all ${readTotalDoUsuario(u)} tickets`;
 
 export const buildRotuloDaAmostra = (u: TUsuarioDoAnalitico) =>
-  `Mostrando os ${u.chamados.length} chamados mais recentes de ${readTotalDoUsuario(u)}.`;
+  `Showing the ${u.chamados.length} most recent tickets of ${readTotalDoUsuario(u)}.`;
 
 export function buildResumoDoUsuario(u: TUsuarioDoAnalitico) {
-  const total = `${readTotalDoUsuario(u)} chamado(s)`;
+  const total = `${readTotalDoUsuario(u)} ticket(s)`;
   if (u.abertos === undefined || u.encerrados === undefined) return total;
-  return `${total} · ${u.abertos} em aberto · ${u.encerrados} encerrado(s)`;
+  return `${total} · ${u.abertos} open · ${u.encerrados} closed`;
 }
 
 export type TPaginacao = {
@@ -52,6 +52,6 @@ export function buildPaginacao(total: number, pagina: number, porPagina = TAMANH
     totalPaginas,
     temAnterior: pagina > 1,
     temProxima: pagina < totalPaginas,
-    rotulo: `Página ${pagina} de ${totalPaginas}`,
+    rotulo: `Page ${pagina} of ${totalPaginas}`,
   };
 }

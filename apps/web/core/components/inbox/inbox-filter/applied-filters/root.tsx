@@ -30,15 +30,15 @@ export const InboxIssueAppliedFilters = observer(function InboxIssueAppliedFilte
       {/* priority */}
       <InboxIssueAppliedFiltersPriority />
       {/* assignees */}
-      <InboxIssueAppliedFiltersMember filterKey="assignees" label="Responsáveis" />
+      <InboxIssueAppliedFiltersMember filterKey="assignees" label="Assignees" />
       {/* created_by */}
-      <InboxIssueAppliedFiltersMember filterKey="created_by" label="Criado por" />
+      <InboxIssueAppliedFiltersMember filterKey="created_by" label="Created by" />
       {/* label */}
       <InboxIssueAppliedFiltersLabel />
       {/* created_at */}
-      <InboxIssueAppliedFiltersDate filterKey="created_at" label="Data de criação" />
+      <InboxIssueAppliedFiltersDate filterKey="created_at" label="Created date" />
       {/* updated_at */}
-      <InboxIssueAppliedFiltersDate filterKey="updated_at" label="Data de atualização" />
+      <InboxIssueAppliedFiltersDate filterKey="updated_at" label="Updated date" />
     </Header>
   );
 });

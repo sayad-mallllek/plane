@@ -1,20 +1,20 @@
 /**
- * A conta do portal: quem é o cliente, o que ele enxerga e como ele entra.
+ * The portal account: who the customer is, what they can see and how they sign in.
  *
- * A conta é DO PORTAL — não é usuário do Plane e não é Responsável da entidade.
- * A razão é de produto: quem abre solicitação pelo portal não deve virar membro
- * do espaço (cadeira, permissão, aparecer em seletor de responsável) e não deve
- * herdar o cadastro de contato, que serve a outra coisa. O vínculo com a
- * entidade fica num campo, não numa identidade compartilhada.
+ * The account belongs TO THE PORTAL: it is not a Plane user and not an entity Assignee.
+ * The reason is product-driven: whoever opens a request through the portal must not become a member
+ * of the workspace (seat, permission, showing up in an assignee selector) and must not
+ * inherit the contact record, which serves another purpose. The link to the
+ * entity lives in a field, not in a shared identity.
  *
- * Acesso é concedido, nunca presumido: sem linha em `portal_account_projects` a
- * conta não abre solicitação para projeto nenhum.
+ * Access is granted, never assumed: without a row in `portal_account_projects` the
+ * account cannot open a request for any project.
  */
 
 import prisma from "@db";
 import { isSessionRevoked } from "@utils/session-rules";
 
-/** Mesmo custo do login do Plane (`modules/auth`) — senha fraca não é opção. */
+/** Same cost as the Plane login (`modules/auth`): a weak password is not an option. */
 const BCRYPT = { algorithm: "bcrypt", cost: 12 } as const;
 
 export type ContaDoPortal = {
@@ -23,7 +23,7 @@ export type ContaDoPortal = {
   email: string;
   name: string;
   entityId: string | null;
-  /** Versão da sessão: trocar a senha derruba os crachás anteriores. */
+  /** Session version: changing the password invalidates earlier badges. */
   tokenUpdatedAt: Date | null;
 };
 
@@ -47,8 +47,8 @@ export function hashSenha(senha: string): Promise<string> {
 }
 
 /**
- * O espaço de trabalho pelo slug — o portal é sempre aberto com `?workspace=`.
- * `null` quando não existe: o portal não diz qual dos dois errou.
+ * The workspace by slug: the portal is always opened with `?workspace=`.
+ * `null` when it does not exist: the portal does not say which of the two was wrong.
  */
 export async function espacoPeloSlug(slug: string): Promise<{ id: string; name: string } | null> {
   const ws = await prisma.workspace.findFirst({
@@ -59,9 +59,9 @@ export async function espacoPeloSlug(slug: string): Promise<{ id: string; name: 
 }
 
 /**
- * E-mail e senha conferem? `null` para conta inexistente, desativada, excluída
- * ou senha errada — a tela mostra a mesma frase para os quatro casos, porque
- * dizer "esse e-mail existe" já é contar demais a quem tenta adivinhar.
+ * Do the email and password match? `null` for a nonexistent, deactivated or deleted account
+ * or a wrong password: the screen shows the same sentence for all four cases, because
+ * saying "that email exists" already tells too much to someone trying to guess.
  */
 export async function authenticate(workspaceId: string, email: unknown, senha: unknown): Promise<ContaDoPortal | null> {
   const conta = await prisma.portalAccount.findFirst({
@@ -83,8 +83,8 @@ export async function authenticate(workspaceId: string, email: unknown, senha: u
 }
 
 /**
- * A conta por trás do crachá, revalidada a cada pedido: desativar uma conta ou
- * trocar a senha precisa valer agora, e não só quando o token de sete dias vencer.
+ * The account behind the badge, revalidated on every request: deactivating an account or
+ * changing the password must take effect now, not only when the seven-day token expires.
  */
 export async function contaAtiva(contaId: string, workspaceId: string, versao: unknown): Promise<ContaDoPortal | null> {
   const conta = await prisma.portalAccount.findFirst({
@@ -95,29 +95,29 @@ export async function contaAtiva(contaId: string, workspaceId: string, versao: u
   return conta;
 }
 
-/** Os sistemas que a conta enxerga, em ordem alfabética. */
+/** The systems the account can see, in alphabetical order. */
 export async function sistemasDaConta(conta: ContaDoPortal) {
   const vinculos = await prisma.portalAccountProject.findMany({
     where: { accountId: conta.id, project: { deletedAt: null } },
     select: { project: { select: { id: true, name: true, identifier: true } } },
   });
-  return vinculos.map((v) => v.project).toSorted((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  return vinculos.map((v) => v.project).toSorted((a, b) => a.name.localeCompare(b.name, "en-US"));
 }
 
 /**
- * Id vindo de fora tem formato de UUID?
+ * Does an id from outside have a UUID format?
  *
- * O portal é rota pública: o `sistema_id` do corpo e o `:id` da URL são
- * digitados pelo navegador de quem quiser. Entregues crus ao Prisma, um valor
- * como "ALMOXA" estoura `invalid input syntax for type uuid` — 500 no cliente e
- * stack do driver no log, que ainda conta o formato da coluna. Filtrando aqui,
- * id malformado segue o MESMO caminho de id inexistente, que é o que ele é.
+ * The portal is a public route: the body's `sistema_id` and the URL's `:id` are
+ * typed in by whoever's browser. Handed raw to Prisma, a value
+ * like "ALMOXA" blows up with `invalid input syntax for type uuid`: a 500 for the client and
+ * a driver stack in the log, which also reveals the column format. Filtering here,
+ * a malformed id follows the SAME path as a nonexistent id, which is what it is.
  */
 export function isUuid(valor: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(valor);
 }
 
-/** O projeto pedido, se a conta tiver acesso a ele. */
+/** The requested project, if the account has access to it. */
 export async function sistemaLiberado(conta: ContaDoPortal, projectId: string) {
   if (!isUuid(projectId)) return null;
   const vinculo = await prisma.portalAccountProject.findFirst({

@@ -30,14 +30,14 @@ type Props = {
 
 function Previa({ slug, apiUrl, filtros }: { slug: string; apiUrl: string; filtros: EstadoDosFiltros }) {
   const { data, error, isLoading } = usePreviaDoEnvio(apiUrl, slug, buildFiltrosDoEnvio(filtros));
-  if (isLoading) return <p className="text-13 text-tertiary">Contando destinatários…</p>;
-  if (error || !data) return <p className="text-13 text-danger-primary">Não foi possível contar os destinatários.</p>;
+  if (isLoading) return <p className="text-13 text-tertiary">Counting recipients…</p>;
+  if (error || !data) return <p className="text-13 text-danger-primary">Could not count the recipients.</p>;
   return (
     <div className="shadow-sm flex flex-col gap-1 rounded-xl border border-subtle bg-surface-1 p-5">
-      <span className="text-12 font-medium text-secondary">Destinatários</span>
+      <span className="text-12 font-medium text-secondary">Recipients</span>
       <span className="text-28 leading-none font-semibold text-primary">{data.total}</span>
       <p className="text-12 text-tertiary">
-        {data.without_telefone} sem telefone válido e {data.repetidos} número(s) repetido(s) ficaram de fora.
+        {data.without_telefone} without a valid phone and {data.repetidos} repeated number(s) were left out.
       </p>
     </div>
   );
@@ -71,16 +71,16 @@ export const AbaEnviar = observer(function AbaEnviar({ slug, apiUrl, mensagemId,
   const onSend = async () => {
     if (!mensagem) return;
     const previa = await api.previa(slug, buildFiltrosDoEnvio(filtros)).catch(() => null);
-    if (!window.confirm(`Enviar "${mensagem.titulo}" para ${previa?.total ?? 0} destinatário(s)?`)) return;
+    if (!window.confirm(`Send "${mensagem.titulo}" to ${previa?.total ?? 0} recipient(s)?`)) return;
     setErros({});
     setEnviando(true);
     try {
       const execucao = await api.send(slug, mensagem.id, buildFiltrosDoEnvio(filtros));
-      toastSucesso("Envio iniciado. Acompanhe no Histórico.");
+      toastSucesso("Sending started. Follow it in History.");
       onEnviado(execucao.id);
     } catch (e) {
       setErros(groupErrosPorCampo(e as ErroDoDisparo));
-      toastErro(e, "Não foi possível iniciar o envio.");
+      toastErro(e, "Could not start sending.");
     } finally {
       setEnviando(false);
     }
@@ -88,54 +88,54 @@ export const AbaEnviar = observer(function AbaEnviar({ slug, apiUrl, mensagemId,
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
-      <CartaoDoChat titulo="Enviar mensagem" descricao="Escolha a mensagem e filtre quem vai receber.">
+      <CartaoDoChat titulo="Send message" descricao="Choose the message and filter who will receive it.">
         <div className="flex flex-col gap-4">
           <div>
-            <span className={ROTULO}>Mensagem</span>
+            <span className={ROTULO}>Message</span>
             <SelectPesquisavel
               value={mensagemId}
               onChange={onMensagemChange}
               opcoes={opcoesDeMensagem}
-              placeholder="Escolha a mensagem"
+              placeholder="Choose the message"
               searchable
             />
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             <div>
-              <span className={ROTULO}>Tipo de entidade</span>
+              <span className={ROTULO}>Entity type</span>
               <SelectPesquisavel<number | null>
                 value={filtros.entityType}
                 onChange={(v) => update({ entityType: v, entityId: "" })}
                 opcoes={ENTITY_TYPES}
-                opcaoVazia={{ value: null, label: "Todos os tipos" }}
+                opcaoVazia={{ value: null, label: "All types" }}
               />
               {erros.entity_type && <p className={ERRO_DO_CAMPO}>{erros.entity_type}</p>}
             </div>
             <div>
-              <span className={ROTULO}>Entidade</span>
+              <span className={ROTULO}>Entity</span>
               <SelectPesquisavel
                 value={filtros.entityId}
                 onChange={(v) => update({ entityId: v })}
                 opcoes={opcoesDeEntidade}
-                opcaoVazia={{ value: "", label: "Todas as entidades" }}
+                opcaoVazia={{ value: "", label: "All entities" }}
                 searchable
               />
               {erros.entity_id && <p className={ERRO_DO_CAMPO}>{erros.entity_id}</p>}
             </div>
             <div>
-              <span className={ROTULO}>Sistema</span>
+              <span className={ROTULO}>System</span>
               <SelectPesquisavel
                 value={filtros.projectId}
                 onChange={(v) => update({ projectId: v })}
                 opcoes={opcoesDeSistema}
-                opcaoVazia={{ value: "", label: "Todos os sistemas" }}
+                opcaoVazia={{ value: "", label: "All systems" }}
                 searchable
               />
               {erros.project_id && <p className={ERRO_DO_CAMPO}>{erros.project_id}</p>}
             </div>
           </div>
           <div>
-            <span className={ROTULO}>Tipos de contato</span>
+            <span className={ROTULO}>Contact types</span>
             <SeletorDeTiposDeContato
               slug={slug}
               value={filtros.contactTypeIds}
@@ -148,7 +148,7 @@ export const AbaEnviar = observer(function AbaEnviar({ slug, apiUrl, mensagemId,
       <aside className="flex flex-col gap-3 lg:sticky lg:top-0 lg:self-start">
         <Previa slug={slug} apiUrl={apiUrl} filtros={filtros} />
         <button onClick={() => void onSend()} disabled={!mensagem || enviando} className={`${BOTAO} w-full`}>
-          Enviar mensagem
+          Send message
         </button>
       </aside>
     </div>

@@ -13,7 +13,7 @@ type Props = {
   projectId: string | undefined;
 };
 
-/** Abre o arquivo pronto no navegador, que baixa com o progresso dele. */
+/** Opens the ready file in the browser, which downloads it with its own progress. */
 const openArquivo = (url: string) => {
   const link = document.createElement("a");
   link.href = url;
@@ -22,8 +22,8 @@ const openArquivo = (url: string) => {
 };
 
 /**
- * O bloco do banco anexado: cada clique pede um link novo ao servidor de
- * backups (o antigo expira de hora em hora) e baixa o arquivo.
+ * The attached database block: each click asks the backup server for a new link
+ * (the old one expires every hour) and downloads the file.
  */
 export function BancoAnexado({ attrs, editable, remove, workspaceSlug, projectId }: Props) {
   const [isPreparando, setIsPreparando] = useState(false);
@@ -38,9 +38,9 @@ export function BancoAnexado({ attrs, editable, remove, workspaceSlug, projectId
     } catch (erro) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Não foi possível baixar o banco",
+        title: "Could not download the database",
         message:
-          (erro as { detail?: string; message?: string })?.detail ?? (erro as Error)?.message ?? "Tente de novo.",
+          (erro as { detail?: string; message?: string })?.detail ?? (erro as Error)?.message ?? "Try again.",
       });
     } finally {
       setIsPreparando(false);
@@ -59,10 +59,10 @@ export function BancoAnexado({ attrs, editable, remove, workspaceSlug, projectId
         className="flex shrink-0 items-center gap-1 rounded px-2 py-1 text-12 font-medium text-accent-primary hover:bg-layer-1-hover disabled:opacity-60"
         onClick={() => void handleBaixar()}
         disabled={isPreparando || !projectId}
-        title={projectId ? undefined : "Salve o texto para baixar."}
+        title={projectId ? undefined : "Save the text to download."}
       >
         <Download className="size-3.5" />
-        {isPreparando ? "Preparando o banco" : "Baixar"}
+        {isPreparando ? "Preparing the database" : "Download"}
       </button>
       {editable && (
         <button type="button" className="shrink-0 rounded p-1 text-secondary hover:bg-layer-1-hover" onClick={remove}>

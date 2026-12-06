@@ -105,7 +105,7 @@ async function request<T>(
     console.error(`[api] ${method} ${url} — network failure`, e);
     throw new ApiError(
       0,
-      `Não foi possível conectar a ${resolveBaseUrl()}. Verifique a URL do servidor e sua conexão.`,
+      `Could not connect to ${resolveBaseUrl()}. Check the server URL and your connection.`,
       e,
     );
   }

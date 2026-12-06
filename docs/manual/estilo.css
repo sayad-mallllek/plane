@@ -1,4 +1,4 @@
-/* Estilo do manual impresso. Usado pelo gerar-pdf.sh (pandoc → HTML → Chrome). */
+/* Style of the printed manual. Used by gerar-pdf.sh (pandoc → HTML → Chrome). */
 
 @page {
   size: A4;
@@ -63,7 +63,7 @@ body {
   color: var(--secundario);
 }
 
-/* ── Títulos ─────────────────────────────────────────────────────────────── */
+/* ── Headings ─────────────────────────────────────────────────────────────── */
 
 h1 {
   font-size: 22pt;
@@ -143,7 +143,7 @@ tr:nth-child(even) td {
   background: var(--fundo-suave);
 }
 
-/* ── Citações e código ───────────────────────────────────────────────────── */
+/* ── Quotes and code ───────────────────────────────────────────────────── */
 
 blockquote {
   margin: 14px 0;
@@ -195,13 +195,13 @@ strong {
   color: var(--azul-escuro);
 }
 
-/* Quebra de página explícita (o \newpage do Markdown vira isto). */
+/* Explicit page break (the Markdown \newpage becomes this). */
 .quebra {
   page-break-after: always;
   height: 0;
 }
 
-/* ── Sumário ─────────────────────────────────────────────────────────────── */
+/* ── Table of contents ─────────────────────────────────────────────────────────────── */
 
 #TOC {
   page-break-after: always;

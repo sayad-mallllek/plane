@@ -42,8 +42,8 @@ export function DeactivateAccountModal(props: Props) {
       .then(() => {
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Sucesso!",
-          message: "Conta desativada com sucesso.",
+          title: "Success!",
+          message: "Account deactivated successfully.",
         });
         signOut();
         router.push("/");
@@ -53,7 +53,7 @@ export function DeactivateAccountModal(props: Props) {
       .catch((err: any) => {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
+          title: "Error!",
           message: err?.error,
         });
       })

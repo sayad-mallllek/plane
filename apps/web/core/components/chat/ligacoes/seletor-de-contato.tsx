@@ -13,7 +13,7 @@ import { ContatoFormModal, descricaoDoContato } from "@/components/entity-contac
 import useDebounce from "@/hooks/use-debounce";
 import { useEntityContacts } from "@/hooks/use-entity-contacts";
 
-/** Duas letras já filtram bem; menos que isso buscaria a base inteira. */
+/** Two letters already filter well; fewer would search the whole database. */
 const MINIMO_PARA_BUSCAR = 2;
 
 const CAIXA =
@@ -25,16 +25,16 @@ type Props = {
   onChange: (contato: TEntityContact | null) => void;
   nomeInicial?: string | null;
   telefoneInicial?: string | null;
-  /** E-mail do cliente: abre o cadastro preenchido e já busca quem tem esse e-mail. */
+  /** Customer e-mail: opens the pre-filled record and already searches who has that e-mail. */
   emailInicial?: string | null;
   error?: string;
 };
 
 /**
- * Escolhe quem ligou no cadastro de Responsáveis, ou cadastra na hora.
+ * Picks who called from the registry of responsible people, or registers on the spot.
  *
- * É o mesmo cadastro das entidades e da visita técnica. O modal de encerramento
- * do chat tem a mesma busca embutida; ver pendência em .claude/ligacoes-freepbx.md.
+ * It is the same registry as entities and technical visits. The closing modal
+ * of the chat has the same search built in; see the pending item in .claude/ligacoes-freepbx.md.
  */
 export function SeletorDeContato({
   workspaceSlug,
@@ -73,7 +73,7 @@ export function SeletorDeContato({
           <button
             type="button"
             onClick={() => onChange(null)}
-            title="Trocar de contato"
+            title="Change contact"
             className="rounded p-1 text-secondary hover:bg-surface-2"
           >
             <X className="h-3.5 w-3.5" />
@@ -86,7 +86,7 @@ export function SeletorDeContato({
             <input
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar contato por nome, e-mail ou telefone"
+              placeholder="Search contact by name, e-mail or phone"
               className={`${CAIXA} pl-8`}
             />
           </div>
@@ -107,7 +107,7 @@ export function SeletorDeContato({
               ))}
               {contacts.length === 0 && (
                 <p className="px-3 py-2 text-12 text-secondary">
-                  {isLoading ? "Buscando…" : "Nenhum contato encontrado."}
+                  {isLoading ? "Searching…" : "No contact found."}
                 </p>
               )}
             </div>

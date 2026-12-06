@@ -17,13 +17,13 @@ type Props = {
   data: Partial<TIssue>;
   isOpen: boolean;
   onClose: () => void;
-  /** Recusa com o motivo; a recusa do servidor volta como erro e aparece no campo. */
+  /** Decline with the reason; the server's refusal comes back as an error and shows on the field. */
   onSubmit: (motivoHtml: string) => Promise<void>;
 };
 
 /**
- * Recusar exige o motivo: ele vira comentário na solicitação e vai para o sino
- * de quem abriu, que repassa ao cliente.
+ * Declining requires the reason: it becomes a comment on the request and goes to the bell
+ * of whoever opened it, who passes it on to the customer.
  */
 export function DeclineIssueModal(props: Props) {
   const { isOpen, onClose, data, onSubmit } = props;
@@ -41,15 +41,15 @@ export function DeclineIssueModal(props: Props) {
       titulo={t("inbox_issue.modals.decline.title")}
       descricao={
         <>
-          Solicitação{" "}
+          Request{" "}
           <span className="font-medium break-words text-primary">
             {projectDetails?.identifier}-{data?.sequence_id}
           </span>
           . Quem abriu recebe o motivo.
         </>
       }
-      rotulo="Motivo e orientação"
-      placeholder="O que o atendimento deve dizer ao cliente"
+      rotulo="Reason and guidance"
+      placeholder="What support should tell the customer"
       botao={{ texto: t("decline"), enviando: t("declining"), variante: "error-fill" }}
     />
   );

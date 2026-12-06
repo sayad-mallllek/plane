@@ -1,13 +1,13 @@
 /**
- * Corpo do rascunho do espaço de trabalho. O formulário de chamado manda
- * snake_case (`state_id`, `start_date`); a rota lia só `state` e descartava a
- * etapa e as datas escolhidas na tela.
+ * Body of the workspace draft. The ticket form sends
+ * snake_case (`state_id`, `start_date`); the route only read `state` and dropped the
+ * stage and dates chosen on the screen.
  */
 import { inicioRecebido, vencimentoRecebido } from "@utils/prazo";
 
 type DraftData = Record<string, unknown>;
 
-/** Campo do corpo → coluna do Prisma. Etapa vazia vira null, nunca uuid inválido. */
+/** Body field → Prisma column. An empty stage becomes null, never an invalid uuid. */
 const CAMPOS_DO_RASCUNHO: Record<string, (valor: any) => DraftData> = {
   name: (valor) => ({ name: valor }),
   priority: (valor) => ({ priority: valor }),

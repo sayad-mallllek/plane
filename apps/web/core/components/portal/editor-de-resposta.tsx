@@ -2,23 +2,23 @@ import { useParams } from "next/navigation";
 import { RichTextEditor } from "@/components/editor/rich-text/editor";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 
-/** Imagem e anexo ficam de fora: o portal só mostra texto formatado. */
+/** Image and attachment are left out: the portal only shows formatted text. */
 const EXTENSOES_SEM_MIDIA = ["image", "attachment"] as const;
 
 const semMidia = async (): Promise<string> => {
-  throw new Error("A resposta ao cliente não leva imagem nem anexo.");
+  throw new Error("The customer reply cannot include an image or attachment.");
 };
 
 type Props = {
-  /** Muda a `key` para começar em branco: texto que sobrou iria para o cliente errado. */
+  /** Change the `key` to start blank: leftover text would go to the wrong customer. */
   id: string;
   onChange: (html: string) => void;
   placeholder?: string;
 };
 
 /**
- * O editor da resposta que vai para quem pediu (portal ou sino). Texto rico sem
- * mídia; o servidor limpa o HTML pela lista de permissão do portal.
+ * The editor for the reply that goes to whoever asked (portal or bell). Rich text without
+ * media; the server cleans the HTML using the portal allow list.
  */
 export function EditorDeResposta({ id, onChange, placeholder }: Props) {
   const { workspaceSlug } = useParams();
@@ -34,7 +34,7 @@ export function EditorDeResposta({ id, onChange, placeholder }: Props) {
       dragDropEnabled={false}
       disabledExtensions={[...EXTENSOES_SEM_MIDIA]}
       onChange={(_json: object, html: string) => onChange(html)}
-      placeholder={placeholder ?? "Conte o que foi feito, em uma linguagem que quem pediu entenda."}
+      placeholder={placeholder ?? "Describe what was done, in language the requester can understand."}
       searchMentionCallback={async () => ({})}
       uploadFile={semMidia}
       duplicateFile={semMidia}

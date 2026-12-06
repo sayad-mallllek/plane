@@ -1,7 +1,7 @@
 /**
- * Selos com o número anual do chamado ("12-2026") e, quando for outro número,
- * o número legado do SAC. Fonte única dos dois selos em lista, quadro,
- * planilha e detalhe: a regra de quando mostrar o legado mora em
+ * Badges with the ticket's annual number ("12-2026") and, when it is a different number,
+ * the legacy service-desk number. Single source of both badges in list, board,
+ * spreadsheet and detail: the rule for when to show the legacy one lives in
  * `getNumerosDoChamado` (@plane/utils).
  */
 import type { TIssue } from "@plane/types";
@@ -21,14 +21,14 @@ export function NumerosDoChamado({ issue, className }: Props) {
   return (
     <span className={cn("inline-flex shrink-0 items-center gap-1", className)}>
       {numero && (
-        <span className={cn(SELO, "border border-subtle-1 bg-layer-1 text-secondary")} title="Número do chamado">
+        <span className={cn(SELO, "border border-subtle-1 bg-layer-1 text-secondary")} title="Ticket number">
           #{numero}
         </span>
       )}
       {legado && (
         <span
           className={cn(SELO, "bg-amber-100 text-amber-800 ring-amber-300 ring-1")}
-          title="Número no sistema antigo"
+          title="Number in the old system"
         >
           #{legado}
         </span>

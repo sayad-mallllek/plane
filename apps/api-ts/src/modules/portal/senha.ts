@@ -1,10 +1,10 @@
 /**
- * "Esqueci minha senha" da conta do portal do cliente.
+ * "Forgot my password" for the customer portal account.
  *
- * Mesmo núcleo do Plane (`utils/password-reset-flow.ts`) com `kind = portal`:
- * token de uso único, com validade, só o hash gravado. A resposta do pedido é
- * a mesma para e-mail cadastrado ou não. Trocar a senha derruba os crachás do
- * portal emitidos antes (`portal_accounts.token_updated_at`).
+ * Same core as Plane (`utils/password-reset-flow.ts`) with `kind = portal`:
+ * single-use token, with an expiry, only the hash stored. The response to the request is
+ * the same whether or not the email is registered. Changing the password invalidates the
+ * portal badges issued earlier (`portal_accounts.token_updated_at`).
  */
 
 import prisma from "@db";
@@ -17,9 +17,9 @@ import { RESET_KINDS, consumeResetTokens, issueResetToken, readResetState } from
 const SENHA_MINIMA = 8;
 const KIND = RESET_KINDS.PORTAL;
 
-// O cliente não precisa saber se o link venceu, foi usado ou nunca existiu:
-// nos três casos ele pede outro.
-const LINK_INVALIDO = "Este link não vale mais. Peça um novo em Esqueci minha senha.";
+// The customer does not need to know whether the link expired, was used or never existed:
+// in all three cases they request another.
+const LINK_INVALIDO = "This link is no longer valid. Request a new one with Forgot my password.";
 
 const TOKEN_ERRORS: Record<Exclude<ResetTokenState, "valid">, string> = {
   invalid: LINK_INVALIDO,
@@ -34,7 +34,7 @@ function buildPortalResetUrl(slug: string, contaId: string, token: string): stri
   return `${readAppBaseUrl()}/portal/?${params.toString()}`;
 }
 
-/** Envia o link para a conta ativa com este e-mail no espaço; sem conta, não faz nada. */
+/** Sends the link to the active account with this email in the workspace; with no account, does nothing. */
 export async function requestPortalReset(slug: string, email: unknown, requestIp: string | null): Promise<void> {
   const espaco = await espacoPeloSlug(slug);
   if (!espaco) return;
@@ -49,8 +49,8 @@ export async function requestPortalReset(slug: string, email: unknown, requestIp
 type ContaDoLink = { id: string; email: string; name: string };
 
 /**
- * Emite o token e manda o link de nova senha. Usado pelo "esqueci minha senha"
- * do cliente e pelo "redefinir senha" da tela de contas.
+ * Issues the token and sends the new-password link. Used by the customer's "forgot my password"
+ * and by the accounts screen's "reset password".
  */
 export async function sendPortalResetLink(
   espaco: { slug: string; nome: string },
@@ -60,18 +60,18 @@ export async function sendPortalResetLink(
   const { slug } = espaco;
   const token = await issueResetToken(KIND, conta.id, requestIp);
   await sendEmail(conta.email, {
-    subject: `${espaco.nome}: nova senha do portal`,
-    title: `Olá, ${conta.name}`,
+    subject: `${espaco.nome}: new portal password`,
+    title: `Hello, ${conta.name}`,
     paragraphs: [
-      "Recebemos um pedido para criar uma nova senha de acesso ao portal de solicitações.",
-      `O link vale por ${RESET_TOKEN_MINUTES} minutos e pode ser usado uma única vez.`,
-      "Se você não pediu, ignore esta mensagem. A senha atual continua valendo.",
+      "We received a request to create a new password for the request portal.",
+      `The link is valid for ${RESET_TOKEN_MINUTES} minutes and can be used only once.`,
+      "If you did not request this, ignore this message. Your current password remains valid.",
     ],
-    action: { label: "Criar nova senha", url: buildPortalResetUrl(slug, conta.id, token) },
+    action: { label: "Create new password", url: buildPortalResetUrl(slug, conta.id, token) },
   });
 }
 
-/** A conta do link, se ela for deste espaço. */
+/** The link's account, if it belongs to this workspace. */
 async function findContaDoLink(pedido: PedidoDeRedefinicao) {
   const espaco = await espacoPeloSlug(String(pedido.workspace ?? ""));
   const contaId = decodeUid(String(pedido.conta ?? ""));
@@ -83,8 +83,8 @@ async function findContaDoLink(pedido: PedidoDeRedefinicao) {
 }
 
 /**
- * Troca a senha com o token do link. Senha curta não gasta o link: o cliente
- * escolhe outra. Na troca, os outros links pendentes deixam de valer.
+ * Changes the password with the link token. A short password does not use up the link: the customer
+ * picks another. On change, the other pending links stop being valid.
  */
 export async function applyPortalReset(pedido: PedidoDeRedefinicao) {
   const conta = await findContaDoLink(pedido);
@@ -92,7 +92,7 @@ export async function applyPortalReset(pedido: PedidoDeRedefinicao) {
   if (state !== "valid") throw createFieldError("token", TOKEN_ERRORS[state]);
   const senha = typeof pedido.senha === "string" ? pedido.senha : "";
   if (senha.length < SENHA_MINIMA) {
-    throw createFieldError("senha", `A senha precisa de pelo menos ${SENHA_MINIMA} caracteres.`);
+    throw createFieldError("senha", `The password must be at least ${SENHA_MINIMA} characters.`);
   }
 
   const hash = await hashSenha(senha);

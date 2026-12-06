@@ -1,10 +1,10 @@
 /**
- * Recortes do relatório de visitas técnicas (`relatorioVisita.php` e
- * `relatorioVisitaSistema.php` do SAC): filtro por UF, cidade e sistema, e a
- * contagem por sistema atendido. Puro.
+ * Slices of the technical visit report (`relatorioVisita.php` and
+ * `relatorioVisitaSistema.php` of the service desk): filter by state, city and system, and the
+ * count per system served. Pure.
  *
- * A UF é a da entidade (a visita só guarda a cidade). A cidade é a da visita e,
- * quando ela não tem, a da entidade.
+ * The state is the entity's (the visit only stores the city). The city is the visit's and,
+ * when it has none, the entity's.
  */
 import { normalizeTexto } from "@modules/reports/comum/tipo-do-chamado";
 
@@ -17,7 +17,7 @@ export type VisitaDoRecorte = {
 
 export type FiltroDeVisitas = { uf?: string; cidade?: string; projetoIds?: string[] };
 
-/** `technical_visits.project_ids` é JSON: só strings valem. */
+/** `technical_visits.project_ids` is JSON: only strings count. */
 export const readProjetosDaVisita = (raw: unknown): string[] =>
   Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string") : [];
 

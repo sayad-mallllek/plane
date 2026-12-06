@@ -1,8 +1,8 @@
 /**
- * Relatório de ligações: quantas, quantas perdidas, quantas concluídas, e a
- * contagem por atendente, por entidade (cliente) e por sistema.
+ * Call report: how many, how many missed, how many completed, and the
+ * count per agent, per entity (customer) and per system.
  *
- * A agregação é pura e fica aqui; a leitura das linhas é do DAO.
+ * Aggregation is pure and lives here; reading the rows belongs to the DAO.
  */
 
 import type { LigacaoStatus } from "@/ligacoes/payload";
@@ -58,13 +58,13 @@ export function buildRelatorioDeLigacoes(linhas: LinhaDoRelatorio[]) {
       linhas,
       (l) => l.entityId,
       (l) => l.entityName,
-      "Sem entidade"
+      "No entity"
     ),
     by_system: countBy(
       linhas,
       (l) => l.projectId,
       (l) => l.projectName,
-      "Sem sistema"
+      "No system"
     ),
   };
 }

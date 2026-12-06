@@ -1,6 +1,6 @@
 /**
- * Barra lateral da wiki: busca, árvore de páginas e as arquivadas. Com texto na
- * busca, a árvore dá lugar aos resultados (título e trecho do conteúdo).
+ * Wiki sidebar: search, page tree and archived pages. With text in the
+ * search, the tree gives way to the results (title and content excerpt).
  */
 import { useState } from "react";
 import { observer } from "mobx-react";
@@ -31,7 +31,7 @@ export const WikiPanel = observer(function WikiPanel(props: Props) {
   const buscando = busca.trim().length > 0;
 
   return (
-    // No celular, com uma página aberta, a barra some e o "Wiki" do cabeçalho volta para ela.
+    // On mobile, with a page open, the sidebar disappears and the header "Wiki" goes back to it.
     <aside
       className={cn(
         "h-full w-full flex-shrink-0 flex-col border-r border-subtle bg-surface-1 md:flex md:w-72",
@@ -44,14 +44,14 @@ export const WikiPanel = observer(function WikiPanel(props: Props) {
           <Input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar na wiki"
+            placeholder="Search the wiki"
             className="w-full pl-7"
           />
         </div>
         {canEdit && (
           <Button variant="secondary" className="w-full" onClick={() => void createPagina(null)}>
             <Plus className="size-3.5" />
-            Nova página
+            New page
           </Button>
         )}
       </div>
@@ -65,13 +65,13 @@ export const WikiPanel = observer(function WikiPanel(props: Props) {
           />
         )}
         {!buscando && error && (
-          <p className="px-2 py-3 text-13 text-danger-primary">Não foi possível carregar a wiki.</p>
+          <p className="px-2 py-3 text-13 text-danger-primary">Could not load the wiki.</p>
         )}
         {!buscando && !error && isLoading && !pages.length && (
-          <p className="px-2 py-3 text-13 text-tertiary">Carregando...</p>
+          <p className="px-2 py-3 text-13 text-tertiary">Loading...</p>
         )}
         {!buscando && !isLoading && !error && !pages.length && (
-          <p className="px-2 py-3 text-13 text-tertiary">Nenhuma página ainda.</p>
+          <p className="px-2 py-3 text-13 text-tertiary">No pages yet.</p>
         )}
         {!buscando && (
           <WikiTree workspaceSlug={workspaceSlug} pages={pages} activePageId={activePageId} canEdit={canEdit} />

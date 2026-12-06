@@ -86,8 +86,8 @@ export function useDesktopNotifications({
       if (lastUnreadCount.current >= 0 && count > lastUnreadCount.current) {
         const delta = count - lastUnreadCount.current;
         showNotification(
-          `${delta} nova${delta > 1 ? "s" : ""} notificação${delta > 1 ? "ões" : ""}`,
-          "Você tem atualizações em chamados que você segue.",
+          `${delta} new notification${delta > 1 ? "s" : ""}`,
+          "You have updates on tickets you follow.",
           "ws-notifications"
         );
       }
@@ -133,8 +133,8 @@ export function useDesktopNotifications({
       if (!anyChanged) {
         const names = issues.slice(0, 3).map((i) => i.name).join(", ");
         showNotification(
-          `⚠️ ${issues.length} chamado${issues.length > 1 ? "s" : ""} URGENTE${issues.length > 1 ? "S" : ""} sem resolução`,
-          names + (issues.length > 3 ? ` e mais ${issues.length - 3}…` : ""),
+          `⚠️ ${issues.length} URGENT ticket${issues.length > 1 ? "s" : ""} unresolved`,
+          names + (issues.length > 3 ? ` and ${issues.length - 3} more…` : ""),
           "urgent-alarm"
         );
       }

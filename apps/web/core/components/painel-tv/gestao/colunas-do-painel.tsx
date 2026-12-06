@@ -1,9 +1,9 @@
 /**
- * Colunas dos painéis do TI e da Qualidade (Configurações > Painéis de TV).
+ * Columns of the IT and Quality panels (Settings > TV Panels).
  *
- * O mapeamento é dado: cada coluna diz o nome, a cor, as etapas que recolhe, se
- * quer chamado com ou sem responsável e, quando é coluna de entrega, de quantos
- * dias para trás. Sem configuração gravada vale o padrão do código.
+ * The mapping is data: each column says the name, the color, the stages it collects, whether it
+ * wants tickets with or without an assignee and, when it is a delivery column, how many
+ * days back. Without a saved configuration the code default applies.
  */
 import { useEffect, useState } from "react";
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
@@ -16,13 +16,13 @@ import { corDaColuna } from "../cores";
 const CORES = ["laranja", "ouro", "verde", "azul", "roxo", "rosa", "cinza"];
 
 const PAINEIS_COM_COLUNAS = [
-  { chave: "ti", titulo: "Painel do TI" },
-  { chave: "qualidade", titulo: "Painel da Qualidade" },
+  { chave: "ti", titulo: "IT panel" },
+  { chave: "qualidade", titulo: "Quality panel" },
 ];
 
 const colunaNova = (): TColunaDoPainel => ({
   chave: `coluna_${Math.random().toString(36).slice(2, 7)}`,
-  rotulo: "Nova coluna",
+  rotulo: "New column",
   cor: "azul",
   etapas: [],
 });
@@ -69,13 +69,13 @@ export function ColunasDoPainel({ workspaceSlug, painel, configuracao, recarrega
     try {
       await paineisDeTvService.salvarColunas(workspaceSlug, painel, colunas);
       recarregar();
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Colunas salvas", message: "A TV já mostra o novo mapeamento." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Columns saved", message: "The TV already shows the new mapping." });
     } catch (erro: any) {
       const doCampo: Record<string, string> = {};
       for (const item of erro?.errors ?? []) doCampo[item.path] = item.message;
       setErros(doCampo);
       if (!erro?.errors?.length) {
-        setToast({ type: TOAST_TYPE.ERROR, title: "Não deu para salvar", message: erro?.detail ?? "Tente de novo." });
+        setToast({ type: TOAST_TYPE.ERROR, title: "Could not save", message: erro?.detail ?? "Try again." });
       }
     } finally {
       setSalvando(false);
@@ -87,8 +87,8 @@ export function ColunasDoPainel({ workspaceSlug, painel, configuracao, recarrega
     recarregar();
     setToast({
       type: TOAST_TYPE.SUCCESS,
-      title: "Padrão restaurado",
-      message: "As colunas voltaram ao mapeamento de fábrica.",
+      title: "Default restored",
+      message: "The columns went back to the factory mapping.",
     });
   };
 
@@ -99,7 +99,7 @@ export function ColunasDoPainel({ workspaceSlug, painel, configuracao, recarrega
           <div className="flex flex-wrap items-end gap-4">
             <div className="w-56">
               <label className="text-13 text-secondary" htmlFor={`coluna-${coluna.chave}-rotulo`}>
-                Nome da coluna
+                Column name
               </label>
               <Input
                 id={`coluna-${coluna.chave}-rotulo`}
@@ -110,7 +110,7 @@ export function ColunasDoPainel({ workspaceSlug, painel, configuracao, recarrega
               />
             </div>
             <div>
-              <span className="block text-13 text-secondary">Cor</span>
+              <span className="block text-13 text-secondary">Color</span>
               <div className="mt-1 flex gap-1">
                 {CORES.map((cor) => (
                   <button
@@ -126,7 +126,7 @@ export function ColunasDoPainel({ workspaceSlug, painel, configuracao, recarrega
             </div>
             <div>
               <label className="block text-13 text-secondary" htmlFor={`coluna-${coluna.chave}-responsavel`}>
-                Responsável
+                Assignee
               </label>
               <select
                 id={`coluna-${coluna.chave}-responsavel`}
@@ -136,14 +136,14 @@ export function ColunasDoPainel({ workspaceSlug, painel, configuracao, recarrega
                   trocar(indice, { responsavel: (e.target.value || undefined) as TColunaDoPainel["responsavel"] })
                 }
               >
-                <option value="">Tanto faz</option>
-                <option value="sem">Só sem responsável</option>
-                <option value="com">Só com responsável</option>
+                <option value="">Either</option>
+                <option value="sem">Only without assignee</option>
+                <option value="com">Only with assignee</option>
               </select>
             </div>
             <div className="w-40">
               <label className="block text-13 text-secondary" htmlFor={`coluna-${coluna.chave}-dias`}>
-                Concluídos há até (dias)
+                Completed within (days)
               </label>
               <Input
                 id={`coluna-${coluna.chave}-dias`}
@@ -162,7 +162,7 @@ export function ColunasDoPainel({ workspaceSlug, painel, configuracao, recarrega
                 checked={coluna.noTotal !== false}
                 onChange={(e) => trocar(indice, { noTotal: e.target.checked ? undefined : false })}
               />
-              Conta no total e no percentual
+              Counts in the total and in the percentage
             </label>
             <label className="flex items-center gap-2 text-13 text-secondary">
               <input
@@ -170,19 +170,19 @@ export function ColunasDoPainel({ workspaceSlug, painel, configuracao, recarrega
                 checked={coluna.alerta !== false}
                 onChange={(e) => trocar(indice, { alerta: e.target.checked ? undefined : false })}
               />
-              Cliente parado nesta coluna dispara o alerta
+              A stalled client in this column triggers the alert
             </label>
             <button
               type="button"
               className="text-danger ml-auto inline-flex items-center gap-1 text-13"
               onClick={() => setColunas((atuais) => atuais.filter((_, i) => i !== indice))}
             >
-              <Trash2 className="size-3.5" /> Remover
+              <Trash2 className="size-3.5" /> Remove
             </button>
           </div>
 
           <div className="mt-3">
-            <span className="text-13 text-secondary">Etapas desta coluna</span>
+            <span className="text-13 text-secondary">Stages of this column</span>
             <div className="mt-1 flex flex-wrap gap-2">
               {etapas.map((etapa) => (
                 <button
@@ -211,12 +211,12 @@ export function ColunasDoPainel({ workspaceSlug, painel, configuracao, recarrega
           <Plus className="size-4" /> Coluna
         </Button>
         <Button onClick={salvar} loading={salvando} disabled={salvando}>
-          Salvar colunas
+          Save columns
         </Button>
         <Button variant="secondary" onClick={restaurar}>
-          <RotateCcw className="size-4" /> Voltar ao padrão
+          <RotateCcw className="size-4" /> Back to default
         </Button>
-        {configuracao?.is_default && <span className="text-13 text-secondary">Usando o mapeamento padrão.</span>}
+        {configuracao?.is_default && <span className="text-13 text-secondary">Using the default mapping.</span>}
       </div>
     </div>
   );

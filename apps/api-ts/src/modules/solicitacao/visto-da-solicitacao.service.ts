@@ -1,10 +1,10 @@
 /**
- * O número do menu Solicitação/Triagem e o visto de quem abriu a solicitação.
+ * The Request/Triage menu count and the seen mark of whoever opened the request.
  *
- * Conta as solicitações que a própria pessoa abriu, já resolvidas e que ela
- * ainda não viu (`FILTRO_RESOLVIDA_NAO_VISTA`), em qualquer sistema do espaço:
- * é o pedido dela, sem exigir vínculo com o sistema. Abrir a solicitação
- * resolvida grava o visto; só quem abriu marca, e marcar de novo não muda nada.
+ * Counts the requests the person opened themselves that are already resolved and that they
+ * have not seen yet (`FILTRO_RESOLVIDA_NAO_VISTA`), in any system of the workspace:
+ * it is their request, no link to the system required. Opening the resolved
+ * request records the seen mark; only whoever opened it can mark it, and marking again changes nothing.
  */
 import prisma from "@db";
 import { FILTRO_RESOLVIDA_NAO_VISTA, isResolvidaNaoVista } from "@utils/situacao-da-solicitacao";
@@ -37,8 +37,8 @@ const findSolicitacaoDoChamado = (workspaceId: string, issueId: string) =>
   });
 
 /**
- * Quem abriu viu a solicitação. Só grava quando ela já está resolvida: visto
- * dado antes da conclusão esconderia a conclusão do menu.
+ * Whoever opened the request has seen it. Only records when it is already resolved: a seen mark
+ * given before completion would hide the completion from the menu.
  */
 export async function markVistoPeloSolicitante(
   workspaceId: string,
@@ -46,9 +46,9 @@ export async function markVistoPeloSolicitante(
   userId: string
 ): Promise<ResumoDaTriagem> {
   const solicitacao = await findSolicitacaoDoChamado(workspaceId, issueId);
-  if (!solicitacao) throw { status: 404, message: "Solicitação não encontrada." };
+  if (!solicitacao) throw { status: 404, message: "Request not found." };
   if (solicitacao.createdById !== userId)
-    throw { status: 403, message: "Só quem abriu a solicitação marca como vista." };
+    throw { status: 403, message: "Only whoever opened the request can mark it as seen." };
 
   const isPendenteDeVisto = isResolvidaNaoVista({
     status: solicitacao.status,

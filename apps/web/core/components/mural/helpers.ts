@@ -6,7 +6,7 @@
 
 import type { TMuralAnexo, TMuralRecadoPayload } from "@/services/mural.service";
 
-/** Ação da matriz que libera publicar, editar, inativar e ver quem leu. */
+/** Matrix action that allows publishing, editing, deactivating and seeing who has read. */
 export const MURAL_PUBLISH = "mural.publish";
 
 export type TMuralFiltros = {
@@ -25,7 +25,7 @@ const PARAMETROS: Record<keyof TMuralFiltros, string> = {
   perPage: "per_page",
 };
 
-/** Filtros do histórico na query string; vazio e `false` ficam de fora. */
+/** History filters in the query string; empty and `false` are left out. */
 export function buildMuralQuery(filtros: TMuralFiltros): string {
   const params = new URLSearchParams();
   (Object.keys(PARAMETROS) as (keyof TMuralFiltros)[])
@@ -40,7 +40,7 @@ export type TRecadoForm = {
   description_html: string;
   is_pinned: boolean;
   is_required: boolean;
-  /** `YYYY-MM-DD` do `<input type="date">`; a API lê como fim do dia. */
+  /** `YYYY-MM-DD` from the `<input type="date">`; the API reads it as end of day. */
   expires_at: string;
   attachment_id: string;
   attachment_name: string;
@@ -67,7 +67,7 @@ type TRecadoEditavel = {
 
 const doisDigitos = (n: number) => String(n).padStart(2, "0");
 
-/** Data do instante no fuso de quem está na tela, no formato do campo de data. */
+/** Date of the instant in the time zone of whoever is on the screen, in the date field format. */
 const toCampoDeData = (iso: string | null): string => {
   if (!iso) return "";
   const d = new Date(iso);
@@ -88,9 +88,9 @@ export function toRecadoForm(recado: TRecadoEditavel | null | undefined): TRecad
 }
 
 /**
- * HTML com que o editor monta. Sai do MESMO estado que vira payload: o que a
- * tela mostra é o que vai para a API. O editor não monta com conteúdo vazio,
- * então o recado novo começa num parágrafo em branco.
+ * HTML the editor mounts with. It comes from the SAME state that becomes the payload: what the
+ * screen shows is what goes to the API. The editor does not mount with empty content,
+ * so the new message starts in a blank paragraph.
  */
 export const editorInicial = (form: TRecadoForm): string => form.description_html || "<p></p>";
 
@@ -105,7 +105,7 @@ export function buildRecadoPayload(form: TRecadoForm): TMuralRecadoPayload {
   };
 }
 
-/** `errors: [{path, message}]` da API vira mapa campo → mensagem, para marcar o campo. */
+/** The API `errors: [{path, message}]` becomes a field → message map, to mark the field. */
 export function getFieldErrors(erro: unknown): Record<string, string> {
   const lista = (erro as { errors?: unknown } | null | undefined)?.errors;
   if (!Array.isArray(lista)) return {};
@@ -116,13 +116,13 @@ export function getFieldErrors(erro: unknown): Record<string, string> {
   );
 }
 
-/** Recado obrigatório a mostrar agora: o primeiro pendente ainda não confirmado nesta sessão. */
+/** Mandatory message to show now: the first pending one not yet confirmed in this session. */
 export function getAvisoAtual<T extends { id: string }>(pendentes: T[] | undefined, confirmados: Set<string>) {
   return pendentes?.find((r) => !confirmados.has(r.id));
 }
 
 export const isMuralEvent = (event: { entity: string }) => event.entity === "mural";
 
-/** Recados que a pessoa ainda não leu. Sem nenhum, o cartão da home vira uma linha só. */
+/** Messages the person has not read yet. With none, the home card becomes a single line. */
 export const countRecadosNovos = (recados: { is_read: boolean }[] | undefined) =>
   recados?.filter((r) => !r.is_read).length ?? 0;

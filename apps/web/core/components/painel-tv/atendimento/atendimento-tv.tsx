@@ -1,10 +1,10 @@
 /**
- * Painel de TV do atendimento: as seis abas do `chatger` do SAC, que TROCAM
- * SOZINHAS a cada X segundos (padrão 15, `?intervalo=` na URL), com a barra de
- * progresso da troca, e a lateral com os atendentes que estão em alguma fila.
+ * Service TV panel: the six tabs of the service desk's `chatger`, which SWITCH
+ * BY THEMSELVES every X seconds (default 15, `?intervalo=` in the URL), with the switch
+ * progress bar, and the sidebar with the agents who are in some queue.
  *
- * A espera longa muda de cor E ganha rótulo: "aguardando há 21min" continua
- * legível para quem não distingue vermelho de amarelo.
+ * Long waits change color AND get a label: "waiting for 21min" stays
+ * legible for those who cannot tell red from yellow.
  */
 import { Users } from "lucide-react";
 import {
@@ -55,12 +55,12 @@ export type TPainelDeAtendimento = {
 };
 
 const ROTULO_DO_TEMPO: Record<TLinhaDoAtendimento["tempo_tipo"], string> = {
-  espera: "Esperando",
-  parado: "Parado",
-  duracao: "Durou",
+  espera: "Waiting",
+  parado: "Stalled",
+  duracao: "Lasted",
 };
 
-const CANAIS: Record<string, string> = { whatsapp: "WhatsApp", native: "Site", phone: "Ligação" };
+const CANAIS: Record<string, string> = { whatsapp: "WhatsApp", native: "Site", phone: "Call" };
 
 function TempoDaLinha({ linha }: { linha: TLinhaDoAtendimento }) {
   const urgencia = linha.tempo_tipo === "duracao" ? "normal" : readUrgenciaDaEspera(linha.tempo_seg);
@@ -75,7 +75,7 @@ function TabelaDaAba({ aba }: { aba: TAbaDoAtendimento }) {
   const corpo = useRolagemAutomatica<HTMLDivElement>(aba.chave + aba.linhas.length);
 
   if (aba.linhas.length === 0) {
-    return <p className="text-3xl px-2 py-12 text-center text-white/40">Nenhuma conversa nesta situação</p>;
+    return <p className="text-3xl px-2 py-12 text-center text-white/40">No conversations in this status</p>;
   }
 
   return (
@@ -83,13 +83,13 @@ function TabelaDaAba({ aba }: { aba: TAbaDoAtendimento }) {
       <table className="text-xl w-full border-collapse">
         <thead className="sticky top-0 z-10" style={{ backgroundColor: FUNDO_DO_CARTAO }}>
           <tr className="text-lg text-left tracking-wide text-white/50 uppercase">
-            <th className="px-3 py-2">Protocolo</th>
-            <th className="px-3 py-2">Abertura</th>
-            <th className="px-3 py-2">Contato</th>
-            <th className="px-3 py-2">Entidade</th>
-            <th className="px-3 py-2">Sistema</th>
-            <th className="px-3 py-2">Atendente</th>
-            <th className="px-3 py-2 text-right">Tempo</th>
+            <th className="px-3 py-2">Protocol</th>
+            <th className="px-3 py-2">Opened</th>
+            <th className="px-3 py-2">Contact</th>
+            <th className="px-3 py-2">Entity</th>
+            <th className="px-3 py-2">System</th>
+            <th className="px-3 py-2">Agent</th>
+            <th className="px-3 py-2 text-right">Time</th>
           </tr>
         </thead>
         <tbody>
@@ -124,7 +124,7 @@ function LateralDeAtendentes({ atendentes }: { atendentes: TAtendenteDoPainel[] 
     <aside className="flex w-[22rem] shrink-0 flex-col rounded-2xl bg-white/5">
       <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
         <Users className="size-6 text-white/60" aria-hidden />
-        <h2 className="text-2xl font-semibold">Atendentes</h2>
+        <h2 className="text-2xl font-semibold">Agents</h2>
       </header>
       <ul ref={lista} className="min-h-0 flex-1 space-y-1 overflow-hidden p-2">
         {atendentes.map((pessoa) => (
@@ -154,7 +154,7 @@ function LateralDeAtendentes({ atendentes }: { atendentes: TAtendenteDoPainel[] 
             </span>
           </li>
         ))}
-        {atendentes.length === 0 && <li className="text-xl p-4 text-center text-white/40">Ninguém em fila</li>}
+        {atendentes.length === 0 && <li className="text-xl p-4 text-center text-white/40">Nobody in queue</li>}
       </ul>
     </aside>
   );
@@ -182,8 +182,8 @@ export function AtendimentoDaTv({ painel, indice, progresso, aoEscolher }: Props
               className={`text-2xl flex items-center gap-2 rounded-xl px-4 py-2 transition ${
                 i === indice ? "font-semibold" : "bg-white/5 text-white/70"
               }`}
-              // A aba escolhida inverte as cores; em estilo, e não em classe, porque
-              // a paleta do produto não tem os tons neutros do Tailwind.
+              // The chosen tab inverts the colors; in style, and not in a class, because
+              // the product palette does not have Tailwind's neutral tones.
               style={i === indice ? { backgroundColor: "#ffffff", color: FUNDO_DO_PAINEL } : undefined}
             >
               {item.rotulo}

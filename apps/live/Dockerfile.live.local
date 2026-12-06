@@ -1,20 +1,20 @@
-# Igual a web e admin: NADA é construído aqui dentro, só copiado. Antes de
-# `docker compose build live` é preciso, na raiz do repositório:
+# Same as web and admin: NOTHING is built in here, only copied. Before
+# `docker compose build live` you need, at the repository root:
 #
 #   pnpm turbo run build --filter=live          # gera apps/live/dist
 #   pnpm --filter live deploy --legacy --prod apps/live/.deploy
-#   pnpm install   # o passo acima PODA o node_modules do workspace inteiro
+#   pnpm install   # the step above PRUNES the whole workspace node_modules
 #
-# O segundo passo existe porque o `dist` do live NÃO embute as dependências
-# (`express`, `@hocuspocus/*`, `@plane/editor`…): elas continuam sendo imports.
-# O `node_modules` do pnpm é uma teia de symlinks para fora do contexto de
-# build, e o COPY do Docker não sabe segui-los — `pnpm deploy` materializa
-# essa árvore num diretório de verdade.
+# The second step exists because the `dist` of live does NOT bundle its dependencies
+# (`express`, `@hocuspocus/*`, `@plane/editor`…): they remain imports.
+# The pnpm `node_modules` is a web of symlinks pointing outside the build
+# context, and Docker COPY cannot follow them — `pnpm deploy` materializes
+# that tree into a real directory.
 FROM node:22-bookworm-slim
 WORKDIR /app
 
-# Debian, e não Alpine: o `sharp` e os demais binários nativos vêm resolvidos
-# pelo host (Debian, glibc). Num Alpine (musl) o processo morre já no import.
+# Debian, not Alpine: `sharp` and the other native binaries come resolved
+# by the host (Debian, glibc). On Alpine (musl) the process dies right at import.
 COPY .deploy/node_modules ./node_modules
 COPY .deploy/package.json ./package.json
 COPY dist ./dist

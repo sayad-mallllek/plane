@@ -1,9 +1,9 @@
 /**
- * Regras puras da tela de Configurações > Plugins: a grade função × permissão e
- * a leitura dos erros de validação que a API devolve.
+ * Pure rules for the Settings > Plugins screen: the role × permission grid and
+ * the reading of the validation errors the API returns.
  *
- * Fora do React de propósito — é a parte que precisa de teste rápido, e é a que
- * garante que o erro do servidor volte para o CAMPO, não só para o toque.
+ * Outside React on purpose — it is the part that needs a fast test, and the one that
+ * guarantees the server error goes back to the FIELD, not just to the toast.
  */
 
 export type TGradeDeGrants = Record<string, string[]>;
@@ -11,7 +11,7 @@ export type TGradeDeGrants = Record<string, string[]>;
 export const isMarcadoNaGrade = (grade: TGradeDeGrants, roleId: string, permission: string): boolean =>
   (grade[roleId] ?? []).includes(permission);
 
-/** Marca ou desmarca uma célula. Função sem nenhuma permissão sai da grade. */
+/** Checks or unchecks a cell. A role with no permission is dropped from the grid. */
 export function toggleNaGrade(grade: TGradeDeGrants, roleId: string, permission: string): TGradeDeGrants {
   const atuais = grade[roleId] ?? [];
   const proximas = atuais.includes(permission) ? atuais.filter((p) => p !== permission) : [...atuais, permission];
@@ -21,7 +21,7 @@ export function toggleNaGrade(grade: TGradeDeGrants, roleId: string, permission:
 
 export const contarPermissoesDaFuncao = (grade: TGradeDeGrants, roleId: string): number => (grade[roleId] ?? []).length;
 
-const MENSAGEM_GENERICA = "Não foi possível concluir. Tente de novo.";
+const MENSAGEM_GENERICA = "Could not complete. Try again.";
 
 type TCorpoDeErro = { errors?: unknown; detail?: unknown };
 
@@ -34,8 +34,8 @@ const readCorpo = (erro: unknown): TCorpoDeErro => {
 };
 
 /**
- * `{path, message}` da API vira um mapa caminho → mensagem, pronto para colar no
- * campo. O que não tem caminho fica na chave vazia (o aviso do formulário).
+ * `{path, message}` from the API becomes a path → message map, ready to paste into the
+ * field. What has no path stays under the empty key (the form's notice).
  */
 export function readErrosDeCampo(erro: unknown): Record<string, string> {
   const corpo = readCorpo(erro);

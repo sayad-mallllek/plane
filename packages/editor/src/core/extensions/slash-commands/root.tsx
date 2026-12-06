@@ -122,7 +122,7 @@ const Command = Extension.create<SlashCommandOptions>({
 
 export type TExtensionProps = Pick<IEditorProps, "disabledExtensions" | "flaggedExtensions"> & {
   additionalOptions?: TSlashCommandAdditionalOption[];
-  /** Só os itens a mais (editor de comentário): sem títulos, listas e cores. */
+  /** Only the extra items (comment editor): no headings, lists or colors. */
   onlyAdditional?: boolean;
 };
 

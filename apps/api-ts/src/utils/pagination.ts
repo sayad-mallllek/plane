@@ -34,7 +34,7 @@ export async function paginate<T>(opts: {
   count: () => Promise<number>;
   cursor?: string;
   perPage?: number;
-  /** Pode ser assíncrono: há transformações que precisam de uma consulta extra. */
+  /** May be asynchronous: some transformations need an extra query. */
   transform?: (items: T[]) => unknown | Promise<unknown>;
 }): Promise<PaginatedResult<unknown>> {
   const perPage = Math.min(opts.perPage ?? 100, 1000);

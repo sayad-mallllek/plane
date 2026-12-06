@@ -1,26 +1,26 @@
-⚠️ IMPORTANTE
+⚠️ IMPORTANT
 
-Este projeto NÃO utiliza mais Django em produção.
+This project NO LONGER uses Django in production.
 
-A pasta `api/` contém apenas código legado para consulta.
+The `api/` folder contains legacy code for reference only.
 
-Toda implementação deve ser feita na arquitetura Typescript atual.
-Nunca sugerir novas soluções baseadas em Django.
+All implementation must be done in the current TypeScript architecture.
+Never suggest new solutions based on Django.
 
-A pasta api-ts é a reimplementação da api em django. A API em django possui os contratos de API, os tipos, os retornos e tudo como funcionava antes. Qualquer endpoint faltante, tipo incorreto e etc deve ser conferido na API antiga e no Frontend.
+The api-ts folder is the reimplementation of the Django API. The Django API holds the API contracts, the types, the responses and everything as it worked before. Any missing endpoint, incorrect type, etc. must be checked against the old API and the frontend.
 
-Estamos além de tudo adicionando recursos então nem sempre o recurso irá existir na API original.
+On top of that, we are adding features, so a feature will not always exist in the original API.
 
-Sempre que criarmos um recurso novo, o backend e o frontend devem ser feitos juntos, garantindo que o recurso possa ser testado sem que precise informar novos comandos para criar o frontend.
+Whenever we create a new feature, the backend and the frontend must be built together, so the feature can be tested without requiring extra commands to create the frontend.
 
-Você deve seguir o padrão visual já existente. Sempre que passar em uma tela e ver algo indicando planos e pagamentos você deve remover esse pedaço e implementar o recurso para que ele esteja de fato disponível pois estamos recriando recursos premium na aplicação.
+You must follow the existing visual pattern. Whenever you go through a screen and see anything referring to plans and payments, you must remove that piece and implement the feature so that it is actually available, because we are recreating premium features in the application.
 
-Sempre confira a tipagem dos componentes para evitar deixar tipos errados ou props invalidas no frontend.
+Always check the component typing to avoid leaving wrong types or invalid props in the frontend.
 
-Sempre gere arquivos de memória com a arquitetura criada, na pasta .claude DO PROJETO para que uso em outras IDEs consigam aproveitar a memória gerada.
+Always generate memory files describing the architecture you create, in the project's .claude folder, so that use in other IDEs can take advantage of the generated memory.
 
-Sempre adicione seu conhecimento adquirido do projeto na pasta do projeto para que seja mais rápido para outros agents de IA lerem e entenderem os escopos do projeto.
+Always add the knowledge you acquire about the project to the project folder, so other AI agents can read and understand the project scopes faster.
 
 ## Deploy
 
-Servidor de homologação 10.1.2.12: siga `.claude/DEPLOY.md` e use `./deploy-homolog.sh` (senha só pela variável `SSHPASS`, nunca em arquivo).
+Staging server 10.1.2.12: follow `.claude/DEPLOY.md` and use `./deploy-homolog.sh` (password only through the `SSHPASS` variable, never in a file).

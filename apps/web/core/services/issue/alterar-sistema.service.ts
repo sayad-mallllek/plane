@@ -1,6 +1,6 @@
 /**
- * "Alterar sistema" do chamado: o servidor cancela o atual e abre o novo no
- * destino com tudo dele (ver apps/api-ts/src/modules/issue/alterar-sistema.*).
+ * The ticket's "Alterar sistema": the server cancels the current one and opens the new one in the
+ * destination with everything from it (see apps/api-ts/src/modules/issue/alterar-sistema.*).
  */
 import { API_BASE_URL } from "@plane/constants";
 import type { TIssue } from "@plane/types";

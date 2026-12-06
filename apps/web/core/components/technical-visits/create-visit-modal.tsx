@@ -1,7 +1,7 @@
 /**
- * Nova visita técnica. Aberta pela lista de visitas ou pela ação "Criar visita"
- * no detalhe do chamado; no segundo caso a visita nasce vinculada ao chamado e a
- * API completa entidade, cidade e sistema a partir dele.
+ * New technical visit. Opened from the visit list or from the "Create visit" action in the
+ * ticket detail; in the second case the visit is born linked to the ticket and the
+ * API fills in entity, city and system from it.
  */
 import { useState } from "react";
 import { observer } from "mobx-react";
@@ -22,7 +22,7 @@ type Props = {
   workspaceSlug: string;
   onClose: () => void;
   onCreated: (visit: TTechnicalVisit) => void;
-  /** Chamado de origem, quando a visita é aberta pelo detalhe do chamado. */
+  /** Source ticket, when the visit is opened from the ticket detail. */
   sourceIssue?: TVisitSourceIssue;
 };
 
@@ -37,7 +37,7 @@ type TForm = {
 
 const buildPayload = (form: TForm, sourceIssue?: TVisitSourceIssue) => ({
   ...form,
-  // Cidade vazia deixa a API usar a da entidade.
+  // An empty city lets the API use the entity's.
   city: form.city.trim() || undefined,
   scheduled_date: fromDateTimeLocal(form.scheduled_date),
   issue_ids: sourceIssue ? [sourceIssue.id] : [],
@@ -74,7 +74,7 @@ export const CreateVisitModal = observer(function CreateVisitModal(props: Props)
       setErrors(mapVisitErrors(erro));
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Não foi possível criar a visita.",
+        title: "Could not create the visit.",
         message: (erro as TVisitApiError)?.detail,
       });
     } finally {
@@ -83,11 +83,11 @@ export const CreateVisitModal = observer(function CreateVisitModal(props: Props)
   };
 
   return (
-    // ModalCore (z-30) e não uma div z-50: os seletores abrem num portal z-30 e
-    // ficavam atrás da modal.
+    // ModalCore (z-30) and not a z-50 div: the selectors open in a z-30 portal and
+    // ended up behind the modal.
     <ModalCore isOpen handleClose={onClose} position={EModalPosition.CENTER} width={EModalWidth.MD}>
       <div className="p-6">
-        <h2 className="text-base mb-1 font-semibold">Nova visita técnica</h2>
+        <h2 className="text-base mb-1 font-semibold">New technical visit</h2>
         {sourceIssue && (
           <p className="mb-3 text-12 text-secondary">
             Vinculada ao chamado {sourceIssue.code}: {sourceIssue.name}
@@ -95,47 +95,47 @@ export const CreateVisitModal = observer(function CreateVisitModal(props: Props)
         )}
         <form onSubmit={onSubmit} className="space-y-3">
           <div>
-            <label className="mb-1 block text-12 text-secondary">Entidade</label>
+            <label className="mb-1 block text-12 text-secondary">Entity</label>
             <EntityDropdown
               workspaceSlug={workspaceSlug}
               value={form.entity_id}
               onChange={onEntityChange}
-              placeholder={sourceIssue ? "Entidade do chamado" : "Selecionar entidade"}
+              placeholder={sourceIssue ? "Ticket entity" : "Select entity"}
               className="w-full"
             />
             <VisitFieldError message={errors.entity_id} />
           </div>
           <div>
-            <label className="mb-1 block text-12 text-secondary">Cidade</label>
+            <label className="mb-1 block text-12 text-secondary">City</label>
             <input
               className={INPUT_CLASS}
               value={form.city}
               onChange={(e) => update("city", e.target.value)}
-              placeholder="Vem da entidade"
+              placeholder="Comes from the entity"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-12 text-secondary">Técnico</label>
+              <label className="mb-1 block text-12 text-secondary">Technician</label>
               <MemberDropdown
                 value={form.technician_id}
                 onChange={(id) => update("technician_id", id)}
                 multiple={false}
                 buttonVariant="border-with-text"
-                placeholder="Técnico"
+                placeholder="Technician"
                 className="w-full"
                 buttonClassName="w-full"
               />
               <VisitFieldError message={errors.technician_id} />
             </div>
             <div>
-              <label className="mb-1 block text-12 text-secondary">2º técnico</label>
+              <label className="mb-1 block text-12 text-secondary">2nd technician</label>
               <MemberDropdown
                 value={form.technician2_id}
                 onChange={(id) => update("technician2_id", id)}
                 multiple={false}
                 buttonVariant="border-with-text"
-                placeholder="Nenhum"
+                placeholder="None"
                 className="w-full"
                 buttonClassName="w-full"
               />
@@ -143,7 +143,7 @@ export const CreateVisitModal = observer(function CreateVisitModal(props: Props)
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-12 text-secondary">Data agendada</label>
+            <label className="mb-1 block text-12 text-secondary">Scheduled date</label>
             <input
               type="datetime-local"
               className={INPUT_CLASS}
@@ -152,7 +152,7 @@ export const CreateVisitModal = observer(function CreateVisitModal(props: Props)
             />
           </div>
           <div>
-            <label className="mb-1 block text-12 text-secondary">Responsáveis</label>
+            <label className="mb-1 block text-12 text-secondary">Assignees</label>
             <SeletorDeContatos
               workspaceSlug={workspaceSlug}
               entityId={form.entity_id}
@@ -167,14 +167,14 @@ export const CreateVisitModal = observer(function CreateVisitModal(props: Props)
               onClick={onClose}
               className="rounded px-3 py-1.5 text-13 text-secondary hover:text-primary"
             >
-              Cancelar
+              Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
               className="rounded bg-accent-primary px-4 py-1.5 text-13 font-medium text-white hover:bg-accent-primary/90 disabled:opacity-50"
             >
-              {saving ? "Salvando..." : "Criar visita"}
+              {saving ? "Saving..." : "Create visit"}
             </button>
           </div>
         </form>

@@ -49,8 +49,8 @@ export const CycleDeleteModal = observer(function CycleDeleteModal(props: ICycle
           if (cycleId || peekCycle) router.push(`/${workspaceSlug}/projects/${projectId}/cycles`);
           setToast({
             type: TOAST_TYPE.SUCCESS,
-            title: "Sucesso!",
-            message: "Ciclo excluído com sucesso.",
+            title: "Success!",
+            message: "Cycle deleted successfully.",
           });
         })
         .catch((errors) => {
@@ -68,8 +68,8 @@ export const CycleDeleteModal = observer(function CycleDeleteModal(props: ICycle
     } catch {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Aviso!",
-        message: "Algo deu errado, tente novamente mais tarde.",
+        title: "Warning!",
+        message: "Something went wrong, please try again later.",
       });
     }
 
@@ -82,13 +82,13 @@ export const CycleDeleteModal = observer(function CycleDeleteModal(props: ICycle
       handleSubmit={formSubmit}
       isSubmitting={loader}
       isOpen={isOpen}
-      title="Excluir ciclo"
+      title="Delete cycle"
       content={
         <>
-          Tem certeza de que deseja excluir o ciclo{' "'}
+          Are you sure you want to delete the cycle{' "'}
           <span className="font-medium break-words text-primary">{cycle?.name}</span>
-          {'"'}? Todos os dados relacionados ao ciclo serão removidos definitivamente. Esta ação não pode ser
-          desfeita.
+          {'"'}? All data related to the cycle will be permanently removed. This action cannot be
+          undone.
         </>
       }
     />

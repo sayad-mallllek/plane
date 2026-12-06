@@ -175,7 +175,7 @@ export const PluginUiBridge: React.FC<{ pluginId: string; pluginSlug?: string }>
                 }}
                 className="rounded-md border border-custom-border-200 px-3 py-1.5 text-sm text-custom-text-200 hover:bg-custom-background-80"
               >
-                {confirm.cancelLabel ?? "Cancelar"}
+                {confirm.cancelLabel ?? "Cancel"}
               </button>
               <button
                 onClick={() => {
@@ -185,7 +185,7 @@ export const PluginUiBridge: React.FC<{ pluginId: string; pluginSlug?: string }>
                 }}
                 className="rounded-md bg-custom-primary-100 px-3 py-1.5 text-sm font-medium text-white hover:bg-custom-primary-200"
               >
-                {confirm.confirmLabel ?? "Confirmar"}
+                {confirm.confirmLabel ?? "Confirm"}
               </button>
             </div>
           </div>

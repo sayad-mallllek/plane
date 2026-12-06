@@ -1,15 +1,15 @@
 /**
- * Worker do disparo, dentro do processo do chat. A fila é a tabela
- * `chat_disparo_itens`: reiniciar não perde nada, a próxima passada continua de
- * onde parou.
+ * Bulk messaging worker, inside the chat process. The queue is the table
+ * `chat_disparo_itens`: restarting loses nothing, the next pass continues from
+ * where it left off.
  *
- * Ritmo: um envio por espaço a cada `60 / mensagens_por_minuto` segundos,
- * contado da última tentativa gravada (o SAC dormia 15 s a cada 10 envios, e a
- * Z-API bloqueia número que manda rápido demais).
+ * Pace: one send per space every `60 / mensagens_por_minuto` seconds,
+ * counted from the last recorded attempt (the SAC slept 15 s every 10 sends, and
+ * Z-API blocks numbers that send too fast).
  *
- * Queda no meio de um envio: o item fica `processando` e não dá para saber se a
- * Z-API recebeu. Na subida ele vira `falhou`, sem reenviar: é melhor alguém
- * ficar sem a mensagem (e aparecer no log) do que receber duas vezes.
+ * A crash in the middle of a send: the item stays `processando` and there is no way to know whether
+ * Z-API received it. On startup it becomes `falhou`, without resending: it is better for someone
+ * to miss the message (and show up in the log) than to receive it twice.
  */
 
 import * as dao from "@/disparo/dao";
@@ -18,7 +18,7 @@ import { buildMidiaDeSaida, getRitmo } from "@/disparo/service";
 import { getProvider, type WhatsAppProvider } from "@/providers/provider";
 import { runInSequence } from "@/sequencia";
 
-const INTERROMPIDO = "Envio interrompido por reinício do serviço. Não reenviado para evitar duplicidade.";
+const INTERROMPIDO = "Send interrupted by service restart. Not resent, to avoid duplication.";
 const LIMITE_DO_ERRO = 500;
 const PASSO_MS = 1000;
 
@@ -40,9 +40,9 @@ async function sendItem(provider: WhatsAppProvider, itemId: string): Promise<voi
 }
 
 /**
- * Uma passada num espaço: no máximo UM envio, se já deu o intervalo. Sem
- * provedor ativo, a fila espera (os itens continuam pendentes). `agora` vem por
- * argumento para o teste controlar o relógio.
+ * One pass over a space: at most ONE send, if the interval has passed. With no
+ * active provider, the queue waits (items stay pending). `now` comes as an
+ * argument so the test controls the clock.
  */
 export async function processWorkspace(slug: string, agora: Date = new Date()): Promise<void> {
   await sendProximoWhenHora(slug, agora);
@@ -81,13 +81,13 @@ const runPassada = () => {
 };
 
 /**
- * Sobe com o servidor: primeiro marca o que a queda deixou pela metade, SÓ
- * DEPOIS começa a passar (a cada segundo). Na ordem inversa, a primeira passada
- * poderia pegar um item antes da recuperação e ele seria dado como falha.
+ * Starts with the server: first marks what the crash left half-done, ONLY
+ * AFTER that starts passing (every second). In reverse order, the first pass
+ * could pick an item before the recovery and it would be given as a failure.
  */
 export function startDisparoWorker(): void {
   recoverItensInterrompidos()
-    .then((n) => n && console.warn(`[disparo] ${n} envio(s) interrompido(s) marcado(s) como falha`))
-    .catch((e) => console.error("[disparo] recuperação", e))
+    .then((n) => n && console.warn(`[disparo] ${n} interrupted send(s) marked as failed`))
+    .catch((e) => console.error("[disparo] recovery", e))
     .finally(() => setInterval(runPassada, PASSO_MS));
 }

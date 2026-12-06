@@ -1,207 +1,207 @@
-# Migração do SAC legado (MySQL) → Plane
+# Migration of the legacy service desk (MySQL) → Plane
 
-Fonte: MySQL `quality_site_dev` em `10.1.2.32:3306` (user `developer`).
-Cliente `mysql` precisa de `--ssl-mode=DISABLED` (servidor antigo); com `mysql2`
-(Node/Bun) conecta normalmente.
+Source: MySQL `quality_site_dev` at `10.1.2.32:3306` (user `developer`).
+The `mysql` client needs `--ssl-mode=DISABLED` (old server); with `mysql2`
+(Node/Bun) it connects normally.
 
-**Charset:** as tabelas principais (`chamados`, `mensagens`, `visita`, `entidades`,
-`usuarios`) são **latin1** e o servidor converte corretamente para a conexão
-utf8mb4 — **não** force charset binário nem reinterprete bytes. As tabelas de chat
-(`chat`, `chat_mensagens`) já são utf8mb4.
+**Charset:** the main tables (`chamados`, `mensagens`, `visita`, `entidades`,
+`usuarios`) are **latin1** and the server converts correctly for the utf8mb4
+connection; do **not** force a binary charset or reinterpret bytes. The chat tables
+(`chat`, `chat_mensagens`) are already utf8mb4.
 
 ## Scripts
 
-| Script | O que traz |
+| Script | What it brings |
 |---|---|
-| `apps/api-ts/scripts/migrate-sac.ts` | entidades, usuários, sistemas→projetos, chamados→itens de trabalho, vínculos, mensagens→comentários, pós-atendimento→comentários, visitas técnicas |
-| `apps/api-ts/scripts/migrate-sac-files.ts` | anexos de mensagens, arquivo da visita, disco virtual |
-| `apps/api-ts/scripts/migrate-sac-responsaveis.ts` | tipos de responsável e responsáveis (contatos das entidades) |
-| `apps/chat-backend/scripts/migrate-sac-chat.ts` | conversas e mensagens do chat antigo (incl. anexos base64 do WhatsApp) |
+| `apps/api-ts/scripts/migrate-sac.ts` | entities, users, systems→projects, tickets→work items, links, messages→comments, after-service follow-up→comments, technical visits |
+| `apps/api-ts/scripts/migrate-sac-files.ts` | message attachments, visit file, virtual disk |
+| `apps/api-ts/scripts/migrate-sac-responsaveis.ts` | contact types and contacts (the entities' contacts) |
+| `apps/chat-backend/scripts/migrate-sac-chat.ts` | conversations and messages from the old chat (incl. WhatsApp base64 attachments) |
 
-Mapeamentos puros ficam separados em `apps/chat-backend/scripts/sac-chat-mapping.ts`
-(testados em `tests/migrate-sac-chat.test.ts`).
+Pure mappings are kept separate in `apps/chat-backend/scripts/sac-chat-mapping.ts`
+(tested in `tests/migrate-sac-chat.test.ts`).
 
-Todos são **idempotentes** (dedupe por `external_source`/`external_id` ou
-`legacy_id`) e aceitam `DRY_RUN=true`.
+All are **idempotent** (dedupe by `external_source`/`external_id` or
+`legacy_id`) and accept `DRY_RUN=true`.
 
-### Recortes úteis (`migrate-sac.ts`)
+### Useful cuts (`migrate-sac.ts`)
 
-- `LIMIT_RECORDS=N` — processa os N chamados mais recentes (ordem `id DESC`).
-- `CHAMADO_MAX_ID` / `CHAMADO_MIN_ID` — faixa de ids. Necessário para exercitar
-  dados antigos: **pós-atendimento só existe até o chamado ~28904**, então um
-  `LIMIT_RECORDS` pequeno (que pega os mais novos) migra 0 pós-atendimentos.
+- `LIMIT_RECORDS=N`: processes the N most recent tickets (order `id DESC`).
+- `CHAMADO_MAX_ID` / `CHAMADO_MIN_ID`: id range. Needed to exercise old
+  data: **after-service follow-up only exists up to ticket ~28904**, so a small
+  `LIMIT_RECORDS` (which takes the newest) migrates 0 follow-ups.
 - `SKIP_COMMENTS` / `SKIP_VISITS`.
 
-### Etapa de destino de cada chamado
+### Destination stage of each ticket
 
-O legado guarda o **setor onde o chamado está** (`chamados_setor`) e o
-**responsável de cada setor em colunas separadas**: `chamados_gdq` (Qualidade),
-`chamados_ti`, `chamados_ate` (Atendimento), `chamados_gp` (Gestão de Projetos).
+The legacy stores the **department where the ticket is** (`chamados_setor`) and the
+**assignee of each department in separate columns**: `chamados_gdq` (Quality),
+`chamados_ti` (IT), `chamados_ate` (Service), `chamados_gp` (Project Management).
 
-| Situação no SAC | Etapa no Avião |
+| Situation in the service desk | Stage in Avião |
 |---|---|
-| `encerrado` / `encerrado parcialmente` | Concluído |
-| setor TI | Em Desenvolvimento |
-| setor Qualidade **sem** responsável da Qualidade | **Triagem** |
-| setor Qualidade **com** responsável da Qualidade | **Em Análise** |
-| demais setores abertos | Em Desenvolvimento |
+| `encerrado` / `encerrado parcialmente` | Done (`Concluído`) |
+| IT department | In Development (`Em Desenvolvimento`) |
+| Quality department **without** a Quality assignee | **Triage** (`Triagem`) |
+| Quality department **with** a Quality assignee | **In Analysis** (`Em Análise`) |
+| other open departments | In Development (`Em Desenvolvimento`) |
 
-**Triagem é a fila do que não tem dono** — essa é a definição do produto. A
-primeira versão do importador separava Triagem de Em Teste por "passou pelo TI
-em algum momento" (qualquer mensagem com setor TI), o que jogava na Triagem
-chamado que já estava com alguém da Qualidade.
+**Triage is the queue of what has no owner**; that is the product definition. The
+first version of the importer separated Triage from In Testing by "went through IT
+at some point" (any message with the IT department), which sent to Triage a
+ticket that was already with someone from Quality.
 
-Duas sutilezas que custam caro se ignoradas:
+Two subtleties that are costly if ignored:
 
-- `chamados_gdq` **nem sempre aponta para alguém da Qualidade** (há registros
-  apontando para atendimento, TI e GP). Só vale como dono quem tem
-  `usuarios_setor` de Qualidade — por isso o importador carrega o conjunto de
-  usuários da Qualidade antes do laço.
-- **O único assignee é o responsável do setor atual.** "Meu chamado" é o que eu
-  tenho de resolver agora — não o que eu já comentei um dia. A versão anterior
-  transformava todo participante de `mensagens` em responsável (3,5 por chamado,
-  11.979 com 5 ou mais) e o filtro "Meus chamados" devolvia tudo que a pessoa
-  tinha tocado. Solicitante e criador **não** entram: quem abriu fica em
-  `createdById` e o cliente aparece pela entidade.
-- O SELECT dos chamados monta as colunas de responsável a partir de
-  `COLUNAS_RESPONSAVEL_SQL` (derivado do mapa de setores). Listar à mão fez uma
-  rodada trazer só `chamados_gdq` — 9.432 responsáveis em vez de ~26.000, **sem
-  erro nenhum**. O importador loga `👤 N com responsável (X%)` e avisa abaixo de
-  50% justamente por isso.
-- Cobertura real esperada: **51%**. O resto se explica sozinho: `representante`
-  e `cliente` (9.296 chamados) não têm coluna de responsável; `chamados_ti` quase
-  nunca é preenchido; e donos que saíram da empresa (`usu_ativo = 0`) não são
-  migrados, o que tira ~11 mil chamados encerrados da conta.
+- `chamados_gdq` **does not always point to someone from Quality** (there are records
+  pointing to service, IT and PM). It only counts as an owner if the person has
+  a Quality `usuarios_setor`; that is why the importer loads the set of
+  Quality users before the loop.
+- **The only assignee is the assignee of the current department.** "My ticket" is what I
+  have to resolve now, not what I once commented on. The previous version
+  turned every participant in `mensagens` into an assignee (3.5 per ticket,
+  11,979 with 5 or more) and the "My tickets" filter returned everything the person
+  had touched. The requester and creator are **not** included: whoever opened it stays in
+  `createdById` and the client appears through the entity.
+- The tickets SELECT builds the assignee columns from
+  `COLUNAS_RESPONSAVEL_SQL` (derived from the department map). Listing them by hand made one
+  run bring only `chamados_gdq`: 9,432 assignees instead of ~26,000, **with no
+  error at all**. The importer logs `👤 N with assignee (X%)` and warns below
+  50% for exactly that reason.
+- Real expected coverage: **51%**. The rest explains itself: `representante`
+  and `cliente` (9,296 tickets) have no assignee column; `chamados_ti` is almost
+  never filled in; and owners who left the company (`usu_ativo = 0`) are not
+  migrated, which takes ~11 thousand closed tickets out of the count.
 
-Conferência rápida depois de importar:
+Quick check after importing:
 
 ```sql
 select s.name, count(*) from issues i join states s on s.id = i.state_id
 where i.deleted_at is null group by s.name order by count(*) desc;
 ```
 
-### Armadilhas já resolvidas
+### Pitfalls already solved
 
-- **P2000 (LengthMismatch)**: o legado não respeita os limites das colunas do
-  Prisma. `visita_periodo` chega a 59 caracteres numa coluna `VarChar(50)` e
-  derrubava a migração inteira. Use o helper `bounded(valor, tamanho)` para
-  qualquer coluna `@db.VarChar`.
-- **Chamados sem sistema** (`chamados_sistemas_id = 0`): 1 registro, ignorado com
-  aviso — não há projeto de destino.
-- **Visitas**: a entidade não está na tabela `visita`; vem do primeiro
-  responsável listado em `visita_contato_id` (tabela `responsaveis`).
-  `visita_sistemas_id` (CSV) vira `projectIds`.
+- **P2000 (LengthMismatch)**: the legacy does not respect Prisma's column
+  limits. `visita_periodo` reaches 59 characters in a `VarChar(50)` column and
+  brought down the whole migration. Use the `bounded(value, size)` helper for
+  any `@db.VarChar` column.
+- **Tickets without a system** (`chamados_sistemas_id = 0`): 1 record, ignored with
+  a warning; there is no destination project.
+- **Visits**: the entity is not in the `visita` table; it comes from the first
+  contact listed in `visita_contato_id` (table `responsaveis`).
+  `visita_sistemas_id` (CSV) becomes `projectIds`.
 
-## Responsáveis (contatos das entidades)
+## Contacts (the entities' contacts)
 
-`migrate-sac-responsaveis.ts` traz as pessoas de contato de cada órgão — quem a
-Quality liga, manda WhatsApp e recebe na visita. Elas **não têm login**:
+`migrate-sac-responsaveis.ts` brings the contact people of each agency: whoever
+Quality calls, sends WhatsApp to and receives at the visit. They **have no login**:
 
-| Legado | Destino |
+| Legacy | Destination |
 |---|---|
 | `tiposresponsavel` (9) | `entity_contact_types` (`usuario_sistema` → `is_system_user`) |
-| `responsaveis` (2.433, 1.874 ativos) | `entity_contacts` |
+| `responsaveis` (2,433, 1,874 active) | `entity_contacts` |
 
-Rode **depois** de `migrate-sac.ts`: as entidades e os usuários já precisam
-existir. Idempotência por `legacy_id` (único por workspace); o segundo passe
-compara campo a campo e só reescreve o que mudou no legado — uma rodada limpa
-imprime `0 criados, 0 atualizados, 2433 inalterados`.
+Run it **after** `migrate-sac.ts`: the entities and users must already
+exist. Idempotent by `legacy_id` (unique per workspace); the second pass
+compares field by field and only rewrites what changed in the legacy: a clean run
+prints `0 criados, 0 atualizados, 2433 inalterados`.
 
-Os tipos são deduplicados **pelo nome**, não pelo `legacy_id`: o `seed.ts` já
-cria os mesmos nove (com `legacy_id`), e casar por id criaria um segundo
-"Secretário (a)". O título do tipo 3 vem com espaço à direita no legado —
-`limpar()` faz o `trim` e é o que faz os dois lados baterem.
+Types are deduplicated **by name**, not by `legacy_id`: `seed.ts` already
+creates the same nine (with `legacy_id`), and matching by id would create a second
+"Secretário (a)". The title of type 3 comes with a trailing space in the legacy;
+`limpar()` does the `trim` and is what makes both sides match.
 
-Números da rodada completa e o que o legado perde:
+Numbers from the full run and what the legacy loses:
 
-- **6 sem entidade** (`entity_id` nulo): 5 com `responsaveis_entidades_id` nulo
-  e 1 apontando para órgão com `entidades_status <> 1`, que `migrate-sac.ts` não
-  migra. Entram assim mesmo — o contato existe, só não tem órgão.
-- **222 aniversários de 893 preenchidos.** `responsaveis_nascimento` é
-  `varchar(10)` digitado à mão: 337 são o literal `dd/mm/aaaa`, 221 são
-  `00/00/0000`, e ainda há `0000000000`, `re/tf/gree`, `30//05/76`, `.` e ano de
-  2 dígitos (`27/02/65` — ambíguo, descartado de propósito). Só `dd/mm/aaaa` e
-  `aaaa-mm-dd` com data real e ano ≥ 1900 viram `birth_date`; o resto é null e
-  aparece como "Nascimento inválido" no resumo.
-- **83 vinculados a um `User`** por e-mail (case-insensitive). O importador
-  **não cria usuário**. Repare que 142 responsáveis compartilham
-  `teste@teste.com.br` e 180 e-mails se repetem — o legado nunca teve unicidade
-  aqui, então o mesmo `user_id` pode aparecer em mais de um contato.
-- **Telefone: 100% aproveitado.** Todos os 2.433 têm 10 ou 11 dígitos, e
-  `phone_digits` sai com o DDI (`55` + número): 819 com 12 dígitos, 1.614 com 13.
-  É a chave que o chat usa para casar o WhatsApp.
-- **427 fotos ficam só como caminho** (`2025/11/foto_10.jpg`). O binário está no
-  filesystem da intranet antiga e nenhum PHP deste repositório escreve essa
-  coluna — o campo `photo` guarda o caminho relativo para um download futuro,
-  no mesmo espírito do `legacy_path` de `migrate-sac-files.ts`.
-- E-mails malformados (22: `zaira_gomes@brturbo.com,br`,
-  `felipe@usuario@gmail.com`, `(67) 99187-5013@uc.com`…) são **preservados como
-  estão**. Não casam com nenhum usuário e não há por que apagar o que o operador
-  cadastrou.
+- **6 without an entity** (`entity_id` null): 5 with `responsaveis_entidades_id` null
+  and 1 pointing to an agency with `entidades_status <> 1`, which `migrate-sac.ts` does not
+  migrate. They come in anyway; the contact exists, it just has no agency.
+- **222 birthdays out of 893 filled in.** `responsaveis_nascimento` is a
+  hand-typed `varchar(10)`: 337 are the literal `dd/mm/aaaa`, 221 are
+  `00/00/0000`, and there are also `0000000000`, `re/tf/gree`, `30//05/76`, `.` and 2-digit
+  years (`27/02/65`, ambiguous, deliberately discarded). Only `dd/mm/aaaa` and
+  `aaaa-mm-dd` with a real date and year ≥ 1900 become `birth_date`; the rest is null and
+  shows up as "Invalid birth date" in the summary.
+- **83 linked to a `User`** by email (case-insensitive). The importer
+  **does not create users**. Note that 142 contacts share
+  `teste@teste.com.br` and 180 emails repeat; the legacy never had uniqueness
+  here, so the same `user_id` may appear on more than one contact.
+- **Phone: 100% usable.** All 2,433 have 10 or 11 digits, and
+  `phone_digits` comes out with the country code (`55` + number): 819 with 12 digits, 1,614 with 13.
+  It is the key the chat uses to match WhatsApp.
+- **427 photos stay as a path only** (`2025/11/foto_10.jpg`). The binary is on the old
+  intranet's filesystem and no PHP in this repository writes that
+  column; the `photo` field keeps the relative path for a future download,
+  in the same spirit as the `legacy_path` of `migrate-sac-files.ts`.
+- Malformed emails (22: `zaira_gomes@brturbo.com,br`,
+  `felipe@usuario@gmail.com`, `(67) 99187-5013@uc.com`…) are **preserved as
+  they are**. They match no user and there is no reason to erase what the operator
+  entered.
 
-## Arquivos (anexos)
+## Files (attachments)
 
-`migrate-sac-files.ts` separa **catálogo** de **binário**:
+`migrate-sac-files.ts` separates the **catalog** from the **binary**:
 
-1. Sem fonte configurada: cria o registro do anexo com `attributes.legacy_path`
-   e `attributes.pending_import = true`. Nada se perde.
-2. Com `LEGACY_FILES_BASE=http://host` **ou** `LEGACY_FILES_DIR=/mnt/sac`: baixa
-   o binário, grava no storage do Plane (S3 ou disco, conforme a instância) e
-   cria o `file_assets` correspondente.
+1. With no source configured: creates the attachment record with `attributes.legacy_path`
+   and `attributes.pending_import = true`. Nothing is lost.
+2. With `LEGACY_FILES_BASE=http://host` **or** `LEGACY_FILES_DIR=/mnt/sac`: downloads
+   the binary, writes it to Plane's storage (S3 or disk, depending on the instance) and
+   creates the corresponding `file_assets`.
 
-Para completar depois:
+To complete later:
 
 ```bash
 LEGACY_FILES_BASE=http://<host-do-legado> PENDING_ONLY=true \
   bun run scripts/migrate-sac-files.ts
 ```
 
-**Onde ficam os arquivos:** os caminhos são relativos
+**Where the files are:** the paths are relative
 (`arquivos_usuarios/AAAA/MM/<id>/arquivo.ext`, `arquivos_visitas/...`,
-`arquivos_disco/...`). O host `10.1.2.32` (banco) **não** os serve por HTTP e o
-`10.1.2.35` responde 200 para tudo com uma página de redirecionamento (falso
-positivo) — o script detecta e trata isso como "indisponível". O repositório real
-precisa ser informado por quem conhece a infraestrutura (share SMB `//10.1.2.32/DEV`
-é um candidato: monte e use `LEGACY_FILES_DIR`).
+`arquivos_disco/...`). Host `10.1.2.32` (the database) does **not** serve them over HTTP and
+`10.1.2.35` answers 200 to everything with a redirect page (false
+positive); the script detects this and treats it as "unavailable". The real repository
+has to be provided by whoever knows the infrastructure (the SMB share `//10.1.2.32/DEV`
+is a candidate: mount it and use `LEGACY_FILES_DIR`).
 
-## Volumes do legado (referência)
+## Legacy volumes (reference)
 
-| Tabela | Registros | Destino |
+| Table | Records | Destination |
 |---|---|---|
-| `chamados` | 51.670 | `issues` |
-| `mensagens` | 235.311 | `issue_comments` (+ 65.722 com anexo) |
-| `chat_mensagens` | 2.077.348 | `chat_messages` |
-| `chat` | 101.932 | `chat_sessions` |
-| `posatendimento` | 11.837 | `issue_comments` (metadata `origem: posatendimento`) |
+| `chamados` | 51,670 | `issues` |
+| `mensagens` | 235,311 | `issue_comments` (+ 65,722 with attachment) |
+| `chat_mensagens` | 2,077,348 | `chat_messages` |
+| `chat` | 101,932 | `chat_sessions` |
+| `posatendimento` | 11,837 | `issue_comments` (metadata `origem: posatendimento`) |
 | `visita` | 903 | `technical_visits` |
-| `arquivos` (disco virtual) | 609 | `file_assets` |
+| `arquivos` (virtual disk) | 609 | `file_assets` |
 | `entidades` | 278 | `entities` |
 | `usuarios` | 940 | `users` |
 | `sistemas` | 112 | `projects` |
-| `responsaveis` | 2.433 | `entity_contacts` |
+| `responsaveis` | 2,433 | `entity_contacts` |
 | `tiposresponsavel` | 9 | `entity_contact_types` |
 
-## Resultado da migração do chat (rodada completa, ~21 min)
+## Chat migration result (full run, ~21 min)
 
-- **104.657 / 104.657 sessões** (65.878 native + 38.779 whatsapp), 2011‑11 → 2026‑07.
-- **2.182.436 / 2.183.861 mensagens** (1.425 órfãs: a conversa não existe mais no legado).
-- **2.497 contatos** (dedupe por telefone) e **7.691 anexos / 1,5 GB** gravados no storage.
-- Protocolo dos importados: `LEG-<chat_numero>` (+`-<chat_id>` nos 43 números repetidos).
-  `legacy_id` único em `chat_sessions`/`chat_messages` (migração `0008_legacy_import.sql`)
-  garante a idempotência.
-- **38.453 mensagens de mídia sem blob**: o legado só guardou arquivo em
-  `chat_mensagens_arq_zap` entre 12/2019 e 09/2023; fora dessa janela sobra o link
-  `tempstorage.download` (gravado como `ext:<url>`, provavelmente morto). Anexos do chat
-  **nativo** ficam no filesystem da intranet antiga e não no MySQL.
-- **22.418 sessões** cujo atendente legado não existe como usuário no Plane ficam com
-  `assignedAttendantId` nulo, preservando nome e id legado.
+- **104,657 / 104,657 sessions** (65,878 native + 38,779 whatsapp), 2011‑11 → 2026‑07.
+- **2,182,436 / 2,183,861 messages** (1,425 orphans: the conversation no longer exists in the legacy).
+- **2,497 contacts** (dedupe by phone) and **7,691 attachments / 1.5 GB** written to storage.
+- Protocol of the imported ones: `LEG-<chat_numero>` (+`-<chat_id>` on the 43 repeated numbers).
+  Unique `legacy_id` in `chat_sessions`/`chat_messages` (migration `0008_legacy_import.sql`)
+  guarantees idempotence.
+- **38,453 media messages without a blob**: the legacy only stored a file in
+  `chat_mensagens_arq_zap` between 12/2019 and 09/2023; outside that window what is left is the
+  `tempstorage.download` link (written as `ext:<url>`, probably dead). Attachments of the **native**
+  chat live on the old intranet's filesystem, not in MySQL.
+- **22,418 sessions** whose legacy agent does not exist as a user in Plane are left with
+  `assignedAttendantId` null, preserving the legacy name and id.
 
-**Sanitização do texto**: o legado tem mojibake (UTF‑8 dentro de coluna latin1),
-entidades HTML (`&aacute;`), o token `|br|` e **base64 inteiro embutido em `<img>`** —
-esse último inflaria o Postgres em ~2 GB se copiado como está. O sanitizador do script
-trata os quatro casos.
+**Text sanitization**: the legacy has mojibake (UTF‑8 inside a latin1 column),
+HTML entities (`&aacute;`), the `|br|` token and **whole base64 embedded in `<img>`**;
+the last one would inflate Postgres by ~2 GB if copied as is. The script's sanitizer
+handles all four cases.
 
-**Ainda não migrado** (sem destino claro no produto atual): `tickets*` (sistema de
-chamados paralelo, 140k), `cronograma*`, `chamados_homologacao`,
+**Not yet migrated** (no clear destination in the current product): `tickets*` (a parallel
+ticket system, 140k), `cronograma*`, `chamados_homologacao`,
 `chamados_percentual`, `alertaqualidade`, `quiz_*`, `checklist_*`, `portal_*`,
-`log`/`logadmin`. Avaliar caso a caso se viram feature ou ficam só no legado.
+`log`/`logadmin`. Evaluate case by case whether they become a feature or stay only in the legacy.

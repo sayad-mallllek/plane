@@ -14,11 +14,11 @@ export function dateOnly(d: any): string | null {
 }
 
 /**
- * Vencimento do chamado — ISO COMPLETO, com hora.
+ * Ticket due date — FULL ISO, with time.
  *
- * Era `dateOnly`, e o recorte descartava justamente o que o SLA calculava:
- * "vence hoje às 14h" chegava na tela como "vence hoje". Demandas de poucas
- * horas ficavam indistinguíveis das de dia inteiro. Ver @utils/prazo.
+ * It was `dateOnly`, and the cut discarded exactly what the SLA computed:
+ * "due today at 2pm" reached the screen as "due today". Demands of a few
+ * hours became indistinguishable from whole-day ones. See @utils/prazo.
  */
 export const vencimento = isoDate;
 
@@ -29,15 +29,15 @@ export const ISSUE_INCLUDE = {
   entity: { select: { id: true, name: true, entityType: true } },
 } as const;
 
-/** O chamado do outro lado do "Alterar sistema", com o que o selo precisa para o link. */
+/** The ticket on the other side of "Change system", with what the badge needs for the link. */
 const CHAMADO_MOVIDO_SELECT = {
   select: { id: true, projectId: true, sequenceId: true, project: { select: { identifier: true } } },
 } as const;
 
 /**
- * Include do GET de UM chamado (por id e por identificador): o registro
- * completo, com o que as listagens não precisam carregar. A solicitação de
- * origem (@utils/solicitacao-de-origem) e os dois lados do "Alterar sistema".
+ * Include of the GET of ONE ticket (by id and by identifier): the full
+ * record, with what the listings do not need to load. The originating request
+ * (@utils/solicitacao-de-origem) and both sides of "Change system".
  */
 export const ISSUE_BY_ID_INCLUDE = {
   ...ISSUE_INCLUDE,
@@ -80,9 +80,9 @@ function serializeChamadoMovido(chamado: any) {
 }
 
 /**
- * Campos que só o GET de um chamado carrega. Só entram na resposta quando a
- * relação veio no include: nas listagens a chave fica de fora e não apaga o
- * que o detalhe já guardou na tela.
+ * Fields that only the GET of one ticket loads. They only enter the response when the
+ * relation came in the include: in the listings the key stays out and does not erase
+ * what the detail already stored in the screen.
  */
 function serializeOrigemDoChamado(issue: any): Record<string, unknown> {
   if (!("movedTo" in issue)) return {};
@@ -104,8 +104,8 @@ export function serializeIssue(issue: any): Record<string, unknown> {
     priority: issue.priority ?? "none",
     label_ids: issue.labels?.map((l: any) => l.labelId) ?? [],
     assignee_ids: issue.assignees?.map((a: any) => a.assigneeId) ?? [],
-    // `estimate_point` é o ID do EstimatePoint (IIssue em @plane/types), não o
-    // número solto de `Issue.point`, que veio do SAC e é outra coisa.
+    // `estimate_point` is the ID of the EstimatePoint (IIssue in @plane/types), not the
+    // loose number in `Issue.point`, which came from the service desk and is something else.
     estimate_point: issue.estimatePointId ?? null,
 
     sub_issues_count: 0,
@@ -121,8 +121,8 @@ export function serializeIssue(issue: any): Record<string, unknown> {
 
     created_at: isoDate(issue.createdAt),
     updated_at: isoDate(issue.updatedAt),
-    // `start_date` continua data pura: é o dia em que o trabalho começa, não
-    // um instante. Só o vencimento pediu hora.
+    // `start_date` remains a pure date: it is the day the work starts, not
+    // an instant. Only the due date needed a time.
     start_date: dateOnly(issue.startDate),
     target_date: vencimento(issue.targetDate),
     completed_at: isoDate(issue.completedAt),
@@ -142,7 +142,7 @@ export function serializeIssue(issue: any): Record<string, unknown> {
     state__group: issue.state?.group ?? null,
     state__color: issue.state?.color ?? null,
     state__name: issue.state?.name ?? null,
-    // Devolvido à Qualidade e ainda na triagem: o contorno do card (ver devolucao-a-triagem.rules).
+    // Returned to Quality and still in triage: the card outline (see devolucao-a-triagem.rules).
     is_devolvido: isDevolvido({ devolvidoEm: issue.devolvidoEm ?? null, grupoDaEtapa: issue.state?.group }),
 
     entity_id: issue.entityId ?? null,
@@ -152,16 +152,16 @@ export function serializeIssue(issue: any): Record<string, unknown> {
 
     legacy_ticket_number: issue.legacyTicketNumber ?? null,
     ticket_number: formatNumeroDoChamado(issue),
-    // Só as rotas que sabem quem pergunta preenchem (ver @utils/chamado-nao-lido).
+    // Only routes that know who is asking fill it in (see @utils/chamado-nao-lido).
     is_unread: issue.isUnread ?? false,
     ...serializeOrigemDoChamado(issue),
   };
 }
 
 /**
- * Rascunho do espaço de trabalho no formato `TWorkspaceDraftIssue`. A tela de
- * /drafts esconde a linha sem `project_id`: com o objeto cru do Prisma o
- * cabeçalho contava os rascunhos e a lista ficava VAZIA.
+ * Workspace draft in the `TWorkspaceDraftIssue` format. The /drafts
+ * screen hides the row without `project_id`: with the raw Prisma object the
+ * header counted the drafts and the list stayed EMPTY.
  */
 export function serializeDraftIssue(draft: any): Record<string, unknown> {
   return {
@@ -193,8 +193,8 @@ export function serializeDraftIssue(draft: any): Record<string, unknown> {
 }
 
 // Include shape for comments so serializeComment can build actor_detail.
-// `issue.portalRequest.account` dá nome ao comentário que o cliente escreveu
-// pelo portal: ele não tem `actor` (a conta do portal não é usuário do Plane).
+// `issue.portalRequest.account` names the comment that the customer wrote
+// through the portal: it has no `actor` (the portal account is not a Plane user).
 export const COMMENT_INCLUDE = {
   actor: {
     select: {
@@ -210,16 +210,16 @@ export const COMMENT_INCLUDE = {
   issue: { select: { portalRequest: { select: { account: { select: { name: true } } } } } },
 } as const;
 
-/** Marca do comentário escrito pelo cliente no portal (ver `modules/portal/conversa`). */
+/** Mark of the comment written by the customer in the portal (see `modules/portal/conversa`). */
 const MARCA_DO_CLIENTE_DO_PORTAL = "portal_cliente";
 
-/** O "autor" que a tela desenha no comentário do cliente do portal. */
+/** The "author" the screen draws on the portal customer's comment. */
 function buildAutorDoPortal(c: any) {
   if (c.actor || c.externalSource !== MARCA_DO_CLIENTE_DO_PORTAL) return c.actor;
-  const conta = c.issue?.portalRequest?.account?.name ?? "Cliente";
+  const conta = c.issue?.portalRequest?.account?.name ?? "Customer";
   return {
     id: "",
-    displayName: `${conta} (cliente)`,
+    displayName: `${conta} (customer)`,
     firstName: conta,
     lastName: "",
     email: "",
@@ -341,9 +341,9 @@ export function serializeModule(mod: any): Record<string, unknown> {
     unstarted_issues: mod.unstartedIssues ?? 0,
     cancelled_issues: mod.cancelledIssues ?? 0,
 
-    // Somas dos pontos de estimativa dos chamados do módulo (ver
-    // modules/module/index.ts). Antes eram zeros fixos, e a barra de progresso
-    // por pontos nascia vazia mesmo com o módulo todo estimado.
+    // Sums of the estimate points of the module's tickets (see
+    // modules/module/index.ts). Before they were fixed zeros, and the progress bar
+    // by points was born empty even with the whole module estimated.
     backlog_estimate_points: mod.backlogEstimatePoints ?? 0,
     started_estimate_points: mod.startedEstimatePoints ?? 0,
     unstarted_estimate_points: mod.unstartedEstimatePoints ?? 0,
@@ -353,17 +353,17 @@ export function serializeModule(mod: any): Record<string, unknown> {
   };
 }
 
-// Include shape para o log de tempo, para serializeTimeLog montar member_detail.
+// Include shape for the time log, so serializeTimeLog builds member_detail.
 export const TIME_LOG_INCLUDE = {
   member: { select: { id: true, displayName: true } },
 } as const;
 
 /**
- * Log de tempo do chamado.
+ * Ticket time log.
  *
- * A tela lê `duration_minutes` e `logged_date`; devolver o objeto cru do Prisma
- * entregava `durationMinutes`/`loggedDate` e o card aparecia como
- * "NaNh NaNm · Invalid Date" — o campo chega `undefined` sem erro nenhum.
+ * The screen reads `duration_minutes` and `logged_date`; returning the raw Prisma object
+ * delivered `durationMinutes`/`loggedDate` and the card showed up as
+ * "NaNh NaNm · Invalid Date" — the field arrives `undefined` with no error at all.
  */
 export function serializeTimeLog(log: any): Record<string, unknown> {
   const m = log.member;
@@ -374,8 +374,8 @@ export function serializeTimeLog(log: any): Record<string, unknown> {
     workspace_id: log.workspaceId ?? null,
     member_id: log.memberId ?? null,
     member_detail: m ? { id: m.id, display_name: m.displayName ?? "" } : null,
-    // Data pura: o log é do dia, não de um instante. Mandar ISO com hora faria a
-    // tela recuar um dia em fusos negativos.
+    // Pure date: the log is of the day, not an instant. Sending ISO with a time would make the
+    // screen go back a day in negative time zones.
     logged_date: dateOnly(log.loggedDate),
     duration_minutes: log.durationMinutes ?? 0,
     description: log.description ?? null,

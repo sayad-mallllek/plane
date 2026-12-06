@@ -1,13 +1,13 @@
 /**
- * DAO do quadro dos painéis de TV: os chamados das etapas que as colunas
- * pedem. Só acesso a dados — quem decide a coluna de cada chamado é
+ * DAO of the TV panels board: the tickets of the stages the columns
+ * ask for. Data access only; whoever decides the column of each ticket is
  * `quadro/colunas.ts`.
  */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
 import { SELECT_CHAMADO_DO_RELATORIO } from "@modules/reports/comum/chamado-do-relatorio";
 
-/** O ícone do sistema (`icon_prop`) é o que a TV mostra grande em cada cartão. */
+/** The system icon (`icon_prop`) is what the TV shows large on each card. */
 export const SELECT_CHAMADO_DO_PAINEL = {
   ...SELECT_CHAMADO_DO_RELATORIO,
   project: { select: { name: true, identifier: true, iconProp: true } },
@@ -16,7 +16,7 @@ export const SELECT_CHAMADO_DO_PAINEL = {
 
 export type ChamadoDoPainel = Prisma.IssueGetPayload<{ select: typeof SELECT_CHAMADO_DO_PAINEL }>;
 
-/** Teto de segurança: painel nenhum desenha 5 mil cartões, e a contagem é por coluna. */
+/** Safety cap: no panel draws 5 thousand cards, and the count is per column. */
 const LIMITE = 5000;
 
 export async function findChamadosDoQuadro(

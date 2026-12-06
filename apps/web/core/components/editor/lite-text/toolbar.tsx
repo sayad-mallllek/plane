@@ -34,29 +34,26 @@ type Props = {
   showSubmitButton: boolean;
   editorRef: EditorRefApi | null;
   submitButtonText?: string;
-  /** Ações ao lado do botão de enviar (ex.: "Comentar e movimentar"). */
+  /** Actions next to the submit button (e.g. "Comment and move"). */
   submitActions?: React.ReactNode;
 };
 
 type TCommentAccessType = {
   icon: LucideIcon | React.FC<ISvgIcons>;
   key: EIssueCommentAccessSpecifier;
-  // A tradução mudou o valor e esqueceu o tipo: ficou "Público" contra um tipo
-  // que só admitia "Public", então o TypeScript acusava e a comparação jamais
-  // casaria. Os dois rótulos em português, como o resto da interface.
-  label: "Privado" | "Público";
+  label: "Private" | "Public";
 };
 
 const COMMENT_ACCESS_SPECIFIERS: TCommentAccessType[] = [
   {
     icon: LockIcon,
     key: EIssueCommentAccessSpecifier.INTERNAL,
-    label: "Privado",
+    label: "Private",
   },
   {
     icon: GlobeIcon,
     key: EIssueCommentAccessSpecifier.EXTERNAL,
-    label: "Público",
+    label: "Public",
   },
 ];
 

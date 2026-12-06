@@ -11,16 +11,16 @@ type Props = {
   data: Partial<TIssue>;
   isOpen: boolean;
   onClose: () => void;
-  /** Encerra com a resposta (HTML); a recusa do servidor volta como erro e aparece abaixo do editor. */
+  /** Closes with the reply (HTML); the server's refusal comes back as an error and shows below the editor. */
   onSubmit: (respostaHtml: string) => Promise<void>;
 };
 
 type RecusaDoServidor = { detail?: string; errors?: { path: string; message: string }[] } | undefined;
 
 const readErro = (erro: RecusaDoServidor): string =>
-  erro?.errors?.find((e) => e.path === "resposta_html")?.message ?? erro?.detail ?? "Não foi possível encerrar.";
+  erro?.errors?.find((e) => e.path === "resposta_html")?.message ?? erro?.detail ?? "Could not close.";
 
-/** Encerrar no atendimento: resolveu sem virar chamado. A resposta vai para quem pediu. */
+/** Close in service: resolved without becoming a ticket. The reply goes to the requester. */
 export function EncerrarNoAtendimentoModal(props: Props) {
   const { data, isOpen, onClose, onSubmit } = props;
   const { getProjectById } = useProject();
@@ -49,17 +49,17 @@ export function EncerrarNoAtendimentoModal(props: Props) {
   return (
     <ModalCore isOpen={isOpen} handleClose={handleClose} position={EModalPosition.CENTER} width={EModalWidth.XXL}>
       <div className="space-y-3 p-5">
-        <h3 className="text-16 font-medium">Encerrar no atendimento</h3>
+        <h3 className="text-16 font-medium">Close in service</h3>
         <p className="text-13 text-secondary">
-          <span className="font-medium text-primary">{formatNumeroNoSistema(sistema, data.sequence_id)}</span> fica
-          resolvida sem virar chamado. Quem pediu recebe a resposta.
+          <span className="font-medium text-primary">{formatNumeroNoSistema(sistema, data.sequence_id)}</span> is
+          resolved without becoming a ticket. The requester receives the reply.
         </p>
         <EditorDeResposta id={`encerrar-${data.id ?? ""}`} onChange={setHtml} />
         {erro && <span className="block text-11 text-danger-primary">{erro}</span>}
       </div>
       <div className="flex flex-col-reverse gap-2 border-t-[0.5px] border-subtle px-5 py-4 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={handleClose}>
-          Cancelar
+          Cancel
         </Button>
         <Button
           variant="primary"
@@ -67,7 +67,7 @@ export function EncerrarNoAtendimentoModal(props: Props) {
           loading={isEnviando}
           disabled={isEnviando || isCommentEmpty(html)}
         >
-          {isEnviando ? "Encerrando" : "Encerrar e responder"}
+          {isEnviando ? "Closing" : "Close and reply"}
         </Button>
       </div>
     </ModalCore>

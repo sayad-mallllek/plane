@@ -1,27 +1,27 @@
 /**
- * Etapa "No atendimento" (testes da nova intranet 3, 19/11/2026): a solicitação
- * do portal e a criada a partir da ouvidoria nascem com o Atendimento, antes da
- * triagem da Qualidade. Regras puras; quem aplica é `no-atendimento.service.ts`.
+ * Stage "In service" (new intranet tests 3, 11/19/2026): the request
+ * from the portal and the one created from the ombudsman start with Service, before
+ * Quality triage. Pure rules; applied by `no-atendimento.service.ts`.
  */
 import { createFieldError } from "@utils/field-error";
 import { EProjectAction, roleCan, type EffectiveRole } from "@utils/permissions";
 import type { RespostaEscrita } from "@modules/portal/resposta";
 import { limparTextoDoCliente, textoSemMarcacao } from "@modules/portal/texto-rico";
 
-/** `intake_issues.status` da etapa: abaixo do pendente (-2), fora da fila da triagem. */
+/** `intake_issues.status` of the stage: below pending (-2), outside the triage queue. */
 export const STATUS_NO_ATENDIMENTO = -3;
 
-/** Encaminha ou encerra quem abre solicitações (o Atendimento) ou quem tria. */
+/** Whoever opens requests (Service) or whoever triages can forward or close. */
 export const isQuemDecideNoAtendimento = (role: EffectiveRole): boolean =>
   roleCan(role, EProjectAction.INTAKE_CREATE) || roleCan(role, EProjectAction.INTAKE_REVIEW);
 
-export const MENSAGEM_SEM_PERMISSAO = "Sua função não permite decidir a solicitação no atendimento.";
-export const MENSAGEM_FORA_DO_ATENDIMENTO = "Esta solicitação não está mais no atendimento.";
+export const MENSAGEM_SEM_PERMISSAO = "Your role does not allow deciding the request in service.";
+export const MENSAGEM_FORA_DO_ATENDIMENTO = "This request is no longer in service.";
 
 export const MINIMO_DA_RESPOSTA = 10;
-export const MENSAGEM_SEM_RESPOSTA = `Escreva a resposta ao cliente com pelo menos ${MINIMO_DA_RESPOSTA} caracteres.`;
+export const MENSAGEM_SEM_RESPOSTA = `Write the reply to the customer in at least ${MINIMO_DA_RESPOSTA} characters.`;
 
-/** A resposta do encerramento, limpa pela lista de permissão do portal; curta volta para o campo. */
+/** The closing reply, cleaned by the portal allowlist; too short is returned on the field. */
 export const readRespostaDoEncerramento = (corpo: { resposta_html?: unknown }): RespostaEscrita => {
   const html = limparTextoDoCliente(corpo.resposta_html);
   const texto = textoSemMarcacao(html);

@@ -1,23 +1,23 @@
 /**
- * Pontos de estimativa — leitura e soma.
+ * Estimate points — reading and summing.
  *
- * `EstimatePoint.value` é texto porque uma estimativa pode ser por categoria
- * ("P", "M", "G") em vez de por número. Somar pontos, portanto, só faz sentido
- * sobre o que for numérico: o resto entra na conta como zero, nunca como NaN.
+ * `EstimatePoint.value` is text because an estimate can be by category
+ * ("P", "M", "G") instead of by number. Summing points therefore only makes sense
+ * over what is numeric: the rest enters the sum as zero, never as NaN.
  *
- * Não confundir com a coluna `Issue.point`, um número solto herdado do SAC que
- * continua existindo e não tem relação com estimativas.
+ * Not to be confused with the `Issue.point` column, a loose number inherited from the SAC that
+ * still exists and has no relation to estimates.
  */
 import prisma from "@db";
 
-/** Valor numérico de um ponto de estimativa; 0 quando é categoria ou vazio. */
+/** Numeric value of an estimate point; 0 when it is a category or empty. */
 export function pontosDoValor(valor?: string | null): number {
   if (valor === undefined || valor === null) return 0;
   const numero = Number(String(valor).replace(",", ".").trim());
   return Number.isFinite(numero) ? numero : 0;
 }
 
-/** Soma os pontos de uma lista de valores, ignorando categorias. */
+/** Sums the points of a list of values, ignoring categories. */
 export function somarValores(valores: Array<string | null | undefined>): number {
   return valores.reduce<number>((total, valor) => total + pontosDoValor(valor), 0);
 }
@@ -25,10 +25,10 @@ export function somarValores(valores: Array<string | null | undefined>): number 
 export type PontoDeEstimativa = {id: string; value: string; key: number; tipo: string};
 
 /**
- * Resolve o ponto de estimativa exigindo que ele pertença a uma estimativa DO
- * MESMO projeto. Devolve `null` quando o ponto não existe ou é de outro projeto
- * — aceitar um id estrangeiro deixaria o chamado apontando para uma escala que
- * a tela do projeto nem consegue exibir.
+ * Resolves the estimate point, requiring that it belong to an estimate OF THE
+ * SAME project. Returns `null` when the point does not exist or is from another project
+ * — accepting a foreign id would leave the ticket pointing to a scale that
+ * the project screen cannot even display.
  */
 export async function pontoDoProjeto(projectId: string, pointId: string): Promise<PontoDeEstimativa | null> {
   const ponto = await prisma.estimatePoint.findFirst({
@@ -40,14 +40,14 @@ export async function pontoDoProjeto(projectId: string, pointId: string): Promis
 }
 
 /**
- * Campo da atividade, no formato que a tela de histórico entende:
- * `estimate_points` / `estimate_categories` (ver activity-list.tsx no web).
+ * Activity field, in the format the history screen understands:
+ * `estimate_points` / `estimate_categories` (see activity-list.tsx in the web app).
  */
 export function campoDeAtividade(tipo?: string | null): string {
   return tipo ? `estimate_${tipo}` : "estimate_point";
 }
 
-/** Soma os pontos dos chamados que casam com o filtro Prisma informado. */
+/** Sums the points of the tickets matching the given Prisma filter. */
 export async function somarPontosDosChamados(where: Record<string, unknown>): Promise<number> {
   const chamados = await prisma.issue.findMany({
     where: {...where, estimatePointId: {not: null}},

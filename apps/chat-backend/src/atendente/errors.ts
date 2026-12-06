@@ -1,6 +1,6 @@
 /**
- * Erros tipados das ferramentas do atendente. A rota traduz por `instanceof`
- * (status, mensagem e campos recusados), nunca pelo texto.
+ * Typed errors for the agent tools. The route translates via `instanceof`
+ * (status, message and rejected fields), never by the text.
  */
 
 import type { CampoComErro, Resultado } from "@/ligacoes/payload";
@@ -19,13 +19,13 @@ export class AtendenteError extends Error {
 
 export class NaoAutenticadoError extends AtendenteError {
   constructor() {
-    super("Não autenticado.", 401);
+    super("Not authenticated.", 401);
   }
 }
 
 export class SemPermissaoError extends AtendenteError {
   constructor() {
-    super("Você não tem permissão para esta ação no chat.", 403);
+    super("You do not have permission for this action in the chat.", 403);
   }
 }
 
@@ -35,7 +35,7 @@ export class CamposInvalidosError extends AtendenteError {
   }
 }
 
-/** O dado lido, ou 400 com os campos recusados. */
+/** The data read, or 400 with the rejected fields. */
 export const requireValid = <T>(r: Resultado<T>): T => {
   if (r.ok) return r.data;
   throw new CamposInvalidosError(r.errors);
@@ -43,18 +43,18 @@ export const requireValid = <T>(r: Resultado<T>): T => {
 
 export class AtendimentoNaoEncontradoError extends AtendenteError {
   constructor() {
-    super("Atendimento não encontrado.", 404);
+    super("Conversation not found.", 404);
   }
 }
 
 export class FraseNaoEncontradaError extends AtendenteError {
   constructor() {
-    super("Frase não encontrada.", 404);
+    super("Phrase not found.", 404);
   }
 }
 
 export class ConversaJaAbertaError extends AtendenteError {
   constructor(sessionId: string) {
-    super("Já existe uma conversa aberta com este número.", 409, [], { session_id: sessionId });
+    super("There is already an open conversation with this number.", 409, [], { session_id: sessionId });
   }
 }

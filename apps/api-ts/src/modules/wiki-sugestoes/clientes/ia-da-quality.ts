@@ -1,32 +1,32 @@
 /**
- * Cliente HTTP do serviço "IA da Quality" (repositório InteligenciaArtificial):
- * a busca na wiki da Quality (Wiki.js), o conteúdo de uma página e a pergunta
- * à IA, que responde com a base de conhecimento dessa wiki.
+ * HTTP client for the "Quality AI" service (InteligenciaArtificial repository):
+ * the search in the Quality wiki (Wiki.js), the content of a page and the question
+ * to the AI, which answers from that wiki's knowledge base.
  *
- * O serviço não pede autenticação (o SIART chama direto do navegador). Aqui ele
- * é chamado pelo servidor para que o texto do cliente saia por um caminho só,
- * registrado na trilha LGPD.
+ * The service requires no authentication (SIART calls it straight from the browser). Here it
+ * is called by the server so the customer's text leaves through a single path,
+ * recorded in the LGPD trail.
  *
- * Nenhuma função lança: serviço fora do ar, resposta fora da forma ou tempo
- * estourado viram `null`, e quem chama devolve lista vazia ou sugestão nula.
- * Abrir solicitação não pode depender da IA estar de pé.
+ * No function throws: a service that is down, a malformed response or a timeout
+ * becomes `null`, and the caller returns an empty list or a null suggestion.
+ * Opening a request must not depend on the AI being up.
  *
- * A configuração é lida a cada chamada, como a da IA de requisitos: trocar o
- * endereço vale sem rebuild.
+ * The configuration is read on every call, like the requirements AI's: changing the
+ * address takes effect without a rebuild.
  */
 
 export type ConfigDaIaDaQuality = {
-  /** Endereço base do serviço, sem barra final. */
+  /** Service base address, without a trailing slash. */
   urlDaIa: string;
-  /** Endereço público da wiki: só para a página que o informe não sabe abrir. */
+  /** Public wiki address: only for a page the report cannot open. */
   urlDaWiki: string;
-  /** Endereço do informe da Quality, onde a pessoa abre o documento pelo id. */
+  /** Quality report address, where the person opens the document by id. */
   urlDoInforme: string;
-  /** Teto da busca e da leitura de página: chamadas que rodam enquanto a pessoa digita. */
+  /** Limit for search and page reads: calls that run while the person types. */
   tempoLimiteMs: number;
   /**
-   * Teto da resposta da IA. É outra espera: a pessoa clicou em "Sugerir
-   * solução" e o modelo escreve a resposta inteira antes de devolver.
+   * Limit for the AI answer. This is a different wait: the person clicked "Suggest
+   * solution" and the model writes the whole answer before returning.
    */
   tempoLimiteDaRespostaMs: number;
 };
@@ -54,27 +54,27 @@ export const readConfigDaIaDaQuality = (env: Ambiente = process.env): ConfigDaIa
   tempoLimiteDaRespostaMs: readMs(env.IA_DA_QUALITY_RESPOSTA_TIMEOUT_MS, TEMPO_LIMITE_DA_RESPOSTA_PADRAO_MS),
 });
 
-/** O host do serviço, para a trilha de auditoria (sem caminho nem consulta). */
+/** The service host, for the audit trail (no path or query). */
 export const readDestino = (config: ConfigDaIaDaQuality) => config.urlDaIa.replace(/^[a-z]+:\/\//i, "").split("/")[0];
 
-/** Faz a chamada e devolve o JSON; qualquer falha vira `null`, com aviso no log. */
+/** Makes the call and returns the JSON; any failure becomes `null`, with a log warning. */
 async function fetchJson(url: string, init: RequestInit, tempoLimiteMs: number): Promise<unknown> {
   try {
     const res = await fetch(url, { ...init, signal: AbortSignal.timeout(tempoLimiteMs) });
     if (res.ok) return await res.json();
-    console.warn(`[wiki-sugestoes] IA da Quality respondeu ${res.status} em ${new URL(url).pathname}.`);
+    console.warn(`[wiki-sugestoes] Quality AI answered ${res.status} for ${new URL(url).pathname}.`);
     return null;
   } catch (e: any) {
-    console.warn(`[wiki-sugestoes] IA da Quality não respondeu em ${new URL(url).pathname}:`, e?.message ?? e);
+    console.warn(`[wiki-sugestoes] Quality AI did not respond at ${new URL(url).pathname}:`, e?.message ?? e);
     return null;
   }
 }
 
-/** `GET /api/wiki/search?q=`: o corpo cru, para as regras lerem. */
+/** `GET /api/wiki/search?q=`: the raw body, for the rules to read. */
 export const searchWiki = (config: ConfigDaIaDaQuality, consulta: string) =>
   fetchJson(`${config.urlDaIa}/api/wiki/search?q=${encodeURIComponent(consulta)}`, {}, config.tempoLimiteMs);
 
-/** `GET /api/wiki/document/:id`: o documento, ou `null`. */
+/** `GET /api/wiki/document/:id`: the document, or `null`. */
 export const findDocumentoDaWiki = async (
   config: ConfigDaIaDaQuality,
   id: string
@@ -92,11 +92,11 @@ export const findDocumentoDaWiki = async (
   };
 };
 
-/** `GET /api/wiki/documents`: a lista de páginas (id e caminho), o corpo cru. */
+/** `GET /api/wiki/documents`: the list of pages (id and path), the raw body. */
 export const listDocumentosDaWiki = (config: ConfigDaIaDaQuality) =>
   fetchJson(`${config.urlDaIa}/api/wiki/documents`, {}, config.tempoLimiteMs);
 
-/** `POST /api/ai/query {question}`: o corpo cru da resposta da IA, para as regras lerem. */
+/** `POST /api/ai/query {question}`: the raw AI response body, for the rules to read. */
 export const askIaDaQuality = (config: ConfigDaIaDaQuality, question: string) =>
   fetchJson(
     `${config.urlDaIa}/api/ai/query`,

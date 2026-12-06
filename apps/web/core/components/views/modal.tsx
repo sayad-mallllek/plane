@@ -51,14 +51,14 @@ export const CreateUpdateProjectViewModal = observer(function CreateUpdateProjec
       router.push(`/${workspaceSlug}/projects/${projectId}/views/${res.id}`);
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Sucesso!",
-        message: "Visualização criada com sucesso.",
+        title: "Success!",
+        message: "View created successfully.",
       });
     } catch (_error) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: "Falha ao criar a visualização. Tente novamente.",
+        title: "Error!",
+        message: "Failed to create the view. Please try again.",
       });
     }
   };
@@ -72,8 +72,8 @@ export const CreateUpdateProjectViewModal = observer(function CreateUpdateProjec
     } catch (_error) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: "Falha ao atualizar a visualização. Tente novamente.",
+        title: "Error!",
+        message: "Failed to update the view. Please try again.",
       });
     }
   };

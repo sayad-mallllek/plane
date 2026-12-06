@@ -1,16 +1,16 @@
 /**
- * Medidor de aceitação: quanto do checklist da Aula 18-3 o chamado já atende.
+ * Acceptance meter: how much of the Lesson 18-3 checklist the ticket already meets.
  *
- * A nota vem do checklist determinístico do lado do modelo, não da conversa —
- * por isso vale mostrá-la como número. Sem nota (`null`) o medidor não aparece:
- * um zero inventado seria pior que silêncio.
+ * The score comes from the deterministic checklist on the model side, not from the conversation —
+ * that is why it is worth showing as a number. Without a score (`null`) the meter does not appear:
+ * an invented zero would be worse than silence.
  */
 import { CircularProgressIndicator } from "@plane/ui";
 import { cn } from "@plane/utils";
 
 type TMedidorDeAceitacaoProps = {
   aceitacao: number | null;
-  /** Só no modo `exigir`: a linha que o chamado precisa cruzar para salvar. */
+  /** Only in `exigir` mode: the line the ticket needs to cross to save. */
   minimo?: number | null;
   className?: string;
 };
@@ -22,11 +22,11 @@ type TFaixa = {
   rotulo: string;
 };
 
-/** Da pior para a melhor: a primeira faixa que couber ganha. */
+/** From worst to best: the first band that fits wins. */
 const FAIXAS: TFaixa[] = [
-  { ate: 49, traco: "stroke-danger-primary", texto: "text-danger-primary", rotulo: "Levantamento incompleto" },
-  { ate: 79, traco: "stroke-warning-primary", texto: "text-warning-primary", rotulo: "Dá para melhorar" },
-  { ate: 100, traco: "stroke-success-primary", texto: "text-success-primary", rotulo: "Pronto para virar teste" },
+  { ate: 49, traco: "stroke-danger-primary", texto: "text-danger-primary", rotulo: "Requirements incomplete" },
+  { ate: 79, traco: "stroke-warning-primary", texto: "text-warning-primary", rotulo: "Could be better" },
+  { ate: 100, traco: "stroke-success-primary", texto: "text-success-primary", rotulo: "Ready to become a test" },
 ];
 
 const faixaDe = (aceitacao: number): TFaixa => FAIXAS.find((faixa) => aceitacao <= faixa.ate) ?? FAIXAS[2];
@@ -45,9 +45,9 @@ export const MedidorDeAceitacao = (props: TMedidorDeAceitacaoProps) => {
         <span className={cn("text-11 font-semibold", faixa.texto)}>{aceitacao}</span>
       </CircularProgressIndicator>
       <div className="min-w-0">
-        <p className="text-13 font-medium text-primary">{aceitacao}% de aceitação</p>
+        <p className="text-13 font-medium text-primary">{aceitacao}% acceptance</p>
         <p className={cn("text-11", abaixoDoMinimo ? "text-danger-primary" : "text-tertiary")}>
-          {abaixoDoMinimo ? `Mínimo exigido neste espaço: ${minimo}%` : faixa.rotulo}
+          {abaixoDoMinimo ? `Minimum required in this workspace: ${minimo}%` : faixa.rotulo}
         </p>
       </div>
     </div>

@@ -36,7 +36,7 @@ export const CycleAppliedFiltersList = observer(function CycleAppliedFiltersList
 
   if (Object.keys(appliedFilters).length === 0) return null;
 
-  // Tirar filtro da lista é preferência de exibição: sem ação, basta participar do sistema.
+  // Removing a filter from the list is a display preference: no action needed, just be part of the system.
   const isEditingAllowed = alwaysAllowEditing || canDoInProject(undefined);
 
   return (

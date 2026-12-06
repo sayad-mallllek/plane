@@ -28,7 +28,7 @@ export function useAsync<T>(loader: () => Promise<T>, deps: unknown[] = []): Sta
         if (id === reqId.current) setData(res);
       })
       .catch((e) => {
-        if (id === reqId.current) setError(e instanceof ApiError ? e.detail : "Falha ao carregar.");
+        if (id === reqId.current) setError(e instanceof ApiError ? e.detail : "Failed to load.");
       })
       .finally(() => {
         if (id === reqId.current) setLoading(false);

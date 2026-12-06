@@ -1,7 +1,7 @@
 /**
- * Nome das solicitações do espaço no menu, no título da página e no breadcrumb.
- * Pedido do cliente (23/10/2026): quem tria (`intake.review`) vê "Triagem"; quem
- * só abre pedidos vê "Solicitação". Devolve a chave de tradução.
+ * Name of the workspace requests in the menu, the page title and the breadcrumb.
+ * Client's request (10/23/2026): whoever triages (`intake.review`) sees "Triage"; whoever
+ * only opens requests sees "Request". Returns the translation key.
  */
 type TCan = (action: string) => boolean;
 

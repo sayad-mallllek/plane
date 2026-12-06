@@ -1,10 +1,10 @@
 /**
- * Cola um trecho sugerido pela IA no editor de onde a análise saiu.
+ * Pastes an AI-suggested excerpt into the editor the analysis came from.
  *
- * O `insertText` do editor desiste quando não há seleção (`if (empty) return`),
- * e no momento do clique o foco está no botão, não no texto. Então o caminho
- * confiável é o determinístico: ler o documento, acrescentar o trecho ao fim e
- * reescrever pedindo emissão — é o `onChange` do editor que avisa o formulário.
+ * The editor's `insertText` gives up when there is no selection (`if (empty) return`),
+ * and at click time the focus is on the button, not on the text. So the
+ * reliable path is the deterministic one: read the document, append the excerpt at the end and
+ * rewrite it asking for emission — it is the editor's `onChange` that notifies the form.
  */
 import type { EditorRefApi } from "@plane/editor";
 
@@ -14,14 +14,14 @@ const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;"
 
 const escapar = (texto: string): string => texto.replace(/[&<>]/g, (caractere) => ESCAPES[caractere]);
 
-/** Uma linha, um parágrafo — o trecho vem em texto puro. */
+/** One line, one paragraph — the excerpt comes as plain text. */
 const comoParagrafos = (trecho: string): string =>
   trecho
     .split("\n")
     .map((linha) => `<p>${escapar(linha)}</p>`)
     .join("");
 
-/** Editor recém-criado guarda `<p></p>`; acrescentar a isso deixaria linha vazia. */
+/** A newly created editor holds `<p></p>`; appending to that would leave an empty line. */
 const VAZIOS = ["", "<p></p>"];
 
 export const colarTrechoNoEditor = (editorRef: TRefDeEditor) => (trecho: string) => {

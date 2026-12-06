@@ -41,8 +41,8 @@ export interface IssuesModalProps {
 export const CreateUpdateIssueModal = observer(function CreateUpdateIssueModal(props: IssuesModalProps) {
   // router params
   const { workspaceSlug, cycleId, moduleId } = useParams();
-  // Quem só abre pedidos vê SEMPRE o modal de solicitação, venha de onde vier o
-  // clique (barra, triagem do sistema, estado vazio, tecla C). Decisão única aqui.
+  // Whoever only opens requests ALWAYS sees the request modal, wherever the
+  // click comes from (bar, system triage, empty state, key C). Single decision here.
   const { can } = useMyWorkspaceActions(workspaceSlug?.toString());
   const slug = workspaceSlug?.toString();
   // derived values

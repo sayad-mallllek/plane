@@ -82,14 +82,14 @@ export class ProjectPage extends BasePage implements TProjectPage {
     });
   }
 
-  /** A pessoa tem a ação da matriz e participa de algum sistema a que a página pertence. */
+  /** The person has the matrix action and takes part in some system the page belongs to. */
   private canDoInAnyPageProject = computedFn((action: string): boolean => {
     const { workspaceSlug } = this.rootStore.router;
     const { permission } = this.rootStore.user;
     return (this.project_ids ?? []).some((projectId) => permission.canDoInProject(action, workspaceSlug, projectId));
   });
 
-  /** Participa de algum sistema da página: vínculo, não permissão. */
+  /** Takes part in some system of the page: link, not permission. */
   private isMemberOfAnyPageProject = computedFn((): boolean => {
     const workspaceSlug = this.rootStore.router.workspaceSlug ?? "";
     const { permission } = this.rootStore.user;
@@ -102,7 +102,7 @@ export class ProjectPage extends BasePage implements TProjectPage {
     return this.access === EPageAccess.PUBLIC;
   }
 
-  /** Dono, ou `page.manage.all` no espaço: o mesmo `canManage` que o api-ts confere. */
+  /** Owner, or `page.manage.all` in the workspace: the same `canManage` api-ts checks. */
   private get canCurrentUserManagePage() {
     const canManageAll = this.rootStore.user.permission.canDo(ACAO_DE_GERIR_PAGINA_DE_OUTRO);
     return isPageManageAllowed({ isOwner: this.isCurrentUserOwner, canManageAll });
@@ -130,7 +130,7 @@ export class ProjectPage extends BasePage implements TProjectPage {
    * @description returns true if the current logged in user can create a duplicate the page
    */
   get canCurrentUserDuplicatePage() {
-    // Duplicar cria uma página nova no sistema.
+    // Duplicating creates a new page in the system.
     return this.canDoInAnyPageProject(ACAO_DE_ESCREVER_PAGINA);
   }
 
@@ -166,7 +166,7 @@ export class ProjectPage extends BasePage implements TProjectPage {
    * @description returns true if the current logged in user can favorite the page
    */
   get canCurrentUserFavoritePage() {
-    // Favoritar é preferência pessoal: basta participar do sistema (o api-ts só exige leitura).
+    // Favoriting is a personal preference: taking part in the system is enough (api-ts only requires read).
     return this.isMemberOfAnyPageProject();
   }
 

@@ -1,42 +1,41 @@
 /**
- * A solicitação acompanha o chamado dela.
+ * The request follows its ticket.
  *
- * A triagem e o estado do chamado nasceram como duas trilhas separadas: o time
- * arrastava o cartão até "Concluído" no quadro e o status da solicitação
- * continuava "Pendente", à espera de alguém abrir a triagem, clicar em "Aceitar"
- * e depois em "Marcar como atendido". Ninguém volta lá — o trabalho acontece no
- * quadro —, então a fila de solicitações abertas só crescia, cheia de item cujo
- * trabalho tinha acabado semanas antes. Quem abriu o chamado via "Pendente" para
- * sempre.
+ * Triage and the ticket state were born as two separate tracks: the team
+ * dragged the card to "Concluído" on the board and the request status
+ * stayed "Pendente", waiting for someone to open triage, click "Accept"
+ * and then "Mark as fulfilled". Nobody goes back there — the work happens on the
+ * board —, so the queue of open requests only grew, full of items whose
+ * work had finished weeks earlier. Whoever opened the ticket saw "Pending" forever.
  *
- * Aqui as duas trilhas viram uma só: concluiu o chamado, a solicitação fica
- * ACEITA, na aba Pendente com a etiqueta Concluído (ver
- * `@utils/situacao-da-solicitacao`). Quem FECHA é o atendimento, que diz se o
- * cliente foi atendido (status 3, `saveAtendimentoDaSolicitacao`, aba
- * Concluído) ou não (volta para a triagem). Até 19/11/2026 concluir já marcava como atendida; o dono do produto
- * pediu que o atendimento confirme.
+ * Here the two tracks become one: once the ticket is completed, the request becomes
+ * ACCEPTED, in the Pending tab with the Completed tag (see
+ * `@utils/situacao-da-solicitacao`). Whoever CLOSES it is the service, which says whether the
+ * customer was served (status 3, `saveAtendimentoDaSolicitacao`, Completed
+ * tab) or not (goes back to triage). Until 11/19/2026 completing already marked it as fulfilled; the product owner
+ * asked for the service to confirm.
  *
- * ## O caminho de volta importa tanto quanto a ida
+ * ## The way back matters as much as the way there
  *
- * "Devolver para Em Teste" é rotina — conclui, o Qualidade reprova, volta. Por
- * isso sair de "Concluído" reabre a solicitação, e reabre como ACEITA, não como
- * PENDENTE: a triagem já aconteceu e o trabalho está em curso; jogá-la de volta
- * para pendente faria a fila de triagem cobrar de novo um item já triado.
+ * "Return to Em Teste" is routine — it completes, Quality rejects, it comes back. So
+ * leaving "Concluído" reopens the request, and reopens it as ACCEPTED, not as
+ * PENDING: triage has already happened and the work is in progress; throwing it back
+ * to pending would make the triage queue chase an already-triaged item again.
  *
- * ## O que esta função NÃO mexe
+ * ## What this function does NOT touch
  *
- * RECUSADA e DUPLICADA são decisões que alguém tomou de propósito sobre a
- * solicitação, e não sobre o andamento do trabalho. Concluir um chamado marcado
- * como duplicado não desfaz o julgamento de quem o marcou.
+ * REJECTED and DUPLICATE are decisions someone made on purpose about the
+ * request, and not about the progress of the work. Completing a ticket marked
+ * as duplicate does not undo the judgment of whoever marked it.
  *
- * Cancelado também não atende: "atendido" quer dizer entregue, e cancelar é o
- * oposto disso. O chamado sai do quadro, mas a solicitação continua aberta,
- * porque quem pediu não recebeu.
+ * Cancelled does not fulfil either: "fulfilled" means delivered, and cancelling is the
+ * opposite. The ticket leaves the board, but the request stays open,
+ * because whoever asked did not receive it.
  */
 
 import prisma from "@db";
 
-/** Espelha `EInboxIssueStatus` de `@plane/types` — o backend não importa o pacote do front. */
+/** Mirrors `EInboxIssueStatus` from `@plane/types` — the backend does not import the front package. */
 const SITUACAO = {
   noAtendimento: -3,
   pendente: -2,
@@ -47,28 +46,28 @@ const SITUACAO = {
   atendida: 3,
 } as const;
 
-/** Marca de atividade do atendimento automático. Campo desconhecido não desenha nada na trilha da tela. */
+/** Activity mark of the automatic service. An unknown field draws nothing in the screen trail. */
 const MARCA = "solicitacao_atendida";
 
-/** Quanto do último comentário cabe no registro — o texto inteiro mora no comentário. */
+/** How much of the last comment fits in the record — the whole text lives in the comment. */
 const LIMITE_DO_RESUMO = 500;
 
 /**
- * Decisões que alguém tomou sobre a solicitação em si.
+ * Decisions someone made about the request itself.
  *
- * O andamento do chamado não as desfaz: um chamado marcado como duplicado segue
- * duplicado depois de concluído, e um recusado segue recusado.
+ * The ticket's progress does not undo them: a ticket marked as duplicate stays
+ * duplicate after being completed, and a rejected one stays rejected.
  */
 const DECIDIDAS_A_MAO: readonly number[] = [SITUACAO.recusada, SITUACAO.duplicada];
 
-/** Situações que ainda esperam o trabalho terminar. */
+/** Statuses that are still waiting for the work to finish. */
 const EM_ANDAMENTO: readonly number[] = [SITUACAO.noAtendimento, SITUACAO.pendente, SITUACAO.adiada, SITUACAO.aceita];
 
-/** Para onde a solicitação vai, dado o grupo em que o chamado entrou. */
+/** Where the request goes, given the group the ticket entered. */
 const DESTINO: Record<string, (atual: number) => number | null> = {
-  // Pendente ou adiada viram aceita; a aceita fica como está, esperando o atendimento.
+  // Pending or deferred become accepted; accepted stays as is, waiting for the service.
   completed: (atual) => (EM_ANDAMENTO.includes(atual) && atual !== SITUACAO.aceita ? SITUACAO.aceita : null),
-  // Qualquer grupo que não seja conclusão reabre o que tinha fechado sozinho.
+  // Any group that is not completion reopens what had closed on its own.
   outro: (atual) => (atual === SITUACAO.atendida ? SITUACAO.aceita : null),
 };
 
@@ -77,7 +76,7 @@ function destinoDe(grupo: string, atual: number): number | null {
   return (DESTINO[grupo] ?? DESTINO.outro)(atual);
 }
 
-/** O último comentário do chamado, em texto puro — é ele que conta como o problema foi resolvido. */
+/** The ticket's last comment, in plain text — it is what tells how the problem was resolved. */
 async function ultimoComentario(issueId: string): Promise<string | null> {
   const comentario = await prisma.issueComment.findFirst({
     where: { issueId, deletedAt: null },
@@ -92,19 +91,19 @@ async function ultimoComentario(issueId: string): Promise<string | null> {
 
 type Entrada = {
   issueId: string;
-  /** Grupo do estado em que o chamado acabou de entrar (`completed`, `started`, …). */
+  /** Group of the state the ticket just entered (`completed`, `started`, …). */
   grupo: string;
-  /** `null` quando quem mexeu foi o cliente, pelo portal: não há usuário do Plane por trás. */
+  /** `null` when the customer acted, through the portal: there is no Plane user behind it. */
   autorId: string | null;
   workspaceId: string;
   projectId: string;
 };
 
 /**
- * Põe a solicitação no mesmo compasso do chamado.
+ * Puts the request in step with the ticket.
  *
- * Silenciosa quando não há solicitação, quando a situação não muda, ou quando
- * alguém já decidiu à mão o destino dela.
+ * Silent when there is no request, when the status does not change, or when
+ * someone has already decided its fate by hand.
  */
 export async function acompanharSolicitacao({ issueId, grupo }: Entrada): Promise<void> {
   const solicitacao = await prisma.intakeIssue.findFirst({
@@ -116,9 +115,9 @@ export async function acompanharSolicitacao({ issueId, grupo }: Entrada): Promis
   if (DECIDIDAS_A_MAO.includes(solicitacao.status)) return;
   const destino = destinoDe(grupo, solicitacao.status);
 
-  // Mudou a etapa, o visto de quem abriu recomeça: reaberta não é "resolvida
-  // vista", e a próxima conclusão volta a contar no menu Solicitação/Triagem.
-  // Vale mesmo sem mudar o status: concluída e reaberta são as duas "aceita".
+  // The stage changed, the seen mark of whoever opened it restarts: reopened is not "resolved
+  // seen", and the next completion counts again in the Request/Triage menu.
+  // Applies even without changing the status: completed and reopened are both "accepted".
   await prisma.intakeIssue.update({
     where: { id: solicitacao.id },
     data: { ...(destino === null ? {} : { status: destino }), vistoPeloSolicitanteEm: null },
@@ -126,8 +125,8 @@ export async function acompanharSolicitacao({ issueId, grupo }: Entrada): Promis
 }
 
 /**
- * Quem pediu confirmou o atendimento (o cliente encerrando pelo portal): a
- * solicitação fecha como atendida, com o desfecho registrado.
+ * Whoever asked confirmed the service (the customer closing through the portal): the
+ * request closes as fulfilled, with the outcome recorded.
  */
 export async function markAtendidaPorQuemPediu({
   issueId,
@@ -154,9 +153,9 @@ export async function markAtendidaPorQuemPediu({
 }
 
 /**
- * O atendimento confirmou que o cliente foi atendido (status 3): guarda COMO foi
- * resolvido junto do atendimento, porque quem lê a solicitação fechada quer o
- * desfecho, não só a data.
+ * The service confirmed the customer was served (status 3): stores HOW it was
+ * resolved together with the service, because whoever reads the closed request wants the
+ * outcome, not just the date.
  */
 export async function saveAtendimentoDaSolicitacao({
   issueId,
@@ -166,7 +165,7 @@ export async function saveAtendimentoDaSolicitacao({
   statusAnterior,
 }: {
   issueId: string;
-  /** `null` quando quem confirmou foi o cliente, pelo portal. */
+  /** `null` when the customer confirmed, through the portal. */
   autorId: string | null;
   workspaceId: string;
   projectId: string;
@@ -181,8 +180,8 @@ export async function saveAtendimentoDaSolicitacao({
       actorId: autorId,
       field: MARCA,
       oldValue: String(statusAnterior),
-      newValue: desfecho ?? "atendida sem comentário de desfecho",
-      comment: "confirmou que a solicitação foi atendida",
+      newValue: desfecho ?? "fulfilled without an outcome comment",
+      comment: "confirmed that the request was fulfilled",
     },
   });
 }

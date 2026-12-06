@@ -17,32 +17,32 @@ const BOTAO_DE_DOWNLOAD =
 
 export function SecaoInstalar({ comandos, versao }: { comandos: TComandosDoSdk; versao: string }) {
   return (
-    <Secao id="instalar" titulo="Instalar o SDK">
+    <Secao id="instalar" titulo="Install the SDK">
       <p>
-        O pacote <Pilula>@mateusseiboth/widgets-aviao</Pilula> não está no npm: esta instância serve o SDK. No projeto
-        do widget, rode:
+        The package <Pilula>@mateusseiboth/widgets-aviao</Pilula> is not on npm: this instance serves the SDK. In the
+        widget project, run:
       </p>
       <BlocoDeCodigo codigo={comandos.npmInstall} />
-      <p>Para fixar a versão {versao} e o projeto não mudar quando a instância atualizar:</p>
+      <p>To pin version {versao} so the project does not change when the instance updates:</p>
       <BlocoDeCodigo codigo={comandos.npmInstallDaVersao} />
       <div className="flex flex-wrap gap-2">
         <a href={comandos.tarball} download className={`${BOTAO_DE_DOWNLOAD} bg-accent-primary text-on-color`}>
-          <Download aria-hidden className="size-3.5" /> Baixar SDK
+          <Download aria-hidden className="size-3.5" /> Download SDK
         </a>
         <a
           href={comandos.exemplo}
           download
           className={`${BOTAO_DE_DOWNLOAD} border border-subtle text-primary hover:bg-layer-1`}
         >
-          <Download aria-hidden className="size-3.5" /> Baixar exemplo
+          <Download aria-hidden className="size-3.5" /> Download example
         </a>
       </div>
-      <h3 className="text-15 font-semibold text-primary">Pelo repositório</h3>
+      <h3 className="text-15 font-semibold text-primary">From the repository</h3>
       <p>
-        O npm não instala uma subpasta de monorepo direto do git:{" "}
-        <Pilula>{`npm install ${comandos.git.urlNpm}`}</Pilula> instalaria a raiz do repositório, não o SDK. Por isso o
-        arquivo servido pela instância é o caminho recomendado. Para usar o código do repositório, gere o pacote e
-        instale o arquivo gerado:
+        npm does not install a monorepo subfolder straight from git:{" "}
+        <Pilula>{`npm install ${comandos.git.urlNpm}`}</Pilula> would install the repository root, not the SDK. That is why the
+        file served by the instance is the recommended path. To use the repository code, build the package and
+        install the generated file:
       </p>
       <BlocoDeCodigo codigo={comandos.git.passos.join("\n")} />
     </Secao>
@@ -68,55 +68,55 @@ function Passo({ numero, titulo, children }: { numero: number; titulo: string; c
 
 export function SecaoTutorial({ comandos, workspaceSlug }: { comandos: TComandosDoSdk; workspaceSlug: string }) {
   return (
-    <Secao id="tutorial" titulo="Tutorial: do zero à home">
+    <Secao id="tutorial" titulo="Tutorial: from zero to the home page">
       <ol className="flex flex-col gap-5">
-        <Passo numero={1} titulo="Crie o projeto a partir do exemplo">
+        <Passo numero={1} titulo="Create the project from the example">
           <p>
-            O exemplo é um projeto Vite com o SDK em <Pilula>vendor/</Pilula>, um widget pronto e dados de teste.
+            The example is a Vite project with the SDK in <Pilula>vendor/</Pilula>, a ready-made widget and test data.
           </p>
           <BlocoDeCodigo
             codigo={`curl -O ${comandos.exemplo}\nunzip widget-exemplo.zip && cd widget-exemplo\nnpm install`}
           />
         </Passo>
-        <Passo numero={2} titulo="Desenvolva com dados de teste">
+        <Passo numero={2} titulo="Develop with test data">
           <p>
-            O servidor de desenvolvimento responde as rotas do SDK com <Pilula>dev/dados-de-teste.ts</Pilula>: não
-            precisa da plataforma. Edite <Pilula>src/index.tsx</Pilula> e veja o widget em cada tamanho de cartão.
+            The development server answers the SDK routes with <Pilula>dev/dados-de-teste.ts</Pilula>: no
+            platform needed. Edit <Pilula>src/index.tsx</Pilula> and see the widget in each card size.
           </p>
           <BlocoDeCodigo codigo="npm run dev" />
         </Passo>
-        <Passo numero={3} titulo="Ajuste o manifesto">
+        <Passo numero={3} titulo="Adjust the manifest">
           <p>
-            Em <Pilula>manifest.json</Pilula>, troque <Pilula>name</Pilula>, <Pilula>author</Pilula> e peça só as
-            permissões que o widget usa. Os campos estão em <a href="#manifesto">Manifesto</a>.
+            In <Pilula>manifest.json</Pilula>, change <Pilula>name</Pilula>, <Pilula>author</Pilula> and request only the
+            permissions the widget uses. The fields are in <a href="#manifesto">Manifest</a>.
           </p>
         </Passo>
-        <Passo numero={4} titulo="Empacote">
+        <Passo numero={4} titulo="Package it">
           <p>
-            Compila e junta o manifesto e o <Pilula>widget.js</Pilula> em <Pilula>widget.zip</Pilula>.
+            Builds and bundles the manifest and <Pilula>widget.js</Pilula> into <Pilula>widget.zip</Pilula>.
           </p>
           <BlocoDeCodigo codigo="npm run empacotar" />
         </Passo>
-        <Passo numero={5} titulo="Envie como meu widget">
+        <Passo numero={5} titulo="Upload as my widget">
           <p>
-            Na{" "}
+            On the{" "}
             <Link href={`/${workspaceSlug}/`} className="text-accent-primary hover:underline">
-              página inicial
+              home page
             </Link>
-            , abra <strong>Gerenciar widgets</strong> e use <strong>Enviar meu widget</strong>. Não precisa de quem
-            administra.
+            , open <strong>Manage widgets</strong> and use <strong>Upload my widget</strong>. No administrator
+            is needed.
           </p>
         </Passo>
-        <Passo numero={6} titulo="Veja na home">
+        <Passo numero={6} titulo="See it on the home page">
           <p>
-            O widget entra no fim da grade, só para você. Mova, redimensione e oculte como os outros cartões. Para
-            trocar a versão, aumente <Pilula>version</Pilula> no manifesto e envie de novo.
+            The widget goes to the end of the grid, only for you. Move, resize and hide it like the other cards. To
+            change the version, increase <Pilula>version</Pilula> in the manifest and upload again.
           </p>
         </Passo>
-        <Passo numero={7} titulo="Peça para tornar global">
+        <Passo numero={7} titulo="Ask to make it global">
           <p>
-            Quem administra a instância (ou é do TI) abre <strong>Configurações &gt; Widgets &gt; De usuários</strong> e
-            usa <strong>Tornar global</strong>. A partir daí o widget aparece para todos.
+            Whoever administers the instance (or is on the IT team) opens <strong>Settings &gt; Widgets &gt; From users</strong> and
+            uses <strong>Make global</strong>. From then on the widget appears for everyone.
           </p>
         </Passo>
       </ol>
@@ -126,7 +126,7 @@ export function SecaoTutorial({ comandos, workspaceSlug }: { comandos: TComandos
 
 export function SecaoManifesto({ manifesto }: { manifesto: TReferencia["manifesto"] }) {
   return (
-    <Secao id="manifesto" titulo="Manifesto">
+    <Secao id="manifesto" titulo="Manifest">
       <p className="whitespace-pre-line">
         <TextoComCodigo texto={manifesto.descricao} />
       </p>
@@ -138,13 +138,13 @@ export function SecaoManifesto({ manifesto }: { manifesto: TReferencia["manifest
 
 export function SecaoPermissoes({ permissoes }: { permissoes: TReferencia["permissoes"] }) {
   return (
-    <Secao id="permissoes" titulo="Permissões">
+    <Secao id="permissoes" titulo="Permissions">
       <p>
-        O gateway só responde as chamadas cujas permissões o manifesto declarou. Avisos, interface e armazenamento local
-        não precisam de permissão.
+        The gateway only answers calls whose permissions the manifest declared. Notices, interface and local storage
+        need no permission.
       </p>
       <Tabela
-        cabecalhos={["Permissão", "O que libera", "Usada por"]}
+        cabecalhos={["Permission", "What it unlocks", "Used by"]}
         linhas={permissoes.map((permissao) => [
           <Pilula key="chave">{permissao.chave}</Pilula>,
           <TextoComCodigo key="libera" texto={permissao.libera} />,
@@ -161,7 +161,7 @@ export function SecaoPermissoes({ permissoes }: { permissoes: TReferencia["permi
 
 export function SecaoCicloDeVida({ etapas }: { etapas: TReferencia["cicloDeVida"] }) {
   return (
-    <Secao id="ciclo-de-vida" titulo="Ciclo de vida">
+    <Secao id="ciclo-de-vida" titulo="Lifecycle">
       <ol className="flex flex-col gap-3">
         {etapas.map((etapa, indice) => (
           <Passo key={etapa.etapa} numero={indice + 1} titulo={etapa.etapa}>
@@ -172,8 +172,8 @@ export function SecaoCicloDeVida({ etapas }: { etapas: TReferencia["cicloDeVida"
         ))}
       </ol>
       <BlocoDeCodigo
-        rotulo="Props recebidas"
-        codigo={`import type { WidgetHomeProps } from "@mateusseiboth/widgets-aviao";\n\nexport default function MeuWidget({ size }: WidgetHomeProps) {\n  return <p>Cartão em {size}</p>;\n}`}
+        rotulo="Received props"
+        codigo={`import type { WidgetHomeProps } from "@mateusseiboth/widgets-aviao";\n\nexport default function MeuWidget({ size }: WidgetHomeProps) {\n  return <p>Card in {size}</p>;\n}`}
       />
     </Secao>
   );
@@ -181,9 +181,9 @@ export function SecaoCicloDeVida({ etapas }: { etapas: TReferencia["cicloDeVida"
 
 export function SecaoEventos({ eventos }: { eventos: TReferencia["eventos"] }) {
   return (
-    <Secao id="eventos" titulo="Eventos">
+    <Secao id="eventos" titulo="Events">
       <Tabela
-        cabecalhos={["Evento", "Disparado por", "Dados", "Para que serve"]}
+        cabecalhos={["Event", "Fired by", "Data", "What it is for"]}
         linhas={eventos.map((evento) => [
           <Pilula key="nome">{evento.nome}</Pilula>,
           <Pilula key="origem">{evento.origem}</Pilula>,
@@ -197,13 +197,13 @@ export function SecaoEventos({ eventos }: { eventos: TReferencia["eventos"] }) {
 
 export function SecaoErros({ erros }: { erros: TReferencia["erros"] }) {
   return (
-    <Secao id="erros" titulo="Erros e códigos">
+    <Secao id="erros" titulo="Errors and codes">
       <p>
-        Toda resposta de erro traz <Pilula>{"{ detail }"}</Pilula> com a mensagem. Nos hooks ela chega em{" "}
-        <Pilula>error</Pilula>; nas APIs, a promessa é rejeitada com essa mensagem.
+        Every error response carries <Pilula>{"{ detail }"}</Pilula> with the message. In hooks it arrives in{" "}
+        <Pilula>error</Pilula>; in the APIs, the promise is rejected with that message.
       </p>
       <Tabela
-        cabecalhos={["Código", "Quando"]}
+        cabecalhos={["Code", "When"]}
         linhas={erros.map((erro) => [
           <Pilula key="status">{String(erro.status)}</Pilula>,
           <TextoComCodigo key="quando" texto={erro.quando} />,
@@ -218,9 +218,9 @@ const formatValorDoLimite = (nome: string, valor: number | string) =>
 
 export function SecaoLimites({ limites }: { limites: TReferencia["limites"] }) {
   return (
-    <Secao id="limites" titulo="Limites">
+    <Secao id="limites" titulo="Limits">
       <Tabela
-        cabecalhos={["Limite", "Valor", "Descrição"]}
+        cabecalhos={["Limit", "Value", "Description"]}
         linhas={limites.map((limite) => [
           <Pilula key="nome">{limite.nome}</Pilula>,
           <Pilula key="valor">{formatValorDoLimite(limite.nome, limite.valor)}</Pilula>,

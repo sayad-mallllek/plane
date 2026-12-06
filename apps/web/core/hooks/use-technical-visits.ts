@@ -1,6 +1,6 @@
 /**
- * Dados das visitas técnicas via SWR. A tela não chama o serviço para ler:
- * usa estes hooks e, depois de gravar, `mutate` com o que a API devolveu.
+ * Technical visits data via SWR. The screen does not call the service to read:
+ * it uses these hooks and, after saving, `mutate` with what the API returned.
  */
 import useSWR from "swr";
 import type { TPaginatedVisits, TTechnicalVisit, TVisitListFilters } from "@/components/technical-visits/types";
@@ -29,7 +29,7 @@ export function useTechnicalVisit(workspaceSlug: string | undefined, visitId: st
   return { data, error, isLoading, isFetching: isValidating, refetch: mutate };
 }
 
-/** `visit.manage` registra; `visit.manage.all` troca técnico e data e cancela. */
+/** `visit.manage` registers; `visit.manage.all` changes technician and date and cancels. */
 export function useVisitPermissions(workspaceSlug: string | undefined) {
   const { can, isLoading } = useMyWorkspaceActions(workspaceSlug);
   return { canRegister: can("visit.manage"), canManageAll: can("visit.manage.all"), isLoading };

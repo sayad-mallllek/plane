@@ -1,32 +1,32 @@
-# Arquitetura
+# Architecture
 
-## Backend Atual
+## Current Backend
 
-O backend oficial do projeto é implementado em Typescript.
+The project's official backend is implemented in TypeScript.
 
-Toda nova funcionalidade, correção, refatoração ou melhoria deve ser realizada exclusivamente na implementação Typescript.
+Every new feature, fix, refactor or improvement must be done exclusively in the TypeScript implementation.
 
-## Código Legado Django
+## Legacy Django Code
 
-A pasta `api/` contém a antiga implementação em Django/Python.
+The `api/` folder contains the old Django/Python implementation.
 
-Essa estrutura foi mantida apenas como referência para consulta de regras de negócio, comportamento legado, endpoints e processos já existentes.
+This structure was kept only as a reference for looking up business rules, legacy behavior, endpoints and existing processes.
 
-### Regras
+### Rules
 
-- Não criar novos códigos em Django.
-- Não corrigir bugs na implementação Django.
-- Não adicionar endpoints Django.
-- Não gerar migrations Django.
-- Não alterar models Django, exceto quando explicitamente solicitado.
-- Considerar o código Django como somente leitura.
-- Utilizar o código Django apenas para entender comportamentos legados durante a migração ou implementação em Typescript.
+- Do not create new Django code.
+- Do not fix bugs in the Django implementation.
+- Do not add Django endpoints.
+- Do not generate Django migrations.
+- Do not change Django models, except when explicitly requested.
+- Treat the Django code as read-only.
+- Use the Django code only to understand legacy behavior during the migration or the TypeScript implementation.
 
-### Ao analisar o projeto
+### When analyzing the project
 
-Quando houver implementações equivalentes em Django e Typescript:
+When there are equivalent implementations in Django and TypeScript:
 
-1. Considere a implementação Typescript como a fonte da verdade.
-2. Utilize o código Django apenas para consulta histórica.
-3. Nunca proponha soluções baseadas em expandir ou continuar a arquitetura Django.
-4. Toda nova implementação deve seguir os padrões atuais do projeto em Typescript.
+1. Consider the TypeScript implementation the source of truth.
+2. Use the Django code only for historical reference.
+3. Never propose solutions based on expanding or continuing the Django architecture.
+4. Every new implementation must follow the project's current TypeScript patterns.

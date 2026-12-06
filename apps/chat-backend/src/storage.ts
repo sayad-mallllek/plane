@@ -47,7 +47,7 @@ export async function saveMedia(key: string, data: Blob | Buffer): Promise<void>
   await writeFile(fp, buf);
 }
 
-/** O arquivo já está no storage? Usado para tornar a reimportação idempotente. */
+/** Is the file already in storage? Used to make re-import idempotent. */
 export async function mediaExists(key: string): Promise<boolean> {
   if (client) {
     try {
@@ -75,9 +75,9 @@ export async function serveMedia(key: string, mime?: string | null): Promise<Res
   }
   const fp = path.join(MEDIA_ROOT, key);
   if (!existsSync(fp)) return null;
-  // `Bun.file` transmite direto do disco. Ler com `readFile` carregava o anexo
-  // inteiro na memória antes de responder — e o `Buffer` resultante nem é aceito
-  // como corpo de Response na tipagem atual.
+  // `Bun.file` streams straight from disk. Reading with `readFile` loaded the whole
+  // attachment into memory before responding — and the resulting `Buffer` is not even accepted
+  // as a Response body in the current typings.
   return new Response(Bun.file(fp), {
     headers: { "Content-Type": mime ?? "application/octet-stream", "Cache-Control": "public, max-age=31536000" },
   });

@@ -27,7 +27,7 @@ export const AppSidebar = observer(function AppSidebar() {
   return (
     <SidebarWrapper title="Sistemas" quickActions={<SidebarQuickActions />}>
       <SidebarMenuItems />
-      {/* Favorites Menu: todo membro do espaço tem favoritos */}
+      {/* Favorites Menu: every workspace member has favorites */}
       {!isFavoriteEmpty && <SidebarFavoritesMenu />}
       {/* Teams List */}
       <SidebarTeamsList />

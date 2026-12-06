@@ -20,15 +20,15 @@ type TPageTabNavigation = {
 const pageTabs: { key: TPageNavigationTabs; label: string }[] = [
   {
     key: "public",
-    label: "Público",
+    label: "Public",
   },
   {
     key: "private",
-    label: "Privado",
+    label: "Private",
   },
   {
     key: "archived",
-    label: "Arquivado",
+    label: "Archived",
   },
 ];
 

@@ -1,14 +1,14 @@
 /**
- * Em que setor o chamado está. No legado isso era uma coluna (`chamados_setor`);
- * aqui sai da matriz de Funções, para que mudar as regras pela tela mude o que
- * a pessoa vê, sem lista fixa de setor no código:
+ * Which department the ticket is in. In the legacy system this was a column (`chamados_setor`);
+ * here it comes from the Roles matrix, so changing the rules in the UI changes what
+ * people see, with no hard-coded department list in the code:
  *
- *   - na triagem, o setor que tria (`intake.review`). Admin e Gestor também
- *     triam, então vale o MAIS ESPECÍFICO: o de menor nível;
- *   - nas outras etapas, o setor do responsável, quando ele é dono da etapa
- *     (pode sair dela). O atendente que abriu segue como responsável depois do
- *     aceite e não pode fazer o chamado parecer estar no Atendimento;
- *   - sem responsável dono, os donos da etapa.
+ *   - in triage, the department that triages (`intake.review`). Admin and Manager also
+ *     triage, so the MOST SPECIFIC one wins: the lowest level;
+ *   - in other stages, the assignee's department, when it owns the stage
+ *     (can move the ticket out of it). The agent who opened the ticket stays assignee after
+ *     acceptance and must not make the ticket look like it is in Service;
+ *   - with no owning assignee, the stage owners.
  */
 
 export type FuncaoDoEspaco = { id: string; name: string; level: number; permissions: string[] };
@@ -24,12 +24,12 @@ const withoutRepetidos = (nomes: string[]) => [...new Set(nomes)];
 
 const joinSetores = (nomes: string[]) => (nomes.length ? withoutRepetidos(nomes).join(" / ") : null);
 
-/** A função mais específica que tria: a de menor nível com `intake.review`. */
+/** The most specific role that triages: the lowest level with `intake.review`. */
 export const findSetorDaTriagem = (funcoes: FuncaoDoEspaco[]): string | null =>
   funcoes.filter((funcao) => funcao.permissions.includes(ACAO_DE_TRIAR)).toSorted((a, b) => a.level - b.level)[0]
     ?.name ?? null;
 
-/** Etapa → nomes das funções que podem sair dela, na ordem de nível. */
+/** Stage → names of the roles that can move a ticket out of it, in level order. */
 export const buildDonosPorEtapa = (transicoes: TransicaoPermitida[], funcoes: FuncaoDoEspaco[]): DonosPorEtapa => {
   const porId = new Map(funcoes.map((funcao) => [funcao.id, funcao]));
   const donos = new Map<string, FuncaoDoEspaco[]>();
@@ -48,7 +48,7 @@ export const buildDonosPorEtapa = (transicoes: TransicaoPermitida[], funcoes: Fu
 
 const GRUPO_DA_TRIAGEM = "triage";
 
-/** O setor em que o chamado está, ou `null` quando a matriz não diz. */
+/** The department the ticket is in, or `null` when the matrix does not say. */
 export const buildSetorDoChamado = (chamado: ChamadoNoSetor, contexto: ContextoDoSetor): string | null => {
   if (chamado.grupo === GRUPO_DA_TRIAGEM) return contexto.setorDaTriagem;
   const donos = contexto.donosPorEtapa.get(chamado.etapa) ?? [];

@@ -1,10 +1,10 @@
 /**
- * Acesso a dados do registro de widgets. Só consulta e grava: quem pode o quê
- * fica no service, e o escopo (global ou da pessoa) em `widget.rules.ts`.
+ * Data access for the widget registry. Only queries and writes: who can do what
+ * lives in the service, and the scope (global or the person's) in `widget.rules.ts`.
  */
 import prisma from "@db";
 
-/** O dono vem junto: a aba "De usuários" mostra quem enviou. */
+/** The owner comes along: the "From users" tab shows who submitted it. */
 const WITH_DONO = {
   ownerUser: { select: { id: true, displayName: true, email: true, firstName: true, lastName: true } },
 } as const;
@@ -27,16 +27,16 @@ export const widgetDao = {
     return prisma.widget.findFirst({ where: { id, deletedAt: null }, include: WITH_DONO });
   },
 
-  /** Mesmo nome e versão no mesmo escopo (global, ou a mesma pessoa). */
+  /** Same name and version in the same scope (global, or the same person). */
   findMesmaVersao(alvo: { name: string; version: string; ownerUserId: string | null }) {
     return prisma.widget.findFirst({ where: { ...alvo, deletedAt: null }, select: { id: true } });
   },
 
-  /** O widget e a primeira linha do histórico de versões, juntos. */
+  /** The widget and the first line of the version history, together. */
   createWithVersao(novo: TNovoWidget) {
     return prisma.$transaction(async (tx) => {
       const widget = await tx.widget.create({
-        // Envio já entra ativo: não há fila de aprovação.
+        // Submission is active right away: there is no approval queue.
         data: { ...novo, manifest: novo.manifest as any, status: "ACTIVE" },
         include: WITH_DONO,
       });
@@ -76,7 +76,7 @@ export const widgetDao = {
     return prisma.widget.update({ where: { id }, data: { deletedAt: new Date(), status: "ARCHIVED" } });
   },
 
-  /** Membro ativo de algum espaço ativo: é quem pode ter widgets próprios. */
+  /** Active member of some active workspace: the one who can have own widgets. */
   async isMembroAtivo(userId: string) {
     const membro = await prisma.workspaceMember.findFirst({
       where: { memberId: userId, isActive: true, deletedAt: null, workspace: { deletedAt: null } },

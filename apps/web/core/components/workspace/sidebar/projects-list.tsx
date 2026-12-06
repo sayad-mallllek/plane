@@ -53,7 +53,7 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
   const pathname = usePathname();
   const { can } = useMyWorkspaceActions(workspaceSlug?.toString());
 
-  // Criar sistema: a mesma ação que a rota de criação confere.
+  // Create system: the same action the create route checks.
   const canCreateProject = can("project.create");
 
   // Compute limited projects for main sidebar
@@ -260,7 +260,7 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
                           )}
                         >
                           <Ellipsis className="size-4 flex-shrink-0" />
-                          <span>{isExtendedProjectSidebarOpened ? "Ocultar" : "Mais"}</span>
+                          <span>{isExtendedProjectSidebarOpened ? "Hide" : "More"}</span>
                         </button>
                       </SidebarNavItem>
                     )}

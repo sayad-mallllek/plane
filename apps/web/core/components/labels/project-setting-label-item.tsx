@@ -68,7 +68,7 @@ export function ProjectSettingLabelItem(props: Props) {
       CustomIcon: CloseIcon,
       onClick: removeFromGroup,
       isVisible: !!label.parent,
-      text: "Remover do grupo",
+      text: "Remove from group",
       key: "remove_from_group",
     },
     {
@@ -78,7 +78,7 @@ export function ProjectSettingLabelItem(props: Props) {
         setIsUpdating(true);
       },
       isVisible: true,
-      text: "Editar etiqueta",
+      text: "Edit label",
       key: "edit_label",
     },
   ];

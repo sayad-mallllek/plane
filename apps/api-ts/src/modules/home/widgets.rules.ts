@@ -1,15 +1,15 @@
 /**
- * Regras puras das preferências da grade de widgets da página inicial.
+ * Pure rules for the home page widget grid preferences.
  *
- * Cada pessoa guarda, por espaço, `{chave, ordem, tamanho, ligado}` de cada
- * widget em `workspace_user_properties.display_filters.home_widgets`. A API não
- * conhece o catálogo (os widgets nativos moram na tela e os instalados no
- * marketplace): ela garante a FORMA do que é gravado; quem descarta widget que
- * deixou de existir e acrescenta o novo no fim é a regra da tela.
+ * Each person stores, per workspace, `{chave, ordem, tamanho, ligado}` for each
+ * widget in `workspace_user_properties.display_filters.home_widgets`. The API does not
+ * know the catalog (native widgets live in the screen and installed ones in the
+ * marketplace): it guarantees the SHAPE of what is stored; dropping a widget that
+ * no longer exists and appending the new one at the end is the screen's rule.
  *
- * Formato antigo (`display_filters.widget_preferences`, um objeto
- * `{ [chave]: { is_enabled, sort_order } }` com o MAIOR `sort_order` primeiro) é
- * lido e convertido; o próximo salvamento grava no formato novo e apaga o antigo.
+ * Old format (`display_filters.widget_preferences`, an object
+ * `{ [chave]: { is_enabled, sort_order } }` with the HIGHEST `sort_order` first) is
+ * read and converted; the next save writes the new format and deletes the old one.
  */
 import type { FieldErrorItem, HttpError } from "@utils/field-error";
 import { isTamanhoDeWidget, type TamanhoDeWidget } from "@utils/tamanho-de-widget";
@@ -17,7 +17,7 @@ import { isTamanhoDeWidget, type TamanhoDeWidget } from "@utils/tamanho-de-widge
 export type PreferenciaDeWidget = {
   chave: string;
   ordem: number;
-  /** `null` = o tamanho padrão do widget (veio do formato antigo ou de um valor que não existe mais). */
+  /** `null` = the widget's default size (came from the old format or from a value that no longer exists). */
   tamanho: TamanhoDeWidget | null;
   ligado: boolean;
 };
@@ -26,7 +26,7 @@ export const CHAVE_NOVA = "home_widgets";
 export const CHAVE_ANTIGA = "widget_preferences";
 export const LIMITE_DE_WIDGETS = 100;
 
-/** Nativo em snake_case (`mural`, `meus_chamados`) ou instalado do marketplace (`widget:<id>`). */
+/** Native in snake_case (`mural`, `meus_chamados`) or installed from the marketplace (`widget:<id>`). */
 const FORMATO_DA_CHAVE = /^(?:[a-z0-9_]{1,64}|widget:[A-Za-z0-9-]{1,64})$/;
 
 type Registro = Record<string, unknown>;
@@ -38,7 +38,7 @@ const isChaveDeWidget = (valor: unknown): valor is string => typeof valor === "s
 
 const isOrdem = (valor: unknown): valor is number => Number.isInteger(valor) && (valor as number) >= 0;
 
-/** Ordena pela ordem pedida, tira chave repetida (fica a primeira) e renumera a partir de zero. */
+/** Orders by the requested order, drops repeated keys (the first stays) and renumbers from zero. */
 const withOrdemCorrida = (itens: PreferenciaDeWidget[]): PreferenciaDeWidget[] =>
   itens
     .toSorted((a, b) => a.ordem - b.ordem)
@@ -74,13 +74,13 @@ const readFormatoAntigo = (filtros: Registro): PreferenciaDeWidget[] | null => {
       ligado: antigo.is_enabled !== false,
     };
   });
-  // O store antigo ordenava por `sort_order` DECRESCENTE: o maior vinha primeiro.
+  // The old store sorted by `sort_order` DESCENDING: the largest came first.
   return itens
     .toSorted((a, b) => b.sortOrder - a.sortOrder)
     .map(({ chave, ligado }, ordem) => ({ chave, ordem, tamanho: null, ligado }));
 };
 
-/** O formato novo vence; sem ele, o antigo é convertido; sem nenhum, a tela usa o layout padrão. */
+/** The new format wins; without it, the old one is converted; with neither, the screen uses the default layout. */
 const LEITORES = [readFormatoNovo, readFormatoAntigo];
 
 export const readPreferenciasSalvas = (displayFilters: unknown): PreferenciaDeWidget[] => {
@@ -93,13 +93,13 @@ export const readPreferenciasSalvas = (displayFilters: unknown): PreferenciaDeWi
 };
 
 const MENSAGENS = {
-  lista: "Envie a lista de widgets.",
-  chave: "Chave de widget inválida.",
-  repetida: "Este widget já está na lista.",
-  ordem: "Informe a posição do widget.",
-  tamanho: "Escolha um tamanho: 1/3, 1/2, 2/3 ou inteiro.",
-  ligado: "Informe se o widget fica ligado.",
-  geral: "Revise os widgets da página inicial.",
+  lista: "Send the list of widgets.",
+  chave: "Invalid widget key.",
+  repetida: "This widget is already in the list.",
+  ordem: "Enter the widget position.",
+  tamanho: "Choose a size: 1/3, 1/2, 2/3 or full.",
+  ligado: "Say whether the widget is turned on.",
+  geral: "Review the home page widgets.",
 } as const;
 
 const recusar = (errors: FieldErrorItem[]): never => {
@@ -112,7 +112,7 @@ type Checagem = {
   isInvalido: (item: Registro, isRepetida: boolean) => boolean;
 };
 
-/** Uma linha por regra: o que torna o campo inválido e a mensagem que volta nele. */
+/** One line per rule: what makes the field invalid and the message that comes back on it. */
 const CHECAGENS: Checagem[] = [
   { campo: "chave", mensagem: MENSAGENS.chave, isInvalido: (item) => !isChaveDeWidget(item.chave) },
   { campo: "chave", mensagem: MENSAGENS.repetida, isInvalido: (_item, isRepetida) => isRepetida },
@@ -131,7 +131,7 @@ const validateItem = (item: unknown, indice: number, vistas: Set<string>): Field
   }));
 };
 
-/** Valida o corpo `{ widgets: [...] }` enviado pela tela; cada recusa volta no caminho do item. */
+/** Validates the `{ widgets: [...] }` body sent by the screen; each rejection comes back on the item path. */
 export const parsePreferencias = (corpo: unknown): PreferenciaDeWidget[] => {
   const widgets = isRegistro(corpo) ? corpo.widgets : undefined;
   if (!Array.isArray(widgets) || widgets.length > LIMITE_DE_WIDGETS) {
@@ -145,7 +145,7 @@ export const parsePreferencias = (corpo: unknown): PreferenciaDeWidget[] => {
   );
 };
 
-/** JSON gravado: o resto das preferências fica, o formato antigo sai e o novo entra. */
+/** Stored JSON: the rest of the preferences stay, the old format goes and the new one comes in. */
 export const buildDisplayFilters = (existente: unknown, widgets: PreferenciaDeWidget[]): Registro => {
   const { [CHAVE_ANTIGA]: _antigo, ...resto } = isRegistro(existente) ? existente : {};
   return { ...resto, [CHAVE_NOVA]: widgets };

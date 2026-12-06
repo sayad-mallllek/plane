@@ -3,12 +3,12 @@ import { isKnownAction } from "@utils/permissions";
 export type ActionFieldError = { path: string; message: string };
 
 /**
- * Erros das listas de ações de um corpo (`permissions`, `granted`, `revoked`),
- * cada um com o `path` do campo.
+ * Errors of the action lists of a body (`permissions`, `granted`, `revoked`),
+ * each with the field `path`.
  *
- * Quem edita funções só concede o que ele mesmo tem: sem isso, quem recebeu
- * "Gerenciar funções" se daria "Configurar o espaço" e escalaria sozinho. Negar
- * não tem essa trava. Campos em `grantFields` são os que concedem.
+ * Whoever edits roles only grants what they themselves have: without that, whoever received
+ * "Manage roles" could give themselves "Configure the workspace" and escalate alone. Denying
+ * has no such lock. Fields in `grantFields` are the ones that grant.
  */
 export function findActionErrors(
   body: Record<string, unknown>,
@@ -18,11 +18,11 @@ export function findActionErrors(
   const grantFields = new Set(options.grantFields ?? ["granted", "permissions"]);
   return Object.entries(body).flatMap(([field, value]) => {
     if (value === undefined) return [];
-    if (!Array.isArray(value)) return [{ path: field, message: "Informe uma lista de permissões." }];
+    if (!Array.isArray(value)) return [{ path: field, message: "Provide a list of permissions." }];
     return value.flatMap((acao, i): ActionFieldError[] => {
-      if (!isKnownAction(acao)) return [{ path: `${field}[${i}]`, message: "Permissão desconhecida." }];
+      if (!isKnownAction(acao)) return [{ path: `${field}[${i}]`, message: "Unknown permission." }];
       if (grantFields.has(field) && !callerActions.includes(acao)) {
-        return [{ path: `${field}[${i}]`, message: "Você não pode conceder uma permissão que não tem." }];
+        return [{ path: `${field}[${i}]`, message: "You cannot grant a permission you do not have." }];
       }
       return [];
     });

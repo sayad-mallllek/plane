@@ -1,6 +1,6 @@
 /**
- * Configuração de telefonia do espaço: o token de serviço do PBX e o mapa de
- * ramal para atendente. Quem chega aqui já passou por `chat.configurar`.
+ * Telephony configuration of the space: the PBX service token and the map of
+ * extension to agent. Whoever gets here has already passed `chat.configurar`.
  */
 
 import * as dao from "@/ligacoes/ligacoes.dao";
@@ -29,7 +29,7 @@ export async function readTelefoniaConfig(slug: string) {
   };
 }
 
-/** Gera um token novo e invalida o anterior. O valor só sai nesta resposta. */
+/** Generates a new token and invalidates the previous one. The value only leaves in this response. */
 export async function generateTelefoniaToken(slug: string, userId: string) {
   const token = generateServiceToken();
   await dao.saveTokenHash(slug, hashServiceToken(token), lastFour(token), userId);

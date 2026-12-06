@@ -11,17 +11,17 @@ import {readDataLocal, readInicioDoDia} from "@/atendente/fuso";
 
 type Window = {weekday: number | string; start_time: string; end_time: string};
 
-/** Fuso usado quando o espaço de trabalho não tem um configurado. */
+/** Time zone used when the workspace has none configured. */
 const FUSO_PADRAO = process.env.TZ_PADRAO ?? "America/Campo_Grande";
 
 const fusoPorWorkspace = new Map<string, string>();
 
 /**
- * Fuso do espaço de trabalho, em cache.
+ * Workspace time zone, cached.
  *
- * A consulta é por slug porque é isso que o chat carrega como `workspaceId`.
- * O valor muda de ano em ano, na prática nunca — guardar em memória evita uma
- * ida ao banco em cada mensagem que o robô processa.
+ * The lookup is by slug because that is what the chat carries as `workspaceId`.
+ * The value changes from year to year, in practice never — keeping it in memory avoids a
+ * database round trip on every message the bot processes.
  */
 export async function readFusoDoWorkspace(workspaceId: string): Promise<string> {
   const emCache = fusoPorWorkspace.get(workspaceId);
@@ -33,7 +33,7 @@ export async function readFusoDoWorkspace(workspaceId: string): Promise<string> 
     `) as Array<{timezone: string | null}>;
     fuso = linhas[0]?.timezone || FUSO_PADRAO;
   } catch {
-    // Banco indisponível: o padrão já é melhor que UTC.
+    // Database unavailable: the default is already better than UTC.
   }
   fusoPorWorkspace.set(workspaceId, fuso);
   return fuso;
@@ -42,12 +42,12 @@ export async function readFusoDoWorkspace(workspaceId: string): Promise<string> 
 const DIAS: Record<string, number> = {Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6};
 
 /**
- * Dia da semana e minutos do dia NO FUSO DA EMPRESA.
+ * Day of the week and minutes of the day IN THE COMPANY TIME ZONE.
  *
- * `new Date().getHours()` devolve a hora do container, que roda em UTC. O
- * horário é cadastrado em hora local, então às 08:21 de Campo Grande o servidor
- * via 12:21 e casava com o intervalo de almoço (11:30–13:00): o robô respondia
- * "estamos fora do horário de atendimento" em plena manhã de trabalho.
+ * `new Date().getHours()` returns the container hour, which runs in UTC. The
+ * schedule is registered in local time, so at 08:21 in Campo Grande the server
+ * saw 12:21 and matched the lunch break (11:30–13:00): the bot answered
+ * "we are outside business hours" in the middle of a working morning.
  */
 function agoraNoFuso(fuso: string): {weekday: number; minutes: number} {
   const partes = new Intl.DateTimeFormat("en-US", {
@@ -58,16 +58,16 @@ function agoraNoFuso(fuso: string): {weekday: number; minutes: number} {
     hour12: false,
   }).formatToParts(new Date());
   const valor = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? "";
-  // "24" aparece à meia-noite em algumas plataformas com hour12:false.
+  // "24" appears at midnight on some platforms with hour12:false.
   const hora = Number(valor("hour")) % 24;
   return {weekday: DIAS[valor("weekday")] ?? 0, minutes: hora * 60 + Number(valor("minute"))};
 }
 
 /**
- * Instante em que "hoje" começou, no fuso da empresa.
+ * Instant when "today" started, in the company time zone.
  *
- * A aba de encerrados mostra o dia corrente; calcular isso em UTC faria a lista
- * virar às 21h locais, no meio do expediente de quem trabalha até mais tarde.
+ * The closed tab shows the current day; computing this in UTC would make the list
+ * roll over at 9pm local, in the middle of the shift of people who work later.
  */
 export async function inicioDoDiaNoFuso(workspaceId: string): Promise<Date> {
   const fuso = await readFusoDoWorkspace(workspaceId);
@@ -81,8 +81,8 @@ function toMinutes(hhmm: string): number {
 
 /**
  * Is the company currently open (within a business-hours window, not on a break)?
- * Feriado do calendário (src/atendente/feriados.ts) fecha o dia inteiro, mesmo
- * sem expediente cadastrado.
+ * A calendar holiday (src/atendente/feriados.ts) closes the whole day, even
+ * without a registered schedule.
  */
 export async function isWithinBusinessHours(workspaceId: string): Promise<boolean> {
   const cfg = await prisma.botConfig.findUnique({where: {workspaceId}});

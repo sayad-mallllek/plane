@@ -1,9 +1,9 @@
 import { isPrioridadeUrgente } from "@/helpers/prioridade.helper";
 
 /**
- * O contorno do chamado no quadro, na lista e na triagem: o "cliente parado"
- * (urgente) e o devolvido à Qualidade (reaberto ou "Não atendido") enquanto
- * espera a triagem (23/11/2026). O backend decide quando é devolvido.
+ * The ticket outline on the board, list and triage: the "blocked customer"
+ * (urgent) and the one returned to Quality (reopened or "Not served") while
+ * it waits for triage (23/11/2026). The backend decides when it is returned.
  */
 type ChamadoComDestaque = { priority?: string | null; is_devolvido?: boolean };
 

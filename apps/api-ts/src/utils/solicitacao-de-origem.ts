@@ -1,29 +1,29 @@
 /**
- * A solicitação de que o chamado nasceu, como o detalhe do chamado mostra.
+ * The request the ticket was born from, as the ticket detail shows it.
  *
- * Solicitação e chamado são a MESMA linha de `issues`: a triagem só acrescenta
- * o vínculo em `intake_issues` (ver `createSolicitacao` em @utils/intake e o
- * portal em modules/portal/solicitacoes). O chamado "veio de uma solicitação"
- * quando esse vínculo existe e está vivo.
+ * Request and ticket are the SAME row of `issues`: triage only adds
+ * the link in `intake_issues` (see `createSolicitacao` in @utils/intake and the
+ * portal in modules/portal/solicitacoes). The ticket "came from a request"
+ * when that link exists and is alive.
  *
- * O texto ORIGINAL é o da versão mais antiga da descrição: cada versão guarda o
- * estado de ANTES de uma edição (ver @utils/versoes-da-descricao). Chamado sem
- * versão nunca teve a descrição reescrita, então o texto atual é o original, e
- * o painel diz isso. A prioridade pedida sai da primeira troca de prioridade
- * do histórico pelo mesmo raciocínio.
+ * The ORIGINAL text is that of the oldest description version: each version stores the
+ * state from BEFORE an edit (see @utils/versoes-da-descricao). A ticket with no
+ * versions never had its description rewritten, so the current text is the original, and
+ * the panel says so. The requested priority comes from the first priority change
+ * in the history by the same reasoning.
  *
- * As consultas vivem no include do GET do chamado (`ISSUE_BY_ID_INCLUDE` em
- * @utils/serialize); aqui só regra pura.
+ * The queries live in the ticket GET include (`ISSUE_BY_ID_INCLUDE` in
+ * @utils/serialize); here only pure rules.
  *
- * `aberta_por_id` e `is_resolvida_nao_vista` deixam a tela marcar como vista a
- * solicitação resolvida quando quem a abriu olha o pedido original (o número do
- * menu Solicitação/Triagem, ver @utils/situacao-da-solicitacao).
+ * `aberta_por_id` and `is_resolvida_nao_vista` let the screen mark the resolved
+ * request as seen when whoever opened it looks at the original request (the number in the
+ * Request/Triage menu, see @utils/situacao-da-solicitacao).
  */
 import { isResolvidaNaoVista } from "@utils/situacao-da-solicitacao";
 
 export type OrigemDaSolicitacao = "chat" | "portal" | "app";
 
-/** `external_source` do chamado vence `intake_issues.source`: o chat abre pela triagem do time ("in-app"). */
+/** The ticket's `external_source` beats `intake_issues.source`: the chat opens through the team's triage ("in-app"). */
 const ORIGEM_POR_MARCA: Record<string, OrigemDaSolicitacao> = { chat: "chat", portal: "portal" };
 
 export function resolveOrigemDaSolicitacao(marcas: {
@@ -62,9 +62,9 @@ export type ChamadoComOrigem = {
   entity?: { name: string } | null;
   portalRequest?: { account: { name: string } | null } | null;
   moduleIssues?: Array<{ module: { name: string } | null }>;
-  /** A versão mais antiga primeiro. */
+  /** The oldest version first. */
   versions?: Array<{ descriptionHtml: string | null; name: string | null }>;
-  /** As trocas de prioridade, a mais antiga primeiro. */
+  /** The priority changes, the oldest first. */
   activities?: Array<{ oldValue: string | null }>;
   state?: { group: string | null } | null;
   intakeIssues?: Array<{

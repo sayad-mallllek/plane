@@ -1,10 +1,10 @@
 /**
- * DAO dos Links úteis: só acesso a dados. Toda regra de qual cartão aparece
- * vive em `links-uteis.ts`.
+ * DAO of Useful links: data access only. Every rule about which card appears
+ * lives in `links-uteis.ts`.
  */
 import prisma from "@db";
 
-/** Sistemas do espaço, na ordem em que a tela os oferece. */
+/** Workspace systems, in the order the screen offers them. */
 export const findSistemasDoEspaco = (workspaceId: string) =>
   prisma.project.findMany({
     where: { workspaceId, deletedAt: null, archivedAt: null },

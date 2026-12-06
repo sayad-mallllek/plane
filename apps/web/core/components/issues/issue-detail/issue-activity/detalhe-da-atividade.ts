@@ -1,13 +1,13 @@
 /**
- * O que cada linha da atividade do chamado mostra além do texto da ação
- * (pedido do cliente, 23/10/2026): quem fez, pelo nome; a data e hora
- * absolutas, no fuso do navegador; e, na mudança de etapa (o setor do fluxo),
- * de qual etapa para qual.
+ * What each line of the ticket activity shows beyond the action text
+ * (customer request, Oct 23, 2026): who did it, by name; the absolute date and time,
+ * in the browser's time zone; and, on a stage change (the flow's department),
+ * from which stage to which.
  */
 
 const withZero = (valor: number) => String(valor).padStart(2, "0");
 
-/** `dd/mm/aaaa hh:mm` no fuso do navegador; vazio quando não há data válida. */
+/** `dd/mm/yyyy hh:mm` in the browser's time zone; empty when there is no valid date. */
 export const formatDataHoraDaAtividade = (iso: string | undefined | null): string => {
   const data = iso ? new Date(iso) : null;
   if (!data || Number.isNaN(data.getTime())) return "";
@@ -17,13 +17,13 @@ export const formatDataHoraDaAtividade = (iso: string | undefined | null): strin
 
 type TMudanca = { old_value?: string | null; new_value?: string | null };
 
-/** "Triagem → Em Análise"; sem a etapa de origem gravada, só o destino. */
+/** "Triagem → Em Análise"; without the origin stage recorded, only the destination. */
 export const buildMudancaDeEtapa = ({ old_value, new_value }: TMudanca): string =>
   [old_value, new_value].filter((etapa): etapa is string => !!etapa).join(" → ");
 
 type TAutor = { first_name?: string | null; last_name?: string | null; display_name?: string | null };
 
-/** Nome completo de quem fez; sem nome cadastrado, o nome de exibição. */
+/** Full name of who did it; without a registered name, the display name. */
 export const readNomeDoAutor = (autor: TAutor | undefined | null): string => {
   const completo = [autor?.first_name, autor?.last_name].filter(Boolean).join(" ").trim();
   return completo || autor?.display_name || "";

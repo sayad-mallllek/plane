@@ -4,12 +4,12 @@
  * See the LICENSE file for details.
  */
 
-// As configurações de perfil só existem por aba (/settings/profile/:aba); o
-// endereço "nu" caía no 404, e ele aparece em links copiados e no histórico.
+// Profile settings only exist per tab (/settings/profile/:aba); the bare
+// address used to 404, and it shows up in copied links and in history.
 //
-// Precisa ser um ARQUIVO PRÓPRIO: `mergeRoutes` indexa as rotas pelo caminho do
-// arquivo, então reaproveitar `profile-settings.tsx` (que atende /profile/*)
-// faria uma das duas entradas desaparecer silenciosamente do manifesto.
+// It must be its OWN FILE: `mergeRoutes` indexes routes by file path, so
+// reusing `profile-settings.tsx` (which serves /profile/*) would make one of
+// the two entries silently disappear from the manifest.
 import { redirect } from "react-router";
 
 export const clientLoader = ({ request }: { request: Request }) => {

@@ -1,13 +1,13 @@
 /**
- * Visitas técnicas como o CLIENTE as vê no portal. Puro, sem banco.
+ * Technical visits as the CUSTOMER sees them in the portal. Pure, no database.
  *
- * Paridade com o Service Desk antigo (`service-desk-lista-visitas-tecnicas` e
- * `service-desk-visita-tecnica-relatorio`): três situações, e o relatório em
- * modo leitura. A leitura do banco mora em `visitas-do-cliente.ts`.
+ * Parity with the old Service Desk (`service-desk-lista-visitas-tecnicas` and
+ * `service-desk-visita-tecnica-relatorio`): three statuses, and the report in
+ * read mode. Database reading lives in `visitas-do-cliente.ts`.
  *
- * O ponto de partida é o MESMO serializer da tela interna (`serializeVisit`):
- * aqui só se escolhe o que sai para fora. O que é da equipe (anexos do
- * relatório, anotação de contato, ids de usuário) não aparece.
+ * The starting point is the SAME serializer as the internal screen (`serializeVisit`):
+ * here we only choose what goes out. Anything internal (report
+ * attachments, contact note, user ids) does not appear.
  */
 
 import { inicioDeHoje } from "@utils/prazo";
@@ -20,7 +20,7 @@ export function readSituacaoDeVisita(valor: unknown): SituacaoDeVisita {
   return SITUACOES_DE_VISITA.find((s) => s === valor) ?? "abertas";
 }
 
-/** Cancelada nunca aparece para o cliente; concluída é "efetivada". */
+/** Cancelled never shows to the customer; completed is "completed" (efetivada). */
 const ENCERRADAS = [VISIT_STATUS.CONCLUIDA, VISIT_STATUS.CANCELADA];
 
 const FILTRO_POR_SITUACAO: Record<SituacaoDeVisita, (hoje: Date) => Record<string, unknown>> = {
@@ -32,7 +32,7 @@ const FILTRO_POR_SITUACAO: Record<SituacaoDeVisita, (hoje: Date) => Record<strin
   }),
 };
 
-/** Sempre pela entidade da conta: é a única chave que liga o cliente à visita. */
+/** Always by the account's entity: it is the only key linking the customer to the visit. */
 export function buildWhereDasVisitasDoCliente(
   workspaceId: string,
   entityId: string,
@@ -43,19 +43,19 @@ export function buildWhereDasVisitasDoCliente(
 }
 
 /**
- * O relatório só sai quando a visita foi fechada. "Relatório em Elaboração" é
- * rascunho da equipe, e o cliente leria um texto que ainda vai mudar.
+ * The report only goes out when the visit is closed. "Relatório em Elaboração" (report in progress) is
+ * a team draft, and the customer would read text that is still going to change.
  */
 const COM_RELATORIO: ReadonlySet<number> = new Set([VISIT_STATUS.AGUARDANDO_ASSINATURA, VISIT_STATUS.CONCLUIDA]);
 
-/** Mesmos rótulos e ordem da tela interna (`VISIT_MOTIVOS` do web). */
+/** Same labels and order as the internal screen (`VISIT_MOTIVOS` in the web). */
 const MOTIVOS = [
-  { campo: "mot_commercial", rotulo: "Comercial" },
-  { campo: "mot_update", rotulo: "Atualização" },
-  { campo: "mot_bug_fix", rotulo: "Correção de erros" },
-  { campo: "mot_training", rotulo: "Acompanhamento ou treinamento" },
-  { campo: "mot_improvement", rotulo: "Solicitação de melhoria" },
-  { campo: "mot_other", rotulo: "Outros" },
+  { campo: "mot_commercial", rotulo: "Commercial" },
+  { campo: "mot_update", rotulo: "Update" },
+  { campo: "mot_bug_fix", rotulo: "Bug fix" },
+  { campo: "mot_training", rotulo: "Follow-up or training" },
+  { campo: "mot_improvement", rotulo: "Improvement request" },
+  { campo: "mot_other", rotulo: "Other" },
 ] as const;
 
 type Tecnico = { display_name?: string; first_name?: string; last_name?: string } | null | undefined;
@@ -68,7 +68,7 @@ function buildMotivos(v: Record<string, any>): string[] {
   );
 }
 
-/** A visita serializada pela tela interna, reduzida ao que o cliente pode ler. */
+/** The visit serialized by the internal screen, reduced to what the customer can read. */
 export function buildVisitaDoCliente(v: Record<string, any>) {
   const comRelatorio = COM_RELATORIO.has(v.status);
   return {

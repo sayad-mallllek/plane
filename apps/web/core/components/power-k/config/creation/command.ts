@@ -43,11 +43,11 @@ export const usePowerKCreationCommandsRecord = (): Record<TPowerKCreationCommand
     toggleCreatePageModal,
   } = useCommandPalette();
   // derived values
-  // Criar chamado: a ação e participar de algum sistema.
+  // Create ticket: the action is being in some system.
   const canCreateWorkItem = (ctx: TPowerKContext) =>
     canDo("issue.create", ctx.params.workspaceSlug?.toString()) && joinedProjectIds.length > 0;
   const canCreateProject = (ctx: TPowerKContext) => canDo("project.create", ctx.params.workspaceSlug?.toString());
-  // Criar página, visão, ciclo ou módulo no sistema aberto: a ação e participar dele.
+  // Create page, view, cycle or module in the open system: the action is being in it.
   const canCreateInProject = (ctx: TPowerKContext, action: string) =>
     canDoInProject(action, ctx.params.workspaceSlug?.toString(), ctx.params.projectId?.toString());
   const isWorkspaceCreationDisabled = config?.is_workspace_creation_disabled ?? false;

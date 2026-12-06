@@ -34,7 +34,7 @@ type Props = {
   apiUrl: string;
   session: ChatSession;
   projetos: Opcao[];
-  /** Depois de assumir, concluir ou vincular: a lista de atendimentos recarrega. */
+  /** After taking over, finishing or linking: the service list reloads. */
   onChanged: () => void;
 };
 
@@ -45,10 +45,10 @@ const BOTAO =
 const BOTAO_SECUNDARIO =
   "rounded-md border border-subtle px-3 py-1.5 text-12 text-secondary hover:bg-layer-1 disabled:opacity-50";
 
-const formatData = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR") : "");
+const formatData = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-US") : "");
 
 const toastErro = (e: ErroDaLigacao | undefined, padrao: string) =>
-  setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: e?.detail || padrao });
+  setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: e?.detail || padrao });
 
 function Linha({ rotulo, valor }: { rotulo: string; valor: ReactNode }) {
   if (!valor) return null;
@@ -72,20 +72,20 @@ function DadosDaLigacao({ detalhe }: { detalhe: LigacaoDetalhe }) {
       </div>
       <Linha rotulo="Origem" valor={l.caller} />
       <Linha rotulo="Ramal" valor={l.extension} />
-      <Linha rotulo="Início" valor={formatData(l.started_at)} />
-      <Linha rotulo="Duração" valor={formatDuracao(l.duration_sec)} />
+      <Linha rotulo="Start" valor={formatData(l.started_at)} />
+      <Linha rotulo="Duration" valor={formatDuracao(l.duration_sec)} />
       <Linha
-        rotulo="Quem ligou"
+        rotulo="Who called"
         valor={
           detalhe.responsavel
             ? `${detalhe.responsavel.name}${detalhe.responsavel.entity_name ? `, ${detalhe.responsavel.entity_name}` : ""}`
-            : "Não identificado"
+            : "Not identified"
         }
       />
       {l.recording_url && (
         <audio controls preload="none" src={l.recording_url} className="mt-1 h-8 w-full">
           <a href={l.recording_url} target="_blank" rel="noreferrer">
-            Ouvir gravação
+            Listen to recording
           </a>
         </audio>
       )}
@@ -119,11 +119,11 @@ function FormularioDeConclusao({ slug, detalhe, projetos, api, onDone }: FormPro
         descricao,
         ...(contato ? { contact: { contact_id: contato.id } } : {}),
       });
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Ligação concluída", message: `Protocolo ${session.protocol}.` });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Call finished", message: `Protocol ${session.protocol}.` });
       onDone();
     } catch (e) {
       setErros(groupErrosPorCampo(e as ErroDaLigacao));
-      toastErro(e as ErroDaLigacao, "Não foi possível concluir a ligação.");
+      toastErro(e as ErroDaLigacao, "Could not finish the call.");
     } finally {
       setSalvando(false);
     }
@@ -132,13 +132,13 @@ function FormularioDeConclusao({ slug, detalhe, projetos, api, onDone }: FormPro
   return (
     <div className="space-y-3">
       <div>
-        <p className="mb-1 text-12 font-medium text-secondary">Sistema</p>
+        <p className="mb-1 text-12 font-medium text-secondary">System</p>
         <SelectPesquisavel
           value={projeto}
           onChange={setProjeto}
           opcoes={projetos}
-          placeholder="Selecione o sistema"
-          searchPlaceholder="Buscar sistema"
+          placeholder="Select the system"
+          searchPlaceholder="Search system"
         />
         {erros.project_id && <p className="mt-1 text-11 text-danger-primary">{erros.project_id}</p>}
       </div>
@@ -156,7 +156,7 @@ function FormularioDeConclusao({ slug, detalhe, projetos, api, onDone }: FormPro
       )}
       <div>
         <label htmlFor={`descricao-${session.id}`} className="mb-1 block text-12 font-medium text-secondary">
-          O que o cliente pediu
+          What the customer asked for
         </label>
         <textarea
           id={`descricao-${session.id}`}
@@ -169,7 +169,7 @@ function FormularioDeConclusao({ slug, detalhe, projetos, api, onDone }: FormPro
       </div>
       <div className="flex justify-end">
         <button onClick={onConcluir} disabled={salvando} className={BOTAO}>
-          Concluir ligação
+          Finish call
         </button>
       </div>
     </div>
@@ -210,12 +210,12 @@ function ChamadoDaLigacao({ slug, detalhe, projetos, api, onDone }: FormProps) {
       await api.linkChamado(slug, session.id, { kind: "intake", issue_id: criada.issue?.id ?? criada.id });
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Solicitação criada",
-        message: "O chamado ficou vinculado à ligação.",
+        title: "Request created",
+        message: "The ticket was linked to the call.",
       });
       onDone();
     } catch (e) {
-      toastErro(e as ErroDaLigacao, "Não foi possível criar a solicitação.");
+      toastErro(e as ErroDaLigacao, "Could not create the request.");
     } finally {
       setCriando(false);
     }
@@ -227,21 +227,21 @@ function ChamadoDaLigacao({ slug, detalhe, projetos, api, onDone }: FormProps) {
         value={projeto}
         onChange={setProjeto}
         opcoes={projetos}
-        opcaoVazia={{ value: "", label: "Sistema do chamado" }}
-        searchPlaceholder="Buscar sistema"
+        opcaoVazia={{ value: "", label: "Ticket system" }}
+        searchPlaceholder="Search system"
         className="flex-1"
         buttonClassName="h-8 text-12"
       />
       <button onClick={onCreateSolicitacao} disabled={!projeto || criando} className={BOTAO_SECUNDARIO}>
-        Abrir chamado
+        Open ticket
       </button>
     </div>
   );
 }
 
 /**
- * Painel da ligação do FreePBX na janela do atendimento: dados do PBX, quem
- * ligou, assumir, concluir (sistema, descrição e contato) e abrir o chamado.
+ * FreePBX call panel in the service window: PBX data, who
+ * called, take over, finish (system, description and contact) and open the ticket.
  */
 export function PainelDaLigacao({ slug, apiUrl, session, projetos, onChanged }: Props) {
   const versao = `${session.status}:${session.last_message_at ?? ""}`;
@@ -259,14 +259,14 @@ export function PainelDaLigacao({ slug, apiUrl, session, projetos, onChanged }: 
       await api.assume(slug, session.id);
       done();
     } catch (e) {
-      toastErro(e as ErroDaLigacao, "Não foi possível assumir a ligação.");
+      toastErro(e as ErroDaLigacao, "Could not take over the call.");
     } finally {
       setAssumindo(false);
     }
   };
 
   if (isLoading || !data)
-    return <div className="border-b border-subtle p-4 text-12 text-tertiary">Carregando ligação…</div>;
+    return <div className="border-b border-subtle p-4 text-12 text-tertiary">Loading call…</div>;
 
   const semAtendente = !data.session.assigned_attendant_id && data.session.status !== "closed";
   const concluida = Boolean(data.ligacao?.concluded_at);
@@ -276,7 +276,7 @@ export function PainelDaLigacao({ slug, apiUrl, session, projetos, onChanged }: 
       <DadosDaLigacao detalhe={data} />
       {semAtendente && (
         <button onClick={onAssumir} disabled={assumindo} className={BOTAO}>
-          Assumir ligação
+          Take over call
         </button>
       )}
       {!semAtendente && !concluida && (
@@ -284,7 +284,7 @@ export function PainelDaLigacao({ slug, apiUrl, session, projetos, onChanged }: 
       )}
       {concluida && (
         <div className="space-y-2 rounded-md border border-subtle bg-layer-1 p-3">
-          <p className="text-11 text-tertiary">Concluída em {formatData(data.ligacao!.concluded_at)}</p>
+          <p className="text-11 text-tertiary">Finished at {formatData(data.ligacao!.concluded_at)}</p>
           <p className="text-13 whitespace-pre-wrap text-primary">{data.ligacao!.descricao}</p>
         </div>
       )}

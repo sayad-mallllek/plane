@@ -1,7 +1,7 @@
 /**
- * Troca do e-mail do responsável pelo robô do WhatsApp. O legado gravava o
- * de/para em `responsaveis_emaillog`; aqui o registro é a trilha de auditoria
- * (`entity_contact`, `update`, origem `chat`), sem tabela paralela.
+ * Change of the responsible person's email for the WhatsApp bot. The legacy stored the
+ * from/to in `responsaveis_emaillog`; here the record is the audit trail
+ * (`entity_contact`, `update`, source `chat`), with no parallel table.
  */
 import prisma from "@db";
 import { AUDIT_ACTIONS, AUDIT_ENTITIES, type AuditInput } from "@utils/audit";
@@ -31,11 +31,11 @@ export function createResponsavelEmailService({ dao, audit }: ResponsavelEmailDe
         .trim()
         .toLowerCase();
       if (!EMAIL.test(email)) {
-        throw new FieldValidationError([{ path: "email", message: "E-mail inválido. Confira e envie de novo." }]);
+        throw new FieldValidationError([{ path: "email", message: "Invalid email. Check it and send again." }]);
       }
       const id = String(body.contact_id ?? "");
       const contato = UUID.test(id) ? await dao.findContato(workspaceId, id) : null;
-      if (!contato) throw new NotFoundError("Responsável não encontrado.");
+      if (!contato) throw new NotFoundError("Responsible person not found.");
 
       await dao.saveEmail(contato.id, email);
       const sessao = String(body.session_id ?? "");

@@ -1,7 +1,7 @@
 // Configuration & registry CRUD: bot messages, menu options, flows, queues,
 // queue members, attendant schedules/breaks, contacts, and the WhatsApp provider.
 // All require an authenticated Plane user (the plugin UI further restricts to
-// admin/gestor). "TUDO configurável" lives here.
+// admin/manager). "EVERYTHING configurable" lives here.
 //
 // NOTE: Routes use explicit full paths (not a prefix with :slug param) to avoid
 // an Elysia 1.4.x routing bug where path parameters in plugin prefixes fail to
@@ -16,7 +16,7 @@ import { parseCatalogoDeMotivos } from "@/ciclo-de-vida/encerramento-regras";
 
 const HORARIO = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** Campos do ciclo de vida que chegam por PATCH da config do robô, já tratados. */
+/** Lifecycle fields that arrive via the PATCH of the bot config, already processed. */
 const CAMPOS_DO_CICLO_DE_VIDA: Record<string, (valor: unknown) => unknown> = {
   closeReasons: parseCatalogoDeMotivos,
   activeIdlePromptMessage: (v) => String(v ?? "").trim() || undefined,
@@ -38,13 +38,13 @@ async function requireUser(headers: any, set: any) {
   const user = await resolveAttendant(headers);
   if (!user) {
     set.status = 401;
-    throw Object.assign(new Error("Não autenticado."), { status: 401 });
+    throw Object.assign(new Error("Not authenticated."), { status: 401 });
   }
   return user;
 }
 
-// Configurar o chat é `chat.configurar` na matriz de ações do Plane (lida do
-// banco compartilhado). workspaceId aqui é o SLUG do workspace do Plane.
+// Configuring the chat is `chat.configurar` in the Plane action matrix (read from the
+// shared database). workspaceId here is the SLUG of the Plane workspace.
 const canConfigurar = (slug: string, userId: string): Promise<boolean> =>
   hasChatAction(slug, userId, CHAT_ACTION.CONFIGURAR);
 
@@ -52,14 +52,14 @@ async function requireAdmin(slug: string, headers: any, set: any) {
   const user = await requireUser(headers, set);
   if (!(await canConfigurar(slug, user.id))) {
     set.status = 403;
-    throw Object.assign(new Error("Você não tem permissão para configurar o chat."), { status: 403 });
+    throw Object.assign(new Error("You do not have permission to configure the chat."), { status: 403 });
   }
   return user;
 }
 
 export const configModule = new Elysia()
-  // O erro com `status` (401/403 dos guardas acima) vira `{detail}` aqui também:
-  // testado sozinho, o módulo não herda o onError do app.
+  // An error with `status` (the 401/403 from the guards above) becomes `{detail}` here too:
+  // tested on its own, the module does not inherit the app's onError.
   .onError(({ error, set }) => {
     const status = (error as { status?: number } | null)?.status;
     if (!status) return;
@@ -75,7 +75,7 @@ export const configModule = new Elysia()
     );
   })
   .patch("/workspaces/:slug/config/bot/", async ({ params: { slug }, body, headers, set }: any) => {
-    // Administrar: além das mensagens, aqui se liga o encerramento automático do fim do dia.
+    // Administer: besides messages, this is where automatic end-of-day closing is turned on.
     await requireAdmin(slug, headers, set);
     const b = body ?? {};
     const data: any = {};
@@ -98,7 +98,7 @@ export const configModule = new Elysia()
     Object.assign(data, readCicloDeVida(b));
     if (data.endOfDayTime && !HORARIO.test(data.endOfDayTime)) {
       set.status = 422;
-      return { detail: "Informe o horário do fim do dia no formato HH:MM." };
+      return { detail: "Enter the end-of-day time in HH:MM format." };
     }
     return prisma.botConfig.upsert({ where: { workspaceId: slug }, create: { workspaceId: slug, ...data }, update: data });
   })
@@ -152,7 +152,7 @@ export const configModule = new Elysia()
   .post("/workspaces/:slug/config/flows/", async ({ params: { slug }, body, headers, set }: any) => {
     await requireUser(headers, set);
     const b = body ?? {};
-    return prisma.botFlow.create({ data: { workspaceId: slug, name: b.name ?? "Fluxo", steps: b.steps ?? [] } });
+    return prisma.botFlow.create({ data: { workspaceId: slug, name: b.name ?? "Flow", steps: b.steps ?? [] } });
   })
   .patch("/workspaces/:slug/config/flows/:id/", async ({ params: { id }, body, headers, set }: any) => {
     await requireUser(headers, set);
@@ -176,7 +176,7 @@ export const configModule = new Elysia()
   })
   .post("/workspaces/:slug/config/queues/", async ({ params: { slug }, body, headers, set }: any) => {
     await requireUser(headers, set);
-    return prisma.queue.create({ data: { workspaceId: slug, name: (body as any)?.name ?? "Fila" } });
+    return prisma.queue.create({ data: { workspaceId: slug, name: (body as any)?.name ?? "Queue" } });
   })
   .patch("/workspaces/:slug/config/queues/:id/", async ({ params: { id }, body, headers, set }: any) => {
     await requireUser(headers, set);
@@ -238,7 +238,7 @@ export const configModule = new Elysia()
   .patch("/workspaces/:slug/config/attendants/:userId/visibility/", async ({ params: { slug, userId }, body, headers, set }: any) => {
     const admin = await requireAdmin(slug, headers, set);
     const isInvisible = Boolean((body as any)?.is_invisible);
-    // Esconder um atendente muda quem recebe conversa: fica na trilha quem fez.
+    // Hiding an agent changes who receives conversations: the audit trail records who did it.
     recordChatAudit({
       workspaceSlug: slug,
       sessionId: userId,
@@ -304,7 +304,7 @@ export const configModule = new Elysia()
     if (b.is_active !== undefined) data.isActive = b.is_active;
     if (b.token) data.token = b.token;
     if (b.client_token) data.clientToken = b.client_token;
-    // Vazio desliga a exigência do token no webhook (ver src/webhook/regras.ts).
+    // Empty turns off the token requirement on the webhook (see src/webhook/regras.ts).
     if (b.webhook_token !== undefined) data.webhookToken = String(b.webhook_token ?? "").trim() || null;
     const saved = await prisma.providerConfig.upsert({ where: { workspaceId: slug }, create: { workspaceId: slug, ...data }, update: data });
     return { ok: true, is_active: saved.isActive };

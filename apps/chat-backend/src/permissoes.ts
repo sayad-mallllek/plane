@@ -1,28 +1,28 @@
 /**
- * Permissões do chat pela matriz de ações do Plane (permissões v2).
+ * Chat permissions via the Plane action matrix (permissions v2).
  *
- * O módulo do chat registra as próprias ações no catálogo do api-ts
- * (`apps/api-ts/src/utils/acoes-do-chat.ts`), e a tela de Funções deixa o admin
- * escolher quais funções fazem cada uma. Aqui elas são lidas do banco
- * compartilhado (função gravada + exceções por pessoa):
+ * The chat module registers its own actions in the api-ts catalog
+ * (`apps/api-ts/src/utils/acoes-do-chat.ts`), and the Roles screen lets the admin
+ * choose which roles get each one. Here they are read from the shared
+ * database (saved role + per-person exceptions):
  *
- *  - `chat.atender`          conecta, aparece nas listas, assume e responde.
- *  - `chat.pausar`           pausa e retoma a conversa e o alerta sem resposta.
- *  - `chat.encerrar`         encerra a conversa (REST e WS).
- *  - `chat.abrir_chamado`    vincula o chamado aberto a partir da conversa.
- *  - `chat.transferir`       passa a conversa para outro atendente.
- *  - `chat.ver_todas`        vê as conversas dos outros (lista, gerenciador, ligações).
- *  - `chat.ver_fila`         vê a fila e o robô na lista.
- *  - `chat.relatorios`       painel, monitor, avaliações por atendente, prazos e ligações.
- *  - `chat.ver_avaliacao`    nota e comentário do cliente na conversa (lista, histórico, transcrição).
- *  - `chat.disparo`          dispara mensagens em massa (src/disparo/).
- *  - `chat.configurar`       fila, robô, horários, atendentes e telefonia.
- *  - `chat.frases_do_espaco` edita as frases prontas compartilhadas.
+ *  - `chat.atender`          connects, appears in lists, takes over and replies.
+ *  - `chat.pausar`           pauses and resumes the conversation and the no-reply alert.
+ *  - `chat.encerrar`         closes the conversation (REST and WS).
+ *  - `chat.abrir_chamado`    links the ticket opened from the conversation.
+ *  - `chat.transferir`       hands the conversation over to another agent.
+ *  - `chat.ver_todas`        sees other people's conversations (list, manager, calls).
+ *  - `chat.ver_fila`         sees the queue and the bot in the list.
+ *  - `chat.relatorios`       panel, monitor, ratings per agent, due dates and calls.
+ *  - `chat.ver_avaliacao`    client rating and comment on the conversation (list, history, transcript).
+ *  - `chat.disparo`          sends bulk messages (src/disparo/).
+ *  - `chat.configurar`       queue, bot, schedules, agents and telephony.
+ *  - `chat.frases_do_espaco` edits the shared canned phrases.
  *
- * O container do chat não leva o código do api-ts, então as chaves e a
- * regra de exceção estão repetidas aqui; `tests/permissoes-do-chat.test.ts`
- * compara as duas e quebra se divergirem. Os padrões por função são gravados
- * pelo api-ts no boot. Sem função gravada, o chat nega.
+ * The chat container does not carry the api-ts code, so the keys and the
+ * exception rule are repeated here; `tests/permissoes-do-chat.test.ts`
+ * compares the two and breaks if they diverge. The per-role defaults are saved
+ * by api-ts at boot. Without a saved role, the chat denies.
  */
 
 import prisma from "@db";
@@ -58,7 +58,7 @@ function safeJson(texto: string): unknown {
   }
 }
 
-/** Mesma regra do api-ts (`applyMemberOverrides`), restrita às ações do chat. */
+/** Same rule as api-ts (`applyMemberOverrides`), restricted to the chat actions. */
 export function applyChatOverrides(
   base: readonly string[],
   overrides: { granted: unknown; revoked: unknown }
@@ -70,7 +70,7 @@ export function applyChatOverrides(
 
 type LinhaDePermissao = { permissions: unknown; granted: unknown; revoked: unknown };
 
-/** Ações de chat efetivas de uma associação. Sem função gravada (`null`), nenhuma. */
+/** Effective chat actions of a membership. Without a saved role (`null`), none. */
 export function resolveChatActions(linha: LinhaDePermissao): string[] {
   if (linha.permissions == null) return [];
   return applyChatOverrides(parseList(linha.permissions), { granted: linha.granted, revoked: linha.revoked });
@@ -79,9 +79,9 @@ export function resolveChatActions(linha: LinhaDePermissao): string[] {
 type LinhaDoMembro = LinhaDePermissao & { id: string; name: string };
 
 /**
- * Membros ativos do espaço com a função efetiva de cada um: a vinculada
- * (`workflow_role_id`) ou, sem vínculo, a de mesmo nível, como o `resolveRole`
- * do api-ts. `slug` é o slug do workspace do Plane (o `workspaceId` do chat).
+ * Active workspace members with each one's effective role: the linked one
+ * (`workflow_role_id`) or, without a link, the one of the same level, like `resolveRole`
+ * in api-ts. `slug` is the Plane workspace slug (the chat `workspaceId`).
  */
 async function readMembros(slug: string, userId?: string): Promise<LinhaDoMembro[]> {
   const filtroUsuario = userId ?? null;
@@ -106,7 +106,7 @@ async function readMembros(slug: string, userId?: string): Promise<LinhaDoMembro
     ORDER BY name ASC`) as LinhaDoMembro[];
 }
 
-/** A pessoa tem a ação de chat neste espaço? Banco fora do ar = não. */
+/** Does the person have the chat action in this workspace? Database down = no. */
 export async function hasChatAction(slug: string, userId: string, action: ChatAction): Promise<boolean> {
   try {
     const [linha] = await readMembros(slug, userId);
@@ -120,9 +120,9 @@ export async function hasChatAction(slug: string, userId: string, action: ChatAc
 export type Atendente = { id: string; name: string };
 
 /**
- * Todo mundo do espaço que atende (`chat.atender`), em ordem alfabética. Fonte
- * única das listas de atendentes (transferência, fila). Banco fora do ar
- * devolve lista vazia: tela sem opção, não tela com a equipe errada.
+ * Everyone in the workspace who serves (`chat.atender`), in alphabetical order. Single
+ * source of the agent lists (transfer, queue). Database down
+ * returns an empty list: a screen with no options, not a screen with the wrong team.
  */
 export async function listAtendentes(slug: string): Promise<Atendente[]> {
   try {

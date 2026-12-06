@@ -33,7 +33,7 @@ export const IssueEntitySelect = observer(function IssueEntitySelect({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
-  // Lista compartilhada (cache do SWR): a inativa vem do próprio chamado.
+  // Shared list (SWR cache): the inactive one comes from the ticket itself.
   const { entities = [], isLoading: loading } = useEntities(workspaceSlug);
 
   const currentEntityId = (issue as any)?.entity_id as string | null | undefined;
@@ -82,7 +82,7 @@ export const IssueEntitySelect = observer(function IssueEntitySelect({
         )}
       >
         <Building2 className="text-secondary-text h-3.5 w-3.5 shrink-0" />
-        <span className="grow truncate">{selectedEntity ? selectedEntity.name : "Adicionar entidade"}</span>
+        <span className="grow truncate">{selectedEntity ? selectedEntity.name : "Add entity"}</span>
         {selectedEntity && !disabled && (
           <span
             role="button"
@@ -106,16 +106,16 @@ export const IssueEntitySelect = observer(function IssueEntitySelect({
               autoFocus
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar entidade..."
+              placeholder="Search entity..."
               className="placeholder:text-secondary-text w-full bg-transparent text-body-xs-regular outline-none"
             />
           </div>
 
           <div className="max-h-48 overflow-y-auto py-1">
-            {loading && <div className="text-secondary-text px-3 py-2 text-body-xs-regular">Carregando...</div>}
+            {loading && <div className="text-secondary-text px-3 py-2 text-body-xs-regular">Loading...</div>}
 
             {!loading && filtered.length === 0 && (
-              <div className="text-secondary-text px-3 py-2 text-body-xs-regular">Nenhuma entidade encontrada.</div>
+              <div className="text-secondary-text px-3 py-2 text-body-xs-regular">No entities found.</div>
             )}
 
             {!loading && currentEntityId && (
@@ -125,7 +125,7 @@ export const IssueEntitySelect = observer(function IssueEntitySelect({
                 className="text-secondary-text flex w-full items-center gap-2 px-3 py-1.5 text-body-xs-regular hover:bg-surface-2"
               >
                 <X className="h-3 w-3" />
-                Remover entidade
+                Remove entity
               </button>
             )}
 

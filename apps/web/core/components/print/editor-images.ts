@@ -1,7 +1,7 @@
 /**
- * O editor grava a imagem como `<image-component src="<id do asset>">`, uma tag
- * própria que o navegador não desenha e o sanitizador da impressão descarta.
- * Aqui ela vira um `<img>` comum com a URL do asset, antes de sanitizar.
+ * The editor stores the image as `<image-component src="<asset id>">`, a custom
+ * tag that the browser does not render and the print sanitizer drops.
+ * Here it becomes a plain `<img>` with the asset URL, before sanitizing.
  */
 
 const IMAGE_COMPONENT = /<image-component\b([^>]*?)\/?>(?:\s*<\/image-component>)?/gi;

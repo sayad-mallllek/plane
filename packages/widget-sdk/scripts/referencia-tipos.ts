@@ -1,7 +1,7 @@
 /**
- * Formato do `referencia.json`, a referência do SDK gerada do código por
- * `scripts/gerar-referencia.ts`. A página de desenvolvedores do web lê este
- * arquivo; mudar o formato aqui pede mudar a página junto.
+ * Format of `referencia.json`, the SDK reference generated from the code by
+ * `scripts/gerar-referencia.ts`. The web developer page reads this
+ * file; changing the format here requires changing the page too.
  */
 
 export type TParametroDaReferencia = { nome: string; tipo: string; opcional: boolean; descricao: string };
@@ -13,7 +13,7 @@ export type TFuncaoDaReferencia = {
   parametros: TParametroDaReferencia[];
   retorno: { tipo: string; descricao: string };
   exemplo: string;
-  /** Permissão do manifesto que a chamada exige; vazio quando não exige nenhuma. */
+  /** Manifest permission the call requires; empty when it requires none. */
   permissao: string;
 };
 
@@ -32,7 +32,7 @@ export type TTipoDaReferencia = {
   /** `interface X<T>` ou `type X = ...`. */
   definicao: string;
   campos: TCampoDaReferencia[];
-  /** Valores aceitos, quando o tipo é uma união de literais. */
+  /** Accepted values, when the type is a union of literals. */
   valores: string[];
 };
 
@@ -48,12 +48,12 @@ export type TReferencia = {
     nome: string;
     versao: string;
     descricao: string;
-    /** URL git do repositório (campo `repository.url` do package.json). */
+    /** Git URL of the repository (`repository.url` field of package.json). */
     repositorio: string;
-    /** Pasta do pacote dentro do repositório. */
+    /** Package folder within the repository. */
     diretorio: string;
   };
-  /** Todos os exports públicos do pacote, em ordem alfabética. */
+  /** All public exports of the package, in alphabetical order. */
   exports: string[];
   funcoes: TFuncaoDaReferencia[];
   hooks: TFuncaoDaReferencia[];

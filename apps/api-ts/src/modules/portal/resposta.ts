@@ -1,35 +1,35 @@
 /**
- * A resposta ao cliente quando o chamado que ele abriu é concluído.
+ * The reply to the customer when the ticket they opened is completed.
  *
- * Quem abre pelo portal some do processo: a equipe trabalha dentro do Plane e o
- * portal do cliente só mostra a etiqueta de situação. Ver "Concluído" sem uma
- * palavra é exatamente a reclamação — então, ao concluir um chamado que NASCEU
- * no portal, alguém precisa escrever o retorno.
+ * Whoever opens through the portal disappears from the process: the team works inside Plane and the
+ * customer portal only shows the status label. Seeing "Concluído" without a single
+ * word is exactly the complaint, so when completing a ticket that WAS BORN
+ * in the portal, someone needs to write the follow-up.
  *
- * ## Onde a resposta mora (sem coluna nova)
+ * ## Where the reply lives (no new column)
  *
- * `portal_requests` liga conta ↔ chamado e não tem onde guardar texto. Em vez de
- * ganhar coluna, a resposta é um COMENTÁRIO do próprio chamado, marcado com
- * `externalSource = "portal_resposta"` e `access = "EXTERNAL"` — a mesma marca
- * de origem que `@utils/intake-replication` já usa para não duplicar cópia.
- * Vêm de graça: o texto (`commentHtml`/`commentStripped`), quem respondeu
- * (`actorId`) e quando (`createdAt`) — e a equipe lê no histórico do chamado
- * exatamente o que foi dito ao cliente, que é o que ela precisa antes de
- * responder de novo.
+ * `portal_requests` links account to ticket and has nowhere to store text. Instead of
+ * gaining a column, the reply is a COMMENT on the ticket itself, marked with
+ * `externalSource = "portal_resposta"` and `access = "EXTERNAL"`, the same origin
+ * mark that `@utils/intake-replication` already uses to avoid duplicating a copy.
+ * These come for free: the text (`commentHtml`/`commentStripped`), who replied
+ * (`actorId`) and when (`createdAt`), and the team reads in the ticket history
+ * exactly what was said to the customer, which is what it needs before
+ * replying again.
  *
- * "Não vou responder" é um `issue_activities` com `field = "portal_resposta"` e
- * `newValue = "dispensada"`. Campo desconhecido não desenha nada na trilha da
- * tela (o `AdditionalActivityRoot` do web devolve vazio), então serve de marca
- * silenciosa com autor e data.
+ * "I will not reply" is an `issue_activities` row with `field = "portal_resposta"` and
+ * `newValue = "dispensada"`. An unknown field draws nothing in the screen's
+ * trail (the web `AdditionalActivityRoot` returns empty), so it works as a
+ * silent mark with author and date.
  *
- * ## Por que a pendência é DERIVADA, e não gravada por quem conclui
+ * ## Why the pending state is DERIVED, not recorded by whoever completes
  *
- * Concluir acontece por muitos caminhos — arrastar no quadro, trocar o estado no
- * detalhe, no peek, na planilha, pela triagem, pelo item de triagem, em massa,
- * pela API. Se a pendência fosse um carimbo gravado na conclusão, cada caminho
- * seria uma chance de esquecer o carimbo. Aqui ela é uma CONSULTA: origem
- * portal + estado do grupo `completed` + sem resposta + sem dispensa. Nenhum
- * caminho fica de fora porque nenhum caminho precisa colaborar.
+ * Completing happens through many paths: dragging on the board, changing the state in the
+ * detail, in the peek, in the spreadsheet, through triage, through the triage item, in bulk,
+ * through the API. If the pending state were a stamp written at completion, every path
+ * would be a chance to forget the stamp. Here it is a QUERY: portal origin
+ * + state in the `completed` group + no reply + no dismissal. No path
+ * is left out because no path needs to cooperate.
  */
 
 import type { Prisma } from "@prisma/client";
@@ -38,22 +38,22 @@ import { AUDIT_ACTIONS, AUDIT_ENTITIES, recordAudit } from "@utils/audit";
 import { publishRealtime } from "@utils/realtime";
 import { limparTextoDoCliente, textoSemMarcacao } from "@modules/portal/texto-rico";
 
-/** Marca que separa a resposta ao cliente de qualquer outro comentário do chamado. */
+/** Mark that separates the reply to the customer from any other comment on the ticket. */
 export const MARCA_DA_RESPOSTA = "portal_resposta";
 
-/** `newValue` da marca de "concluí sem responder". */
+/** `newValue` of the "completed without replying" mark. */
 export const DISPENSADA = "dispensada";
 
 /**
- * A marca que a resposta (ou a dispensa) ganha quando o CLIENTE reabre a
- * solicitação. A fila de pendências e o "já respondido" olham só a marca
- * vigente: sem trocar a marca, o chamado reaberto e concluído de novo nunca
- * voltaria a pedir resposta. O texto continua no chamado e na conversa do
- * portal, como histórico.
+ * The mark that the reply (or the dismissal) gets when the CUSTOMER reopens the
+ * request. The pending queue and the "already answered" check look only at the current
+ * mark: without changing the mark, a ticket reopened and completed again would never
+ * ask for a reply again. The text stays on the ticket and in the portal
+ * conversation, as history.
  */
 export const MARCA_DA_RESPOSTA_ANTERIOR = "portal_resposta_anterior";
 
-/** Grupo de estado que conta como conclusão (ver `packages/constants/src/state.ts`). */
+/** State group that counts as completion (see `packages/constants/src/state.ts`). */
 const GRUPO_CONCLUIDO = "completed";
 
 const LIMITE = { resposta: 20000, motivo: 500, lista: 20 } as const;
@@ -71,11 +71,11 @@ function escapar(texto: string): string {
 }
 
 /**
- * O que a equipe digitou vira HTML aqui, escapado.
+ * What the team typed becomes HTML here, escaped.
  *
- * A resposta é conteúdo que sai da aplicação para fora: aceitar HTML pronto do
- * navegador seria aceitar marcação de terceiro no portal do cliente. O texto
- * entra como texto e a formatação se resume a parágrafo e quebra de linha.
+ * The reply is content that leaves the application: accepting ready-made HTML from the
+ * browser would mean accepting third-party markup in the customer portal. The text
+ * goes in as text and the formatting is reduced to paragraph and line break.
  */
 function paraHtml(texto: string): string {
   const paragrafos = texto
@@ -87,16 +87,16 @@ function paraHtml(texto: string): string {
 }
 
 function nomeDeQuemRespondeu(actor: { displayName: string; firstName: string; lastName: string } | null): string {
-  if (!actor) return "Equipe de atendimento";
+  if (!actor) return "Support team";
   const completo = `${actor.firstName} ${actor.lastName}`.trim();
-  return actor.displayName || completo || "Equipe de atendimento";
+  return actor.displayName || completo || "Support team";
 }
 
 /**
- * A resposta como o CLIENTE a lê: texto puro, autor e data.
+ * The reply as the CUSTOMER reads it: plain text, author and date.
  *
- * Texto puro de propósito — a página do portal não renderiza HTML de lugar
- * nenhum, e o que sai daqui é escrito por gente, não por editor.
+ * Plain text on purpose: the portal page does not render HTML anywhere,
+ * and what comes out of here is written by people, not by an editor.
  */
 export function serializarResposta(comentarios: any[] | undefined) {
   const resposta = comentarios?.[0];
@@ -108,7 +108,7 @@ export function serializarResposta(comentarios: any[] | undefined) {
   };
 }
 
-/** Chamado concluído, de origem portal, sem resposta e sem dispensa. */
+/** Completed ticket, portal origin, with no reply and no dismissal. */
 const AGUARDANDO_RESPOSTA = {
   deletedAt: null,
   archivedAt: null,
@@ -127,26 +127,26 @@ const PENDENTE_INCLUDE = {
       projectId: true,
       project: { select: { id: true, name: true, identifier: true } },
       state: { select: { name: true } },
-      // A conta do portal, quando a solicitação veio de lá.
+      // The portal account, when the request came from there.
       portalRequest: { select: { account: { select: { name: true } } } },
     },
   },
 } as const;
 
 /**
- * Nome de quem espera a resposta: a conta do portal ou quem abriu a solicitação.
+ * Name of whoever is waiting for the reply: the portal account or whoever opened the request.
  *
- * `IntakeIssue` guarda só o id de quem abriu, sem relação com `users` — daí os
- * nomes virem prontos de fora, resolvidos numa consulta só para a lista inteira
- * em vez de uma por linha.
+ * `IntakeIssue` stores only the id of who opened it, with no relation to `users`, hence the
+ * names come ready from outside, resolved in a single query for the whole list
+ * instead of one per row.
  */
 function nomeDeQuemEspera(solicitacao: any, nomes: Map<string, string>): string {
   const conta = solicitacao.issue?.portalRequest?.account?.name;
   if (conta) return conta;
-  return nomes.get(solicitacao.createdById ?? "") ?? "Quem abriu a solicitação";
+  return nomes.get(solicitacao.createdById ?? "") ?? "Requester";
 }
 
-/** Os nomes de quem abriu cada solicitação, numa consulta só. */
+/** The names of whoever opened each request, in a single query. */
 async function nomesDeQuemAbriu(ids: (string | null)[]): Promise<Map<string, string>> {
   const unicos = [...new Set(ids.filter((id): id is string => Boolean(id)))];
   if (!unicos.length) return new Map();
@@ -157,7 +157,7 @@ async function nomesDeQuemAbriu(ids: (string | null)[]): Promise<Map<string, str
   return new Map(
     pessoas.map((p) => {
       const completo = `${p.firstName ?? ""} ${p.lastName ?? ""}`.trim();
-      return [p.id, p.displayName || completo || p.email || "Quem abriu a solicitação"];
+      return [p.id, p.displayName || completo || p.email || "Requester"];
     })
   );
 }
@@ -172,20 +172,20 @@ function serializarPendente(solicitacao: any, nomes: Map<string, string>) {
     sistema: chamado.project?.name ?? "",
     estado: chamado.state?.name ?? "",
     cliente: nomeDeQuemEspera(solicitacao, nomes),
-    // A tela promete coisas diferentes conforme a origem: o portal mostra na
-    // conta do cliente, as demais avisam quem abriu.
+    // The screen promises different things depending on the origin: the portal shows it in the
+    // customer account, the others notify whoever opened it.
     origem: solicitacao.source ?? "in-app",
     concluido_em: chamado.updatedAt?.toISOString() ?? null,
   };
 }
 
 /**
- * O que ESTE usuário precisa responder.
+ * What THIS user needs to reply to.
  *
- * Recorte por responsável, não pelo espaço inteiro: quem muda o estado de um
- * chamado já entra como responsável dele (ver o PATCH do chamado), então quem
- * concluiu está sempre nesta lista — e quem não tem nada a ver com o chamado
- * não recebe janela nenhuma.
+ * Scoped by assignee, not the whole workspace: whoever changes the state of a
+ * ticket already becomes its assignee (see the ticket PATCH), so whoever
+ * completed it is always in this list, and whoever has nothing to do with the ticket
+ * gets no dialog at all.
  */
 export async function respostasPendentes(workspaceId: string, userId: string) {
   const solicitacoes = await prisma.intakeIssue.findMany({
@@ -209,12 +209,12 @@ export async function respostasPendentes(workspaceId: string, userId: string) {
 export type PedidoAResponder = Awaited<ReturnType<typeof pedidoAResponder>>;
 
 /**
- * A solicitação por trás de um chamado — `null` quando o chamado não nasceu de uma.
+ * The request behind a ticket, or `null` when the ticket was not born from one.
  *
- * `IntakeIssue.issueId` é opcional no banco (apagar o chamado deixava o vínculo
- * apontando para o nada), então a solicitação sem chamado é filtrada AQUI, uma
- * vez só. Sem isso, cada uso adiante teria de repetir a verificação — ou pior,
- * calar o compilador com `!` e quebrar em produção no dia em que aparecer uma.
+ * `IntakeIssue.issueId` is optional in the database (deleting the ticket left the link
+ * pointing at nothing), so a request without a ticket is filtered HERE, once.
+ * Without that, every later use would have to repeat the check, or worse,
+ * silence the compiler with `!` and break in production the day one shows up.
  */
 export async function pedidoAResponder(workspaceId: string, issueId: string) {
   const solicitacao = await prisma.intakeIssue.findFirst({
@@ -236,7 +236,7 @@ export async function pedidoAResponder(workspaceId: string, issueId: string) {
   return { ...solicitacao, issue: solicitacao.issue };
 }
 
-/** Já foi respondido (ou explicitamente dispensado)? */
+/** Has it been answered (or explicitly dismissed)? */
 export async function jaResolvido(issueId: string): Promise<boolean> {
   const [resposta, dispensa] = await Promise.all([
     prisma.issueComment.findFirst({
@@ -251,7 +251,7 @@ export async function jaResolvido(issueId: string): Promise<boolean> {
   return Boolean(resposta || dispensa);
 }
 
-/** O chamado está concluído? Só aí faz sentido responder ao cliente. */
+/** Is the ticket completed? Only then does it make sense to reply to the customer. */
 export function estaConcluido(pedido: { issue: { state: { group: string } | null } }): boolean {
   return pedido.issue.state?.group === GRUPO_CONCLUIDO;
 }
@@ -265,15 +265,15 @@ type Contexto = {
 };
 
 /**
- * Grava a resposta ao cliente e a devolve já no formato que o portal lê.
+ * Saves the reply to the customer and returns it already in the format the portal reads.
  *
- * A resposta nasce como comentário EXTERNO do chamado: a equipe vê no histórico
- * o que foi dito para fora, e o cliente vê no portal a mesma coisa.
+ * The reply is born as an EXTERNAL comment on the ticket: the team sees in the history
+ * what was said outwards, and the customer sees the same thing in the portal.
  */
 /**
- * A resposta como foi escrita: no editor rico (HTML) ou em texto puro. O HTML
- * passa pela mesma lista de permissão do portal (`limparTextoDoCliente`): vai
- * para fora, e nenhuma marcação de quem escreveu chega ao cliente sem peneira.
+ * The reply as written: in the rich editor (HTML) or in plain text. The HTML
+ * goes through the same allow list as the portal (`limparTextoDoCliente`): it goes
+ * outside, and no markup from the writer reaches the customer unfiltered.
  */
 export type RespostaEscrita = { texto: string; html: string };
 
@@ -301,7 +301,7 @@ export async function registrarResposta(ctx: Contexto & { resposta: RespostaEscr
       workspaceId: chamado.workspaceId,
       projectId: chamado.projectId,
       commentHtml: html,
-      // O texto puro (no texto puro, com as quebras de linha): é ele que o resumo do portal mostra.
+      // The plain text (with line breaks): it is what the portal summary shows.
       commentStripped: texto,
       access: "EXTERNAL",
       externalSource: MARCA_DA_RESPOSTA,
@@ -331,8 +331,8 @@ export async function registrarResposta(ctx: Contexto & { resposta: RespostaEscr
     actor: autor.id,
   });
 
-  // LGPD: conteúdo saindo da aplicação para uma pessoa de fora. Fica registrado
-  // quem escreveu, para qual conta foi e o tamanho — nunca o texto em si.
+  // LGPD: content leaving the application to an outside person. What is recorded is
+  // who wrote it, which account it went to and the size, never the text itself.
   recordAudit({
     workspaceId: chamado.workspaceId,
     entity: AUDIT_ENTITIES.ISSUE,
@@ -350,21 +350,21 @@ export async function registrarResposta(ctx: Contexto & { resposta: RespostaEscr
     },
   });
 
-  // Quem abriu a solicitação pelo portal lê a resposta lá. Quem abriu por
-  // dentro — o atendimento repassando um pedido do telefone, alguém do time —
-  // não tem portal nenhum para abrir: precisa do sino.
+  // Whoever opened the request through the portal reads the reply there. Whoever opened it from
+  // inside (support relaying a phone request, someone on the team)
+  // has no portal to open: they need the bell.
   await avisarQuemPediu({ solicitacao: pedido, autorId: autor.id, texto });
 
   return serializarResposta([comentario]);
 }
 
 /**
- * Acende o sino de quem abriu a solicitação.
+ * Lights up the bell of whoever opened the request.
  *
- * Só para origem que NÃO é portal — no portal a resposta aparece na conta do
- * cliente, e mandar notificação para uma conta que não é usuário do Plane não
- * existe. Também não avisa quem respondeu a si mesmo: abrir e resolver o
- * próprio pedido é rotina, e o sino nesse caso é só barulho.
+ * Only for origins that are NOT the portal: in the portal the reply appears in the customer
+ * account, and sending a notification to an account that is not a Plane user
+ * does not exist. It also does not notify someone who replied to themselves: opening and resolving
+ * your own request is routine, and the bell in that case is just noise.
  */
 async function avisarQuemPediu(opts: {
   solicitacao: NonNullable<PedidoAResponder>;
@@ -391,7 +391,7 @@ async function avisarQuemPediu(opts: {
       issueId: chamado.id,
       receiverId: destinatario,
       actorId: autorId,
-      title: "Resposta da sua solicitação",
+      title: "Reply to your request",
       message: texto.slice(0, 200),
       entity: "issue",
       entityId: chamado.id,
@@ -407,10 +407,10 @@ async function avisarQuemPediu(opts: {
 }
 
 /**
- * Registra que o chamado foi concluído SEM resposta ao cliente.
+ * Records that the ticket was completed WITHOUT a reply to the customer.
  *
- * Não é o mesmo que "ninguém perguntou": é uma decisão de alguém, com nome e
- * hora, e some da fila de pendências para não virar alarme permanente.
+ * It is not the same as "nobody asked": it is someone's decision, with name and
+ * time, and it leaves the pending queue so it does not become a permanent alarm.
  */
 export async function dispensarResposta(ctx: Contexto & { motivo?: string }) {
   const { pedido, autor, headers } = ctx;
@@ -427,7 +427,7 @@ export async function dispensarResposta(ctx: Contexto & { motivo?: string }) {
       field: MARCA_DA_RESPOSTA,
       newValue: DISPENSADA,
       oldValue: motivo || null,
-      comment: "concluiu sem responder ao cliente",
+      comment: "completed without replying to the customer",
       epoch: Date.now(),
     },
   });
@@ -452,8 +452,8 @@ export async function dispensarResposta(ctx: Contexto & { motivo?: string }) {
 }
 
 /**
- * Arquiva a resposta e a dispensa vigentes: o cliente reabriu, e a próxima
- * conclusão tem de pedir retorno de novo. Ver `MARCA_DA_RESPOSTA_ANTERIOR`.
+ * Archives the current reply and dismissal: the customer reopened, and the next
+ * completion has to ask for a reply again. See `MARCA_DA_RESPOSTA_ANTERIOR`.
  */
 export async function archiveRespostaVigente(tx: Prisma.TransactionClient, issueId: string): Promise<void> {
   await tx.issueComment.updateMany({

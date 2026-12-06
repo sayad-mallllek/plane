@@ -1,10 +1,10 @@
 /**
- * Painel do mapa: junta as entidades do espaço, os chamados abertos de cada
- * uma, os backups atrasados e a situação dos servidores, e devolve os pontos
- * que a TV desenha.
+ * Map panel: joins the workspace entities, the open tickets of each
+ * one, the overdue backups and the server status, and returns the points
+ * the TV draws.
  *
- * As fontes de backup e de status de servidor são INJETADAS: sem banco legado
- * nem gateway configurados, elas devolvem lista vazia e o mapa continua de pé.
+ * The backup and server status sources are INJECTED: without a legacy database
+ * or a configured gateway, they return an empty list and the map stays up.
  */
 
 import { buildBackupsAtrasados } from "@modules/painel-tv/backups/atrasados";
@@ -23,8 +23,8 @@ export type MapaDeps = {
 };
 
 /**
- * As fontes do ambiente, resolvidas uma vez. Cada uma decide sozinha se tem
- * como responder (variável de ambiente configurada) ou se é a vazia.
+ * The environment sources, resolved once. Each one decides on its own whether it can
+ * answer (environment variable configured) or whether it is the empty one.
  */
 const padrao: MapaDeps = {
   backups: createFonteDeBackups(),
@@ -81,7 +81,7 @@ export async function findMapa(workspaceId: string, deps: Partial<MapaDeps> = {}
   };
 }
 
-/** Só para teste: fontes vazias, sem MySQL e sem gateway. */
+/** For tests only: empty sources, no MySQL and no gateway. */
 export const DEPS_SEM_FONTES: Pick<MapaDeps, "backups" | "servidores"> = {
   backups: FONTE_VAZIA,
   servidores: FONTE_DE_STATUS_VAZIA,

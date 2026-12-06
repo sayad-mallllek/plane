@@ -1,11 +1,11 @@
 /**
- * Pipeline de envio de um bundle de plugin (.zip), compartilhado pelas DUAS
- * portas de entrada: a rota global `POST /plugins/` (chave de API do TI) e a
- * tela de Configurações > Plugins (`POST /workspaces/:slug/plugins/`).
+ * Upload pipeline for a plugin bundle (.zip), shared by BOTH entry
+ * points: the global route `POST /plugins/` (IT API key) and the
+ * Settings > Plugins screen (`POST /workspaces/:slug/plugins/`).
  *
- * Um lugar só porque as duas precisam do mesmo cuidado: resolver a ação ANTES
- * de gravar o pacote (senão uma versão recusada sobrescreveria o bundle em uso)
- * e registrar uma linha por versão no histórico.
+ * One place only because both need the same care: resolve the action BEFORE
+ * writing the package (otherwise a refused version would overwrite the bundle in use)
+ * and record one row per version in the history.
  */
 import prisma from "@db";
 import { pluginStorage } from "@utils/plugin-storage";
@@ -36,9 +36,9 @@ const buildPluginData = ({ manifest, rawManifest, entryFilename, storageKey }: I
   storageKey,
 });
 
-// Cadastro novo e reenvio depois de excluir entram ativos (upload por admin/TI não
-// passa por aprovação). Atualização de versão mantém o status atual: um plugin
-// desativado pelo admin da instância não volta sozinho com o upload do TI.
+// A new registration and a re-upload after deletion come in active (an upload by admin/IT does not
+// go through approval). A version update keeps the current status: a plugin
+// disabled by the instance admin does not come back on its own with the IT upload.
 const SAVE_PLUGIN_POR_ACAO: Record<
   PluginUploadAcao,
   (tx: Prisma.TransactionClient, upload: IPluginUpload) => Promise<Plugin>
@@ -56,7 +56,7 @@ const SAVE_PLUGIN_POR_ACAO: Record<
     }),
 };
 
-// `plugin.upload` continua sendo o nome do cadastro novo nos logs já existentes.
+// `plugin.upload` remains the name of a new registration in the existing logs.
 const AUDIT_ACTION_POR_ACAO: Record<PluginUploadAcao, string> = {
   [PLUGIN_UPLOAD_ACAO.CREATE]: "plugin.upload",
   [PLUGIN_UPLOAD_ACAO.UPGRADE]: "plugin.upgrade",
@@ -82,7 +82,7 @@ export function auditLog(action: string, userId: string, pluginId?: string, meta
   );
 }
 
-/** Uma linha por versão: o reenvio de uma versão que já passou por aqui atualiza a linha dela. */
+/** One row per version: re-uploading a version that was already here updates its row. */
 async function savePluginVersion(tx: Prisma.TransactionClient, pluginId: string, upload: IPluginUpload) {
   const data = {
     storageKey: upload.storageKey,
@@ -96,16 +96,16 @@ async function savePluginVersion(tx: Prisma.TransactionClient, pluginId: string,
 
 export interface IPluginBundleSalvo {
   plugin: Plugin;
-  /** 201 no cadastro novo, 200 na atualização e no reenvio. */
+  /** 201 on a new registration, 200 on update and re-upload. */
   status: number;
 }
 
-/** Lê o .zip, valida o manifesto, grava os arquivos e cadastra (ou atualiza) o plugin. */
+/** Reads the .zip, validates the manifest, writes the files and registers (or updates) the plugin. */
 export async function savePluginBundle(zipBuffer: Buffer, userId: string): Promise<IPluginBundleSalvo> {
   const { manifest: rawManifest, entryBuffer, entryFilename, files } = extractPluginZip(zipBuffer);
   const manifest = validatePluginManifest(rawManifest);
 
-  // Slug já cadastrado (mesmo excluído): atualiza ou reativa em vez de criar.
+  // Slug already registered (even deleted): update or reactivate instead of creating.
   const cadastrado = await prisma.plugin.findUnique({ where: { slug: manifest.slug } });
   const acao = resolvePluginUploadAcao(cadastrado, manifest.version, manifest.slug);
 

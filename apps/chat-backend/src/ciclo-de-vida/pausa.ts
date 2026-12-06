@@ -1,12 +1,12 @@
 /**
- * Pausa do atendimento (`popChatAt_pausachat.php` do SAC).
+ * Conversation pause (`popChatAt_pausachat.php` of the SAC).
  *
- * Ainda faz sentido com o widget em WebSocket: a conversa do site já sobrevive
- * a recarregar a página (`/sessions/active/` devolve a sessão aberta do
- * navegador), mas sem a pausa a inatividade encerraria em 20 minutos quem foi
- * buscar um documento e volta amanhã. Pausada, a conversa sai da regra de
- * inatividade; o cliente que volta a escrever retoma sozinho; quem não volta em
- * 3 dias é abandono do tipo 4.
+ * It still makes sense with the WebSocket widget: the site conversation already survives
+ * a page reload (`/sessions/active/` returns the browser's open
+ * session), but without the pause inactivity would close after 20 minutes on whoever went
+ * to fetch a document and comes back tomorrow. Paused, the conversation leaves the
+ * inactivity rule; a customer who writes again resumes on their own; whoever does not return in
+ * 3 days is abandonment of type 4.
  */
 
 import prisma from "@db";
@@ -17,10 +17,10 @@ import { persistAndBroadcast } from "@/messages";
 import { runInSequence } from "@/sequencia";
 import { sendToWorkspace } from "@/ws/hub";
 
-const AVISO_DE_PAUSA = "Atendimento em pausa. Quando puder, é só escrever aqui para continuar.";
-const AVISO_DE_RETOMADA = "Atendimento retomado.";
+const AVISO_DE_PAUSA = "Conversation paused. When you can, just write here to continue.";
+const AVISO_DE_RETOMADA = "Conversation resumed.";
 const ENCERRAMENTO_DA_PAUSA =
-  "Atendimento encerrado porque a conversa ficou em pausa por mais de 3 dias. Protocolo: {protocol}";
+  "Conversation closed because it stayed paused for more than 3 days. Protocol: {protocol}";
 
 async function setStatus(
   sessionId: string,
@@ -39,15 +39,15 @@ async function setStatus(
   return true;
 }
 
-/** Só conversa em atendimento pausa. Devolve se pausou. */
+/** Only a conversation in service pauses. Returns whether it paused. */
 export const pauseAtendimento = (sessionId: string) =>
   setStatus(sessionId, "active", { status: "paused", pausedAt: new Date() }, AVISO_DE_PAUSA);
 
-/** Volta ao atendimento: pelo atendente ou pela mensagem do cliente. */
+/** Goes back to service: by the agent or by the client message. */
 export const resumeAtendimento = (sessionId: string) =>
   setStatus(sessionId, "paused", { status: "active", pausedAt: null }, AVISO_DE_RETOMADA);
 
-/** Uma passada do timer. `workspaceId` restringe a um espaço (testes). */
+/** One pass of the timer. `workspaceId` restricts to one workspace (tests). */
 export async function runPausasVencidas(agora = Date.now(), workspaceId?: string) {
   const pausadas = await prisma.chatSession.findMany({
     where: { status: "paused", ...(workspaceId ? { workspaceId } : {}) },

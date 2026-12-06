@@ -11,27 +11,27 @@ import { notificationsApi } from "./api/notifications";
 import { uiApi } from "./api/ui";
 import type { SDKInitOptions } from "./types";
 
-/** O SDK inicializado, também disponível em `window.WidgetSDK`. */
+/** The initialized SDK, also available at `window.WidgetSDK`. */
 export interface WidgetSDKInstance {
-  /** Id do widget com que o SDK foi inicializado. */
+  /** Id of the widget the SDK was initialized with. */
   __widgetId: string;
-  /** O mesmo que `workerItemsApi`. */
+  /** Same as `workerItemsApi`. */
   workerItems: typeof workerItemsApi;
-  /** O mesmo que `intakesApi`. */
+  /** Same as `intakesApi`. */
   intakes: typeof intakesApi;
-  /** O mesmo que `actionsApi`. */
+  /** Same as `actionsApi`. */
   actions: typeof actionsApi;
-  /** O mesmo que `statsApi`. */
+  /** Same as `statsApi`. */
   stats: typeof statsApi;
-  /** O mesmo que `usersApi`. */
+  /** Same as `usersApi`. */
   users: typeof usersApi;
-  /** O mesmo que `entitiesApi`. */
+  /** Same as `entitiesApi`. */
   entities: typeof entitiesApi;
-  /** O mesmo que `storageApi`. */
+  /** Same as `storageApi`. */
   storage: typeof storageApi;
-  /** O mesmo que `notificationsApi`. */
+  /** Same as `notificationsApi`. */
   notifications: typeof notificationsApi;
-  /** O mesmo que `uiApi`. */
+  /** Same as `uiApi`. */
   ui: typeof uiApi;
 }
 
@@ -42,12 +42,12 @@ declare global {
 }
 
 /**
- * Configura o SDK: origem da plataforma, id do widget (cabeçalho X-Widget-Id)
- * e espaço aberto (`workspace_slug` de toda chamada). Na home a plataforma
- * chama por você antes de montar o widget; chame só em desenvolvimento e em
- * testes, ou fora da home.
- * @param options Origem, id do widget e espaço.
- * @returns O SDK inicializado, também gravado em `window.WidgetSDK`.
+ * Configures the SDK: platform origin, widget id (X-Widget-Id header)
+ * and open space (`workspace_slug` of every call). On the home page the platform
+ * calls it for you before mounting the widget; call it only in development and in
+ * tests, or outside the home page.
+ * @param options Origin, widget id and space.
+ * @returns The initialized SDK, also stored at `window.WidgetSDK`.
  * @example
  * initializeSDK({ baseUrl: window.location.origin, widgetId: "dev", workspaceSlug: "quality" });
  */

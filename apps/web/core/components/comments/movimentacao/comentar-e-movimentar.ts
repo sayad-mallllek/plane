@@ -1,10 +1,10 @@
 /**
- * "Comentar e movimentar": grava o comentário e, só se ele entrou, muda a
- * etapa. O servidor exige comentário depois da última mudança de etapa
- * (`issue.require_comment_to_move`), então a ordem importa.
+ * "Comment and move": saves the comment and, only if it went in, changes the
+ * stage. The server requires a comment after the last stage change
+ * (`issue.require_comment_to_move`), so order matters.
  */
 export type TPassosDaMovimentacao = {
-  /** `true` quando o comentário foi gravado. */
+  /** `true` when the comment was saved. */
   comentar: () => Promise<boolean>;
   mover: (stateId: string) => Promise<void>;
 };

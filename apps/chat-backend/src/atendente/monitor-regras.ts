@@ -1,15 +1,15 @@
 /**
- * Monitor ao vivo do atendimento (legado `intranet/chatger/`): quanto o cliente
- * esperou na fila, quanto durou o atendimento e quanto o atendente levou para
- * responder, com mínimo, média e máximo. Puro: a entrada são as conversas do dia
- * e as mensagens delas, já carregadas.
+ * Live support monitor (legacy `intranet/chatger/`): how long the customer
+ * waited in the queue, how long the service lasted and how long the agent took to
+ * reply, with minimum, average and maximum. Pure: the input is the day's conversations
+ * and their messages, already loaded.
  *
- * Definições (o chat não grava o instante em que a conversa saiu da fila):
- *  - fila:        da abertura da conversa à PRIMEIRA mensagem do atendente;
- *  - atendimento: da primeira mensagem do atendente ao encerramento, só nas
- *                 finalizadas (abandono não conta);
- *  - resposta:    depois da primeira resposta, do primeiro cliente sem resposta
- *                 até a mensagem seguinte do atendente.
+ * Definitions (the chat does not record the instant the conversation left the queue):
+ *  - queue:       from the conversation opening to the agent's FIRST message;
+ *  - service:     from the agent's first message to closing, only for
+ *                 finished ones (abandonment does not count);
+ *  - reply:       after the first reply, from the first unanswered customer message
+ *                 to the agent's next message.
  */
 
 export type Resumo = { min: number | null; media: number | null; max: number | null; amostras: number };
@@ -30,7 +30,7 @@ export type MensagemDoMonitor = { sessionId: string; sender: string; createdAt: 
 
 const segundosEntre = (de: Date, ate: Date) => Math.max(0, Math.round((ate.getTime() - de.getTime()) / 1000));
 
-/** Esperas do cliente por resposta, depois que o atendente já entrou na conversa. */
+/** Customer waits for a reply, after the agent has already joined the conversation. */
 function readRespostas(mensagens: MensagemDoMonitor[]): number[] {
   const respostas: number[] = [];
   let pendenteDesde: Date | null = null;

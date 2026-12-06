@@ -1,8 +1,8 @@
 /**
- * Sintético semanal: carrega os chamados que podem contar na semana (em aberto,
- * ou com mudança de etapa no período), calcula os marcos e monta a matriz
- * responsável × sistema × tipo (`sintetico-semanal.ts`). Sem período, a semana
- * corrente em Brasília.
+ * Weekly summary: loads the tickets that can count in the week (open,
+ * or with a stage change in the period), computes the milestones and builds the
+ * assignee × system × type matrix (`sintetico-semanal.ts`). Without a period, the current
+ * week in Brasília.
  */
 import { readTipo } from "@modules/reports/comum/chamado-do-relatorio";
 import {

@@ -1,17 +1,17 @@
 /**
- * O cliente age sobre a solicitação que abriu: responde, encerra, reabre e
- * avalia. Paridade com o Service Desk do `suporte/` antigo.
+ * The customer acts on the request they opened: replies, closes, reopens and
+ * rates. Parity with the old `suporte/` Service Desk.
  *
- * Quem pode o quê é decidido UMA vez, em `readAcoesDoCliente`; aqui cada ação
- * confere com ela antes de gravar, e a página desenha os botões com o mesmo
- * resultado. O que o cliente escreve vira comentário do chamado com a marca
- * `portal_cliente` (ver `@modules/portal/conversa`), e quem trabalha no chamado
- * é avisado no sino.
+ * Who can do what is decided ONCE, in `readAcoesDoCliente`; here each action
+ * checks against it before writing, and the page draws the buttons with the same
+ * result. What the customer writes becomes a ticket comment with the
+ * `portal_cliente` mark (see `@modules/portal/conversa`), and whoever works on the ticket
+ * is notified in the bell.
  *
- * Mudança de estado feita pelo cliente não passa pela matriz de transições: a
- * matriz é por função, e o cliente não tem função. O destino é fixo e
- * conservador (Concluído ao encerrar, Em Análise ao reabrir) e fica gravado na
- * trilha do chamado sem autor, com o comentário do cliente ao lado.
+ * A state change made by the customer does not go through the transition matrix: the
+ * matrix is per role, and the customer has no role. The target is fixed and
+ * conservative (Concluído on close, Em Análise on reopen) and is recorded in the
+ * ticket trail without an author, with the customer's comment next to it.
  */
 
 import prisma from "@db";
@@ -43,21 +43,21 @@ type Corpo = Record<string, unknown>;
 
 const LIMITE_DO_MOTIVO = 2000;
 
-const NAO_ENCONTRADA: HttpError = { status: 404, message: "Solicitação não encontrada." };
+const NAO_ENCONTRADA: HttpError = { status: 404, message: "Request not found." };
 
-/** O que cada ação responde quando a solicitação não está no ponto certo. */
+/** What each action answers when the request is not at the right point. */
 const FORA_DE_HORA: Record<keyof AcoesDoCliente, string> = {
-  responder: "Esta solicitação não recebe mais respostas. Se o problema voltou, reabra a solicitação.",
-  encerrar: "Esta solicitação já está encerrada.",
-  reabrir: "Só dá para reabrir uma solicitação concluída.",
-  avaliar: "A avaliação fica disponível quando a solicitação é concluída, uma vez por conclusão.",
+  responder: "This request no longer accepts replies. If the problem came back, reopen the request.",
+  encerrar: "This request is already closed.",
+  reabrir: "Only a completed request can be reopened.",
+  avaliar: "The rating becomes available when the request is completed, once per completion.",
 };
 
-/** Título do aviso no sino de quem trabalha no chamado. */
+/** Title of the bell notification for whoever works on the ticket. */
 const AVISO_POR_TIPO: Record<TipoDeInteracao, string> = {
-  [TIPOS_DE_INTERACAO.INTERACAO]: "O cliente respondeu",
-  [TIPOS_DE_INTERACAO.REABERTURA]: "O cliente reabriu a solicitação",
-  [TIPOS_DE_INTERACAO.ENCERRAMENTO]: "O cliente encerrou a solicitação",
+  [TIPOS_DE_INTERACAO.INTERACAO]: "The customer replied",
+  [TIPOS_DE_INTERACAO.REABERTURA]: "The customer reopened the request",
+  [TIPOS_DE_INTERACAO.ENCERRAMENTO]: "The customer closed the request",
 };
 
 type Chamado = {
@@ -71,8 +71,8 @@ type Chamado = {
 type Solicitacao = { chamado: Chamado; conta: ContaDoPortal; acoes: AcoesDoCliente };
 
 /**
- * A solicitação da conta, com o que ela permite agora. `404` também quando é
- * de outra conta: dizer 403 confirmaria que existe.
+ * The account's request, with what it allows now. `404` also when it belongs
+ * to another account: saying 403 would confirm that it exists.
  */
 async function findSolicitacaoDaConta(conta: ContaDoPortal, issueId: string): Promise<Solicitacao> {
   if (!isUuid(issueId)) throw NAO_ENCONTRADA;
@@ -112,7 +112,7 @@ function requireAcao(solicitacao: Solicitacao, acao: keyof AcoesDoCliente): void
   throw { status: 409, message: FORA_DE_HORA[acao] } satisfies HttpError;
 }
 
-/** A solicitação como a página a lê, depois da ação. */
+/** The request as the page reads it, after the action. */
 async function readSolicitacaoAtualizada(conta: ContaDoPortal, issueId: string) {
   const pedido = await prisma.portalRequest.findFirstOrThrow({
     where: { accountId: conta.id, issueId },
@@ -121,7 +121,7 @@ async function readSolicitacaoAtualizada(conta: ContaDoPortal, issueId: string) 
   return serializar(pedido);
 }
 
-/** Grava o que o cliente escreveu como comentário do chamado e avisa a equipe. */
+/** Saves what the customer wrote as a ticket comment and notifies the team. */
 async function saveComentarioDoCliente(
   { chamado, conta }: Solicitacao,
   tipo: TipoDeInteracao,
@@ -155,11 +155,11 @@ async function saveComentarioDoCliente(
     title: AVISO_POR_TIPO[tipo],
     message: `${conta.name}: ${texto.texto}`,
     tipo,
-  }).catch((erro) => console.error("[portal] falha ao avisar a equipe:", erro));
+  }).catch((erro) => console.error("[portal] failed to notify the team:", erro));
   return comentario;
 }
 
-/** Trilha LGPD: o que o cliente fez, sem o texto que ele escreveu. */
+/** LGPD trail: what the customer did, without the text they wrote. */
 function recordAcaoDoCliente(solicitacao: Solicitacao, acao: string, headers?: Cabecalhos, extra: object = {}) {
   recordAudit({
     workspaceId: solicitacao.chamado.workspaceId,
@@ -180,8 +180,8 @@ async function findEstadosDoProjeto(projectId: string): Promise<EstadoDoProjeto[
 }
 
 /**
- * Leva o chamado ao estado escolhido para a ação do cliente, com a trilha e a
- * solicitação acompanhando (atendida quando o cliente encerra, aceita ao reabrir).
+ * Moves the ticket to the state chosen for the customer's action, with the trail and the
+ * request following (fulfilled when the customer closes, accepted when reopening).
  */
 async function moveChamado(chamado: Chamado, destino: EstadoDoProjeto, comentario: string) {
   const concluiu = destino.group === "completed";
@@ -212,7 +212,7 @@ async function moveChamado(chamado: Chamado, destino: EstadoDoProjeto, comentari
     workspaceId: chamado.workspaceId,
     projectId: chamado.projectId,
   });
-  // Encerrar é o próprio cliente dizendo que foi atendido: fecha a solicitação.
+  // Closing is the customer themselves saying they were served: it closes the request.
   if (concluiu) {
     await markAtendidaPorQuemPediu({
       issueId: chamado.id,
@@ -230,8 +230,8 @@ async function moveChamado(chamado: Chamado, destino: EstadoDoProjeto, comentari
 
 function requireEstado(estado: EstadoDoProjeto | null): EstadoDoProjeto {
   if (estado) return estado;
-  // Projeto sem o estado de destino é configuração quebrada, não erro do cliente.
-  throw { status: 409, message: "Não foi possível concluir agora. Fale com o suporte." } satisfies HttpError;
+  // A project without the target state is a broken configuration, not a customer error.
+  throw { status: 409, message: "Could not complete this now. Contact support." } satisfies HttpError;
 }
 
 function readMotivo(corpo: Corpo): string {
@@ -240,21 +240,21 @@ function readMotivo(corpo: Corpo): string {
     .slice(0, LIMITE_DO_MOTIVO);
 }
 
-/** Texto puro vindo de um campo simples, no formato de comentário. */
+/** Plain text from a simple field, in comment format. */
 function buildTextoSimples(prefixo: string, motivo: string) {
   const texto = motivo ? `${prefixo} ${motivo}` : prefixo;
   const escapado = texto.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   return { html: `<p>${escapado}</p>`, texto };
 }
 
-// ── As quatro ações ──────────────────────────────────────────────────────────
+// ── The four actions ──────────────────────────────────────────────────────────
 
-/** Nova interação: o cliente responde a uma solicitação em andamento. */
+/** New interaction: the customer replies to a request in progress. */
 export async function createInteracao(conta: ContaDoPortal, issueId: string, corpo: Corpo, headers?: Cabecalhos) {
   const solicitacao = await findSolicitacaoDaConta(conta, issueId);
   requireAcao(solicitacao, "responder");
   const texto = readTextoDaInteracao(corpo.texto_html);
-  if (!texto) throw buildErrosDeCampo([{ path: "texto_html", message: "Escreva a sua resposta." }]);
+  if (!texto) throw buildErrosDeCampo([{ path: "texto_html", message: "Write your reply." }]);
 
   const comentario = await saveComentarioDoCliente(solicitacao, TIPOS_DE_INTERACAO.INTERACAO, texto);
   recordAcaoDoCliente(solicitacao, "responder", headers, {
@@ -272,11 +272,11 @@ export async function createInteracao(conta: ContaDoPortal, issueId: string, cor
 }
 
 /**
- * "Já resolvi": o chamado vai para Concluído e a solicitação é atendida.
+ * "I already solved it": the ticket goes to Concluído and the request is fulfilled.
  *
- * A resposta da equipe fica dispensada no mesmo passo (marca de
- * `@modules/portal/resposta`): o cliente disse que resolveu, e cobrar um
- * retorno da equipe depois disso seria ruído.
+ * The team's reply is dismissed in the same step (mark from
+ * `@modules/portal/resposta`): the customer said it is solved, and chasing a
+ * response from the team after that would be noise.
  */
 export async function closeSolicitacao(conta: ContaDoPortal, issueId: string, corpo: Corpo, headers?: Cabecalhos) {
   const solicitacao = await findSolicitacaoDaConta(conta, issueId);
@@ -284,7 +284,7 @@ export async function closeSolicitacao(conta: ContaDoPortal, issueId: string, co
   const destino = requireEstado(pickEstadoDeEncerramento(await findEstadosDoProjeto(solicitacao.chamado.projectId)));
   const motivo = readMotivo(corpo);
 
-  await moveChamado(solicitacao.chamado, destino, "encerrada pelo cliente no portal");
+  await moveChamado(solicitacao.chamado, destino, "closed by the customer in the portal");
   await prisma.issueActivity.create({
     data: {
       issueId: solicitacao.chamado.id,
@@ -294,32 +294,32 @@ export async function closeSolicitacao(conta: ContaDoPortal, issueId: string, co
       verb: "updated",
       field: MARCA_DA_RESPOSTA,
       newValue: DISPENSADA,
-      oldValue: "encerrada pelo cliente",
-      comment: "o cliente encerrou a solicitação",
+      oldValue: "closed by the customer",
+      comment: "the customer closed the request",
       epoch: Date.now(),
     },
   });
   await saveComentarioDoCliente(
     solicitacao,
     TIPOS_DE_INTERACAO.ENCERRAMENTO,
-    buildTextoSimples("Encerrei a solicitação.", motivo)
+    buildTextoSimples("I closed the request.", motivo)
   );
   recordAcaoDoCliente(solicitacao, "encerrar", headers, { estado: destino.name });
   return readSolicitacaoAtualizada(conta, issueId);
 }
 
 /**
- * Reabre a solicitação concluída, com motivo obrigatório.
+ * Reopens the completed request, with a mandatory reason.
  *
- * A resposta e a avaliação vigentes viram histórico: a próxima conclusão pede
- * resposta da equipe e avaliação do cliente de novo.
+ * The current reply and rating become history: the next completion asks for
+ * a team reply and a customer rating again.
  */
 export async function reopenSolicitacao(conta: ContaDoPortal, issueId: string, corpo: Corpo, headers?: Cabecalhos) {
   const solicitacao = await findSolicitacaoDaConta(conta, issueId);
   requireAcao(solicitacao, "reabrir");
   const motivo = readMotivo(corpo);
   if (!motivo)
-    throw buildErrosDeCampo([{ path: "motivo", message: "Conte por que a solicitação precisa ser reaberta." }]);
+    throw buildErrosDeCampo([{ path: "motivo", message: "Tell us why the request needs to be reopened." }]);
   const destino = requireEstado(pickEstadoDeReabertura(await findEstadosDoProjeto(solicitacao.chamado.projectId)));
 
   await prisma.$transaction(async (tx) => {
@@ -329,17 +329,17 @@ export async function reopenSolicitacao(conta: ContaDoPortal, issueId: string, c
       data: { supersededAt: new Date() },
     });
   });
-  await moveChamado(solicitacao.chamado, destino, "reaberta pelo cliente no portal");
+  await moveChamado(solicitacao.chamado, destino, "reopened by the customer in the portal");
   await saveComentarioDoCliente(
     solicitacao,
     TIPOS_DE_INTERACAO.REABERTURA,
-    buildTextoSimples("Reabri a solicitação:", motivo)
+    buildTextoSimples("I reopened the request:", motivo)
   );
   recordAcaoDoCliente(solicitacao, "reabrir", headers, { estado: destino.name });
   return readSolicitacaoAtualizada(conta, issueId);
 }
 
-/** Avaliação do atendimento, uma por conclusão. */
+/** Rating of the service, one per completion. */
 export async function saveAvaliacao(conta: ContaDoPortal, issueId: string, corpo: Corpo, headers?: Cabecalhos) {
   const solicitacao = await findSolicitacaoDaConta(conta, issueId);
   requireAcao(solicitacao, "avaliar");

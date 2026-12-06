@@ -73,14 +73,14 @@ export const ConfirmWorkspaceMemberRemove = observer(function ConfirmWorkspaceMe
                       <div className="mt-2">
                         {currentUser?.id === userDetails.id ? (
                           <p className="text-13 text-secondary">
-                            Tem certeza de que deseja sair do espaço de trabalho? Você deixará de ter acesso a ele.
-                            Esta ação não pode ser desfeita.
+                            Are you sure you want to leave the workspace? You will lose access to it.
+                            This action cannot be undone.
                           </p>
                         ) : (
                           <p className="text-13 text-secondary">
-                            Tem certeza de que deseja remover o membro{" "}
-                            <span className="font-bold">{userDetails?.display_name}</span>? Ele deixará de ter acesso a
-                            este espaço de trabalho. Esta ação não pode ser desfeita.
+                            Are you sure you want to remove the member{" "}
+                            <span className="font-bold">{userDetails?.display_name}</span>? They will lose access to
+                            this workspace. This action cannot be undone.
                           </p>
                         )}
                       </div>
@@ -89,7 +89,7 @@ export const ConfirmWorkspaceMemberRemove = observer(function ConfirmWorkspaceMe
                 </div>
                 <div className="flex justify-end gap-2 p-4 sm:px-6">
                   <Button variant="secondary" onClick={handleClose}>
-                    Cancelar
+                    Cancel
                   </Button>
                   <Button variant="error-fill" tabIndex={1} onClick={handleDeletion} loading={isRemoving}>
                     {currentUser?.id === userDetails.id

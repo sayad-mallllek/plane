@@ -1,13 +1,13 @@
 /**
- * Versão de sessão do Plane (`users.token_updated_at`) aplicada ao chat.
+ * Plane session version (`users.token_updated_at`) applied to the chat.
  *
- * O JWT do Plane leva `tv`, o marco do usuário em milissegundos na emissão.
- * Quando o marco muda (senha trocada ou redefinida, conta congelada, "sair de
- * todos os lugares"), todo token anterior deixa de abrir o chat também.
+ * The Plane JWT carries `tv`, the user milestone in milliseconds at issue time.
+ * When the milestone changes (password changed or reset, account frozen, "sign out of
+ * everywhere"), every earlier token stops opening the chat too.
  *
- * A regra é a de `apps/api-ts/src/utils/session-rules.ts`. O container do chat
- * não leva o código do api-ts, então as duas funções estão repetidas aqui e
- * `tests/sessao-igual-ao-api-ts.test.ts` confere que respondem igual.
+ * The rule is that of `apps/api-ts/src/utils/session-rules.ts`. The chat container
+ * does not carry the api-ts code, so the two functions are repeated here and
+ * `tests/sessao-igual-ao-api-ts.test.ts` checks that they answer the same.
  */
 
 import type { JWTPayload } from "jose";
@@ -25,8 +25,8 @@ export function isSessionRevoked(tokenVersion: unknown, tokenUpdatedAt: Date | n
 type SessionRow = { is_active: boolean; token_updated_at: Date | null };
 
 /**
- * A sessão deste token ainda vale? Conta desativada, congelada ou com a sessão
- * revogada não passa. Banco fora do ar também não: sem confirmar, o chat nega.
+ * Is this token session still valid? A disabled, frozen account or one with a revoked
+ * session does not pass. Neither does a database down: without confirming, the chat denies.
  */
 export async function isSessionValid(userId: string, payload: JWTPayload): Promise<boolean> {
   try {
@@ -36,7 +36,7 @@ export async function isSessionValid(userId: string, payload: JWTPayload): Promi
     if (!linha?.is_active) return false;
     return !isSessionRevoked(readSessionVersion(payload), linha.token_updated_at);
   } catch (e) {
-    console.error("[sessao] falha ao conferir a sessão", e);
+    console.error("[sessao] failed to check the session", e);
     return false;
   }
 }

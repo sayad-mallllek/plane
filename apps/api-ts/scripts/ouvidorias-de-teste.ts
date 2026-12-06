@@ -1,12 +1,12 @@
 /**
- * Ouvidorias fictícias para a equipe testar o fluxo em homologação: ler,
- * abrir a solicitação e acompanhar o processo. Puro: o `seed-ouvidorias.ts`
- * grava o que sai daqui.
+ * Fictitious ombudsman entries for the team to test the flow in staging: read,
+ * open the request and follow the process. Pure: `seed-ouvidorias.ts`
+ * saves what comes out of here.
  */
 import type { Prisma } from "@prisma/client";
 import { OUVIDORIA_KIND, onlyDigitos, type OuvidoriaKind } from "@modules/ouvidoria/ouvidoria.rules";
 
-/** Prefixo do protocolo: é por ele que o seed reconhece o que já gravou. */
+/** Protocol prefix: it is how the seed recognizes what it already saved. */
 export const PROTOCOLO_DE_TESTE = "TESTE-OUV-";
 
 type Modelo = { kind: OuvidoriaKind; name: string; phone: string; message: string; lida?: boolean };
@@ -17,28 +17,28 @@ const MODELOS: Modelo[] = [
     name: "Ana Paula Ribeiro",
     phone: "(67) 99812-4410",
     message:
-      "Abri um chamado sobre a emissão da guia de IPTU há duas semanas e até agora ninguém retornou. O contribuinte está cobrando a prefeitura todos os dias.",
+      "I opened a ticket about issuing the property tax slip two weeks ago and so far nobody has replied. The taxpayer is pressing the city hall every day.",
   },
   {
     kind: OUVIDORIA_KIND.SUGESTAO,
     name: "Marcos Vinícius Teixeira",
     phone: "(67) 99631-2207",
     message:
-      "Seria muito útil poder exportar o relatório de arrecadação direto para planilha, sem precisar gerar o PDF e copiar os valores.",
+      "It would be very useful to export the revenue report straight to a spreadsheet, without having to generate the PDF and copy the values.",
   },
   {
     kind: OUVIDORIA_KIND.RECLAMACAO,
     name: "Juliana Ferreira Lopes",
     phone: "(67) 98407-1193",
     message:
-      "O técnico que veio na visita foi muito atencioso, mas a atualização da folha de pagamento deixou o cálculo das férias errado para três servidores.",
+      "The technician who came on the visit was very attentive, but the payroll update left the vacation calculation wrong for three employees.",
   },
   {
     kind: OUVIDORIA_KIND.SUGESTAO,
     name: "Roberto Carlos Nunes",
     phone: "(67) 99245-8870",
     message:
-      "Gostaria de sugerir um treinamento on-line sobre o módulo de empenhos para os novos servidores da contabilidade.",
+      "I would like to suggest an online training on the commitments module for the new accounting employees.",
     lida: true,
   },
   {
@@ -46,21 +46,21 @@ const MODELOS: Modelo[] = [
     name: "Fernanda Alves Moreira",
     phone: "(67) 99178-3302",
     message:
-      "O atendimento pelo WhatsApp demorou mais de uma hora para responder ontem à tarde. Precisávamos fechar o balancete no mesmo dia.",
+      "Service over WhatsApp took more than an hour to reply yesterday afternoon. We needed to close the trial balance the same day.",
   },
   {
     kind: OUVIDORIA_KIND.SUGESTAO,
     name: "Eduardo Santos Pereira",
     phone: "(67) 98822-5561",
     message:
-      "O portal da transparência poderia mostrar os contratos por secretaria, com filtro por ano. Os munícipes pedem isso com frequência.",
+      "The transparency portal could show contracts by department, with a filter by year. Residents ask for this often.",
   },
   {
     kind: OUVIDORIA_KIND.RECLAMACAO,
     name: "Patrícia Gomes da Silva",
     phone: "(67) 99504-6619",
     message:
-      "A nota fiscal eletrônica fica sem retorno da prefeitura desde a última atualização. Já reiniciamos o computador e o problema continua.",
+      "The electronic invoice gets no response from the city hall since the last update. We already restarted the computer and the problem continues.",
     lida: true,
   },
   {
@@ -68,32 +68,32 @@ const MODELOS: Modelo[] = [
     name: "Luiz Henrique Barbosa",
     phone: "(67) 99367-0042",
     message:
-      "Seria bom receber um aviso por e-mail quando o chamado mudar de etapa, assim não precisamos ligar para saber o andamento.",
+      "It would be good to get an email notice when the ticket changes stage, so we do not need to call to check progress.",
   },
   {
     kind: OUVIDORIA_KIND.RECLAMACAO,
     name: "Cláudia Regina Souza",
     phone: "(67) 98113-7725",
     message:
-      "Fomos cobrados por um serviço de implantação que já estava no contrato. Peço que o setor responsável verifique e retorne.",
+      "We were charged for a deployment service that was already in the contract. I ask that the responsible department check and reply.",
   },
   {
     kind: OUVIDORIA_KIND.SUGESTAO,
     name: "Thiago Martins Rocha",
     phone: "(67) 99690-3318",
     message:
-      "O cadastro de servidores poderia avisar quando o CPF já existe em outra lotação, para evitar o cadastro duplicado.",
+      "The employee registration could warn when the CPF already exists in another assignment, to avoid duplicate records.",
   },
 ];
 
 const HORA = 3_600_000;
-/** Intervalo entre uma chegada e a seguinte, para a lista não sair toda no mesmo minuto. */
+/** Interval between one arrival and the next, so the list does not all come out in the same minute. */
 const INTERVALO = 7 * HORA;
 
 type Entrada = {
   workspaceId: string;
   entidades: { id: string; cnpj: string | null }[];
-  /** Quem aparece como leitor das que já saem lidas. Sem ele, todas ficam sem leitura. */
+  /** Who appears as the reader of those that come out already read. Without it, all stay unread. */
   leitorId: string | null;
   agora: Date;
 };

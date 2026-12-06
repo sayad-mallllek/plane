@@ -1,14 +1,14 @@
 /**
- * Painel de TV do TI e da Qualidade: uma coluna por etapa, com a contagem e o
- * percentual no cabeçalho (como o "Verificar (8%) (11/134)" do SAC) e um cartão
- * por chamado.
+ * IT and Quality TV panel: one column per stage, with the count and the
+ * percentage in the header (like the service desk's "Verificar (8%) (11/134)") and one card
+ * per ticket.
  *
- * Cada cartão mostra o que dá para ler a cinco metros: o ícone do sistema, o
- * NÚMERO ANUAL do chamado bem grande e o título em duas linhas. Urgente
- * ("cliente parado") ganha borda vermelha pulsante e a palavra escrita — cor
- * sozinha não avisa ninguém — e ainda sobe para o BANNER no rodapé, centrado,
- * com número, descrição e entidade; com mais de um, o banner alterna entre
- * eles a cada poucos segundos.
+ * Each card shows what can be read from five meters away: the system icon, the
+ * big YEARLY NUMBER of the ticket and the title on two lines. Urgent
+ * ("stalled client") gets a pulsing red border and the word written out - color
+ * alone warns nobody - and also goes up to the BANNER at the footer, centered,
+ * with number, description and entity; with more than one, the banner alternates between
+ * them every few seconds.
  */
 import { AlertTriangle } from "lucide-react";
 import { Logo } from "@plane/propel/emoji-icon-picker";
@@ -18,7 +18,7 @@ import { isPrioridadeUrgente } from "@/helpers/prioridade.helper";
 import { buildOrigemDoChamado, readUrgenteDaVez } from "../painel-helpers";
 import { useRolagemAutomatica, useRotacao } from "../use-painel-tv";
 
-/** Quantos segundos cada cliente parado fica no banner antes do próximo. */
+/** How many seconds each stalled client stays in the banner before the next one. */
 const SEGUNDOS_POR_URGENTE = 8;
 
 export type TChamadoDoPainel = {
@@ -122,7 +122,7 @@ function ColunaDoQuadro({ coluna }: { coluna: TColunaDoQuadro }) {
       </header>
       <ul ref={lista} className="min-h-0 flex-1 space-y-3 overflow-hidden p-3">
         {coluna.chamados.length === 0 ? (
-          <li className="text-xl px-2 py-6 text-center text-white/40">Nada aqui</li>
+          <li className="text-xl px-2 py-6 text-center text-white/40">Nothing here</li>
         ) : (
           coluna.chamados.map((chamado) => <CartaoDoChamado key={chamado.id} chamado={chamado} />)
         )}
@@ -132,8 +132,8 @@ function ColunaDoQuadro({ coluna }: { coluna: TColunaDoQuadro }) {
 }
 
 /**
- * Banner do cliente parado: fixo no rodapé, centrado, por cima das colunas.
- * O rodapé da moldura (legenda) tem uns 52 px; o banner fica logo acima.
+ * Stalled client banner: fixed at the footer, centered, above the columns.
+ * The frame footer (legend) is about 52 px; the banner sits right above it.
  */
 function BannerDoClienteParado({ urgentes }: { urgentes: TChamadoDoPainel[] }) {
   const rotacao = useRotacao(urgentes.length, SEGUNDOS_POR_URGENTE);

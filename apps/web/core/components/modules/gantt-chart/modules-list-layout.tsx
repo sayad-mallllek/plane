@@ -51,7 +51,7 @@ export const ModulesListGanttChartView = observer(function ModulesListGanttChart
     await updateModuleDetails(workspaceSlug.toString(), projectId.toString(), blockUpdate.id, payload);
   };
 
-  // Mover, redimensionar e reordenar o módulo na linha do tempo altera o módulo.
+  // Moving, resizing and reordering the module on the timeline changes the module.
   const isAllowed = canInProject("module.manage", projectId?.toString());
 
   if (!filteredModuleIds) return null;
@@ -59,8 +59,8 @@ export const ModulesListGanttChartView = observer(function ModulesListGanttChart
   return (
     <TimeLineTypeContext.Provider value={GANTT_TIMELINE_TYPE.MODULE}>
       <GanttChartRoot
-        title="Módulos"
-        loaderTitle="Módulos"
+        title="Modules"
+        loaderTitle="Modules"
         blockIds={filteredModuleIds}
         sidebarToRender={(props) => <ModuleGanttSidebar {...props} />}
         blockUpdateHandler={(block, payload) => handleModuleUpdate(block, payload)}

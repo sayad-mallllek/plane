@@ -27,15 +27,15 @@ type Props = {
 const isLeituraAutomatica = (r: TMuralRecado) => !r.is_read && !r.is_required;
 
 /**
- * Recado aberto. Abrir grava a leitura; o obrigatório só conta como lido
- * quando a pessoa confirma no botão, que é o que o aviso de entrada cobra.
+ * Open message. Opening records the read; a mandatory one only counts as read
+ * when the person confirms with the button, which is what the entry notice asks for.
  */
 export function MuralRecadoModal({ workspaceSlug, recado, onClose, onEdit }: Props) {
   const { canPublish, markRead, update } = useMuralActions(workspaceSlug);
   const [isLeitoresVisivel, setIsLeitoresVisivel] = useState(false);
   const [isSalvando, setIsSalvando] = useState(false);
 
-  // `markRead` muda a cada render; pela ref, a leitura é gravada uma vez por recado aberto.
+  // `markRead` changes on every render; through the ref, the read is recorded once per opened message.
   const markReadRef = useRef(markRead);
   markReadRef.current = markRead;
   const recadoId = recado?.id;
@@ -57,8 +57,8 @@ export function MuralRecadoModal({ workspaceSlug, recado, onClose, onEdit }: Pro
     } catch {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
-        message: "Não foi possível confirmar a leitura. Tente de novo.",
+        title: "Error",
+        message: "Could not confirm the read receipt. Try again.",
       });
     } finally {
       setIsSalvando(false);
@@ -71,12 +71,12 @@ export function MuralRecadoModal({ workspaceSlug, recado, onClose, onEdit }: Pro
       await update(recado.id, { is_active: !recado.is_active });
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: recado.is_active ? "Recado inativado" : "Recado reativado",
+        title: recado.is_active ? "Message deactivated" : "Message reactivated",
         message: recado.title,
       });
       onClose();
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Não foi possível salvar. Tente de novo." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Could not save. Try again." });
     } finally {
       setIsSalvando(false);
     }
@@ -101,7 +101,7 @@ export function MuralRecadoModal({ workspaceSlug, recado, onClose, onEdit }: Pro
             <button
               type="button"
               onClick={onClose}
-              aria-label="Fechar"
+              aria-label="Close"
               className="rounded p-1 text-secondary transition-colors hover:bg-surface-2"
             >
               <X className="h-4 w-4" />
@@ -116,19 +116,19 @@ export function MuralRecadoModal({ workspaceSlug, recado, onClose, onEdit }: Pro
             {canPublish && (
               <>
                 <Button variant="secondary" size="sm" onClick={() => setIsLeitoresVisivel((v) => !v)}>
-                  {isLeitoresVisivel ? "Ocultar leituras" : "Quem leu"}
+                  {isLeitoresVisivel ? "Hide read receipts" : "Who read it"}
                 </Button>
                 <Button variant="secondary" size="sm" onClick={() => onEdit(recado)}>
-                  Editar
+                  Edit
                 </Button>
                 <Button variant="secondary" size="sm" onClick={onToggleAtivo} disabled={isSalvando}>
-                  {recado.is_active ? "Inativar" : "Reativar"}
+                  {recado.is_active ? "Deactivate" : "Reactivate"}
                 </Button>
               </>
             )}
             {isPendente && (
               <Button variant="primary" size="sm" onClick={onConfirm} loading={isSalvando}>
-                Confirmar leitura
+                Confirm read
               </Button>
             )}
           </div>

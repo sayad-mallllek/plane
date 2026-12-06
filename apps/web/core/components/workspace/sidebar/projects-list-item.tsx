@@ -109,8 +109,8 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
 
   // toggle project list open
   const setIsProjectListOpen = useCallback((value: boolean) => toggleProjectListOpen(projectId, value), [projectId, toggleProjectListOpen]);
-  // Publicar o sistema é configuração dele (`project.settings`, a ação da rota de publicação).
-  // Arquivados (leitura) e sair do sistema valem para todo membro do sistema.
+  // Publishing the system is part of its configuration (`project.settings`, the publish route action).
+  // Archived (read-only) and leaving the system apply to every system member.
   const canPublish = canInProject("project.settings", project?.id);
 
   const handleLeaveProject = () => {

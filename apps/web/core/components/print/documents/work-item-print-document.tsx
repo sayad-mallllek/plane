@@ -27,7 +27,7 @@ type Props = {
 
 const formatDateTime = (value?: string | null) => (value ? new Date(value).toLocaleString("pt-BR") : "—");
 
-/** Documento de impressão do detalhe de um chamado. */
+/** Print document for a ticket's details. */
 export const WorkItemPrintDocument = observer(function WorkItemPrintDocument(props: Props) {
   const { issueId } = props;
   const { t } = useTranslation();
@@ -71,9 +71,9 @@ export const WorkItemPrintDocument = observer(function WorkItemPrintDocument(pro
       title={`${numeros.numero ?? identifier}: ${issue.name}`}
       subtitle={getProjectById(issue.project_id)?.name}
       meta={[
-        { label: "Número", value: numeros.numero ?? undefined },
+        { label: "Number", value: numeros.numero ?? undefined },
         { label: "Identificador", value: identifier },
-        { label: "Número antigo", value: numeros.legado ?? undefined },
+        { label: "Old number", value: numeros.legado ?? undefined },
         { label: "Estado", value: getStateById(issue.state_id)?.name },
         { label: "Prioridade", value: priority ? t(priority.titleTranslationKey) : undefined },
       ]}
@@ -83,9 +83,9 @@ export const WorkItemPrintDocument = observer(function WorkItemPrintDocument(pro
           items={[
             { label: "Estado", value: getStateById(issue.state_id)?.name ?? "—" },
             { label: "Prioridade", value: priority ? t(priority.titleTranslationKey) : "—" },
-            { label: "Responsáveis", value: memberNames(issue.assignee_ids) },
+            { label: "Assignees", value: memberNames(issue.assignee_ids) },
             { label: "Etiquetas", value: labelNames },
-            { label: "Data de início", value: issue.start_date ? renderFormattedDate(issue.start_date) : "—" },
+            { label: "Start date", value: issue.start_date ? renderFormattedDate(issue.start_date) : "—" },
             { label: "Prazo", value: issue.target_date ? renderFormattedDateTime(issue.target_date) : "—" },
             { label: "Criado em", value: formatDateTime(issue.created_at) },
             { label: "Atualizado em", value: formatDateTime(issue.updated_at) },
@@ -94,8 +94,8 @@ export const WorkItemPrintDocument = observer(function WorkItemPrintDocument(pro
         />
       </PrintSection>
 
-      <PrintSection title="Descrição">
-        <PrintHtml html={issue.description_html} fallback="Sem descrição." />
+      <PrintSection title="Description">
+        <PrintHtml html={issue.description_html} fallback="No description." />
       </PrintSection>
 
       {encerramento && (
@@ -112,7 +112,7 @@ export const WorkItemPrintDocument = observer(function WorkItemPrintDocument(pro
 
       <PrintSection title={`Anexos (${attachmentIds.length})`}>
         {attachmentIds.length === 0 ? (
-          <p>Nenhum anexo.</p>
+          <p>No attachments.</p>
         ) : (
           <ul className="list-disc pl-4">
             {attachmentIds.map((attachmentId) => {
@@ -129,9 +129,9 @@ export const WorkItemPrintDocument = observer(function WorkItemPrintDocument(pro
         )}
       </PrintSection>
 
-      <PrintSection title={`Comentários (${commentIds.length})`}>
+      <PrintSection title={`Comments (${commentIds.length})`}>
         {commentIds.length === 0 ? (
-          <p>Nenhum comentário.</p>
+          <p>No comments.</p>
         ) : (
           <div className="flex flex-col gap-3">
             {commentIds.map((commentId) => {
@@ -151,16 +151,16 @@ export const WorkItemPrintDocument = observer(function WorkItemPrintDocument(pro
         )}
       </PrintSection>
 
-      <PrintSection title={`Histórico (${historico.length})`}>
+      <PrintSection title={`History (${historico.length})`}>
         {historico.length === 0 ? (
-          <p>Nenhuma alteração registrada.</p>
+          <p>No changes recorded.</p>
         ) : (
           <table className="w-full border-collapse text-[10px]">
             <thead>
               <tr className="bg-neutral-100 text-left">
                 <th className="border-neutral-300 border px-2 py-1">Data e hora</th>
-                <th className="border-neutral-300 border px-2 py-1">Usuário</th>
-                <th className="border-neutral-300 border px-2 py-1">Ação</th>
+                <th className="border-neutral-300 border px-2 py-1">User</th>
+                <th className="border-neutral-300 border px-2 py-1">Action</th>
                 <th className="border-neutral-300 border px-2 py-1">Detalhe</th>
               </tr>
             </thead>

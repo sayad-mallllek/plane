@@ -86,16 +86,16 @@ export default function SearchScreen() {
           />
           {loading ? <ActivityIndicator color={colors.primary} /> : null}
         </Row>
-        <Text variant="tertiary">Busca full-text com tolerância a erros.</Text>
+        <Text variant="tertiary">Full-text search with typo tolerance.</Text>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
         {results ? (
           <>
-            <Section title="Chamados" hits={results.issues} />
-            <Section title="Solicitações" hits={results.intakes} />
+            <Section title="Tickets" hits={results.issues} />
+            <Section title="Requests" hits={results.intakes} />
             {results.issues.length === 0 && results.intakes.length === 0 && !loading ? (
-              <Text variant="secondary" style={{ textAlign: "center", marginTop: spacing.xl }}>Nenhum resultado.</Text>
+              <Text variant="secondary" style={{ textAlign: "center", marginTop: spacing.xl }}>No results.</Text>
             ) : null}
           </>
         ) : null}

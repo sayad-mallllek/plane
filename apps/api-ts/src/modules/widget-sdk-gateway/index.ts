@@ -26,15 +26,15 @@ import { requireSdkGatewayScope } from "@utils/sdk-gateway-scope";
 // ── Widget auth middleware ─────────────────────────────────────────────────────
 // Validates that the request comes from an active widget with the required permission.
 
-// `scoped`, não `global`: o derive global vazava para todo módulo montado depois
-// no src/index.ts e exigia X-Widget-Id até nas rotas do gateway de plugin.
+// `scoped`, not `global`: the global derive leaked into every module mounted afterwards
+// in src/index.ts and required X-Widget-Id even on plugin gateway routes.
 const widgetAuthPlugin = new Elysia({ name: "widget-auth" }).use(authPlugin).derive({ as: "scoped" }, async (ctx) => {
   const widgetId = ctx.headers["x-widget-id"];
   if (!widgetId) {
     ctx.set.status = 400;
-    throw Object.assign(new Error("Cabeçalho X-Widget-Id ausente."), { status: 400 });
+    throw Object.assign(new Error("X-Widget-Id header missing."), { status: 400 });
   }
-  // Widget privado ("meu widget") só responde para quem o enviou.
+  // Private widget ("my widget") only responds to whoever sent it.
   const widget = await prisma.widget.findFirst({
     where: {
       id: widgetId,
@@ -45,7 +45,7 @@ const widgetAuthPlugin = new Elysia({ name: "widget-auth" }).use(authPlugin).der
   });
   if (!widget) {
     ctx.set.status = 403;
-    throw Object.assign(new Error("Widget não encontrado ou inativo."), { status: 403 });
+    throw Object.assign(new Error("Widget not found or inactive."), { status: 403 });
   }
   return { widget };
 });
@@ -53,7 +53,7 @@ const widgetAuthPlugin = new Elysia({ name: "widget-auth" }).use(authPlugin).der
 function requirePermission(widget: { permissions: string[] }, permission: string, set: any) {
   if (!widget.permissions.includes(permission)) {
     set.status = 403;
-    throw Object.assign(new Error(`O widget não possui a permissão "${permission}".`), { status: 403 });
+    throw Object.assign(new Error(`The widget does not have the "${permission}" permission.`), { status: 403 });
   }
 }
 
@@ -67,7 +67,7 @@ function respondNotFound(set: any, detail: string) {
   return { detail };
 }
 
-// Contrato de entidade do widget (mais enxuto que o do plugin, que expõe ids externos).
+// Widget entity contract (leaner than the plugin one, which exposes external ids).
 const ENTITY_CONTRACT = {
   select: { id: true, name: true, workspaceId: true, createdAt: true, entityType: true, city: true, state: true },
   serialize: (e: any) => ({
@@ -131,7 +131,7 @@ export const widgetSdkGatewayModule = new Elysia({ prefix: "/widget-sdk" })
   .get("/worker-items/:id", async ({ params: { id }, query, user, widget, set }) => {
     requirePermission(widget, "worker-items.read", set);
     const item = await findWorkerItem(await requireSdkGatewayScope(query, user.id), id);
-    return item ?? respondNotFound(set, "Chamado não encontrado.");
+    return item ?? respondNotFound(set, "Ticket not found.");
   })
 
   .get("/intakes", async ({ query, user, widget, set }) => {
@@ -147,7 +147,7 @@ export const widgetSdkGatewayModule = new Elysia({ prefix: "/widget-sdk" })
   .get("/intakes/:id", async ({ params: { id }, query, user, widget, set }) => {
     requirePermission(widget, "intakes.read", set);
     const intake = await findIntake(await requireSdkGatewayScope(query, user.id), id);
-    return intake ?? respondNotFound(set, "Solicitação não encontrada.");
+    return intake ?? respondNotFound(set, "Request not found.");
   })
 
   .get("/actions", async ({ query, user, widget, set }) => {
@@ -163,7 +163,7 @@ export const widgetSdkGatewayModule = new Elysia({ prefix: "/widget-sdk" })
   .get("/actions/:id", async ({ params: { id }, query, user, widget, set }) => {
     requirePermission(widget, "actions.read", set);
     const action = await findAction(await requireSdkGatewayScope(query, user.id), id);
-    return action ?? respondNotFound(set, "Ação não encontrada.");
+    return action ?? respondNotFound(set, "Action not found.");
   })
 
   .get("/stats/overview", async ({ query, user, widget, set }) => {
@@ -177,7 +177,7 @@ export const widgetSdkGatewayModule = new Elysia({ prefix: "/widget-sdk" })
     const scope = await requireSdkGatewayScope(q, user.id);
     if (!q.start_date || !q.end_date) {
       set.status = 400;
-      return { detail: "start_date e end_date são obrigatórios." };
+      return { detail: "start_date and end_date are required." };
     }
     return getPeriodStats(scope, q.start_date, q.end_date);
   })
@@ -187,10 +187,10 @@ export const widgetSdkGatewayModule = new Elysia({ prefix: "/widget-sdk" })
     return getEntityStats(await requireSdkGatewayScope(query, user.id), entity_id);
   })
 
-  // O próprio usuário não depende de workspace.
+  // The user themselves does not depend on workspace.
   .get("/users/me", async ({ user, widget, set }) => {
     requirePermission(widget, "users.read", set);
-    return (await findCurrentUser(user.id)) ?? respondNotFound(set, "Usuário não encontrado.");
+    return (await findCurrentUser(user.id)) ?? respondNotFound(set, "User not found.");
   })
 
   .get("/users", async ({ query, user, widget, set }) => {
@@ -201,7 +201,7 @@ export const widgetSdkGatewayModule = new Elysia({ prefix: "/widget-sdk" })
   .get("/users/:id", async ({ params: { id }, query, user, widget, set }) => {
     requirePermission(widget, "users.read", set);
     const found = await findUser(await requireSdkGatewayScope(query, user.id), id);
-    return found ?? respondNotFound(set, "Usuário não encontrado.");
+    return found ?? respondNotFound(set, "User not found.");
   })
 
   .get("/entities", async ({ query, user, widget, set }) => {
@@ -212,5 +212,5 @@ export const widgetSdkGatewayModule = new Elysia({ prefix: "/widget-sdk" })
   .get("/entities/:id", async ({ params: { id }, query, user, widget, set }) => {
     requirePermission(widget, "entities.read", set);
     const entity = await findEntity(await requireSdkGatewayScope(query, user.id), id, ENTITY_CONTRACT);
-    return entity ?? respondNotFound(set, "Entidade não encontrada.");
+    return entity ?? respondNotFound(set, "Entity not found.");
   });

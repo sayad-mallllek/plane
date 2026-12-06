@@ -63,9 +63,9 @@ function GlobalIntakePage() {
   const searchParams = useSearchParams();
   const router = useAppRouter();
   const slug = workspaceSlug?.toString() ?? "";
-  // A solicitação do link abre numa gaveta por cima da lista, sem trocar de tela.
+  // The request from the link opens in a drawer over the list, without changing screens.
   const solicitacaoAberta = readSolicitacaoDoLink(searchParams);
-  // Com a solicitação no link, o sistema dele é o da gaveta, não o da lista.
+  // With a request in the link, its system is the drawer's, not the list's.
   const selectedProjectId = solicitacaoAberta ? null : searchParams.get("projectId");
 
   const { joinedProjectIds, getProjectById } = useProject();
@@ -73,8 +73,8 @@ function GlobalIntakePage() {
   const { can } = useMyWorkspaceActions(workspaceSlug?.toString());
   const { t } = useTranslation();
 
-  // A lista da barra lateral é longa (um item por sistema): sem busca, achar um
-  // sistema pelo nome vira rolagem no olho.
+  // The sidebar list is long (one item per system): without search, finding a
+  // system by name becomes scanning by eye.
   const [buscaProjeto, setBuscaProjeto] = useState("");
   const todosProjetos = (joinedProjectIds ?? []).map((id) => getProjectById(id)).filter((p) => !!p);
   const termo = buscaProjeto.trim().toLowerCase();
@@ -88,7 +88,7 @@ function GlobalIntakePage() {
   const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - ${rotulo}` : rotulo;
 
   // ── Global list state (when no project is selected) ──────────────────────
-  // Até a pessoa trocar de aba, vale a aba padrão (Pendente).
+  // Until the person switches tabs, the default tab (Pending) applies.
   const [abaEscolhida, setStatusFilter] = useState<string | null>(null);
   const statusFilter = abaEscolhida ?? readAbaPadraoDaTriagemGlobal();
   const [allIntakes, setAllIntakes] = useState<any[]>([]);
@@ -104,7 +104,7 @@ function GlobalIntakePage() {
       .finally(() => setLoadingAll(false));
   }, [workspaceSlug, activeProject, statusFilter, versaoDaLista]);
 
-  // Aceitar, recusar ou marcar atendido na gaveta tira a linha da aba: a lista acompanha.
+  // Accepting, declining or marking as handled in the drawer removes the row from the tab: the list follows.
   useRealtimeRefetch(
     (e) => e.entity === "intake" || e.entity === "issue",
     () => setVersaoDaLista((versao) => versao + 1)
@@ -122,14 +122,14 @@ function GlobalIntakePage() {
       <div className="flex h-full w-56 flex-shrink-0 flex-col border-r border-subtle">
         <div className="flex items-center gap-2 border-b border-subtle px-4 py-3">
           <Intake className="size-4 text-secondary" />
-          <span className="text-13 font-semibold">Sistemas</span>
+          <span className="text-13 font-semibold">Systems</span>
         </div>
         <div className="flex items-center gap-1.5 border-b border-subtle px-3 py-2">
           <Search className="size-3.5 shrink-0 text-placeholder" />
           <input
             value={buscaProjeto}
             onChange={(e) => setBuscaProjeto(e.target.value)}
-            placeholder="Buscar sistema"
+            placeholder="Search system"
             className="w-full bg-transparent text-12 outline-none placeholder:text-placeholder"
           />
         </div>
@@ -143,11 +143,11 @@ function GlobalIntakePage() {
             )}
           >
             <Inbox className="size-3.5 text-secondary" />
-            <span>Todos os sistemas</span>
+            <span>All systems</span>
           </Link>
           {intakeProjects.length === 0 && (
             <p className="text-xs px-4 py-3 text-secondary">
-              {termo ? `Nenhum sistema com "${buscaProjeto}".` : "Nenhum sistema encontrado."}
+              {termo ? `No system matching "${buscaProjeto}".` : "No systems found."}
             </p>
           )}
           {intakeProjects.map((project) => {
@@ -199,7 +199,7 @@ function GlobalIntakePage() {
               ))}
               <div className="ml-auto">
                 <PrintButton
-                  documentTitle="Solicitações"
+                  documentTitle="Requests"
                   auditEntity="intake"
                   auditEntityId={currentWorkspace?.id ?? ""}
                   auditMetadata={{ escopo: "listagem" }}
@@ -208,7 +208,7 @@ function GlobalIntakePage() {
             </div>
 
             <IntakeListPrintDocument
-              title="Solicitações"
+              title="Requests"
               subtitle={currentWorkspace?.name}
               statusLabel={readAba(statusFilter)?.rotulo}
               records={allIntakes}
@@ -216,7 +216,7 @@ function GlobalIntakePage() {
 
             <div className="flex-1 overflow-y-auto">
               {loadingAll && (
-                <div className="flex h-full items-center justify-center text-13 text-secondary">Carregando...</div>
+                <div className="flex h-full items-center justify-center text-13 text-secondary">Loading...</div>
               )}
               {!loadingAll && allIntakes.length === 0 && (
                 <div className="flex h-full flex-col items-center justify-center gap-3 text-secondary">
@@ -235,7 +235,7 @@ function GlobalIntakePage() {
                       className={cn(
                         "flex w-full items-center gap-3 border-b border-subtle px-6 py-3 text-left transition-colors hover:bg-surface-2",
                         solicitacaoAberta?.issueId === intake.issue?.id && "bg-surface-2",
-                        // Cliente parado ou devolvido à Qualidade: a linha se destaca.
+                        // Customer stalled or returned to Quality: the row stands out.
                         intake.issue &&
                           isChamadoEmDestaque(intake.issue) &&
                           "rounded-sm border-2 border-priority-urgent"
@@ -260,7 +260,7 @@ function GlobalIntakePage() {
                           {linha.noSistema && <span className="shrink-0 text-11 text-tertiary">{linha.noSistema}</span>}
                           {linha.entidade && <span className="truncate text-11 text-secondary">{linha.entidade}</span>}
                         </div>
-                        <p className="mt-1 truncate text-13">{intake.issue?.name ?? "Sem título"}</p>
+                        <p className="mt-1 truncate text-13">{intake.issue?.name ?? "Untitled"}</p>
                         {linha.ondeEsta && <p className="mt-0.5 text-11 text-tertiary">{linha.ondeEsta}</p>}
                       </div>
                       <span className="shrink-0 text-11 text-tertiary">{calculateTimeAgo(intake.created_at)}</span>

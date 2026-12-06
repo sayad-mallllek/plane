@@ -81,7 +81,7 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
 
   // Filter workspace items by permissions and feature flags, then get pinned/unpinned items
   const workspaceItems = useMemo(() => {
-    // Mesmo recorte da barra: a ação do item (sem ação, todo membro do espaço).
+    // Same cut as the bar: the item action (with no action, every workspace member).
     const can = (acao: string) => canDo(acao, workspaceSlug?.toString());
     const permitidos = ITENS_DO_ESPACO_NA_BARRA.filter((item) => canDo(item.action, workspaceSlug?.toString()));
     const items = permitidos.map((item) => {
@@ -182,8 +182,8 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
           <div>
             <h2 className="text-18 font-semibold text-primary">{t("customize_navigation")}</h2>
             <p className="mt-1 text-13 text-tertiary">
-              Os itens selecionados ficam sempre visíveis na barra lateral. Os demais continuam disponíveis no menu
-              Mais. Estas mudanças são pessoais e não afetam as outras pessoas do workspace.
+              Selected items are always visible in the sidebar. The others remain available in the
+              More menu. These changes are personal and do not affect other people in the workspace.
             </p>
           </div>
           <button
@@ -275,7 +275,7 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
                     <div className="flex-1">
                       <div className="text-13 text-primary">{t("accordion_navigation_control")}</div>
                       <div className="text-11 text-secondary">
-                        As abas de recursos aparecerão como itens aninhados no projeto e funcionam como um acordeão.
+                        Resource tabs will appear as nested items in the project and work like an accordion.
                       </div>
                     </div>
                   </label>
@@ -292,7 +292,7 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
                     <div className="flex-1">
                       <div className="text-13 text-primary">{t("horizontal_navigation_bar")}</div>
                       <div className="text-11 text-secondary">
-                        As abas de recursos aparecerão como abas horizontais dentro de um projeto.
+                        Resource tabs will appear as horizontal tabs inside a project.
                       </div>
                     </div>
                   </label>
@@ -331,7 +331,7 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
                           />
                         </div>
                         {parseInt(projectCountInput) < 1 && projectCountInput !== "" && (
-                          <span className="pl-0.5 text-11 text-danger-primary">O valor mínimo é 1</span>
+                          <span className="pl-0.5 text-11 text-danger-primary">The minimum value is 1</span>
                         )}
                       </div>
                     </div>

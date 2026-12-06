@@ -61,10 +61,10 @@ export const TalkToSalesCard = observer(function TalkToSalesCard(props: TalkToSa
               <Loader.Item height="36px" width="4rem" />
             </Loader>
           ) : (
-            <>Orçamento sob consulta</>
+            <>Custom pricing</>
           )}
         </div>
-        <div className="text-caption-md-medium text-tertiary">por usuário por mês</div>
+        <div className="text-caption-md-medium text-tertiary">per user per month</div>
       </div>
       {isLoading ? (
         <Loader className="flex flex-col items-center justify-center">
@@ -73,7 +73,7 @@ export const TalkToSalesCard = observer(function TalkToSalesCard(props: TalkToSa
       ) : (
         <div className="flex w-full flex-col items-center justify-center">
           <a href={href} target="_blank" className={cn(getButtonStyling("primary", "lg"), "w-56")} rel="noreferrer">
-            Falar com vendas
+            Talk to sales
           </a>
           {isTrialAllowed && !isSelfHosted && (
             <div className="mt-4 h-4">

@@ -21,10 +21,10 @@ import {
 
 const PREFIXO = "HOME_PAINEL_";
 
-/** Troca de período mantém o gráfico anterior na tela até o novo chegar. */
+/** Switching the period keeps the previous chart on screen until the new one arrives. */
 const SWR_OPTIONS = { revalidateOnFocus: false, keepPreviousData: true } as const;
 
-/** O que todo hook do painel expõe, no formato dos demais hooks de dados do web. */
+/** What every panel hook exposes, in the format of the web's other data hooks. */
 function usePainelQuery<T>(chave: string | null, buscar: () => Promise<T>) {
   const { data, error, isLoading, isValidating, mutate } = useSWR<T>(chave, chave ? buscar : null, SWR_OPTIONS);
   return { data, error, isLoading, isFetching: isValidating, refetch: mutate };
@@ -33,7 +33,7 @@ function usePainelQuery<T>(chave: string | null, buscar: () => Promise<T>) {
 const buildChave = (slug: string | undefined, ...partes: string[]) =>
   slug ? [PREFIXO, slug, ...partes].join("_") : null;
 
-/** Revalida o painel inteiro: concluir uma tarefa mexe na série, nas métricas e na atividade. */
+/** Revalidates the whole panel: completing a task changes the series, the metrics and the activity. */
 export const refreshPainelDaHome = () => mutateGlobal((key) => typeof key === "string" && key.startsWith(PREFIXO));
 
 export const useSerieDeChamados = (slug: string | undefined, periodo: TPeriodoDoPainel) =>
@@ -59,8 +59,8 @@ export const useAtividadeDaHome = (slug: string | undefined) =>
 const issueService = new IssueService();
 
 /**
- * Concluir uma tarefa é levar o chamado para a etapa de conclusão do sistema,
- * pela mesma rota do quadro: a regra de transição da função vale aqui também.
+ * Completing a task means moving the ticket to the system's completion stage,
+ * through the same board route: the role's transition rule applies here too.
  */
 export function useCompleteTarefa(slug: string | undefined) {
   const [idEmConclusao, setIdEmConclusao] = useState<string | null>(null);

@@ -218,7 +218,7 @@ export const uploadCoverImage = async (
 
   // Validate it's actually an image
   if (!blob.type.startsWith("image/")) {
-    throw new Error("Tipo de arquivo inválido. Selecione uma imagem.");
+    throw new Error("Invalid file type. Select an image.");
   }
 
   const fileName = imageUrl.split("/").pop()?.split("?")[0] || "image.jpg";

@@ -142,8 +142,8 @@ export class IssueStore implements IIssueStore {
   };
 
   /**
-   * Abrir o detalhe apaga a marca de não lido de quem abriu. Falhar aqui não
-   * pode impedir a tela de abrir: a marca volta a ser conferida na próxima vez.
+   * Opening the detail clears the unread mark for whoever opened it. Failing here must not
+   * stop the screen from opening: the mark is checked again next time.
    */
   markAsRead = (workspaceSlug: string, projectId: string, issueId: string) => {
     this.issueService.markAsRead(workspaceSlug, projectId, issueId).catch(() => undefined);

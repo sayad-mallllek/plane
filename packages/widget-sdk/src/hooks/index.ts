@@ -44,13 +44,13 @@ function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): WidgetQueryResult<T
 // ── WorkerItems ───────────────────────────────────────────────────────────────
 
 /**
- * Lista chamados e refaz a consulta quando os filtros mudam.
+ * Lists tickets and re-runs the query when the filters change.
  * @permission worker-items.read
- * @param filters Filtros e paginação de `workerItemsApi.find`.
- * @returns `{ data, loading, error, refetch }` com uma página de chamados.
+ * @param filters Filters and pagination of `workerItemsApi.find`.
+ * @returns `{ data, loading, error, refetch }` with a page of tickets.
  * @example
  * const { data, loading } = useWorkerItems({ status: "started", limit: 5 });
- * if (loading) return <p>Carregando...</p>;
+ * if (loading) return <p>Loading...</p>;
  * return <ul>{data?.data.map((c) => <li key={c.id}>{c.name}</li>)}</ul>;
  */
 export function useWorkerItems(filters?: WorkerItemFilters): WidgetQueryResult<PaginatedResponse<WorkerItem>> {
@@ -58,10 +58,10 @@ export function useWorkerItems(filters?: WorkerItemFilters): WidgetQueryResult<P
 }
 
 /**
- * Lê um chamado pelo id.
+ * Reads a ticket by id.
  * @permission worker-items.read
- * @param id Id do chamado.
- * @returns `{ data, loading, error, refetch }` com o chamado.
+ * @param id Ticket id.
+ * @returns `{ data, loading, error, refetch }` with the ticket.
  * @example
  * const { data: chamado } = useWorkerItem(id);
  */
@@ -72,10 +72,10 @@ export function useWorkerItem(id: string): WidgetQueryResult<WorkerItem> {
 // ── Intakes ───────────────────────────────────────────────────────────────────
 
 /**
- * Lista solicitações da triagem.
+ * Lists triage requests.
  * @permission intakes.read
- * @param filters Filtros e paginação de `intakesApi.find`.
- * @returns `{ data, loading, error, refetch }` com uma página de solicitações.
+ * @param filters Filters and pagination of `intakesApi.find`.
+ * @returns `{ data, loading, error, refetch }` with a page of requests.
  * @example
  * const { data } = useIntakes({ limit: 10 });
  */
@@ -84,10 +84,10 @@ export function useIntakes(filters?: IntakeFilters): WidgetQueryResult<Paginated
 }
 
 /**
- * Lê uma solicitação pelo id.
+ * Reads a request by id.
  * @permission intakes.read
- * @param id Id da solicitação.
- * @returns `{ data, loading, error, refetch }` com a solicitação.
+ * @param id Request id.
+ * @returns `{ data, loading, error, refetch }` with the request.
  * @example
  * const { data: solicitacao } = useIntake(id);
  */
@@ -98,10 +98,10 @@ export function useIntake(id: string): WidgetQueryResult<Intake> {
 // ── Actions ───────────────────────────────────────────────────────────────────
 
 /**
- * Lista ações (chamados na visão resumida).
+ * Lists actions (tickets in the summarized view).
  * @permission actions.read
- * @param filters Filtros e paginação de `actionsApi.find`.
- * @returns `{ data, loading, error, refetch }` com uma página de ações.
+ * @param filters Filters and pagination of `actionsApi.find`.
+ * @returns `{ data, loading, error, refetch }` with a page of actions.
  * @example
  * const { data } = useActions({ entity_id: entidadeId });
  */
@@ -110,10 +110,10 @@ export function useActions(filters?: ActionFilters): WidgetQueryResult<Paginated
 }
 
 /**
- * Lê uma ação pelo id.
+ * Reads an action by id.
  * @permission actions.read
- * @param id Id do chamado.
- * @returns `{ data, loading, error, refetch }` com a ação.
+ * @param id Ticket id.
+ * @returns `{ data, loading, error, refetch }` with the action.
  * @example
  * const { data: acao } = useAction(id);
  */
@@ -124,13 +124,13 @@ export function useAction(id: string): WidgetQueryResult<Action> {
 // ── Stats ─────────────────────────────────────────────────────────────────────
 
 /**
- * Visão geral do espaço: chamados abertos e fechados, solicitações e ações.
+ * Space overview: open and closed tickets, requests and actions.
  * @permission stats.read
- * @param filters Espaço da consulta. Sem ele, vale o espaço aberto.
- * @returns `{ data, loading, error, refetch }` com os totais.
+ * @param filters Query space. Without it, the open space applies.
+ * @returns `{ data, loading, error, refetch }` with the totals.
  * @example
  * const { data } = useStats();
- * return <strong>{data?.worker_items_open ?? 0} abertos</strong>;
+ * return <strong>{data?.worker_items_open ?? 0} open</strong>;
  */
 export function useStats(filters?: { workspace_slug?: string }): WidgetQueryResult<StatsOverview> {
   return useAsync(() => statsApi.overview(filters), [JSON.stringify(filters)]);
@@ -139,10 +139,10 @@ export function useStats(filters?: { workspace_slug?: string }): WidgetQueryResu
 // ── Entities ──────────────────────────────────────────────────────────────────
 
 /**
- * Lista entidades (clientes).
+ * Lists entities (clients).
  * @permission entities.read
- * @param filters Busca, paginação e inclusão das inativas.
- * @returns `{ data, loading, error, refetch }` com uma página de entidades.
+ * @param filters Search, pagination and inclusion of inactive ones.
+ * @returns `{ data, loading, error, refetch }` with a page of entities.
  * @example
  * const { data } = useEntities({ search: busca });
  */
@@ -151,10 +151,10 @@ export function useEntities(filters?: EntityFilters): WidgetQueryResult<Paginate
 }
 
 /**
- * Lê uma entidade pelo id.
+ * Reads an entity by id.
  * @permission entities.read
- * @param id Id da entidade.
- * @returns `{ data, loading, error, refetch }` com a entidade.
+ * @param id Entity id.
+ * @returns `{ data, loading, error, refetch }` with the entity.
  * @example
  * const { data: entidade } = useEntity(id);
  */
@@ -165,10 +165,10 @@ export function useEntity(id: string): WidgetQueryResult<Entity> {
 // ── Users ─────────────────────────────────────────────────────────────────────
 
 /**
- * Lista os membros do espaço.
+ * Lists the members of the space.
  * @permission users.read
- * @param filters Busca e paginação.
- * @returns `{ data, loading, error, refetch }` com uma página de pessoas.
+ * @param filters Search and pagination.
+ * @returns `{ data, loading, error, refetch }` with a page of people.
  * @example
  * const { data } = useUsers({ search: "ana" });
  */
@@ -177,12 +177,12 @@ export function useUsers(filters?: UserFilters): WidgetQueryResult<PaginatedResp
 }
 
 /**
- * Lê a pessoa logada.
+ * Reads the signed-in person.
  * @permission users.read
- * @returns `{ data, loading, error, refetch }` com a pessoa.
+ * @returns `{ data, loading, error, refetch }` with the person.
  * @example
  * const { data: eu } = useCurrentUser();
- * return <p>Olá, {eu?.display_name}</p>;
+ * return <p>Hello, {eu?.display_name}</p>;
  */
 export function useCurrentUser(): WidgetQueryResult<User> {
   return useAsync(() => usersApi.current(), []);

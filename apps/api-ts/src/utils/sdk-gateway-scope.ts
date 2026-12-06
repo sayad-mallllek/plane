@@ -1,11 +1,11 @@
 /**
- * Escopo das rotas de dados dos gateways de extensão (`/plugin-sdk` e `/widget-sdk`).
+ * Scope of the data routes of the extension gateways (`/plugin-sdk` and `/widget-sdk`).
  *
- * Toda rota de dados exige `workspace_slug` e que o usuário seja membro ativo do
- * workspace. Chamado e triagem ainda ficam presos aos projetos de que o usuário
- * participa, a mesma visibilidade da listagem de chamados do workspace
- * (`GET /workspaces/:slug/issues/`). Sem isso, um plugin lia dados de qualquer
- * workspace da instância, bastando omitir o slug ou pedir um registro pelo id.
+ * Every data route requires `workspace_slug` and that the user be an active member of the
+ * workspace. Tickets and triage are still bound to the projects the user
+ * takes part in, the same visibility as the workspace ticket listing
+ * (`GET /workspaces/:slug/issues/`). Without that, a plugin read data from any
+ * workspace of the instance, just by omitting the slug or asking for a record by id.
  */
 import { findMemberProjectIds, getWorkspaceOrFail, requireWorkspaceMember } from "@utils/workspace";
 
@@ -18,7 +18,7 @@ export class WorkspaceSlugRequiredError extends Error {
   readonly status = 400;
 
   constructor() {
-    super("Informe o workspace_slug.");
+    super("Provide the workspace_slug.");
     this.name = new.target.name;
   }
 }
@@ -29,20 +29,20 @@ export const readWorkspaceSlug = (query: unknown): string => {
   return slug;
 };
 
-/** Workspace do slug + checagem de membro. Lança 404 (workspace) ou 403 (não membro). */
+/** Workspace of the slug + member check. Throws 404 (workspace) or 403 (not a member). */
 export const requireMemberWorkspaceId = async (slug: string, userId: string): Promise<string> => {
   const ws = await getWorkspaceOrFail(slug);
   await requireWorkspaceMember(ws.id, userId);
   return ws.id;
 };
 
-/** Para rota de dados: `workspace_slug` obrigatório, membro, e os projetos visíveis. */
+/** For a data route: `workspace_slug` required, member, and the visible projects. */
 export const requireSdkGatewayScope = async (query: unknown, userId: string): Promise<ISdkGatewayScope> => {
   const workspaceId = await requireMemberWorkspaceId(readWorkspaceSlug(query), userId);
   return { workspaceId, projectIds: await findMemberProjectIds(workspaceId, userId) };
 };
 
-/** Para rota em que o workspace é opcional (permissões, config de instância, proxy). */
+/** For a route where the workspace is optional (permissions, instance config, proxy). */
 export const resolveOptionalWorkspaceId = async (query: unknown, userId: string): Promise<string | null> => {
   const slug = String((query as { workspace_slug?: unknown } | undefined)?.workspace_slug ?? "").trim();
   if (!slug) return null;

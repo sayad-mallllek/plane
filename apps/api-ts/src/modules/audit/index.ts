@@ -1,15 +1,15 @@
 /**
- * Trilha de auditoria (LGPD) — consulta, exportação e registro de eventos de tela.
+ * Audit trail (LGPD) — query, export and recording of screen events.
  *
- * Quem vê o quê:
- *  - `/audit-logs/`        → só administradores do workspace (dado de terceiros).
- *  - `/audit-logs/me/`     → qualquer membro vê os PRÓPRIOS acessos (direito de
- *    acesso do titular, art. 18 da LGPD).
- *  - `/audit-logs/export/` → administradores; devolve CSV para atender pedido de
- *    titular ou fiscalização.
- *  - `POST /audit-logs/`   → o frontend registra o que só acontece no cliente
- *    (impressão, exportação de tela). O ator é SEMPRE o usuário autenticado —
- *    nada de confiar em quem o cliente diz ser.
+ * Who sees what:
+ *  - `/audit-logs/`        → workspace administrators only (third-party data).
+ *  - `/audit-logs/me/`     → any member sees their OWN accesses (data subject
+ *    right of access, art. 18 of the LGPD).
+ *  - `/audit-logs/export/` → administrators; returns a CSV to answer a data subject
+ *    request or an inspection.
+ *  - `POST /audit-logs/`   → the frontend records what only happens on the client
+ *    (printing, screen export). The actor is ALWAYS the authenticated user —
+ *    never trust who the client says it is.
  */
 
 import Elysia from "elysia";
@@ -43,7 +43,7 @@ function buildWhere(workspaceId: string, query: Record<string, unknown>) {
   return where;
 }
 
-/** Cada linha da página ganha o registro resolvido (rótulo legível + rota). */
+/** Each row of the page gets the resolved record (readable label + route). */
 async function serializePagina(items: any[], workspaceId: string, slug: string) {
   const registros = await resolveRegistrosDaTrilha(items, { workspaceId, slug });
   return items.map((log) => serializeAuditLog(log, registros.get(chaveDoRegistro(log)) ?? null));
@@ -90,7 +90,7 @@ export const auditModule = new Elysia({ prefix: "/workspaces/:slug" })
     await requireWorkspaceMember(ws.id, user.id);
     if (!user.isInstanceAdmin && !(await hasWorkspaceAction(ws.id, user.id, EProjectAction.AUDIT_VIEW))) {
       set.status = 403;
-      return { detail: "Apenas administradores podem ver os registros de auditoria." };
+      return { detail: "Only administrators can view the audit records." };
     }
     const where = buildWhere(ws.id, query as Record<string, unknown>);
     return paginate({
@@ -101,7 +101,7 @@ export const auditModule = new Elysia({ prefix: "/workspaces/:slug" })
     });
   })
 
-  // Direito de acesso do titular: o próprio usuário consulta o que fez/acessou.
+  // Right of access of the data subject: the user themselves queries what they did/accessed.
   .get("/audit-logs/me/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);
@@ -119,14 +119,14 @@ export const auditModule = new Elysia({ prefix: "/workspaces/:slug" })
     await requireWorkspaceMember(ws.id, user.id);
     if (!user.isInstanceAdmin && !(await hasWorkspaceAction(ws.id, user.id, EProjectAction.AUDIT_VIEW))) {
       set.status = 403;
-      return { detail: "Apenas administradores podem exportar os registros de auditoria." };
+      return { detail: "Only administrators can export the audit records." };
     }
     const where = buildWhere(ws.id, query as Record<string, unknown>);
     const limit = Math.min(Number(query.limit ?? 10000), 50000);
     const rows = await prisma.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, take: limit });
     const registros = await resolveRegistrosDaTrilha(rows, { workspaceId: ws.id, slug });
 
-    // A própria exportação é um tratamento de dados e também vira registro.
+    // The export itself is a data processing operation and is also recorded.
     recordAudit({
       workspaceId: ws.id,
       entity: AUDIT_ENTITIES.AUDIT_LOG,
@@ -143,7 +143,7 @@ export const auditModule = new Elysia({ prefix: "/workspaces/:slug" })
     return toCsv(rows, registros);
   })
 
-  // Eventos que só existem no cliente (imprimir/exportar uma tela).
+  // Events that only exist on the client (printing/exporting a screen).
   .post("/audit-logs/", async ({ params: { slug }, body, user, set, headers }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);
@@ -154,15 +154,15 @@ export const auditModule = new Elysia({ prefix: "/workspaces/:slug" })
 
     if (!CLIENT_REPORTABLE_ACTIONS.has(action)) {
       set.status = 400;
-      return { detail: `Ação inválida. Aceitas: ${[...CLIENT_REPORTABLE_ACTIONS].join(", ")}.` };
+      return { detail: `Invalid action. Accepted: ${[...CLIENT_REPORTABLE_ACTIONS].join(", ")}.` };
     }
     if (!KNOWN_ENTITIES.has(entity)) {
       set.status = 400;
-      return { detail: "Entidade inválida." };
+      return { detail: "Invalid entity." };
     }
     if (!entityId) {
       set.status = 400;
-      return { detail: "entity_id é obrigatório." };
+      return { detail: "entity_id is required." };
     }
 
     await recordAudit({

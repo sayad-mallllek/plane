@@ -1,12 +1,12 @@
 /**
- * A moldura de todo painel de TV: fundo escuro, o conteúdo ocupando a tela
- * inteira e UM rodapé com a legenda à esquerda e, no canto inferior direito,
- * os totais do painel, o selo "ao vivo", a idade dos dados, os dois botões e
- * o relógio. Não há barra no topo: numa TV cada pixel de altura conta.
+ * The frame of every TV panel: dark background, the content filling the entire screen
+ * and ONE footer with the legend on the left and, in the bottom right corner,
+ * the panel totals, the "live" badge, the age of the data, the two buttons and
+ * the clock. There is no bar at the top: on a TV every pixel of height counts.
  *
- * É uma tela de PAREDE: tipografia grande, nada de menu, nada clicável que o
- * operador precise acertar. Os dois botões (tela cheia e som) existem porque o
- * navegador exige um clique para cada um e ficam discretos.
+ * It is a WALL screen: large typography, no menu, nothing clickable the
+ * operator needs to hit. The two buttons (full screen and sound) exist because the
+ * browser requires a click for each and they stay discreet.
  */
 import type { ReactNode } from "react";
 import { Bell, BellOff, Maximize, RefreshCw, TriangleAlert } from "lucide-react";
@@ -47,11 +47,11 @@ export function MolduraDoPainel({ titulo, agora, idadeDosDados, aoVivo, som, aco
               className={`inline-block size-2.5 rounded-full ${aoVivo ? "animate-pulse bg-[#0ca30c]" : "bg-[#d03b3b]"}`}
               aria-hidden
             />
-            <span>{aoVivo ? "Ao vivo" : "Sem conexão"}</span>
+            <span>{aoVivo ? "Live" : "No connection"}</span>
           </span>
           <span className="flex items-center gap-1.5">
             <RefreshCw className="size-4" aria-hidden />
-            <span>há {formatDuracao(idadeDosDados)}</span>
+            <span>{formatDuracao(idadeDosDados)} ago</span>
           </span>
           {som && (
             <button
@@ -60,7 +60,7 @@ export function MolduraDoPainel({ titulo, agora, idadeDosDados, aoVivo, som, aco
               className={`rounded-lg border px-2 py-1 transition ${
                 som.querSom ? "animate-pulse border-[#fab219] text-[#fab219]" : "border-white/20 text-white/70"
               }`}
-              title={som.ativo ? "Desativar o som do alerta" : "Ativar o som do alerta"}
+              title={som.ativo ? "Turn off the alert sound" : "Turn on the alert sound"}
             >
               {som.ativo ? <Bell className="size-5" /> : <BellOff className="size-5" />}
             </button>
@@ -69,7 +69,7 @@ export function MolduraDoPainel({ titulo, agora, idadeDosDados, aoVivo, som, aco
             type="button"
             onClick={telaCheia}
             className="rounded-lg border border-white/20 px-2 py-1 text-white/70 transition hover:text-white"
-            title="Tela cheia"
+            title="Full screen"
           >
             <Maximize className="size-5" />
           </button>
@@ -80,7 +80,7 @@ export function MolduraDoPainel({ titulo, agora, idadeDosDados, aoVivo, som, aco
   );
 }
 
-/** Item da legenda: cor + texto, porque cor sozinha não diz nada. */
+/** Legend item: color + text, because color alone says nothing. */
 export function ItemDaLegenda({ cor, children }: { cor: string; children: ReactNode }) {
   return (
     <span className="flex items-center gap-2">
@@ -90,7 +90,7 @@ export function ItemDaLegenda({ cor, children }: { cor: string; children: ReactN
   );
 }
 
-/** Tela de erro do painel, grande o bastante para ser lida de longe. */
+/** Panel error screen, large enough to be read from afar. */
 export function ErroDoPainel({ mensagem, detalhe }: { mensagem: string; detalhe?: string }) {
   return (
     <div
@@ -104,14 +104,14 @@ export function ErroDoPainel({ mensagem, detalhe }: { mensagem: string; detalhe?
   );
 }
 
-/** Espera do primeiro carregamento. */
+/** Wait for the first load. */
 export function CarregandoPainel() {
   return (
     <div
       className="text-3xl fixed inset-0 z-[80] flex items-center justify-center text-white/60"
       style={{ backgroundColor: FUNDO_DO_PAINEL }}
     >
-      Carregando o painel…
+      Loading the panel…
     </div>
   );
 }

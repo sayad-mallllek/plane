@@ -1,16 +1,16 @@
 /**
- * Abertura do Avião: a tela que cobre tudo em todo carregamento completo.
+ * Avião opening: the screen that covers everything on every full load.
  *
- * Fica no layout raiz, FORA do roteador, por dois motivos: aparece já no HTML
- * pré-renderizado (antes de o bundle chegar) e não é remontada por navegação
- * dentro da aplicação. Aparece a cada recarga, e só sai quando a aplicação
- * avisou que montou (`prontidaoDaApp`): a cena anima enquanto o bundle carrega
- * e some assim que a aplicação está pronta, sem esperar o avião pousar (a
- * espera pelo ciclo inteiro cansou quem recarrega muitas vezes por dia).
+ * It lives in the root layout, OUTSIDE the router, for two reasons: it appears already in the
+ * pre-rendered HTML (before the bundle arrives) and is not remounted by navigation
+ * inside the application. It appears on every reload, and only leaves when the application
+ * reported that it mounted (`prontidaoDaApp`): the scene animates while the bundle loads
+ * and disappears as soon as the application is ready, without waiting for the plane to land (waiting
+ * for the whole cycle tired out people who reload many times a day).
  *
- * A primeira renderização no cliente precisa bater com o HTML pré-renderizado,
- * por isso o estado inicial é sempre "aberta": nada aqui depende de tema,
- * janela ou preferência antes de montar.
+ * The first client render must match the pre-rendered HTML,
+ * so the initial state is always "open": nothing here depends on theme,
+ * window or preference before mounting.
  */
 import AviaoMark from "@/app/assets/logos/aviao-mark.svg?url";
 import { useEffect, useRef, useState, type AnimationEvent } from "react";
@@ -18,9 +18,9 @@ import { Cena } from "./cena";
 import { buildControleDaAbertura, type ControleDaAbertura } from "./controle-da-abertura";
 import { prontidaoDaApp } from "./prontidao-da-app";
 
-/** Mesmo valor de `--ab-ciclo` em `styles/abertura.css`. */
+/** Same value as `--ab-ciclo` in `styles/abertura.css`. */
 const CICLO_MS = 6500;
-/** Rede de segurança: se os eventos de animação não vierem, sai depois de um ciclo e meio. */
+/** Safety net: if the animation events do not come, it leaves after a cycle and a half. */
 const TEMPO_ESGOTADO_MS = CICLO_MS * 1.5;
 
 const ANIMACAO_DO_VOO = "abertura-voo";
@@ -65,7 +65,7 @@ export function AberturaDoAviao() {
     <div
       className={fase === "saindo" ? "abertura abertura--saindo" : "abertura"}
       role="status"
-      aria-label="Carregando o Avião"
+      aria-label="Loading Avião"
       onAnimationEnd={onFimDaSaida}
     >
       <div onAnimationIteration={onIteracao}>
@@ -75,10 +75,10 @@ export function AberturaDoAviao() {
         <img src={AviaoMark} alt="" />
         <div>
           <div className="abertura__nome">Avião</div>
-          <div className="abertura__lema">Atendimento e chamados</div>
+          <div className="abertura__lema">Service and tickets</div>
         </div>
       </div>
-      <p className="abertura__legenda">Preparando a decolagem…</p>
+      <p className="abertura__legenda">Preparing for takeoff…</p>
     </div>
   );
 }

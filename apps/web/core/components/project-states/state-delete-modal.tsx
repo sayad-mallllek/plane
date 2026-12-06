@@ -47,15 +47,15 @@ export const StateDeleteModal = observer(function StateDeleteModal(props: TState
         if (err.status === 400)
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
+            title: "Error!",
             message:
-              "Este estado contém alguns chamados; mova-os para outro estado para poder excluí-lo.",
+              "This state contains some tickets; move them to another state to be able to delete it.",
           });
         else
           setToast({
             type: TOAST_TYPE.ERROR,
-            title: "Erro!",
-            message: "Não foi possível excluir o estado. Tente novamente.",
+            title: "Error!",
+            message: "Could not delete the state. Please try again.",
           });
       })
       .finally(() => {
@@ -69,11 +69,11 @@ export const StateDeleteModal = observer(function StateDeleteModal(props: TState
       handleSubmit={handleDeletion}
       isSubmitting={isDeleteLoading}
       isOpen={isOpen}
-      title="Excluir estado"
+      title="Delete state"
       content={
         <>
-          Tem certeza de que deseja excluir o estado <span className="font-medium text-primary">{data?.name}</span>?
-          Todos os dados relacionados ao estado serão removidos definitivamente. Esta ação não pode ser desfeita.
+          Are you sure you want to delete the state <span className="font-medium text-primary">{data?.name}</span>?
+          All data related to the state will be permanently removed. This action cannot be undone.
         </>
       }
     />

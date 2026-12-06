@@ -43,7 +43,7 @@ function ChatSettingsPage() {
   const [wsUrl, setWsUrl] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Ligar o chat e apontar o backend é o que o PATCH /chat-config/ confere: `chat.configurar`.
+  // Turning on the chat and pointing at the backend is what PATCH /chat-config/ checks: `chat.configurar`.
   const canConfigureChat = can("chat.configurar");
 
   const { data, isLoading, mutate } = useSWR(
@@ -65,17 +65,17 @@ function ChatSettingsPage() {
   const handleSave = async () => {
     if (!workspaceSlug) return;
     if (enabled && (!apiUrl.trim() || !wsUrl.trim())) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Informe a URL da API e do WebSocket do plugin." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Enter the plugin API and WebSocket URLs." });
       return;
     }
     setSaving(true);
     try {
       await chatService.updateConfig(workspaceSlug.toString(), { enabled, api_url: apiUrl.trim(), ws_url: wsUrl.trim() });
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Configuração do chat atualizada." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Chat configuration updated." });
       await mutate();
     } catch (err: unknown) {
       const error = err as { detail?: string };
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: error?.detail || "Não foi possível salvar." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: error?.detail || "Could not save." });
     } finally {
       setSaving(false);
     }
@@ -86,30 +86,30 @@ function ChatSettingsPage() {
       <PageHead title={pageTitle} />
       <SettingsHeading
         title={t("workspace_settings.settings.chat.title")}
-        description="Plugin de atendimento (chat). Habilite e informe a URL da API e do WebSocket do backend do chat. O plugin vem instalado, porém desabilitado por padrão."
+        description="Support plugin (chat). Enable it and provide the URL of the chat backend's API and WebSocket. The plugin comes installed, but disabled by default."
       />
       {isLoading ? (
-        <div className="py-6 text-sm text-secondary">Carregando…</div>
+        <div className="py-6 text-sm text-secondary">Loading…</div>
       ) : (
         <div className="flex max-w-2xl flex-col gap-5 py-2">
           <div className="flex items-center justify-between rounded-md border border-subtle p-3">
             <div>
-              <p className="text-sm font-medium text-primary">Chat habilitado</p>
-              <p className="text-13 text-secondary">Quando ligado, a página de Atendimento conecta ao backend do chat.</p>
+              <p className="text-sm font-medium text-primary">Chat enabled</p>
+              <p className="text-13 text-secondary">When on, the Support page connects to the chat backend.</p>
             </div>
             <ToggleSwitch value={enabled} onChange={setEnabled} />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-secondary">URL da API do plugin</label>
+            <label className="mb-1 block text-sm font-medium text-secondary">Plugin API URL</label>
             <Input type="text" value={apiUrl} onChange={(e) => setApiUrl(e.target.value)} placeholder="http://localhost/chat-api" className="w-full" />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-secondary">URL do WebSocket do plugin</label>
+            <label className="mb-1 block text-sm font-medium text-secondary">Plugin WebSocket URL</label>
             <Input type="text" value={wsUrl} onChange={(e) => setWsUrl(e.target.value)} placeholder="ws://localhost/chat-ws" className="w-full" />
           </div>
           <div>
             <Button variant="primary" size="sm" onClick={handleSave} loading={saving}>
-              {saving ? "Salvando…" : "Salvar"}
+              {saving ? "Saving…" : "Save"}
             </Button>
           </div>
         </div>

@@ -25,10 +25,10 @@ export function ApiTokenEmptyState(props: Props) {
         <img src={emptyApiTokens} className="w-52 object-contain sm:w-60" alt="empty" />
         <h6 className="mt-6 mb-3 text-18 font-semibold sm:mt-8">No API tokens</h6>
         <p className="mb-7 text-tertiary sm:mb-8">
-          Crie tokens de API para compartilhar dados com aplicativos externos de forma segura e fácil, mantendo o controle e a segurança.
+          Create API tokens to share data with external applications safely and easily, while keeping control and security.
         </p>
         <Button className="flex items-center gap-1.5" onClick={onClick}>
-          Adicionar token
+          Add token
         </Button>
       </div>
     </div>

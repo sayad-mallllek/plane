@@ -46,7 +46,7 @@ import type { ChatSession } from "@/services/chat.service";
 
 type ItemDaAcao = {
   rotulo: string;
-  /** Rótulo no menu "Mais", quando o do botão é curto demais fora do contexto. */
+  /** Label in the "More" menu, when the button label is too short out of context. */
   rotuloNoMenu?: string;
   titulo: string;
   Icone: LucideIcon;
@@ -63,7 +63,7 @@ type Props = {
   projetos: { value: string; label: string }[];
   chatUrl: string;
   permissoes: PermissoesDoAtendimento;
-  /** Cliente sem resposta além do prazo (borda vermelha). */
+  /** Customer without a reply past the due time (red border). */
   isSemResposta: boolean;
   isClienteDigitando: boolean;
   onAssumir: () => void;
@@ -74,7 +74,7 @@ type Props = {
   onAlertaPausado: (sessao: ChatSession) => void;
 };
 
-/** Largura atual do elemento, acompanhada por ResizeObserver. */
+/** Current width of the element, tracked by ResizeObserver. */
 function useLarguraDoElemento<T extends HTMLElement>() {
   const [largura, setLargura] = useState(0);
   const observer = useRef<ResizeObserver | null>(null);
@@ -126,13 +126,13 @@ function MenuMais({ itens }: { itens: ItemDaAcao[] }) {
     <CustomMenu
       customButton={
         <span
-          title="Mais ações da conversa"
+          title="More conversation actions"
           className="grid place-items-center rounded-md border border-subtle p-1.5 text-secondary transition-colors hover:bg-layer-1 hover:text-primary"
         >
           <MoreHorizontal className="h-3.5 w-3.5" />
         </span>
       }
-      ariaLabel="Mais ações da conversa"
+      ariaLabel="More conversation actions"
       placement="bottom-end"
       closeOnSelect
     >
@@ -152,10 +152,10 @@ function MenuMais({ itens }: { itens: ItemDaAcao[] }) {
 }
 
 /**
- * Cabeçalho da conversa aberta. O nome do cliente encolhe com reticências; os
- * botões nunca passam por cima dele: conforme a largura do próprio cabeçalho,
- * as ações secundárias vão para o menu "Mais" e as principais ficam só com o
- * ícone (o nome da ação vai no `title`). Regra em `acoes-do-cabecalho.ts`.
+ * Header of the open conversation. The customer name shrinks with an ellipsis; the
+ * buttons never overlap it: depending on the header's own width,
+ * secondary actions go to the "More" menu and the main ones keep only the
+ * icon (the action name goes in the `title`). Rule in `acoes-do-cabecalho.ts`.
  */
 export function CabecalhoDaConversa(props: Props) {
   const { sessao, slug, permissoes, isSemResposta, isClienteDigitando } = props;
@@ -165,16 +165,16 @@ export function CabecalhoDaConversa(props: Props) {
 
   const ITENS: Record<AcaoDaConversa, ItemDaAcao> = {
     assumir: {
-      rotulo: "Assumir",
-      titulo: "Assumir atendimento",
+      rotulo: "Take over",
+      titulo: "Take over service",
       Icone: UserCheck,
       tom: "principal",
       onClick: props.onAssumir,
     },
     link: {
       rotulo: "Link",
-      rotuloNoMenu: "Copiar link do chat",
-      titulo: "Copiar link do chat",
+      rotuloNoMenu: "Copy chat link",
+      titulo: "Copy chat link",
       Icone: Link2,
       tom: "neutro",
       onClick: props.onCopyLink,
@@ -182,15 +182,15 @@ export function CabecalhoDaConversa(props: Props) {
     chamado: sessao.issue_label
       ? {
           rotulo: sessao.issue_label,
-          titulo: `Abrir o chamado ${sessao.issue_label}`,
+          titulo: `Open ticket ${sessao.issue_label}`,
           Icone: Ticket,
           tom: "neutro",
           onClick: () => undefined,
           href: `/${slug}/browse/${sessao.issue_label}/`,
         }
       : {
-          rotulo: "Chamado",
-          titulo: "Abrir chamado com esta conversa",
+          rotulo: "Ticket",
+          titulo: "Open ticket with this conversation",
           Icone: Ticket,
           tom: "neutro",
           onClick: acoes.openChamado,
@@ -198,33 +198,33 @@ export function CabecalhoDaConversa(props: Props) {
     pausar:
       acoes.pausa === "pause"
         ? {
-            rotulo: "Pausar",
-            rotuloNoMenu: "Pausar atendimento",
-            titulo: "Pausar atendimento",
+            rotulo: "Pause",
+            rotuloNoMenu: "Pause service",
+            titulo: "Pause service",
             Icone: Pause,
             tom: "neutro",
             onClick: acoes.changePausa,
           }
         : {
-            rotulo: "Retomar",
-            rotuloNoMenu: "Retomar atendimento",
-            titulo: "Retomar atendimento",
+            rotulo: "Resume",
+            rotuloNoMenu: "Resume service",
+            titulo: "Resume service",
             Icone: Play,
             tom: "neutro",
             onClick: acoes.changePausa,
           },
     alerta: {
-      rotulo: alerta.pausado ? "Retomar alerta" : "Pausar alerta",
-      titulo: alerta.pausado ?? "Pausar o alerta de cliente sem resposta por 40 minutos",
+      rotulo: alerta.pausado ? "Resume alert" : "Pause alert",
+      titulo: alerta.pausado ?? "Pause the unanswered-customer alert for 40 minutes",
       Icone: alerta.pausado ? BellRing : BellOff,
       tom: "neutro",
       onClick: alerta.changeAlerta,
       disabled: alerta.enviando,
     },
     transferir: {
-      rotulo: "Transferir",
-      rotuloNoMenu: "Transferir atendimento",
-      titulo: "Transferir atendimento",
+      rotulo: "Transfer",
+      rotuloNoMenu: "Transfer service",
+      titulo: "Transfer service",
       Icone: Users,
       tom: "neutro",
       onClick: props.onTransferir,
@@ -252,7 +252,7 @@ export function CabecalhoDaConversa(props: Props) {
               {nome}
             </span>
             {sessao.channel === "whatsapp" && (
-              // Cabeçalho estreito: a etiqueta fica só com o ícone para sobrar espaço ao nome.
+              // Narrow header: the label keeps only the icon so there is room for the name.
               <span
                 title="WhatsApp"
                 className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-10 font-medium ${ETIQUETA_DO_CABECALHO.whatsapp}`}

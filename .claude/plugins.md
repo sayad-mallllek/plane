@@ -1,99 +1,99 @@
-# Plugins: onde fica e como se gerencia
+# Plugins: where they live and how they are managed
 
-Plugin é um pacote `.zip` com `manifest.json` + bundle ESM. Ele acrescenta
-páginas e itens de menu ao produto, roda dentro da árvore React do host
-(`apps/web/core/lib/plugin-module-runtime.ts`) e fala com a API pelo gateway do
-SDK. O plugin de referência é o **backup-manager**, que vive em repositório
-separado (`~/dev/backup-manager-plugin`).
+A plugin is a `.zip` package with `manifest.json` + an ESM bundle. It adds
+pages and menu items to the product, runs inside the host's React tree
+(`apps/web/core/lib/plugin-module-runtime.ts`) and talks to the API through the
+SDK gateway. The reference plugin is **backup-manager**, which lives in a separate
+repository (`~/dev/backup-manager-plugin`).
 
-## A tela
+## The screen
 
-**Configurações do espaço > Administração > Plugins** — `/<slug>/settings/plugins`.
+**Workspace settings > Administration > Plugins** — `/<slug>/settings/plugins`.
 
-O que ela faz:
+What it does:
 
-- **lista** o que está instalado (nome, slug, versão, descrição, ligado/desligado,
-  data do último envio);
-- **envia** um pacote `.zip` novo. O registro recusa versão igual ou menor que a
-  instalada, e esse erro volta no campo do arquivo (`errors: [{path: "file"}]`);
-- **liga e desliga** o plugin (desligado, ele some do menu e das rotas);
-- **remove** (exclusão lógica; reenviar o mesmo slug reativa o MESMO cadastro,
-  com a configuração e as permissões que ele já tinha);
-- por plugin, abre dois painéis:
-  - **Permissões**: grade função × permissão declarada no manifesto
-    (`definedPermissions`), gravada em `plugin_permission_grants`;
-  - **Configuração**: os campos chave/valor que o manifesto declara em
-    `configSchema`, pela rota de configuração do gateway.
+- **lists** what is installed (name, slug, version, description, on/off,
+  date of the last upload);
+- **uploads** a new `.zip` package. The registry rejects a version equal to or lower than the
+  installed one, and that error comes back on the file field (`errors: [{path: "file"}]`);
+- **turns the plugin on and off** (when off, it disappears from the menu and the routes);
+- **removes** it (soft delete; re-uploading the same slug reactivates the SAME record,
+  with the configuration and permissions it already had);
+- per plugin, opens two panels:
+  - **Permissions**: role × permission grid declared in the manifest
+    (`definedPermissions`), saved to `plugin_permission_grants`;
+  - **Configuration**: the key/value fields the manifest declares in
+    `configSchema`, through the gateway's configuration route.
 
-Arquivos:
+Files:
 
-| Onde | O quê |
+| Where | What |
 |---|---|
-| `apps/web/app/(all)/[workspaceSlug]/(settings)/settings/(workspace)/plugins/` | página e cabeçalho |
-| `apps/web/core/components/plugins/gestao/` | envio, lista, permissões, configuração e as regras puras |
-| `apps/web/core/services/plugins.service.ts` | cliente HTTP |
+| `apps/web/app/(all)/[workspaceSlug]/(settings)/settings/(workspace)/plugins/` | page and header |
+| `apps/web/core/components/plugins/gestao/` | upload, list, permissions, configuration and the pure rules |
+| `apps/web/core/services/plugins.service.ts` | HTTP client |
 | `apps/web/core/hooks/use-plugins-gestao.ts` | SWR |
-| `apps/api-ts/src/modules/plugin-registry/gestao.ts` | rotas do espaço |
-| `apps/api-ts/src/modules/plugin-registry/upload.ts` | pipeline do `.zip`, compartilhado com a rota global |
-| `apps/api-ts/src/modules/plugin-registry/grants.ts` | regras puras da grade (validação e diff) |
+| `apps/api-ts/src/modules/plugin-registry/gestao.ts` | workspace routes |
+| `apps/api-ts/src/modules/plugin-registry/upload.ts` | `.zip` pipeline, shared with the global route |
+| `apps/api-ts/src/modules/plugin-registry/grants.ts` | pure grid rules (validation and diff) |
 
-### Existe outra tela, e ela não é a mesma coisa
+### There is another screen, and it is not the same thing
 
-`/settings/plugins` (sem o espaço na URL, no menu "Extensões" das configurações
-do perfil, ao lado de Widgets) é a tela de INSTÂNCIA, para admin de instância e
-grupo TI. Ela só envia, liga e desliga o pacote, porque nesse nível não existe
-espaço e, sem espaço, não existe função a quem conceder permissão nem
-configuração por espaço. Para permissões e configuração, use a tela do espaço.
+`/settings/plugins` (without the workspace in the URL, in the "Extensions" menu of the profile
+settings, next to Widgets) is the INSTANCE screen, for instance admins and the
+IT group. It only uploads, turns on and turns off the package, because at that level there is no
+workspace and, without a workspace, there is no role to grant permissions to nor
+per-workspace configuration. For permissions and configuration, use the workspace screen.
 
-## Permissão
+## Permission
 
-A ação é `plugin.manage` (`ACTION_CATALOG` em
-`apps/api-ts/src/utils/permissions.ts`, grupo "Cadastros e integrações"), padrão
-só do Administrador. Não há catálogo espelhado no frontend: a tela pergunta ao
-backend por `GET /workspaces/:slug/roles/me/` (`useMyWorkspaceActions`).
+The action is `plugin.manage` (`ACTION_CATALOG` in
+`apps/api-ts/src/utils/permissions.ts`, group "Cadastros e integrações"), by default
+Administrator only. There is no mirrored catalog in the frontend: the screen asks the
+backend via `GET /workspaces/:slug/roles/me/` (`useMyWorkspaceActions`).
 
-Ela também vale fora da tela:
+It also applies outside the screen:
 
-- `POST /api/v1/plugins/` (a rota global, de chave de API) passou a aceitar quem
-  tem `plugin.manage` em algum espaço, além de admin de instância, superusuário
-  e grupo TI (`apps/api-ts/src/utils/registry-access.ts`);
-- `PUT /api/v1/plugin-sdk/config` aceita quem tem `plugin.manage` no espaço, além
-  de admin de instância e de quem tem a permissão `*.admin` do próprio plugin.
+- `POST /api/v1/plugins/` (the global route, API key) now accepts anyone who
+  has `plugin.manage` in some workspace, besides instance admins, superusers
+  and the IT group (`apps/api-ts/src/utils/registry-access.ts`);
+- `PUT /api/v1/plugin-sdk/config` accepts anyone with `plugin.manage` in the workspace, besides
+  instance admins and anyone with the plugin's own `*.admin` permission.
 
-## Rotas
+## Routes
 
-Todas exigem `plugin.manage` no espaço.
+All require `plugin.manage` in the workspace.
 
-| Método | Rota | O quê |
+| Method | Route | What |
 |---|---|---|
-| GET | `/api/v1/workspaces/:slug/plugins/` | lista os instalados |
-| POST | `/api/v1/workspaces/:slug/plugins/` | envia o `.zip` (multipart `file`) |
-| POST | `/api/v1/workspaces/:slug/plugins/:id/toggle/` | `{is_active}` liga ou desliga |
-| DELETE | `/api/v1/workspaces/:slug/plugins/:id/` | remove |
-| GET | `/api/v1/workspaces/:slug/plugins/:id/grants/` | funções, permissões do manifesto e a grade |
-| PUT | `/api/v1/workspaces/:slug/plugins/:id/grants/` | grava a grade (idempotente) |
+| GET | `/api/v1/workspaces/:slug/plugins/` | lists the installed ones |
+| POST | `/api/v1/workspaces/:slug/plugins/` | uploads the `.zip` (multipart `file`) |
+| POST | `/api/v1/workspaces/:slug/plugins/:id/toggle/` | `{is_active}` turns on or off |
+| DELETE | `/api/v1/workspaces/:slug/plugins/:id/` | removes |
+| GET | `/api/v1/workspaces/:slug/plugins/:id/grants/` | roles, manifest permissions and the grid |
+| PUT | `/api/v1/workspaces/:slug/plugins/:id/grants/` | saves the grid (idempotent) |
 
-Continuam existindo as rotas de instância do registro (`/api/v1/plugins/...`:
-envio, `active`, versões, arquivos do bundle) e as do gateway do SDK
-(`/api/v1/plugin-sdk/...`: dados, configuração, permissões efetivas, proxy).
+The registry's instance routes (`/api/v1/plugins/...`:
+upload, `active`, versions, bundle files) and the SDK gateway routes
+(`/api/v1/plugin-sdk/...`: data, configuration, effective permissions, proxy) still exist.
 
-### A grade de permissões
+### The permission grid
 
-O corpo do `PUT` é `{"grants": {"<id da função>": ["chave.da.permissao", ...]}}`.
-A gravação é um **diff**: repetir a mesma grade não escreve linha nenhuma.
+The `PUT` body is `{"grants": {"<role id>": ["permission.key", ...]}}`.
+Saving is a **diff**: repeating the same grid writes no rows.
 
-O que vai para o banco é o **nível** da função (`subject_id`), não o id: é o
-nível que a associação da pessoa carrega (`workspace_members.role`) e é por ele
-que o gateway resolve as permissões em tempo de execução
+What goes to the database is the role **level** (`subject_id`), not the id: it is the
+level that the person's membership carries (`workspace_members.role`) and it is what
+the gateway uses to resolve permissions at runtime
 (`resolvePluginPermissions`).
 
-Erro de validação volta por linha da grade:
-`errors: [{path: "grants.<id da função>", message: "..."}]`.
+A validation error comes back per grid row:
+`errors: [{path: "grants.<role id>", message: "..."}]`.
 
-## Testes
+## Tests
 
-- `apps/api-ts/tests/contract/plugins-gestao.test.ts` — contrato (listar, enviar,
-  ligar/desligar, grade, configuração e o 403 de quem não tem a ação);
-- `apps/api-ts/tests/unit/plugin-grants.test.ts` — regras puras da grade;
-- `apps/web/core/components/plugins/gestao/gestao-rules.test.ts` — grade e leitura
-  dos erros de campo no frontend.
+- `apps/api-ts/tests/contract/plugins-gestao.test.ts` — contract (list, upload,
+  turn on/off, grid, configuration and the 403 for anyone without the action);
+- `apps/api-ts/tests/unit/plugin-grants.test.ts` — pure grid rules;
+- `apps/web/core/components/plugins/gestao/gestao-rules.test.ts` — grid and reading
+  of field errors in the frontend.

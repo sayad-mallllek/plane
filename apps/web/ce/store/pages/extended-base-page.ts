@@ -14,9 +14,9 @@ export type TExtendedPageInstance = TPageExtended & {
 };
 
 /**
- * Hierarquia da página (usada pela árvore da wiki): a mãe, a posição entre as
- * irmãs e quantas filhas ela tem. Fica observável para a árvore redesenhar ao
- * mover ou reordenar sem recarregar a lista.
+ * Page hierarchy (used by the wiki tree): the parent, the position among
+ * siblings and how many children it has. It stays observable so the tree redraws when
+ * moving or reordering without reloading the list.
  */
 export class ExtendedBasePage implements TExtendedPageInstance {
   parent_id: string | null | undefined;

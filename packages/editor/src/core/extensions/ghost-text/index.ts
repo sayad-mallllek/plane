@@ -13,23 +13,23 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 export const GHOST_TEXT_EXTENSION_NAME = "ghostText";
 
 /**
- * Texto fantasma: a sugestão aparece em cinza à frente do cursor e só entra no
- * documento quando a pessoa aceita com `Tab`. `Esc` descarta e continuar
- * digitando substitui.
+ * Ghost text: the suggestion appears in gray ahead of the cursor and only enters the
+ * document when the person accepts it with `Tab`. `Esc` discards it and continuing to
+ * type replaces it.
  *
- * Quem sabe o que sugerir (a IA) vive fora do editor. A extensão recebe uma
- * fonte externa e apenas desenha o que ela disser — assim nenhuma chamada de
- * rede entra no pacote do editor.
+ * Whoever knows what to suggest (the AI) lives outside the editor. The extension receives an
+ * external source and only draws what it says — so no network call
+ * enters the editor package.
  */
 
 export type TGhostTextSource = {
-  /** Sugestão atual. String vazia significa "não há nada a mostrar". */
+  /** Current suggestion. An empty string means "there is nothing to show". */
   getSnapshot: () => string;
-  /** Registra um interessado nas mudanças; devolve o cancelamento. */
+  /** Registers a listener for changes; returns the unsubscribe function. */
   subscribe: (listener: () => void) => () => void;
-  /** Avisa que a pessoa aceitou a sugestão com `Tab`. */
+  /** Signals that the person accepted the suggestion with `Tab`. */
   onAccept?: (text: string) => void;
-  /** Avisa que a pessoa descartou a sugestão com `Esc`. */
+  /** Signals that the person dismissed the suggestion with `Esc`. */
   onDismiss?: (text: string) => void;
 };
 
@@ -55,20 +55,20 @@ const renderGhost = (text: string) => {
 };
 
 /**
- * A sugestão é a continuação do que já foi escrito, então só faz sentido no fim
- * do documento. No meio do texto o fantasma mentiria sobre o que está
- * continuando — melhor não aparecer.
+ * The suggestion continues what has already been written, so it only makes sense at the end
+ * of the document. In the middle of the text the ghost would lie about what it is
+ * continuing — better not to show it.
  */
 const atDocumentEnd = (state: EditorState) => state.selection.head >= state.doc.content.size - 1;
 
 const readGhostText = (state: EditorState) => ghostTextPluginKey.getState(state)?.text ?? "";
 
 /**
- * O que está de fato desenhado na tela — é isto que o `Tab` aceita. Aceitar
- * algo que a pessoa não está vendo seria pior do que não sugerir nada.
+ * What is actually drawn on screen — this is what `Tab` accepts. Accepting
+ * something the person cannot see would be worse than suggesting nothing.
  */
 const visibleGhostText = (state: EditorState) => {
-  // seleção aberta = a pessoa está escolhendo trecho, não escrevendo
+  // open selection = the person is choosing a passage, not writing
   if (!state.selection.empty || !atDocumentEnd(state)) return "";
   return readGhostText(state);
 };
@@ -90,8 +90,8 @@ const setGhostText = (editor: Editor, text: string) => {
 };
 
 /**
- * Insere a sugestão sem passar pelo parser de HTML: o modelo devolve texto
- * corrido e um `<` no meio de uma regra não pode virar marcação.
+ * Inserts the suggestion without going through the HTML parser: the model returns plain
+ * text and a `<` in the middle of a rule must not become markup.
  */
 const insertGhostText = (editor: Editor, text: string) => {
   const chain = editor.chain();
@@ -103,9 +103,9 @@ const insertGhostText = (editor: Editor, text: string) => {
 };
 
 /**
- * Tab e Esc são tratados aqui, e não em `addKeyboardShortcuts`, porque só neste
- * ponto existe o evento do DOM: sem `stopPropagation` o Esc chegaria ao
- * `document` e fecharia o modal do chamado em vez de descartar a sugestão.
+ * Tab and Esc are handled here, and not in `addKeyboardShortcuts`, because only at this
+ * point does the DOM event exist: without `stopPropagation` the Esc would reach
+ * `document` and close the ticket modal instead of dismissing the suggestion.
  */
 const ACTIONS: Record<string, (editor: Editor, source: TGhostTextSource | null, text: string) => boolean> = {
   Tab: (editor, source, text) => {
@@ -120,7 +120,7 @@ const ACTIONS: Record<string, (editor: Editor, source: TGhostTextSource | null, 
   },
 };
 
-/** O que esta transação inseriu de texto. Vazio quando não deu para saber. */
+/** The text this transaction inserted. Empty when it could not be determined. */
 function textoInserido(tr: Transaction): string {
   let inserido = "";
   for (const passo of tr.steps) {
@@ -132,17 +132,17 @@ function textoInserido(tr: Transaction): string {
 }
 
 /**
- * Encurta a sugestão pelo que a pessoa acabou de digitar.
+ * Shortens the suggestion by what the person just typed.
  *
- * Quem digita a primeira letra do que estava sugerido vê a sugestão encolher em
- * vez de sumir. Se o que foi digitado não casa com o começo dela, a sugestão
- * fica como está: ela pode estar desatualizada por um instante, mas some
- * piscando é pior — a resposta nova chega e substitui.
+ * Whoever types the first letter of what was suggested sees the suggestion shrink instead
+ * of vanishing. If what was typed does not match the start of it, the suggestion
+ * stays as it is: it may be out of date for a moment, but vanishing and
+ * flickering is worse — the new response arrives and replaces it.
  */
 function consumirDigitado(tr: Transaction, texto: string): string {
   if (!texto) return "";
   const digitado = textoInserido(tr);
-  // Apagou, ou passo que não é inserção de texto: mantém o que estava.
+  // Deleted, or a step that is not a text insertion: keep what was there.
   if (!digitado) return texto;
   return texto.startsWith(digitado) ? texto.slice(digitado.length) : texto;
 }
@@ -155,15 +155,15 @@ const createGhostTextPlugin = (editor: Editor, options: TGhostTextOptions) =>
       apply: (tr, value) => {
         const meta = tr.getMeta(ghostTextPluginKey) as TGhostTextState | undefined;
         if (meta) return { text: meta.text };
-        // A sugestão SOBREVIVE à digitação, de propósito. Apagá-la a cada tecla
-        // e esperar a próxima resposta fazia o texto piscar e sumir o tempo
-        // todo enquanto se escreve — o pedido é deixar a anterior no lugar e
-        // apenas substituí-la quando a nova chegar.
+        // The suggestion SURVIVES typing, on purpose. Erasing it on every key
+        // and waiting for the next response made the text flicker and vanish the whole time
+        // while writing — the request is to leave the previous one in place and
+        // only replace it when the new one arrives.
         //
-        // O que a digitação faz é CONSUMIR o que já foi escrito: quem digita a
-        // primeira letra da sugestão vê a sugestão encurtar, não desaparecer.
+        // What typing does is CONSUME what was already written: whoever types the
+        // first letter of the suggestion sees the suggestion shrink, not disappear.
         if (tr.docChanged) return { text: consumirDigitado(tr, value.text) };
-        // Mover o cursor é outra história: a continuação era daquele ponto.
+        // Moving the cursor is another story: the continuation belonged to that point.
         if (tr.selectionSet) return EMPTY_STATE;
         return value;
       },
@@ -193,7 +193,7 @@ const createGhostTextPlugin = (editor: Editor, options: TGhostTextOptions) =>
       };
 
       const unsubscribe = source.subscribe(sync);
-      // fora da construção da view: despachar aqui dentro quebraria o editor
+      // outside the view construction: dispatching in here would break the editor
       queueMicrotask(sync);
 
       return {
@@ -207,7 +207,7 @@ const createGhostTextPlugin = (editor: Editor, options: TGhostTextOptions) =>
 
 export const GhostTextExtension = Extension.create<TGhostTextOptions>({
   name: GHOST_TEXT_EXTENSION_NAME,
-  // acima do keymap de listas e do bloco de código, que também querem o Tab
+  // above the list keymap and the code block, which also want Tab
   priority: 1000,
 
   addOptions() {
@@ -220,7 +220,7 @@ export const GhostTextExtension = Extension.create<TGhostTextOptions>({
 });
 
 /**
- * Fábrica pública: quem consome monta a extensão sem precisar do tiptap como
- * dependência direta.
+ * Public factory: consumers build the extension without needing tiptap as a
+ * direct dependency.
  */
 export const createGhostTextExtension = (source: TGhostTextSource) => GhostTextExtension.configure({ source });

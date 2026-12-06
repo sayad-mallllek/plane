@@ -38,8 +38,8 @@ export const StateCreate = observer(function StateCreate(props: TStateCreate) {
 
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Sucesso!",
-        message: "Estado criado com sucesso.",
+        title: "Success!",
+        message: "State created successfully.",
       });
       handleClose();
       return { status: "success" };
@@ -48,15 +48,15 @@ export const StateCreate = observer(function StateCreate(props: TStateCreate) {
       if (errorStatus?.status === 400) {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: "Já existe um estado com esse nome. Tente novamente com outro nome.",
+          title: "Error!",
+          message: "A state with this name already exists. Please try again with another name.",
         });
         return { status: "already_exists" };
       } else {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: errorStatus.data.error ?? "Não foi possível criar o estado. Tente novamente.",
+          title: "Error!",
+          message: errorStatus.data.error ?? "Could not create the state. Please try again.",
         });
         return { status: "error" };
       }

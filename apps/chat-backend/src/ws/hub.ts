@@ -58,9 +58,9 @@ export function attachSession(id: string, sessionId: string) {
 }
 
 /**
- * Desliga da conversa os sockets desta pessoa: quem deixou de enxergá-la
- * (transferiu sem `chat.ver_todas`) não recebe mais nada dela. O socket continua
- * vivo para o resto (lista, presença, outras conversas).
+ * Detaches this person's sockets from the conversation: whoever stopped seeing it
+ * (transferred without `chat.ver_todas`) receives nothing more from it. The socket stays
+ * alive for the rest (list, presence, other conversations).
  */
 export function detachUserFromSession(userId: string, sessionId: string) {
   for (const id of byUser.get(userId) ?? []) {

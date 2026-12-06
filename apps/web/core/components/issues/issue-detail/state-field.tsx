@@ -21,9 +21,9 @@ type Props = {
 };
 
 /**
- * Seletor de etapa da tela do chamado. Quando a API recusa a mudança (por
- * exemplo, falta comentar antes de mover), a mensagem aparece aqui, junto do
- * campo, além do aviso.
+ * Stage selector of the ticket screen. When the API refuses the change (for
+ * example, a comment is needed before moving), the message appears here, next to the
+ * field, in addition to the notice.
  */
 export const IssueStateField = observer(function IssueStateField(props: Props) {
   const { workspaceSlug, projectId, issueId, value, issueOperations, disabled, buttonClassName } = props;

@@ -1,8 +1,8 @@
 /**
- * Detalhe da visita técnica: agenda (técnicos, entidade, data), relatório,
- * chamados vinculados, anexos, impressão e as trocas de situação.
+ * Technical visit detail: schedule (technicians, entity, date), report,
+ * linked tickets, attachments, printing and status changes.
  *
- * O que fica habilitado segue `getVisitEditMode`; a API confere de novo.
+ * What stays enabled follows `getVisitEditMode`; the API checks again.
  */
 import { useState } from "react";
 import { observer } from "mobx-react";
@@ -79,7 +79,7 @@ const buildForm = (visit: TTechnicalVisit): TForm => ({
   mot_other: visit.mot_other,
 });
 
-/** Agenda (técnico e data) só vai no corpo de quem pode trocá-la. */
+/** Schedule (technician and date) only goes in the body of whoever can change it. */
 const buildAgenda = (form: TForm, mode: TVisitEditMode) =>
   mode === "tudo" ? { technician_id: form.technician_id, scheduled_date: fromDateTimeLocal(form.scheduled_date) } : {};
 
@@ -101,38 +101,38 @@ const buildPayload = (form: TForm, mode: TVisitEditMode, moduloValido: (id: stri
   mot_other: form.mot_other,
   mot_other_description: form.mot_other_description || null,
   project_ids: form.project_ids,
-  // Funcionalidade de sistema desmarcado sai junto com ele.
+  // The features of an unchecked system leave with it.
   module_ids: form.module_ids.filter(moduloValido),
   contact_ids: form.contact_ids,
 });
 
 type TTransicao = { para: number; label: string; sucesso: string; de: readonly number[] };
 
-// Troca de situação é um "salvar" com a situação nova: a trava de encerramento
-// da API confere o que está na tela, não o que estava gravado.
+// A status change is a "save" with the new status: the closing lock
+// in the API checks what is on screen, not what was stored.
 const TRANSICOES: readonly TTransicao[] = [
   {
     para: VISIT_STATUS.EM_ANDAMENTO,
-    label: "Iniciar visita",
-    sucesso: "Visita iniciada.",
+    label: "Start visit",
+    sucesso: "Visit started.",
     de: [VISIT_STATUS.AGENDADA],
   },
   {
     para: VISIT_STATUS.RELATORIO,
-    label: "Iniciar relatório",
-    sucesso: "Relatório iniciado.",
+    label: "Start report",
+    sucesso: "Report started.",
     de: [VISIT_STATUS.EM_ANDAMENTO],
   },
   {
     para: VISIT_STATUS.AGUARDANDO_ASSINATURA,
-    label: "Enviar para assinatura",
-    sucesso: "Imprima o relatório e colha a assinatura.",
+    label: "Send for signature",
+    sucesso: "Print the report and collect the signature.",
     de: [VISIT_STATUS.EM_ANDAMENTO, VISIT_STATUS.RELATORIO],
   },
   {
     para: VISIT_STATUS.CONCLUIDA,
-    label: "Concluir",
-    sucesso: "Visita concluída.",
+    label: "Complete",
+    sucesso: "Visit completed.",
     de: [VISIT_STATUS.EM_ANDAMENTO, VISIT_STATUS.RELATORIO, VISIT_STATUS.AGUARDANDO_ASSINATURA],
   },
 ];
@@ -164,7 +164,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
   const mode = getVisitEditMode(visit, currentUser?.id, permissoes);
   const canReport = mode !== "leitura";
   const canSchedule = mode === "tudo";
-  // Enquanto os módulos carregam, nada é podado: senão o salvar apagaria as funcionalidades.
+  // While the modules load, nothing is pruned: otherwise saving would erase the features.
   const moduloValido = (id: string) => loadingModules || modules.some((m) => m.id === id);
 
   const update = <K extends keyof TForm>(key: K, value: TForm[K]) => setForm((f) => ({ ...f, [key]: value }));
@@ -180,8 +180,8 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
     setToast({ type: TOAST_TYPE.ERROR, title: titulo, message: (erro as TVisitApiError)?.detail });
   };
 
-  /** Devolve se gravou: "Concluir e fazer pós-atendimento" só abre o formulário depois de concluir. */
-  const save = async (extra: Record<string, unknown> = {}, sucesso = "Visita salva."): Promise<boolean> => {
+  /** Returns whether it saved: "Complete and do after-service follow-up" only opens the form after completing. */
+  const save = async (extra: Record<string, unknown> = {}, sucesso = "Visit saved."): Promise<boolean> => {
     setSaving(true);
     try {
       const payload = { ...buildPayload(form, mode, moduloValido), ...extra };
@@ -189,7 +189,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
       setToast({ type: TOAST_TYPE.SUCCESS, title: sucesso });
       return true;
     } catch (erro) {
-      onFalha("Não foi possível salvar a visita.")(erro);
+      onFalha("Could not save the visit.")(erro);
       return false;
     } finally {
       setSaving(false);
@@ -197,17 +197,17 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
   };
 
   const onConcluirComPos = async () => {
-    if (await save({ status: VISIT_STATUS.CONCLUIDA }, "Visita concluída.")) setPosAberto(true);
+    if (await save({ status: VISIT_STATUS.CONCLUIDA }, "Visit completed.")) setPosAberto(true);
   };
 
   const onCancel = async () => {
-    if (!window.confirm("Cancelar esta visita?")) return;
+    if (!window.confirm("Cancel this visit?")) return;
     setSaving(true);
     try {
       applySaved(await technicalVisitService.update(workspaceSlug, visit.id, { status: VISIT_STATUS.CANCELADA }));
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Visita cancelada." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Visit cancelled." });
     } catch (erro) {
-      onFalha("Não foi possível cancelar a visita.")(erro);
+      onFalha("Could not cancel the visit.")(erro);
     } finally {
       setSaving(false);
     }
@@ -216,7 +216,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
   const onPrint = (alvo: TVisitPrintTarget) => {
     setPrintTarget(alvo);
     recordAudit("print", "technical_visit", visit.id, { documento: alvo });
-    const titulo = alvo === "presenca" ? "Lista de presença" : "Relatório da visita";
+    const titulo = alvo === "presenca" ? "Attendance list" : "Visit report";
     print({ documentTitle: `${titulo} ${visit.visit_number ?? ""}`.trim() });
   };
 
@@ -230,7 +230,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
 
   const transicoes = canReport ? TRANSICOES.filter((t) => t.de.includes(visit.status)) : [];
   const canConcluirComPos = canRecordPos && transicoes.some((t) => t.para === VISIT_STATUS.CONCLUIDA);
-  const tituloDoPos = `Visita ${visit.visit_number ?? ""} ${visit.entity?.name ?? ""}`.trim();
+  const tituloDoPos = `Visit ${visit.visit_number ?? ""} ${visit.entity?.name ?? ""}`.trim();
   const docVisit = {
     ...visit,
     city: form.city,
@@ -256,12 +256,12 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-semibold">
-                Visita {visit.visit_number ? `nº ${visit.visit_number}` : "técnica"}
+                Visit {visit.visit_number ? `no. ${visit.visit_number}` : "technical"}
               </h1>
               <VisitStatusBadge status={visit.status} label={visit.status_label} />
               {visit.is_overdue && <VisitOverdueBadge />}
             </div>
-            <p className="text-13 text-secondary">{visit.entity?.name ?? "Sem entidade"}</p>
+            <p className="text-13 text-secondary">{visit.entity?.name ?? "No entity"}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -271,7 +271,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
             className={cn(BOTAO, "inline-flex items-center gap-1.5")}
           >
             <Printer className="h-4 w-4" />
-            Relatório
+            Report
           </button>
           <button
             type="button"
@@ -279,7 +279,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
             className={cn(BOTAO, "inline-flex items-center gap-1.5")}
           >
             <ClipboardList className="h-4 w-4" />
-            Lista de presença
+            Attendance list
           </button>
           {transicoes.map((t) => (
             <button
@@ -294,7 +294,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
           ))}
           {canConcluirComPos && (
             <button type="button" disabled={saving} onClick={onConcluirComPos} className={BOTAO}>
-              Concluir e fazer pós-atendimento
+              Complete and do after-service follow-up
             </button>
           )}
           {canSchedule && !isVisitaEncerrada(visit.status) && (
@@ -305,7 +305,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
               className={cn(BOTAO, "inline-flex items-center gap-1.5 hover:text-danger-primary")}
             >
               <Ban className="h-4 w-4" />
-              Cancelar visita
+              Cancel visit
             </button>
           )}
           {canReport && (
@@ -316,7 +316,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
               className="inline-flex items-center gap-2 rounded bg-accent-primary px-4 py-2 text-13 font-medium text-white hover:bg-accent-primary/90 disabled:opacity-50"
             >
               <Save className="h-4 w-4" />
-              {saving ? "Salvando..." : "Salvar"}
+              {saving ? "Saving..." : "Save"}
             </button>
           )}
         </div>
@@ -335,13 +335,13 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
           <div className="space-y-4 rounded-lg border border-subtle bg-surface-1 p-5">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-12 text-secondary">Técnico</label>
+                <label className="mb-1 block text-12 text-secondary">Technician</label>
                 <MemberDropdown
                   value={form.technician_id}
                   onChange={(id) => update("technician_id", id)}
                   multiple={false}
                   buttonVariant="border-with-text"
-                  placeholder="Técnico"
+                  placeholder="Technician"
                   disabled={!canSchedule}
                   className="w-full"
                   buttonClassName="w-full"
@@ -349,13 +349,13 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
                 <VisitFieldError message={errors.technician_id} />
               </div>
               <div>
-                <label className="mb-1 block text-12 text-secondary">2º técnico</label>
+                <label className="mb-1 block text-12 text-secondary">2nd technician</label>
                 <MemberDropdown
                   value={form.technician2_id}
                   onChange={(id) => update("technician2_id", id)}
                   multiple={false}
                   buttonVariant="border-with-text"
-                  placeholder="Nenhum"
+                  placeholder="None"
                   disabled={!canReport}
                   className="w-full"
                   buttonClassName="w-full"
@@ -364,21 +364,21 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-12 text-secondary">Entidade</label>
+              <label className="mb-1 block text-12 text-secondary">Entity</label>
               <EntityDropdown
                 workspaceSlug={workspaceSlug}
                 value={form.entity_id}
                 onChange={(entityId, entity) =>
                   setForm((f) => ({ ...f, entity_id: entityId, city: entity?.city ?? f.city }))
                 }
-                placeholder={visit.entity?.name ?? "Selecionar entidade"}
+                placeholder={visit.entity?.name ?? "Select entity"}
                 disabled={!canReport}
                 className="w-full"
               />
               <VisitFieldError message={errors.entity_id} />
             </div>
             <div>
-              <label className="mb-1 block text-12 text-secondary">Cidade</label>
+              <label className="mb-1 block text-12 text-secondary">City</label>
               <input
                 value={form.city}
                 onChange={(e) => update("city", e.target.value)}
@@ -387,7 +387,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
               />
             </div>
             <div>
-              <label className="mb-1 block text-12 text-secondary">Data agendada</label>
+              <label className="mb-1 block text-12 text-secondary">Scheduled date</label>
               <input
                 type="datetime-local"
                 value={form.scheduled_date}
@@ -397,7 +397,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
               />
             </div>
             <div>
-              <label className="mb-1 block text-12 text-secondary">Responsáveis</label>
+              <label className="mb-1 block text-12 text-secondary">Assignees</label>
               <SeletorDeContatos
                 workspaceSlug={workspaceSlug}
                 entityId={form.entity_id}
@@ -410,7 +410,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-12 text-secondary">Início (chegada)</label>
+                <label className="mb-1 block text-12 text-secondary">Start (arrival)</label>
                 <input
                   type="datetime-local"
                   value={form.started_at}
@@ -421,7 +421,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
                 <VisitFieldError message={errors.started_at} />
               </div>
               <div>
-                <label className="mb-1 block text-12 text-secondary">Fim (partida)</label>
+                <label className="mb-1 block text-12 text-secondary">End (departure)</label>
                 <input
                   type="datetime-local"
                   value={form.finished_at}
@@ -433,18 +433,18 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-12 text-secondary">Período</label>
+              <label className="mb-1 block text-12 text-secondary">Period</label>
               <input
                 value={form.period}
                 onChange={(e) => update("period", e.target.value)}
                 disabled={!canReport}
                 className={INPUT_CLASS}
-                placeholder="Ex.: manhã"
+                placeholder="E.g.: morning"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-12 text-secondary">Sistemas atendidos</label>
+              <label className="mb-1 block text-12 text-secondary">Systems served</label>
               <div className="max-h-48 overflow-y-auto rounded border border-subtle bg-surface-2">
                 {(joinedProjectIds ?? []).map((pid) => {
                   const projeto = getProjectById(pid);
@@ -472,7 +472,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
             </div>
 
             <div>
-              <label className="mb-1 block text-12 text-secondary">Funcionalidades</label>
+              <label className="mb-1 block text-12 text-secondary">Features</label>
               <VisitModulesPicker
                 modules={modules}
                 isLoading={loadingModules}
@@ -485,7 +485,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
             </div>
 
             <div>
-              <label className="mb-1 block text-12 text-secondary">Motivos da visita</label>
+              <label className="mb-1 block text-12 text-secondary">Visit reasons</label>
               <div className="grid gap-2 sm:grid-cols-2">
                 {VISIT_MOTIVOS.map(({ key, label }) => (
                   <label key={key} className="flex items-center gap-2 rounded border border-subtle px-3 py-2 text-13">
@@ -503,7 +503,7 @@ export const VisitDetail = observer(function VisitDetail({ workspaceSlug, visit,
             </div>
             {form.mot_other && (
               <div>
-                <label className="mb-1 block text-12 text-secondary">Qual outro motivo</label>
+                <label className="mb-1 block text-12 text-secondary">Which other reason</label>
                 <input
                   value={form.mot_other_description}
                   onChange={(e) => update("mot_other_description", e.target.value)}

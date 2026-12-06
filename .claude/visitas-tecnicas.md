@@ -1,157 +1,157 @@
-# Visitas técnicas (W08)
+# Technical visits (W08)
 
-Data: 2026-09-22 · Worker W08. Base `preview` em `73034d4ca` (depois de W01 e W02).
-Legado de referência: `intranet/sac_visitas*.php`, `sac_chamadoNovoVisita.php`,
+Date: 2026-09-22 · Worker W08. Base `preview` at `73034d4ca` (after W01 and W02).
+Reference legacy: `intranet/sac_visitas*.php`, `sac_chamadoNovoVisita.php`,
 `criaRelatorioVisita.php`, `popImprimeVisita.php`, `popImprimeTreinamento.php`,
-`includes/funcoesAjax.php` (cases 25 a 29) e `includes/funcoesAjaxVisitas.php`.
+`includes/funcoesAjax.php` (cases 25 to 29) and `includes/funcoesAjaxVisitas.php`.
 
-## 1. Onde está
+## 1. Where it lives
 
 ### Backend (`apps/api-ts/src/modules/technical-visit/`)
 
-| Arquivo | Papel |
+| File | Role |
 | --- | --- |
-| `index.ts` | Rotas finas: exigem a ação da matriz e chamam o service. A rota `/report/` ficou como estava (W14 é o dono dos relatórios agregados). |
-| `visit.service.ts` | Regra: criar (inclusive a partir de chamado), editar, trava de encerramento, vínculos, anexos. |
-| `visit.dao.ts` | Só Prisma: include da visita, referências, contador N-AAAA, anexos. |
-| `visit-serializer.ts` | Contrato JSON (snake_case). |
-| `visit-access.ts` | Puro: quem pode mexer em quê (técnico dono × `visit.manage.all`). |
-| `visit-closing.ts` | Puro: trava de encerramento e "chamado aberto". |
-| `visit-filters.ts` | Puro: filtros da lista e "vencida". |
-| `visit-number.ts` | Puro: formato `N-AAAA`, ano no fuso do escritório, maior N já usado. |
-| `visit-error.ts` | Erros tipados com status (`VisitError`, `VisitReferenceError`, `VisitClosingError`). |
+| `index.ts` | Thin routes: require the matrix action and call the service. The `/report/` route stayed as it was (W14 owns the aggregated reports). |
+| `visit.service.ts` | Rules: create (including from a ticket), edit, closing lock, links, attachments. |
+| `visit.dao.ts` | Prisma only: visit include, references, N-YYYY counter, attachments. |
+| `visit-serializer.ts` | JSON contract (snake_case). |
+| `visit-access.ts` | Pure: who can touch what (owner technician × `visit.manage.all`). |
+| `visit-closing.ts` | Pure: closing lock and "open ticket". |
+| `visit-filters.ts` | Pure: list filters and "overdue". |
+| `visit-number.ts` | Pure: `N-YYYY` format, year in the office time zone, highest N already used. |
+| `visit-error.ts` | Typed errors with status (`VisitError`, `VisitReferenceError`, `VisitClosingError`). |
 | `visit-status.ts` | `VISIT_STATUS` (W01). |
 
-`src/index.ts` (`errorHandler`) passou a devolver `errors: [{path, message}]` quando o erro lançado
-traz esse campo. Vale para qualquer módulo que lance erro com `status` + `errors`.
+`src/index.ts` (`errorHandler`) now returns `errors: [{path, message}]` when the thrown error
+carries that field. It applies to any module that throws an error with `status` + `errors`.
 
 ### Frontend (`apps/web`)
 
-| Arquivo | Papel |
+| File | Role |
 | --- | --- |
-| `core/services/technical-visit.service.ts` | APIService da visita (inclui multipart e download em blob). |
+| `core/services/technical-visit.service.ts` | The visit's APIService (includes multipart and blob download). |
 | `core/hooks/use-technical-visits.ts` | SWR: `useTechnicalVisits`, `useTechnicalVisit`, `useVisitPermissions`. |
-| `core/components/technical-visits/types.ts` | Tipo único `TTechnicalVisit` (tela, serviço, impressão). |
-| `core/components/technical-visits/visit-rules.ts` | Puro e testado: erro por campo, folhas da lista de presença, parâmetros da lista, modo de edição. |
-| `core/components/technical-visits/visit-detail.tsx` | Tela de detalhe. |
-| `create-visit-modal.tsx`, `create-visit-from-issue-button.tsx` | Nova visita (lista e detalhe do chamado). |
-| `visit-linked-issues.tsx`, `visit-attachments.tsx`, `visit-modules-picker.tsx`, `visit-report-editors.tsx` | Blocos do detalhe. |
-| `core/components/print/documents/technical-visits-print-document.tsx` | Lista, relatório (com assinatura) e lista de presença. |
-| `app/(all)/[workspaceSlug]/(projects)/visits/` | Páginas lista e detalhe. |
+| `core/components/technical-visits/types.ts` | Single `TTechnicalVisit` type (screen, service, print). |
+| `core/components/technical-visits/visit-rules.ts` | Pure and tested: per-field error, attendance list sheets, list parameters, edit mode. |
+| `core/components/technical-visits/visit-detail.tsx` | Detail screen. |
+| `create-visit-modal.tsx`, `create-visit-from-issue-button.tsx` | New visit (list and ticket detail). |
+| `visit-linked-issues.tsx`, `visit-attachments.tsx`, `visit-modules-picker.tsx`, `visit-report-editors.tsx` | Detail blocks. |
+| `core/components/print/documents/technical-visits-print-document.tsx` | List, report (with signature) and attendance list. |
+| `app/(all)/[workspaceSlug]/(projects)/visits/` | List and detail pages. |
 
-## 2. Regras
+## 2. Rules
 
-### Permissões (matriz de ações, sem número de papel)
+### Permissions (action matrix, no role number)
 
-| Ação | Padrão | O que libera |
+| Action | Default | What it allows |
 | --- | --- | --- |
-| `visit.manage` (já existia) | Atendimento, Qualidade, TI, Membro, Gestor, admin | Criar visita (escolhendo técnico), e, **se for o técnico da visita**, preencher o relatório, vincular chamados, anexar. |
-| `visit.manage.all` (nova) | Gestor e admin | Trocar técnico e data, cancelar, excluir, editar o relatório de qualquer visita e mexer em visita encerrada. |
+| `visit.manage` (already existed) | Service, Quality, IT, Member, Manager, admin | Create a visit (choosing the technician), and, **if you are the visit's technician**, fill in the report, link tickets, attach. |
+| `visit.manage.all` (new) | Manager and admin | Change technician and date, cancel, delete, edit any visit's report and touch a closed visit. |
 
-- "Técnico dono" é `technician_id`. O 2º técnico não edita (no SAC só `visita_usuarios_id` editava).
-- Reenviar o técnico e a data que já estão gravados não conta como troca: a tela manda o
-  formulário inteiro.
-- Visita Concluída ou Cancelada: 409 para quem não tem `visit.manage.all`.
-- Frontend decide o que habilitar por `getVisitEditMode` (`tudo`, `relatorio`, `leitura`); a API
-  confere de novo em `visit-access.ts`.
+- "Owner technician" is `technician_id`. The 2nd technician does not edit (in the service desk only `visita_usuarios_id` edited).
+- Resending the technician and date that are already saved does not count as a change: the screen sends the
+  whole form.
+- Completed or Cancelled visit: 409 for anyone without `visit.manage.all`.
+- The frontend decides what to enable via `getVisitEditMode` (`tudo`, `relatorio`, `leitura`); the API
+  checks again in `visit-access.ts`.
 
-### Número `N-AAAA`
+### Number `N-YYYY`
 
-- Gerado no servidor na criação; o `visit_number` que o cliente mandar é ignorado.
-- Por espaço de trabalho e por ano (ano no fuso `APP_TIMEZONE`, padrão `America/Campo_Grande`).
-- Tabela `technical_visit_counters (workspace_id, year, last_number)`. O incremento é um
-  `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` (SQL à mão de propósito: o `upsert` do Prisma
-  nem sempre vira ON CONFLICT). O contador nasce do maior N já gravado no ano, então as visitas
-  importadas do SAC (`41-2026`) são respeitadas: a próxima é `42-2026`.
-- Gerador PRÓPRIO da visita. A numeração de chamados (W03) não é tocada.
+- Generated on the server at creation; the `visit_number` the client sends is ignored.
+- Per workspace and per year (year in the `APP_TIMEZONE` time zone, default `America/Campo_Grande`).
+- Table `technical_visit_counters (workspace_id, year, last_number)`. The increment is an
+  `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` (hand-written SQL on purpose: Prisma's `upsert`
+  does not always become ON CONFLICT). The counter starts from the highest N already saved in the year, so the visits
+  imported from the service desk (`41-2026`) are respected: the next one is `42-2026`.
+- The visit's OWN generator. The ticket numbering (W03) is not touched.
 
-### Criação
+### Creation
 
-- `technician_id` padrão = quem cria. Técnico e 2º técnico precisam ser membros ativos do espaço;
-  o 2º não pode ser o mesmo. Erro volta com `errors[].path`.
-- Cidade vazia = `entities.city` da entidade. Na tela, escolher a entidade preenche a cidade e
-  ela continua editável. No PATCH, trocar a entidade sem mandar `city` também puxa a cidade.
-- **A partir de um chamado** (`issue_ids`): nasce vinculada; sem `entity_id`, usa a entidade do
-  chamado; sem `project_ids`, usa o sistema dele. Chamado de outro espaço: 400 em `issue_ids`.
-  Na tela: botão "Criar visita técnica" (ícone de marcador) no cabeçalho do detalhe do chamado.
+- `technician_id` defaults to whoever creates. Technician and 2nd technician must be active workspace members;
+  the 2nd cannot be the same. The error comes back with `errors[].path`.
+- Empty city = the entity's `entities.city`. On screen, choosing the entity fills in the city and
+  it stays editable. On PATCH, changing the entity without sending `city` also pulls the city.
+- **From a ticket** (`issue_ids`): born linked; without `entity_id`, uses the ticket's entity;
+  without `project_ids`, uses its system. A ticket from another workspace: 400 on `issue_ids`.
+  On screen: "Create technical visit" button (marker icon) in the ticket detail header.
 
-### Chamados vinculados
+### Linked tickets
 
-- `issues: [{id, name, code, sequence_id, project_id, project_identifier, state, is_open}]` e
-  `issue_ids` em toda resposta da visita (lista inclusive).
-- `POST /:visit_id/issues/` agora confere o espaço (antes vinculava qualquer id) e devolve a visita
-  inteira. Vincular de novo: 409. `DELETE` sem vínculo: 404.
-- A busca da tela usa `/workspaces/:slug/search/` (a mesma da paleta).
+- `issues: [{id, name, code, sequence_id, project_id, project_identifier, state, is_open}]` and
+  `issue_ids` in every visit response (list included).
+- `POST /:visit_id/issues/` now checks the workspace (before, it linked any id) and returns the whole
+  visit. Linking again: 409. `DELETE` without a link: 404.
+- The screen's search uses `/workspaces/:slug/search/` (the same as the palette).
 
-### Trava ao encerrar
+### Lock on closing
 
-Vale ao entrar em **Concluída** e em **Aguardando Assinatura** (o relatório que vai para
-assinar é o que encerra). Recusa 422 com cada campo:
+Applies when entering **Concluída** (Completed) and **Aguardando Assinatura** (Awaiting Signature) (the report that goes
+for signature is the one that closes). Refuses with 422 and each field:
 
-| `path` | Regra |
+| `path` | Rule |
 | --- | --- |
-| `started_at` / `finished_at` | Data e hora de início e fim; fim depois do início. |
-| `summary`, `conclusion` | Texto do editor não vazio (`<p></p>` conta como vazio). |
-| `motivos` | Ao menos um dos 6 motivos. |
-| `issues` | Nenhum chamado vinculado em aberto (etapa fora de `completed`/`cancelled`; sem etapa = aberto). A mensagem cita os códigos. |
+| `started_at` / `finished_at` | Start and end date and time; end after start. |
+| `summary`, `conclusion` | Non-empty editor text (`<p></p>` counts as empty). |
+| `motivos` | At least one of the 6 reasons. |
+| `issues` | No linked ticket still open (stage outside `completed`/`cancelled`; no stage = open). The message cites the codes. |
 
-- A recusa não grava nada do PATCH.
-- **Mudou**: concluir não preenche mais `finished_at` com "agora" (faria a trava passar sempre).
-  `started_at` continua sendo preenchido ao entrar em Em Andamento, se estiver vazio.
+- The refusal does not write anything from the PATCH.
+- **Changed**: completing no longer fills `finished_at` with "now" (it would make the lock always pass).
+  `started_at` is still filled when entering Em Andamento (In Progress), if empty.
 
-### Funcionalidades
+### Features
 
-"Menu do sistema" do SAC = módulos do Plane. Coluna nova `technical_visits.module_ids` (JSONB).
-Cada módulo precisa ser do espaço e de um dos `project_ids` da visita (400 em `module_ids`). A
-resposta do detalhe traz `projects` e `modules` com nome.
+The service desk's "system menu" = Plane modules. New column `technical_visits.module_ids` (JSONB).
+Each module must belong to the workspace and to one of the visit's `project_ids` (400 on `module_ids`). The
+detail response carries `projects` and `modules` with names.
 
-### Lista
+### List
 
-- Filtros: `technician_id`, `entity_id`, `date_from`/`date_to` (data pura = começo/fim do dia no
-  fuso do escritório), `status`, `overdue=true`. Paginação pelo cursor `limite:página:0`
-  (`per_page` também vale). Situação que não é número é ignorada (antes virava 500).
-- `is_overdue`: data programada num dia anterior a hoje e visita não encerrada (regra do SAC,
+- Filters: `technician_id`, `entity_id`, `date_from`/`date_to` (a pure date = start/end of day in the
+  office time zone), `status`, `overdue=true`. Pagination via the `limit:page:0` cursor
+  (`per_page` also works). A status that is not a number is ignored (before, it became a 500).
+- `is_overdue`: scheduled date on a day before today and visit not closed (the service desk's rule,
   `visita_dataprogramada < CURDATE()`).
 
-### Anexo do relatório
+### Report attachment
 
-- `POST /:visit_id/attachments/` (multipart, campo `file`, até 25 MB), `GET .../:id/` (download
-  com `Content-Disposition`, registra `download` na auditoria LGPD), `DELETE .../:id/`.
-- Gravado em `file_assets` no MESMO formato do importador (`migrate-sac-files.ts`): `entityId` =
-  visita, `attributes.category = "visita"`, chave do storage em `asset`. Os arquivos migrados do
-  SAC aparecem na tela sem mais nada.
-- **Aguardando Assinatura**: anexar conclui a visita. Se a trava recusar (ex.: chamado aberto),
-  o arquivo NÃO é gravado.
+- `POST /:visit_id/attachments/` (multipart, field `file`, up to 25 MB), `GET .../:id/` (download
+  with `Content-Disposition`, records `download` in the LGPD audit), `DELETE .../:id/`.
+- Saved in `file_assets` in the SAME format as the importer (`migrate-sac-files.ts`): `entityId` =
+  visit, `attributes.category = "visita"`, storage key in `asset`. The files migrated from the
+  service desk show up on the screen with nothing else needed.
+- **Aguardando Assinatura**: attaching completes the visit. If the lock refuses (e.g. open ticket),
+  the file is NOT saved.
 
-### Impressão
+### Printing
 
-- "Relatório": relatório de viagem com técnicos, sistemas, funcionalidades, contatos, motivos,
-  resumo, conclusão, chamados vinculados e linhas de assinatura (técnico e responsável do setor).
-- "Lista de presença": uma folha por sistema da visita (ou uma folha só sem sistema), com as
-  funcionalidades daquele sistema, declaração de treinamento e linhas para nome, cargo e
-  assinatura, já com os responsáveis da visita.
-- Os dois documentos ficam montados; o não escolhido leva `skip` (`data-print-skip` em
-  `styles/print.css`). Trocar qual está montado no clique disputaria com o diálogo de impressão.
+- "Report": trip report with technicians, systems, features, contacts, reasons,
+  summary, conclusion, linked tickets and signature lines (technician and department head).
+- "Attendance list": one sheet per visit system (or a single sheet without a system), with that system's
+  features, a training declaration and lines for name, position and
+  signature, already filled with the visit's responsible people.
+- Both documents are mounted; the unchosen one carries `skip` (`data-print-skip` in
+  `styles/print.css`). Switching which one is mounted on click would race with the print dialog.
 
-## 3. Testes
+## 3. Tests
 
-- `apps/api-ts/tests/unit/visita-regras.test.ts`: número, trava, acesso, vencida, filtros.
-- `apps/api-ts/tests/unit/catalogo-de-acoes.test.ts`: quem recebe `visit.manage.all`.
-- `apps/api-ts/tests/contract/visitas-tecnicas.test.ts`: 29 casos pela API de verdade (técnicos,
-  N-AAAA inclusive concorrência, cidade, a partir do chamado, vínculos, trava, permissões com
-  concessão por pessoa, módulos, anexos, lista).
+- `apps/api-ts/tests/unit/visita-regras.test.ts`: number, lock, access, overdue, filters.
+- `apps/api-ts/tests/unit/catalogo-de-acoes.test.ts`: who gets `visit.manage.all`.
+- `apps/api-ts/tests/contract/visitas-tecnicas.test.ts`: 29 cases through the real API (technicians,
+  N-YYYY including concurrency, city, from the ticket, links, lock, permissions with
+  per-person grants, modules, attachments, list).
 - `apps/web/core/components/technical-visits/visit-rules.test.ts` (`bun test core/components/technical-visits`).
 
-## 4. Fora do escopo / pendências
+## 4. Out of scope / open items
 
-- Pós-atendimento da visita: W12.
-- Relatórios agregados de visitas (`/report/`): W14. A rota não foi mexida.
-- `migrate-sac.ts`: nenhuma mudança necessária. O contador nasce do maior número importado e
-  `module_ids` tem padrão `[]`. O "assunto" do SAC (`visita_assuntos_id`) não é mapeado para
-  módulo: não há correspondência assunto × módulo no Plane.
-- A lista não recorta por técnico (no SAC o técnico só via as próprias). Mantido: a regra de
-  visibilidade do projeto é "quem participa vê tudo". Para "minhas visitas" use o filtro Técnico.
-- O 2º técnico não edita o relatório. Se a equipe quiser, é trocar `isVisitOwner` em `visit-access.ts`.
-- Reabrir visita encerrada: só quem gerencia, pelo PATCH de `status`; a tela não tem botão.
-- Swagger: as rotas aparecem no `/api/v1/schema` gerado pelo Elysia, sem descrição própria (como
-  as demais do módulo).
+- Visit follow-up (after-service): W12.
+- Aggregated visit reports (`/report/`): W14. The route was not touched.
+- `migrate-sac.ts`: no change needed. The counter starts from the highest imported number and
+  `module_ids` defaults to `[]`. The service desk's "subject" (`visita_assuntos_id`) is not mapped to
+  a module: there is no subject × module correspondence in Plane.
+- The list is not scoped by technician (in the service desk, the technician only saw their own). Kept: the project's
+  visibility rule is "whoever takes part sees everything". For "my visits" use the Technician filter.
+- The 2nd technician does not edit the report. If the team wants it, swap `isVisitOwner` in `visit-access.ts`.
+- Reopening a closed visit: only whoever manages, via the `status` PATCH; the screen has no button.
+- Swagger: the routes appear in the Elysia-generated `/api/v1/schema`, with no description of their own (like
+  the module's others).

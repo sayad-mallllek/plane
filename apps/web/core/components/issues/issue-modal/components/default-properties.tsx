@@ -81,7 +81,7 @@ export const IssueDefaultProperties = observer(function IssueDefaultProperties(p
 
   const { getIndex } = getTabIndex(ETabIndices.ISSUE_FORM, isMobile);
 
-  // Criar etiqueta no modal e mexer no vencimento (que sai do prazo da etiqueta): label.manage no sistema.
+  // Creating a label in the modal and changing the due date (which comes from the label's deadline): label.manage in the system.
   const canCreateLabel = !!projectId && canInProject("label.manage", projectId);
 
   const minDate = getDate(startDate);
@@ -202,7 +202,7 @@ export const IssueDefaultProperties = observer(function IssueDefaultProperties(p
               minDate={minDate ?? undefined}
               placeholder={t("due_date")}
               tabIndex={getIndex("target_date")}
-              // O vencimento sai do prazo da etiqueta; só quem gerencia etiquetas o altera à mão.
+              // The due date comes from the label's due date; only whoever manages labels changes it by hand.
               disabled={!canCreateLabel}
             />
           </div>
@@ -353,7 +353,7 @@ export const IssueDefaultProperties = observer(function IssueDefaultProperties(p
             onChange={onEntityChange}
             workspaceSlug={workspaceSlug}
             buttonVariant="border-with-text"
-            placeholder="Entidade"
+            placeholder="Entity"
           />
         </div>
       )}

@@ -1,14 +1,14 @@
 /**
- * Rota interna do painel de TV do atendimento.
+ * Internal route of the support TV panel.
  *
- * Quem chama é o api-ts, DEPOIS de conferir a chave do painel (ou a sessão de
- * quem está logado). Por isso a autenticação aqui é de SERVIÇO
- * (`X-Service-Token` = `CHAT_SERVICE_TOKEN`), o mesmo segredo que o robô do
- * chat já usa para falar com o api-ts, e não uma segunda cópia da regra da
- * chave: a regra da chave mora em um lugar só.
+ * The caller is api-ts, AFTER checking the panel key (or the session of
+ * whoever is logged in). That is why authentication here is SERVICE-level
+ * (`X-Service-Token` = `CHAT_SERVICE_TOKEN`), the same secret the chat bot
+ * already uses to talk to api-ts, and not a second copy of the key
+ * rule: the key rule lives in a single place.
  *
- * Sem o segredo configurado a rota fica DESLIGADA (503): token vazio nunca vale
- * como token.
+ * Without the secret configured the route is OFF (503): an empty token is never valid
+ * as a token.
  */
 
 import { Elysia } from "elysia";

@@ -7,8 +7,8 @@
     </linearGradient>
   </defs>
 
-  <!-- Rota de voo: ponto de partida + arco até a cauda. Diz "progresso/entrega"
-       sem virar ruído — em 16px some suavemente em vez de sujar a marca. -->
+  <!-- Flight path: starting point + arc to the tail. Says "progress/delivery"
+            without becoming noise — at 16px it fades smoothly instead of dirtying the mark. -->
   <circle cx="8.5" cy="55.5" r="3" fill="#2BA6E0" opacity=".45" />
   <path
     d="M8.5 55.5C15 55.5 22 51 27 44"
@@ -19,7 +19,7 @@
     opacity=".45"
   />
 
-  <!-- Aeronave: silhueta única, subindo a 45°. -->
+  <!-- Aircraft: single silhouette, climbing at 45°. -->
   <g transform="rotate(45 36 28) translate(2 -1) scale(0.94)">
     <path
       fill="url(#aviaoBody)"

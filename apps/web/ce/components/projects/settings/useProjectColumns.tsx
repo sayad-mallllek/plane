@@ -40,7 +40,7 @@ export const useProjectColumns = (props: TUseProjectColumnsProps) => {
     },
   } = useMember();
   // derived values
-  // Remover outra pessoa do sistema é o que DELETE /members/:pk/ confere.
+  // Removing another person from the system is what DELETE /members/:pk/ checks.
   const canManageMembers = canInProject("member.manage", projectId);
 
   const displayFilters = getFilters(projectId);
@@ -53,7 +53,7 @@ export const useProjectColumns = (props: TUseProjectColumnsProps) => {
   const columns = [
     {
       key: "Full Name",
-      content: "Nome completo",
+      content: "Full name",
       thClassName: "text-left",
       thRender: () => (
         <MemberHeaderColumn
@@ -74,7 +74,7 @@ export const useProjectColumns = (props: TUseProjectColumnsProps) => {
     },
     {
       key: "Display Name",
-      content: "Nome de exibição",
+      content: "Display name",
       thRender: () => (
         <MemberHeaderColumn
           property="display_name"
@@ -98,7 +98,7 @@ export const useProjectColumns = (props: TUseProjectColumnsProps) => {
     },
     {
       key: "Account Type",
-      content: "Tipo de conta",
+      content: "Account type",
       thRender: () => (
         <MemberHeaderColumn
           property="role"
@@ -112,7 +112,7 @@ export const useProjectColumns = (props: TUseProjectColumnsProps) => {
     },
     {
       key: "Joining Date",
-      content: "Data de entrada",
+      content: "Joining date",
       thRender: () => (
         <MemberHeaderColumn
           property="joining_date"

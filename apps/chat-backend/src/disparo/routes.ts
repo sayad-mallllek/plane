@@ -1,17 +1,17 @@
 /**
- * Rotas do disparo em massa. Finas: conferem `chat.disparo` (todas), chamam o
- * service e traduzem `DisparoError` por `instanceof`.
+ * Bulk messaging routes. Thin: check `chat.disparo` (all of them), call the
+ * service and translate `DisparoError` via `instanceof`.
  *
- *   /workspaces/:slug/disparo/mensagens/            cadastro (multipart: titulo, texto, arquivo)
- *   /workspaces/:slug/disparo/previa/               quantos recebem com os filtros
- *   /workspaces/:slug/disparo/mensagens/:id/enviar/ enfileira (o worker envia)
- *   /workspaces/:slug/disparo/mensagens/:id/status/ imagem no Status do WhatsApp
- *   /workspaces/:slug/disparo/execucoes/            histórico e detalhe por telefone
- *   /workspaces/:slug/disparo/fila-zapi/            fila de saída da Z-API
- *   /workspaces/:slug/disparo/config/               mensagens por minuto
+ *   /workspaces/:slug/disparo/mensagens/            registration (multipart: titulo, texto, arquivo)
+ *   /workspaces/:slug/disparo/previa/               how many receive with the filters
+ *   /workspaces/:slug/disparo/mensagens/:id/enviar/ enqueue (the worker sends)
+ *   /workspaces/:slug/disparo/mensagens/:id/status/ image on the WhatsApp Status
+ *   /workspaces/:slug/disparo/execucoes/            history and detail per phone
+ *   /workspaces/:slug/disparo/fila-zapi/            Z-API outbound queue
+ *   /workspaces/:slug/disparo/config/               messages per minute
  *
- * Caminhos completos (sem prefixo com :slug) pelo mesmo bug do Elysia 1.4
- * descrito em config-routes.ts.
+ * Full paths (no prefix with :slug) because of the same Elysia 1.4
+ * bug described in config-routes.ts.
  */
 
 import { Elysia } from "elysia";
@@ -35,7 +35,7 @@ import {
 
 type Set = { status?: number | string };
 
-/** `okStatus` omitido: vale o 200 do Elysia. */
+/** `okStatus` omitted: the Elysia 200 applies. */
 async function respond<T>(set: Set, fn: () => Promise<T>, okStatus?: number) {
   try {
     const body = await fn();
@@ -79,7 +79,7 @@ export const disparoModule = new Elysia()
     )
   )
 
-  // ── Prévia e envio ──
+  // ── Preview and send ──
   .post(`${BASE}/previa/`, ({ params: { slug }, headers, body, set }) =>
     respond(set, async () => {
       await requireDisparo(slug, headers);
@@ -93,7 +93,7 @@ export const disparoModule = new Elysia()
     respond(set, async () => sendStatus(slug, id, await requireDisparo(slug, headers), headers))
   )
 
-  // ── Histórico ──
+  // ── History ──
   .get(`${BASE}/execucoes/`, ({ params: { slug }, headers, query, set }) =>
     respond(set, async () => {
       await requireDisparo(slug, headers);
@@ -110,7 +110,7 @@ export const disparoModule = new Elysia()
     respond(set, async () => cancelEnvio(slug, id, await requireDisparo(slug, headers), headers))
   )
 
-  // ── Fila da Z-API e configuração ──
+  // ── Z-API queue and configuration ──
   .get(`${BASE}/fila-zapi/`, ({ params: { slug }, headers, set }) =>
     respond(set, async () => {
       await requireDisparo(slug, headers);

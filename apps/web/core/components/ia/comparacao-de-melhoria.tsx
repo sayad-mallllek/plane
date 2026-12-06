@@ -1,16 +1,16 @@
 /**
- * A comparação lado a lado do "Melhorar com IA" — Parte 3 do contrato em
+ * The side-by-side comparison of "Improve with AI" — Part 3 of the contract in
  * `.claude/CONTRATO_IA_REQUISITOS.md`.
  *
- * O botão substituía o texto sozinho e anunciava "conteúdo atualizado". Em
- * produção ele anunciou isso com a proposta byte a byte igual ao original:
- * mentiu. Agora **a IA propõe e o autor decide** — nada entra no editor sem o
- * clique em "Usar o da IA".
+ * The button used to replace the text on its own and announce "content updated". In
+ * production it announced that with the proposal byte-for-byte equal to the original:
+ * it lied. Now **the AI proposes and the author decides** — nothing enters the editor without
+ * a click on "Use the AI's".
  *
- * A ordem da janela é a de quem vai escolher: a nota antes/depois como
- * referência rápida, os dois textos lado a lado com as diferenças realçadas, e
- * no rodapé — colados nos botões — os avisos sobre o que a IA pode ter perdido
- * ou inventado, que é a informação que faz a escolha valer alguma coisa.
+ * The window order is that of whoever is going to choose: the before/after score as
+ * a quick reference, the two texts side by side with the differences highlighted, and
+ * in the footer — attached to the buttons — the warnings about what the AI may have lost
+ * or made up, which is the information that makes the choice worth anything.
  */
 import { useMemo } from "react";
 import { Sparkles, X } from "lucide-react";
@@ -29,9 +29,9 @@ import type { TMelhoriaDeTexto } from "@/services/ai.service";
 type TComparacaoDeMelhoriaProps = {
   aberta: boolean;
   melhoria: TMelhoriaDeTexto | null;
-  /** "Manter o meu": fecha e não encosta no editor. */
+  /** "Keep mine": closes and does not touch the editor. */
   aoManter: () => void;
-  /** "Usar o da IA": o único caminho que escreve no editor. */
+  /** "Use the AI's": the only path that writes to the editor. */
   aoAplicar: (proposta: string) => void;
 };
 
@@ -58,31 +58,31 @@ export const ComparacaoDeMelhoria = (props: TComparacaoDeMelhoriaProps) => {
 
   if (!melhoria) return null;
 
-  // As palavras são as mesmas: a IA mexeu só na marcação (listas, negrito).
-  // Vale aplicar, mas quem lê precisa saber por que as duas colunas parecem iguais.
+  // The words are the same: the AI only touched the markup (lists, bold).
+  // It is worth applying, but whoever reads needs to know why the two columns look equal.
   const soFormatacao = !temDiferenca(trechos);
 
   return (
     <ModalCore isOpen={aberta} handleClose={aoManter} position={EModalPosition.CENTER} width={EModalWidth.VXL}>
       {/*
-        O evento do React sobe pela árvore de componentes, não pela do DOM: mesmo
-        saindo num portal, um `Enter` daqui chegaria ao formulário que abrigou o
-        botão — e a caixa de comentário envia o comentário no `Enter`. Escolher a
-        proposta pelo teclado não pode publicar nada.
+        React's event bubbles up the component tree, not the DOM one: even
+        coming out in a portal, an `Enter` here would reach the form that hosted the
+        button — and the comment box submits the comment on `Enter`. Choosing the
+        proposal by keyboard must not publish anything.
       */}
       <div role="presentation" className="flex flex-col gap-4 p-5" onKeyDown={(evento) => evento.stopPropagation()}>
         <header className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-2">
             <Sparkles className="mt-0.5 size-4 shrink-0 text-accent-primary" />
             <div className="min-w-0">
-              <h3 className="text-base font-medium text-primary">Comparar com a proposta da IA</h3>
-              <p className="text-12 text-tertiary">Nada foi alterado. Leia os dois textos e escolha qual fica.</p>
+              <h3 className="text-base font-medium text-primary">Compare with the AI proposal</h3>
+              <p className="text-12 text-tertiary">Nothing was changed. Read both texts and choose which one stays.</p>
             </div>
           </div>
           <button
             type="button"
             onClick={aoManter}
-            aria-label="Fechar sem alterar o texto"
+            aria-label="Close without changing the text"
             className="shrink-0 rounded-sm p-1 text-tertiary transition-colors hover:bg-layer-transparent-hover hover:text-primary"
           >
             <X className="size-4" />
@@ -92,17 +92,17 @@ export const ComparacaoDeMelhoria = (props: TComparacaoDeMelhoriaProps) => {
         <AceitacaoAntesEDepois aceitacao={melhoria.aceitacao} />
 
         <div className="grid gap-3 md:grid-cols-2">
-          <Coluna titulo="O seu texto" legenda="riscado = sai">
+          <Coluna titulo="Your text" legenda="struck through = removed">
             <TextoComDiferencas trechos={trechos} lado="saiu" />
           </Coluna>
-          <Coluna titulo="Proposta da IA" legenda="verde = entra">
+          <Coluna titulo="AI proposal" legenda="green = added">
             <TextoComDiferencas trechos={trechos} lado="entrou" />
           </Coluna>
         </div>
 
         {soFormatacao && (
           <p className="text-12 text-tertiary">
-            As palavras são as mesmas nos dois lados: a IA mexeu apenas na formatação.
+            The words are the same on both sides: the AI only changed the formatting.
           </p>
         )}
 
@@ -110,10 +110,10 @@ export const ComparacaoDeMelhoria = (props: TComparacaoDeMelhoriaProps) => {
           <AvisosDaMelhoria avisos={melhoria.avisos} className="min-w-0 sm:max-w-xl" />
           <div className="flex shrink-0 items-center justify-end gap-2 sm:ml-auto">
             <Button variant="secondary" size="sm" onClick={aoManter}>
-              Manter o meu
+              Keep mine
             </Button>
             <Button variant="primary" size="sm" onClick={() => aoAplicar(melhoria.proposta)}>
-              Usar o da IA
+              Use the AI's
             </Button>
           </div>
         </footer>

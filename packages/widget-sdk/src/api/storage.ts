@@ -9,15 +9,15 @@ function key(k: string) {
 }
 
 /**
- * Armazenamento local do widget no navegador (localStorage), separado por
- * widget: chaves de um widget não colidem com as de outro. Fica só neste
- * navegador; não é sincronizado entre aparelhos. Não precisa de permissão.
+ * Local storage of the widget in the browser (localStorage), separated per
+ * widget: one widget's keys do not collide with another's. It stays in this
+ * browser only; it is not synced across devices. No permission needed.
  */
 export const storageApi = {
   /**
-   * Grava um valor (serializado em JSON). Cota cheia é ignorada em silêncio.
-   * @param k Chave, sem prefixo.
-   * @param value Qualquer valor serializável em JSON.
+   * Saves a value (serialized as JSON). A full quota is silently ignored.
+   * @param k Key, without prefix.
+   * @param value Any JSON-serializable value.
    * @example
    * storageApi.set("filtro", { status: "started" });
    */
@@ -25,14 +25,14 @@ export const storageApi = {
     try {
       localStorage.setItem(key(k), JSON.stringify(value));
     } catch {
-      // Cota do localStorage cheia: o widget segue sem guardar.
+      // localStorage quota full: the widget carries on without saving.
     }
   },
 
   /**
-   * Lê um valor gravado.
-   * @param k Chave, sem prefixo.
-   * @returns O valor, ou null se não existe ou não é JSON válido.
+   * Reads a saved value.
+   * @param k Key, without prefix.
+   * @returns The value, or null if it does not exist or is not valid JSON.
    * @example
    * const filtro = storageApi.get<{ status: string }>("filtro");
    */
@@ -46,8 +46,8 @@ export const storageApi = {
   },
 
   /**
-   * Apaga uma chave.
-   * @param k Chave, sem prefixo.
+   * Deletes a key.
+   * @param k Key, without prefix.
    * @example
    * storageApi.remove("filtro");
    */
@@ -56,7 +56,7 @@ export const storageApi = {
   },
 
   /**
-   * Apaga todas as chaves deste widget, sem tocar nas de outros.
+   * Deletes all keys of this widget, without touching other widgets'.
    * @example
    * storageApi.clear();
    */

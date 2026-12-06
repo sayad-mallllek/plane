@@ -79,7 +79,7 @@ export const WorkspaceImageUploadModal = observer(function WorkspaceImageUploadM
       console.log("error", error);
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
+        title: "Error",
         message: error.error || "Something went wrong",
       });
     } finally {
@@ -109,7 +109,7 @@ export const WorkspaceImageUploadModal = observer(function WorkspaceImageUploadM
   return (
     <ModalCore isOpen={isOpen} handleClose={handleClose} position={EModalPosition.CENTER} width={EModalWidth.XL}>
       <div className="space-y-5 px-5 py-8 sm:p-6">
-        <h3 className="text-16 leading-6 font-medium text-primary">Enviar imagem</h3>
+        <h3 className="text-16 leading-6 font-medium text-primary">Upload image</h3>
         <div className="space-y-3">
           <div className="flex items-center justify-center gap-3">
             <div
@@ -161,7 +161,7 @@ export const WorkspaceImageUploadModal = observer(function WorkspaceImageUploadM
           </Button>
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="lg" onClick={handleClose}>
-              Cancelar
+              Cancel
             </Button>
             <Button variant="primary" size="lg" onClick={handleSubmit} disabled={!image} loading={isImageUploading}>
               {isImageUploading ? "Uploading" : "Upload & Save"}

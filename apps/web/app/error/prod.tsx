@@ -17,7 +17,7 @@ import DefaultLayout from "@/layouts/default-layout";
 const linkMap = [
   {
     key: "mail_to",
-    label: "Falar com o suporte",
+    label: "Contact support",
     value: `mailto:${SUPPORT_EMAIL}`,
   },
   {
@@ -47,7 +47,7 @@ export function ProdErrorComponent({ onGoHome }: ProdErrorComponentProps) {
             src={maintenanceModeImage}
             height="176"
             width="288"
-            alt="Modo de manutenção"
+            alt="Maintenance mode"
             className="h-full w-full object-fill object-center"
           />
         </div>
@@ -55,8 +55,8 @@ export function ProdErrorComponent({ onGoHome }: ProdErrorComponentProps) {
           <div className="flex flex-col gap-2.5">
             <h1 className="text-left text-18 font-semibold text-primary">&#x1F6A7; Parece que algo deu errado!</h1>
             <span className="text-left text-14 font-medium text-secondary">
-              Registramos esses erros automaticamente e já estamos trabalhando para normalizar tudo. Se o problema
-              persistir, entre em contato conosco. Enquanto isso, tente atualizar a página.
+              We log these errors automatically and are already working to get everything back to normal. If the problem
+              persists, contact us. In the meantime, try refreshing the page.
             </span>
           </div>
 
@@ -77,7 +77,7 @@ export function ProdErrorComponent({ onGoHome }: ProdErrorComponentProps) {
 
           <div className="flex items-center justify-start gap-6">
             <Button variant="primary" size="lg" onClick={onGoHome}>
-              Ir para o início
+              Go to home
             </Button>
           </div>
         </div>

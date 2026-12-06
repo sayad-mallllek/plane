@@ -36,7 +36,7 @@ export const MemberSelect = observer(function MemberSelect(props: Props) {
       const memberDetails = projectId ? getProjectMemberDetails(userId, projectId.toString()) : null;
 
       if (!memberDetails?.member) return;
-      // permissao-estrutural: nível de quem aparece na lista (dado); convidado não lidera nem é responsável padrão.
+      // permissao-estrutural: level of who appears in the list (data); a guest is neither lead nor default assignee.
       const isGuest = memberDetails.role === EUserProjectRoles.GUEST;
       if (isGuest) return;
 
@@ -73,7 +73,7 @@ export const MemberSelect = observer(function MemberSelect(props: Props) {
           ) : (
             <div className="flex items-center gap-2">
               <Ban className="h-3.5 w-3.5 rotate-90 text-placeholder" />
-              <span className="text-13 text-placeholder">Nenhum</span>
+              <span className="text-13 text-placeholder">None</span>
             </div>
           )}
         </div>
@@ -89,7 +89,7 @@ export const MemberSelect = observer(function MemberSelect(props: Props) {
             content: (
               <div className="flex items-center gap-2">
                 <Ban className="h-3.5 w-3.5 rotate-90 text-placeholder" />
-                <span className="py-0.5 text-13 text-placeholder">Nenhum</span>
+                <span className="py-0.5 text-13 text-placeholder">None</span>
               </div>
             ),
           },

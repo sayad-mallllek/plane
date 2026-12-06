@@ -2,14 +2,14 @@ import { sdkFetch } from "../http";
 import type { PaginatedResponse, WorkerItem, WorkerItemFilters, WorkerItemStats } from "../types";
 
 /**
- * Chamados do espaço, só dos sistemas que a pessoa enxerga.
+ * Tickets of the space, only from the systems the person can see.
  * @permission worker-items.read
  */
 export const workerItemsApi = {
   /**
-   * Lista chamados, do mais recente para o mais antigo (pela última alteração).
-   * @param filters Filtros e paginação. Sem `workspace_slug`, vale o espaço aberto.
-   * @returns Uma página de chamados.
+   * Lists tickets, from most recent to oldest (by last change).
+   * @param filters Filters and pagination. Without `workspace_slug`, the open space applies.
+   * @returns A page of tickets.
    * @example
    * const pagina = await workerItemsApi.find({ status: "started", limit: 10 });
    * console.log(pagina.total, pagina.data[0]?.name);
@@ -19,9 +19,9 @@ export const workerItemsApi = {
   },
 
   /**
-   * Lê um chamado pelo id.
-   * @param id Id do chamado.
-   * @returns O chamado. Rejeita com 404 se não existe ou a pessoa não o enxerga.
+   * Reads a ticket by id.
+   * @param id Ticket id.
+   * @returns The ticket. Rejects with 404 if it does not exist or the person cannot see it.
    * @example
    * const chamado = await workerItemsApi.findById("0190f7c2-...");
    */
@@ -30,9 +30,9 @@ export const workerItemsApi = {
   },
 
   /**
-   * Totais de chamados: abertos, fechados e por prioridade.
-   * @param filters Espaço e, opcionalmente, uma entidade.
-   * @returns Os totais.
+   * Ticket totals: open, closed and by priority.
+   * @param filters Space and, optionally, an entity.
+   * @returns The totals.
    * @example
    * const { open, by_priority } = await workerItemsApi.stats({ entity_id: entidadeId });
    */

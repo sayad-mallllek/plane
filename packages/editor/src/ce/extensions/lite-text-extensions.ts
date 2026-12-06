@@ -1,7 +1,7 @@
 /**
- * Blocos extras da caixa de comentário. O anexo entra aqui para que arquivo
- * solto, colado ou escolhido no comentário vire anexo (vídeo com player), como
- * já acontece na descrição do chamado.
+ * Extra blocks of the comment box. The attachment goes in here so that a file
+ * dropped, pasted or chosen in the comment becomes an attachment (video with a player), as
+ * already happens in the ticket description.
  */
 import type { AnyExtension } from "@tiptap/core";
 import { AttachmentExtension } from "@/extensions/attachment";

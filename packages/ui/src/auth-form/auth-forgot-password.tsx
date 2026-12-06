@@ -17,7 +17,7 @@ export interface AuthForgotPasswordProps {
 export function AuthForgotPassword({
   onForgotPassword,
   className = "",
-  text = "Esqueceu sua senha?",
+  text = "Forgot your password?",
   disabled = false,
 }: AuthForgotPasswordProps) {
   const handleClick = (e: React.MouseEvent) => {

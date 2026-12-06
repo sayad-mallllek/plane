@@ -1,11 +1,11 @@
 /**
- * Gaveta lateral com o histórico de uma célula entidade × sistema: cada envio
- * com data e hora, tamanho, nome do arquivo, de onde veio e os quatro
- * sinalizadores do relatório legado.
+ * Side drawer with the history of an entity × system cell: each submission
+ * with date and time, size, file name, where it came from and the four
+ * flags of the legacy report.
  *
- * É o detalhe que a infra abre para conferir os backups recebidos, por isso o
- * envio QUEBRADO também aparece, marcado: esconder o que deu errado seria
- * esconder justamente o que se veio ver.
+ * It is the detail the infra team opens to check the received backups, so a
+ * BROKEN submission also appears, marked: hiding what went wrong would be
+ * hiding precisely what one came to see.
  */
 import { HardDrive, ShieldAlert, X } from "lucide-react";
 import { FUNDO_DO_CARTAO, FUNDO_DO_PAINEL, STATUS } from "../cores";
@@ -25,13 +25,13 @@ type Props = {
 
 const nomeDoSistema = (codigo: number | null): string =>
   codigo === null
-    ? "todos os sistemas"
-    : (SISTEMAS_DO_BACKUP.find((s) => s.codigo === codigo)?.nome ?? `Sistema ${codigo}`);
+    ? "all systems"
+    : (SISTEMAS_DO_BACKUP.find((s) => s.codigo === codigo)?.nome ?? `System ${codigo}`);
 
 const ROTULO_DO_BANCO: Record<number, string> = {
-  0: "Não corrompido",
-  1: "Corrompido",
-  2: "Não foi para o FTP",
+  0: "Not corrupted",
+  1: "Corrupted",
+  2: "Did not go to FTP",
 };
 
 function Sinal({ ok, rotulo, valor }: { ok: boolean; rotulo: string; valor: string }) {
@@ -53,7 +53,7 @@ function Envio({ envio }: { envio: TEnvioDoHistorico }) {
         <span className="text-base text-white/60">{envio.sistema_nome}</span>
         <span className="text-base ml-auto text-white/60">{envio.tamanho}</span>
         <span className="text-sm font-semibold" style={{ color: envio.ok ? STATUS.bom : STATUS.critico }}>
-          {envio.ok ? "Em ordem" : "Com problema"}
+          {envio.ok ? "OK" : "With issues"}
         </span>
       </div>
 
@@ -62,14 +62,14 @@ function Envio({ envio }: { envio: TEnvioDoHistorico }) {
       <div className="text-sm mt-1 flex flex-wrap gap-x-5 gap-y-1 text-white/50">
         {envio.origem && <span>Origem: {envio.origem}</span>}
         {envio.ip_externo && <span>IP externo: {envio.ip_externo}</span>}
-        {envio.versao && <span>Versão do backup: {envio.versao}</span>}
+        {envio.versao && <span>Backup version: {envio.versao}</span>}
       </div>
 
       <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-white/10 pt-2">
-        <Sinal ok={envio.corrompido === 0} rotulo="Banco" valor={ROTULO_DO_BANCO[envio.corrompido] ?? "Desconhecido"} />
-        <Sinal ok={envio.envio_ftp} rotulo="FTP" valor={envio.envio_ftp ? "Enviado" : "Não enviado"} />
-        <Sinal ok={!envio.erro_backup} rotulo="Erro backup" valor={envio.erro_backup ? "Com erro" : "Sem erro"} />
-        <Sinal ok={!envio.erro_restore} rotulo="Erro restore" valor={envio.erro_restore ? "Com erro" : "Sem erro"} />
+        <Sinal ok={envio.corrompido === 0} rotulo="Database" valor={ROTULO_DO_BANCO[envio.corrompido] ?? "Unknown"} />
+        <Sinal ok={envio.envio_ftp} rotulo="FTP" valor={envio.envio_ftp ? "Sent" : "Not sent"} />
+        <Sinal ok={!envio.erro_backup} rotulo="Backup error" valor={envio.erro_backup ? "With error" : "No error"} />
+        <Sinal ok={!envio.erro_restore} rotulo="Restore error" valor={envio.erro_restore ? "With error" : "No error"} />
       </div>
     </li>
   );
@@ -83,7 +83,7 @@ export function HistoricoDeBackups({ celula, historico, carregando, erro, plugin
     <aside
       className="shadow-2xl fixed inset-y-0 right-0 z-[90] flex w-[46rem] max-w-full flex-col border-l border-white/10 text-white"
       style={{ backgroundColor: FUNDO_DO_PAINEL }}
-      aria-label="Histórico de backups"
+      aria-label="Backup history"
     >
       <header className="flex shrink-0 items-start gap-4 border-b border-white/10 px-6 py-4">
         <div className="min-w-0 flex-1">
@@ -91,14 +91,14 @@ export function HistoricoDeBackups({ celula, historico, carregando, erro, plugin
           <p className="text-base mt-1 text-white/60">
             {nomeDoSistema(celula.sistema)}
             {entidade?.cidade ? ` · ${[entidade.cidade, entidade.uf].filter(Boolean).join("/")}` : ""}
-            {historico ? ` · últimos ${historico.dias} dias` : ""}
+            {historico ? ` · last ${historico.dias} days` : ""}
           </p>
         </div>
         <button
           type="button"
           onClick={aoFechar}
           className="rounded-lg border border-white/20 px-2 py-2 text-white/70 transition hover:text-white"
-          title="Fechar"
+          title="Close"
         >
           <X className="size-5" />
         </button>
@@ -119,7 +119,7 @@ export function HistoricoDeBackups({ celula, historico, carregando, erro, plugin
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-        {carregando && <p className="text-lg text-white/50">Carregando o histórico…</p>}
+        {carregando && <p className="text-lg text-white/50">Loading the history…</p>}
         {erro && (
           <p className="text-lg" style={{ color: STATUS.critico }}>
             {erro.detail}
@@ -128,7 +128,7 @@ export function HistoricoDeBackups({ celula, historico, carregando, erro, plugin
         {!carregando && !erro && envios.length === 0 && (
           <div className="text-lg flex flex-col items-center gap-2 py-10 text-white/50">
             <HardDrive className="size-10" aria-hidden />
-            <p>Nenhum envio no período.</p>
+            <p>No submissions in the period.</p>
           </div>
         )}
         <ul className="space-y-2">

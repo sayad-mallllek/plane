@@ -1,8 +1,8 @@
 /**
- * Provedor `llamacpp` — o servidor do llama.cpp em modo completion puro.
+ * `llamacpp` provider — the llama.cpp server in pure completion mode.
  *
- * `POST {base}/completion`, texto em `.content`. Não tem papéis de conversa:
- * sistema e usuário viram um prompt só.
+ * `POST {base}/completion`, text in `.content`. It has no chat roles:
+ * system and user become a single prompt.
  */
 
 import type {ConfigIaRequisitos} from "@modules/ia-requisitos/config";
@@ -28,11 +28,11 @@ import type {
   RespostaMelhoria,
 } from "@modules/ia-requisitos/tipos";
 
-/** Teto de geração da sugestão: é uma continuação curta, não uma redação. */
+/** Generation ceiling for the suggestion: it is a short continuation, not an essay. */
 const MAX_TOKENS_SUGESTAO = 320;
-/** A análise devolve oito blocos, os porquês e os trechos prontos — cabe mais. */
+/** The analysis returns eight blocks, the reasons and the ready-made snippets — it fits more. */
 const MAX_TOKENS_ANALISE = 900;
-/** A melhoria devolve o texto inteiro reescrito: precisa caber o chamado todo. */
+/** The improvement returns the entire rewritten text: the whole ticket has to fit. */
 const MAX_TOKENS_MELHORIA = 2048;
 
 export function criarProvedorLlamacpp(cfg: ConfigIaRequisitos): ProvedorDeIa {
@@ -71,8 +71,8 @@ export function criarProvedorLlamacpp(cfg: ConfigIaRequisitos): ProvedorDeIa {
       );
       return interpretarAnaliseDoModelo(texto);
     },
-    // Como nos demais formatos genéricos, a proposta vem sem `avisos` e sem nota
-    // de aceitação — quem os calcula é o serviço nativo.
+    // As in the other generic formats, the proposal comes without `avisos` and without an acceptance
+    // score — the native service is what calculates them.
     async melhorar(pedido: PedidoMelhoria): Promise<RespostaMelhoria> {
       const texto = await completar(
         instrucaoDeMelhoriaSistema(),

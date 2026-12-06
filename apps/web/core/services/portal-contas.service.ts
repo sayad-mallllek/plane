@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-// Contas do portal do cliente (Configurações > Portal do cliente) e o que o
-// portal trouxe para dentro do chamado (conta que abriu e avaliações).
+// Customer portal accounts (Settings > Customer portal) and what the
+// portal brought into the ticket (account that opened it and ratings).
 // Backend: apps/api-ts/src/modules/portal/index.ts.
 
 import { API_BASE_URL } from "@plane/constants";
@@ -61,14 +61,14 @@ export class PortalContasService extends APIService {
       .catch(rethrow);
   }
 
-  /** Sem `modo`, a API escolhe: link por e-mail quando há SMTP, senão senha provisória. */
+  /** Without `modo`, the API chooses: email link when there is SMTP, otherwise a temporary password. */
   async resetPassword(workspaceSlug: string, id: string, modo?: "email" | "provisoria"): Promise<TRedefinicaoDeSenha> {
     return this.post(`/api/workspaces/${workspaceSlug}/portal-accounts/${id}/reset-password/`, modo ? { modo } : {})
       .then((res) => res?.data)
       .catch(rethrow);
   }
 
-  /** `null` quando o chamado não veio do portal. */
+  /** `null` when the ticket did not come from the portal. */
   async readDoChamado(workspaceSlug: string, issueId: string): Promise<TPortalDoChamado | null> {
     return this.get(`/api/workspaces/${workspaceSlug}/portal-requests/${issueId}/`)
       .then((res) => res?.data ?? null)

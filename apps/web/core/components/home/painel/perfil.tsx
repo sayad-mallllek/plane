@@ -13,7 +13,7 @@ import type { TMetricaDoMes, TPerfilDaHome } from "@/services/home-painel.servic
 import { CLASSE_DO_CARTAO } from "./cartao";
 import { SEM_VALOR } from "./painel-rules";
 
-/** Enquanto carrega, as quatro casas ficam no lugar: quais métricas são depende do papel. */
+/** While loading, the four slots stay in place: which metrics apply depends on the role. */
 const CASAS_CARREGANDO = ["casa-1", "casa-2", "casa-3", "casa-4"];
 
 const readIniciais = (nome: string) =>
@@ -72,13 +72,13 @@ function NumerosCarregando() {
   );
 }
 
-/** Cartão da pessoa: capa com o gradiente da marca, avatar, papel e os quatro números do mês que a API escolheu. */
+/** Person card: cover with the brand gradient, avatar, role and the four numbers of the month that the API chose. */
 export function PerfilDaHome({ workspaceSlug }: { workspaceSlug: string }) {
   const { data: perfil, isLoading } = usePerfilDaHome(workspaceSlug);
   const { data: metricas } = useMetricasDoMes(workspaceSlug);
 
   return (
-    <section aria-label="Seu perfil" className={cn(CLASSE_DO_CARTAO, "overflow-hidden")}>
+    <section aria-label="Your profile" className={cn(CLASSE_DO_CARTAO, "overflow-hidden")}>
       <div
         aria-hidden
         className="h-20 bg-[linear-gradient(120deg,var(--brand-default)_0%,var(--brand-700)_60%,var(--brand-500)_100%)]"

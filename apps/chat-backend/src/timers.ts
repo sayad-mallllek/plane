@@ -2,8 +2,8 @@
 //  - SLA: active sessions where the client is waiting >10min for the attendant
 //    → push alert.sla to the assigned attendant (UI plays sound + red borders),
 //    unless the attendant paused the alert (40 min, src/atendente/alerta.ts).
-//  - Ciclo de vida (src/ciclo-de-vida/): inatividade no robô, na fila e em
-//    atendimento; pausa vencida (3 dias); fim do dia do WhatsApp.
+//  - Lifecycle (src/ciclo-de-vida/): inactivity in the bot, in the queue and in
+//    service; expired pause (3 days); WhatsApp end of day.
 
 import prisma from "@db";
 import { WITHOUT_PHONE } from "@/canais";
@@ -13,12 +13,12 @@ import { runPausasVencidas } from "@/ciclo-de-vida/pausa";
 import { shouldAlertSla } from "@/atendente/alerta";
 import { sendToUser } from "@/ws/hub";
 
-// Ligação (channel "phone") fica fora do SLA e da inatividade: não há cliente
-// digitando do outro lado. A inatividade usa o mesmo WITHOUT_PHONE.
+// A call (channel "phone") stays out of the SLA and inactivity: there is no customer
+// typing on the other end. Inactivity uses the same WITHOUT_PHONE.
 //
-// O alerta vai SÓ ao atendente. Antes ia também ao socket do cliente, que não
-// tem o que fazer com ele (e ficava sabendo que a equipe estava atrasada). A
-// pausa do alerta por conversa e a regra ficam em src/atendente/alerta.ts.
+// The alert goes ONLY to the agent. Before, it also went to the customer socket, which has
+// nothing to do with it (and would learn the team was late). The
+// per-conversation alert pause and the rule live in src/atendente/alerta.ts.
 export async function checkSla(agora = new Date()) {
   const active = await prisma.chatSession.findMany({
     where: { status: "active", assignedAttendantId: { not: null }, ...WITHOUT_PHONE },

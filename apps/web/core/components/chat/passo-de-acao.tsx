@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-// Passo "ação" do editor de fluxos do robô: escolhe o destino (ouvidoria,
-// currículo, e-mail do responsável), os parâmetros dele e, se quiser, troca a
-// pergunta de cada campo. O robô pergunta só o que ainda não sabe.
+// "Action" step of the bot flow editor: picks the destination (ombudsman,
+// résumé, responsible person's e-mail) and its parameters and, if wanted, changes the
+// question of each field. The bot asks only what it does not know yet.
 
 // components
 import { SelectPesquisavel } from "@/components/common/select-pesquisavel";
@@ -26,7 +26,7 @@ export function PassoDeAcao({ passo, destinos, onChange }: Props) {
         value={passo.destino ?? ""}
         onChange={(valor) => onChange(updatePassoDeAcao(passo, { destino: valor }))}
         opcoes={destinos.map((d) => ({ value: d.key, label: d.label }))}
-        opcaoVazia={{ value: "", label: "Selecione a ação…" }}
+        opcaoVazia={{ value: "", label: "Select the action…" }}
         className="w-72"
       />
       {destino?.params.map((param) => (

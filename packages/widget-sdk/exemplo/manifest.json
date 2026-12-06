@@ -1,10 +1,10 @@
 {
-  "name": "Meu primeiro widget",
+  "name": "My first widget",
   "version": "1.0.0",
-  "author": "Seu nome",
+  "author": "Your name",
   "entry": "widget.js",
-  "description": "Saudação, chamados abertos e os últimos chamados em atendimento.",
+  "description": "Greeting, open tickets and the latest tickets in service.",
   "permissions": ["worker-items.read", "stats.read", "users.read"],
-  "title": "Meu primeiro widget",
+  "title": "My first widget",
   "defaultSize": "1/2"
 }

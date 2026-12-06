@@ -1,6 +1,6 @@
 /**
- * Balanço mensal ou anual com saldo acumulado e período livre. Sem período: o
- * mensal cobre o ano corrente; o anual vai do ano do chamado mais antigo até hoje.
+ * Monthly or yearly balance with accumulated total and free period. Without a period: the
+ * monthly one covers the current year; the yearly one runs from the year of the oldest ticket until today.
  */
 import { requireOpcao } from "@modules/reports/comum/erros";
 import { issueWhere, toIso, withoutPeriodo, type Filters } from "@modules/reports/comum/filtros";
@@ -9,7 +9,7 @@ import { buildBalanco, GRANULARIDADES, type Granularidade } from "@modules/repor
 import { findChamadosDoBalanco, findPrimeiraAbertura } from "@modules/reports/balanco/balanco.dao";
 
 export const readGranularidade = (valor: unknown) =>
-  requireOpcao(valor, GRANULARIDADES, "mes", "Use mes ou ano no agrupamento do balanço.");
+  requireOpcao(valor, GRANULARIDADES, "mes", "Use mes or ano for the balance grouping.");
 
 type PeriodoPadrao = (where: object, agora: Date) => Promise<Periodo>;
 

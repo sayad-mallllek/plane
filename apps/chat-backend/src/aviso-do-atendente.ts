@@ -1,15 +1,15 @@
 /**
- * O aviso endereçado ao ATENDENTE da conversa.
+ * The notice addressed to the conversation's AGENT.
  *
- * `message.new` é entregue a quem está com a conversa aberta. Isso bastava
- * enquanto o atendente só ficava online dentro da tela do chat. Agora o sistema
- * mantém a presença aberta desde o login, a fila entrega conversa a quem está em
- * outra tela, e essa pessoa precisa de um sinal: este evento leva o nome do
- * cliente e o começo da mensagem, direto para os sockets dela.
+ * `message.new` is delivered to whoever has the conversation open. That was enough
+ * while the agent was only online inside the chat screen. Now the system
+ * keeps presence open since login, the queue hands a conversation to someone on
+ * another screen, and that person needs a signal: this event carries the customer's
+ * name and the start of the message, straight to their sockets.
  *
- * É um evento SEPARADO de propósito. Mandar o `message.new` inteiro para o
- * atendente entregaria o conteúdo da conversa para uma tela que não é o chat, e
- * duplicaria a mensagem para quem já está com ela aberta.
+ * It is a SEPARATE event on purpose. Sending the whole `message.new` to the
+ * agent would deliver the conversation content to a screen that is not the chat, and
+ * would duplicate the message for whoever already has it open.
  */
 
 export type SessaoDoAviso = {
@@ -25,23 +25,23 @@ export type MensagemDoAviso = {
   text: string | null;
 };
 
-const SEM_NOME = "Visitante";
+const SEM_NOME = "Visitor";
 
-/** Como chamar o cliente na tela de quem atende. */
+/** How to refer to the customer on the agent's screen. */
 export function nomeDoCliente(sessao: Pick<SessaoDoAviso, "clientName" | "clientPhone">): string {
   return sessao.clientName || sessao.clientPhone || SEM_NOME;
 }
 
-/** Um rótulo por tipo de mensagem: anexo não tem texto para mostrar. */
+/** One label per message type: an attachment has no text to show. */
 const RESUMO_POR_TIPO: Record<string, string> = {
-  image: "📷 Imagem",
-  video: "🎬 Vídeo",
-  audio: "🎤 Áudio",
-  file: "📎 Arquivo",
+  image: "📷 Image",
+  video: "🎬 Video",
+  audio: "🎤 Audio",
+  file: "📎 File",
 };
 
 export function resumoDaMensagem(mensagem: Pick<MensagemDoAviso, "type" | "text">): string {
-  return mensagem.text || RESUMO_POR_TIPO[mensagem.type] || "Nova mensagem";
+  return mensagem.text || RESUMO_POR_TIPO[mensagem.type] || "New message";
 }
 
 export type AvisoDoAtendente = {
@@ -50,8 +50,8 @@ export type AvisoDoAtendente = {
 };
 
 /**
- * Nada a avisar quando a conversa ainda está com o robô ou na fila (sem dono),
- * nem quando quem escreveu foi o próprio atendente.
+ * Nothing to notify when the conversation is still with the bot or in the queue (no owner),
+ * nor when whoever wrote was the agent themselves.
  */
 export function avisoDeMensagemDoCliente(sessao: SessaoDoAviso, mensagem: MensagemDoAviso): AvisoDoAtendente | null {
   if (mensagem.sender !== "client") return null;

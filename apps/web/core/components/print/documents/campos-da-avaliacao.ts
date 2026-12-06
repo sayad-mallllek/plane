@@ -9,14 +9,14 @@ import type { ChatSession } from "@/services/chat.service";
 type Avaliacao = Pick<ChatSession, "rating_score" | "rating_comment">;
 
 /**
- * Campos da avaliação do cliente na transcrição impressa. Sem
- * `chat.ver_avaliacao` não há campo nenhum: o servidor já não manda a nota, e
- * um "—" daria a entender que o cliente não avaliou.
+ * Customer rating fields in the printed transcript. Without
+ * `chat.ver_avaliacao` there is no field at all: the server no longer sends the score, and
+ * a "—" would imply that the customer did not rate.
  */
 export function buildCamposDaAvaliacao(session: Avaliacao, canVerAvaliacao: boolean) {
   if (!canVerAvaliacao) return [];
   return [
-    { label: "Avaliação", value: session.rating_score != null ? String(session.rating_score) : "—" },
-    { label: "Comentário da avaliação", value: session.rating_comment ?? "—" },
+    { label: "Rating", value: session.rating_score != null ? String(session.rating_score) : "—" },
+    { label: "Rating comment", value: session.rating_comment ?? "—" },
   ];
 }

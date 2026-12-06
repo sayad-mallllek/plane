@@ -1,17 +1,17 @@
 /**
- * Sugestão da IA de levantamento de requisitos para o campo que está sendo
- * escrito. Contrato: `.claude/CONTRATO_IA_REQUISITOS.md`.
+ * AI requirements-gathering suggestion for the field being
+ * written. Contract: `.claude/CONTRATO_IA_REQUISITOS.md`.
  *
- * Três cuidados moram aqui:
+ * Three safeguards live here:
  *
- * 1. **Silêncio antes de perguntar.** Só depois de `ATRASO_MS` sem digitar é
- *    que a chave do SWR muda e a chamada sai. Pedir a cada tecla é inutilizável
- *    e caro.
- * 2. **Só o campo em foco pergunta.** O contexto da descrição inclui o título;
- *    sem essa trava, digitar o título dispararia os dois pedidos.
- * 3. **O checklist sobrevive ao foco.** O fantasma some quando a pessoa sai do
- *    campo, mas "o que ainda falta" continua valendo — fica guardado na última
- *    resposta boa.
+ * 1. **Silence before asking.** Only after `ATRASO_MS` without typing does
+ *    the SWR key change and the call go out. Asking on every keystroke is unusable
+ *    and expensive.
+ * 2. **Only the focused field asks.** The description context includes the title;
+ *    without this lock, typing the title would fire both requests.
+ * 3. **The checklist survives focus.** The ghost disappears when the person leaves the
+ *    field, but "what is still missing" stays valid — it is kept in the last
+ *    good response.
  */
 import { useRef } from "react";
 import useSWR from "swr";
@@ -29,13 +29,13 @@ import sugestaoDeRequisitoService, { SEM_SUGESTAO } from "@/services/sugestao-de
 export const SUGESTAO_DE_REQUISITO_KEY = (workspaceSlug: string, pedido: string) =>
   `SUGESTAO_DE_REQUISITO_${workspaceSlug}_${pedido}`;
 
-/** Silêncio de teclado antes de perguntar à IA. */
+/** Keyboard silence before asking the AI. */
 const ATRASO_MS = 600;
 
 /**
- * Abaixo disso não há o que sugerir e o pedido só gastaria o modelo. A
- * descrição é a exceção: vazia, com um título decente, é exatamente quando a
- * sugestão mais ajuda.
+ * Below this there is nothing to suggest and the request would only waste the model. The
+ * description is the exception: empty, with a decent title, is exactly when the
+ * suggestion helps most.
  */
 const TEM_SINAL: Record<TCampoDeRequisito, (pedido: TPedidoDeSugestao) => boolean> = {
   titulo: (pedido) => pedido.texto_atual.trim().length >= 3,
@@ -45,18 +45,18 @@ const TEM_SINAL: Record<TCampoDeRequisito, (pedido: TPedidoDeSugestao) => boolea
 
 type TParametros = {
   workspaceSlug: string | undefined;
-  /** Normalmente "o campo está em foco". */
+  /** Normally "the field is focused". */
   habilitado: boolean;
   pedido: TPedidoDeSugestao;
 };
 
 export const useSugestaoDeRequisito = (params: TParametros) => {
   const { workspaceSlug, habilitado, pedido } = params;
-  // última lista de pendências conhecida, para o checklist não piscar no blur
+  // last known list of pending items, for the checklist not to flash on blur
   const ultimoFaltando = useRef<TItemFaltante[]>([]);
 
-  // sem projeto nem chamado a rota responde 400: não há contra o que conferir
-  // permissão. Melhor não perguntar do que colecionar erro.
+  // no project or ticket: the route responds 400, there is nothing to check
+  // permission against. Better not to ask than to collect errors.
   const temAlvo = Boolean(pedido.project_id || pedido.issue_id);
   const deveperguntar = Boolean(workspaceSlug) && habilitado && temAlvo && TEM_SINAL[pedido.campo](pedido);
   const pedidoSerializado = deveperguntar ? JSON.stringify(pedido) : null;
@@ -77,10 +77,10 @@ export const useSugestaoDeRequisito = (params: TParametros) => {
       revalidateOnReconnect: false,
       revalidateIfStale: false,
       shouldRetryOnError: false,
-      // Mantém a sugestão anterior na tela enquanto a próxima está a caminho.
-      // Com `false` o dado virava indefinido a cada tecla e o fantasma piscava:
-      // aparecia, sumia, aparecia. Melhor uma sugestão de um instante atrás do
-      // que nenhuma — a nova entra por cima quando chega.
+      // Keeps the previous suggestion on screen while the next one is on its way.
+      // With `false` the data became undefined on every keystroke and the ghost flashed:
+      // it appeared, vanished, appeared. Better a suggestion from a moment ago than
+      // none — the new one comes in on top when it arrives.
       keepPreviousData: true,
     }
   );
@@ -90,7 +90,7 @@ export const useSugestaoDeRequisito = (params: TParametros) => {
   const resposta = data ?? SEM_SUGESTAO;
 
   return {
-    /** Texto a desenhar em cinza. Vazio sempre que a IA não tem o que dizer. */
+    /** Text to draw in gray. Empty whenever the AI has nothing to say. */
     sugestao: habilitado ? resposta.sugestao : "",
     faltando: resposta.faltando.length > 0 ? resposta.faltando : ultimoFaltando.current,
     data,

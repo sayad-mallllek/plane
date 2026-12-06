@@ -35,7 +35,7 @@ export const WorkspaceViewQuickActions = observer(function WorkspaceViewQuickAct
   const { can } = useMyWorkspaceActions(workspaceSlug);
   // auth
   const isOwner = view?.owned_by === data?.id;
-  // Excluir visão de outro: o api-ts só exige ser do espaço; a matriz libera para quem gerencia visões.
+  // Deleting someone else's view: api-ts only requires being in the workspace; the matrix allows it for whoever manages views.
   const isAdmin = can("view.create");
 
   const viewLink = `${workspaceSlug}/workspace-views/${view.id}`;
@@ -44,7 +44,7 @@ export const WorkspaceViewQuickActions = observer(function WorkspaceViewQuickAct
     setToast({
       type: TOAST_TYPE.SUCCESS,
       title: "Link copiado!",
-      message: "Link da visualização copiado para a área de transferência.",
+      message: "View link copied to the clipboard.",
     });
   };
 

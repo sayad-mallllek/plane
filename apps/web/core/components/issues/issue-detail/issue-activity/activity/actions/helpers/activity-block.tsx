@@ -54,7 +54,7 @@ export function IssueActivityBlockComponent(props: TIssueActivityBlockComponent)
           )}
           <span> {children} </span>
         </div>
-        {/* Data e hora absolutas sempre à vista; o "há 2 meses" fica no passar do mouse. */}
+        {/* Absolute date and time always in view; "2 months ago" shows on hover. */}
         <Tooltip isMobile={isMobile} tooltipContent={calculateTimeAgo(activity.created_at)}>
           <span className="whitespace-nowrap text-tertiary">{formatDataHoraDaAtividade(activity.created_at)}</span>
         </Tooltip>

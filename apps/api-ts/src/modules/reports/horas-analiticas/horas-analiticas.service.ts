@@ -1,6 +1,6 @@
 /**
- * Horas analíticas por analista: o "Tempo gasto" ganha, por pessoa, a lista dos
- * lançamentos (data, minutos, descrição e chamado com o número anual).
+ * Analytical hours per analyst: "Time spent" gains, per person, the list of
+ * entries (date, minutes, description and ticket with the yearly number).
  */
 import type { Prisma } from "@prisma/client";
 import { formatNumeroDoChamado } from "@utils/numero-do-chamado";

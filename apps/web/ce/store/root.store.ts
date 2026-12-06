@@ -13,7 +13,7 @@ import { TimeLineStore } from "./timeline";
 
 export class RootStore extends CoreRootStore {
   timelineStore: ITimelineStore;
-  /** Wiki do espaço de trabalho (páginas sem sistema). */
+  /** Workspace wiki (pages without a system). */
   workspacePages: IWorkspacePageStore;
 
   constructor() {

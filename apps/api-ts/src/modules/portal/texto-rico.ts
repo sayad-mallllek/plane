@@ -1,38 +1,38 @@
 /**
- * O texto rico escrito no portal, limpo antes de virar chamado.
+ * The rich text written in the portal, cleaned before it becomes a ticket.
  *
- * O editor do portal é um `contenteditable` simples, e o que ele manda é HTML
- * cru vindo de um navegador que não é nosso: o cliente cola de Word, de e-mail,
- * de outro sistema — e, no pior caso, escreve à mão. **Nenhuma decisão de
- * segurança pode ficar do lado do cliente**, então tudo que chega passa por
- * aqui, numa lista de permissão: o que não está nela não entra.
+ * The portal editor is a simple `contenteditable`, and what it sends is raw
+ * HTML coming from a browser that is not ours: the customer pastes from Word, from email,
+ * from another system, and in the worst case writes it by hand. **No security
+ * decision can be left on the customer's side**, so everything that arrives goes through
+ * here, against an allow list: what is not on it does not get in.
  *
- * Duas ideias sustentam o arquivo:
+ * Two ideas hold the file up:
  *
- *  1. **Lista de permissão, nunca de bloqueio.** Não tentamos adivinhar o que é
- *     perigoso; sabemos o que é aceitável (parágrafo, negrito, lista, link) e
- *     descartamos o resto. Atributo nenhum sobrevive, exceto o `href` de link
- *     com esquema conhecido.
- *  2. **A saída é HTML do produto.** A equipe abre esse texto no editor do
- *     Plane, então `div` vira parágrafo, `b` vira `strong`, e o que sobra
- *     sempre é bloco — é o formato que o resto do sistema já guarda.
+ *  1. **Allow list, never a block list.** We do not try to guess what is
+ *     dangerous; we know what is acceptable (paragraph, bold, list, link) and
+ *     discard the rest. No attribute survives, except the `href` of a link
+ *     with a known scheme.
+ *  2. **The output is product HTML.** The team opens this text in the Plane
+ *     editor, so `div` becomes a paragraph, `b` becomes `strong`, and what is left
+ *     is always a block: it is the format the rest of the system already stores.
  *
- * Mídia (imagem, vídeo) não entra no texto de propósito: no portal ela é anexo
- * do chamado, que é onde a equipe já procura arquivo (ver `anexos.ts`).
+ * Media (image, video) is left out of the text on purpose: in the portal it is an attachment
+ * of the ticket, which is where the team already looks for files (see `anexos.ts`).
  */
 
 const LIMITES = {
-  /** Teto do que aceitamos analisar — acima disso é ataque ou colagem acidental. */
+  /** Cap on what we accept to analyze: above it is an attack or an accidental paste. */
   entrada: 120_000,
-  /** Teto do texto guardado, contando só caractere visível. */
+  /** Cap on the stored text, counting only visible characters. */
   texto: 20_000,
 } as const;
 
-/** O que fica, já com o nome que o editor do produto entende. */
+/** What stays, already under the name the product editor understands. */
 const TAGS_PERMITIDAS: ReadonlyMap<string, string> = new Map([
   ["p", "p"],
   ["div", "p"],
-  // Título de cliente quase sempre é ênfase disfarçada; vira parágrafo.
+  // A customer heading is almost always disguised emphasis; it becomes a paragraph.
   ["h1", "p"],
   ["h2", "p"],
   ["h3", "p"],
@@ -57,7 +57,7 @@ const TAGS_PERMITIDAS: ReadonlyMap<string, string> = new Map([
   ["a", "a"],
 ]);
 
-/** Aqui o conteúdo some junto com a tag: o que está dentro não é texto do cliente. */
+/** Here the content disappears along with the tag: what is inside is not customer text. */
 const CONTEUDO_DESCARTADO = new Set([
   "script",
   "style",
@@ -74,12 +74,12 @@ const CONTEUDO_DESCARTADO = new Set([
   "video",
 ]);
 
-/** Blocos: a presença de um deles diz que a saída já está no formato do produto. */
+/** Blocks: the presence of one of them says the output is already in the product format. */
 const TEM_BLOCO = /<(p|ul|ol|blockquote|pre)[ >]/;
 
 const ESQUEMA_ACEITO = /^(https?:\/\/|mailto:)/i;
 
-/** `&` que já faz parte de uma entidade fica; o solto vira `&amp;`. */
+/** An `&` that is already part of an entity stays; a loose one becomes `&amp;`. */
 const E_COMERCIAL_SOLTO = /&(?![a-zA-Z][a-zA-Z0-9]{1,30};|#\d{1,7};|#[xX][0-9a-fA-F]{1,6};)/g;
 
 type Marcacao =
@@ -88,11 +88,11 @@ type Marcacao =
   | { tipo: "fecha"; nome: string };
 
 /**
- * Onde a tag termina, respeitando aspas.
+ * Where the tag ends, respecting quotes.
  *
- * Sem isso, `<a href="data:text/html,<script>">` seria cortado no `<` de dentro
- * do atributo e o resto vazaria como texto — que é exatamente a brecha que se
- * usa para escapar de sanitizador ingênuo.
+ * Without this, `<a href="data:text/html,<script>">` would be cut at the `<` inside
+ * the attribute and the rest would leak out as text, which is exactly the loophole used
+ * to get past a naive sanitizer.
  */
 function fimDaTag(entrada: string, inicio: number): number {
   let aspas = "";
@@ -111,7 +111,7 @@ function fimDaTag(entrada: string, inicio: number): number {
   return -1;
 }
 
-/** Quebra o HTML em marcações e texto, sem julgar nada — quem julga é quem consome. */
+/** Splits the HTML into markup and text, judging nothing: the consumer does the judging. */
 function* percorrer(entrada: string): Generator<Marcacao> {
   let posicao = 0;
   while (posicao < entrada.length) {
@@ -130,14 +130,14 @@ function* percorrer(entrada: string): Generator<Marcacao> {
 
     const fim = fimDaTag(entrada, abertura + 1);
     if (fim < 0) {
-      // `<` solto no fim do texto: é texto, não marcação.
+      // A loose `<` at the end of the text: it is text, not markup.
       yield { tipo: "texto", valor: entrada.slice(abertura) };
       return;
     }
     const cru = entrada.slice(abertura + 1, fim);
     posicao = fim + 1;
 
-    // Doctype e instrução de processamento não têm conteúdo que interesse.
+    // Doctype and processing instructions have no content of interest.
     if (cru.startsWith("!") || cru.startsWith("?")) continue;
     if (cru.startsWith("/")) {
       yield { tipo: "fecha", nome: cru.slice(1).trim().toLowerCase() };
@@ -162,32 +162,32 @@ function escaparAtributo(valor: string): string {
   return valor.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-/** O `href` do link, ou `null` quando o esquema não é de navegar. */
+/** The link `href`, or `null` when the scheme is not a browsable one. */
 function enderecoDoLink(atributos: string): string | null {
   const achado = atributos.match(/\bhref\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/i);
   const bruto = (achado?.[2] ?? achado?.[3] ?? achado?.[4] ?? "").trim();
-  // Controle no meio ("java\0script:") é o disfarce clássico; sai antes de conferir.
-  // oxlint-disable-next-line no-control-regex -- é o ponto: caractere de controle sai fora.
+  // A control character in the middle ("java\0script:") is the classic disguise; it is removed before checking.
+  // oxlint-disable-next-line no-control-regex -- that is the point: control characters are removed.
   const endereco = bruto.replace(/[\u0000-\u0020\u007f]/g, "");
   if (!ESQUEMA_ACEITO.test(endereco)) return null;
   return escaparAtributo(endereco);
 }
 
 /**
- * Os atributos que a tag leva para a saída.
- * `null` significa "descarte a tag e fique com o texto dela".
+ * The attributes the tag carries to the output.
+ * `null` means "discard the tag and keep its text".
  */
 function atributosDe(tag: string, atributos: string): string | null {
   if (tag !== "a") return "";
   const endereco = enderecoDoLink(atributos);
   if (!endereco) return null;
-  // O link é de terceiro: abre fora, sem passar a página de origem nem crédito.
+  // The link is third-party: it opens outside, without passing the origin page or credit.
   return ` href="${endereco}" target="_blank" rel="noopener noreferrer nofollow"`;
 }
 
 type Ignorando = { nome: string; profundidade: number };
 
-/** Enquanto ignoramos um bloco (script, style…), só o fechamento dele importa. */
+/** While we ignore a block (script, style...), only its closing matters. */
 function seguirIgnorando(estado: Ignorando, marca: Marcacao): Ignorando | null {
   if (marca.tipo === "abre" && marca.nome === estado.nome && !marca.sozinha) {
     return { ...estado, profundidade: estado.profundidade + 1 };
@@ -197,7 +197,7 @@ function seguirIgnorando(estado: Ignorando, marca: Marcacao): Ignorando | null {
   return profundidade > 0 ? { ...estado, profundidade } : null;
 }
 
-/** O texto do cliente pronto para virar `description_html` do chamado. */
+/** The customer text ready to become the ticket `description_html`. */
 export function limparTextoDoCliente(bruto: unknown): string {
   const entrada = String(bruto ?? "").slice(0, LIMITES.entrada);
   const saida: string[] = [];
@@ -232,7 +232,7 @@ export function limparTextoDoCliente(bruto: unknown): string {
     }
 
     const nome = TAGS_PERMITIDAS.get(marca.nome);
-    // Tag desconhecida (span, table, img…): some a marcação, fica o texto.
+    // Unknown tag (span, table, img...): the markup goes away, the text stays.
     if (!nome) continue;
     if (nome === "br") {
       saida.push("<br />");
@@ -272,7 +272,7 @@ function decodificar(entidade: string, corpo: string): string {
   return String.fromCodePoint(codigo);
 }
 
-/** O mesmo texto sem marcação — é o que alimenta a busca do produto. */
+/** The same text without markup: it is what feeds the product search. */
 export function textoSemMarcacao(html: unknown): string {
   return String(html ?? "")
     .replace(/<[^>]*>/g, " ")

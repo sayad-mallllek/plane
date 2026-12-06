@@ -27,25 +27,25 @@ export const STATE_GROUPS: {
   },
   unstarted: {
     key: "unstarted",
-    label: "Não iniciado",
+    label: "Not started",
     defaultStateName: "A Fazer",
     color: "#3f76ff",
   },
   started: {
     key: "started",
-    label: "Em andamento",
+    label: "In progress",
     defaultStateName: "Em Desenvolvimento",
     color: "#f59e0b",
   },
   completed: {
     key: "completed",
-    label: "Concluído",
+    label: "Completed",
     defaultStateName: "Concluído",
     color: "#16a34a",
   },
   cancelled: {
     key: "cancelled",
-    label: "Cancelado",
+    label: "Cancelled",
     defaultStateName: "Cancelado",
     color: "#dc2626",
   },
@@ -91,17 +91,17 @@ export const STATE_DISTRIBUTION = {
 export const PROGRESS_STATE_GROUPS_DETAILS = [
   {
     key: "completed_issues",
-    title: "Concluídos",
+    title: "Completed",
     color: "#16A34A",
   },
   {
     key: "started_issues",
-    title: "Em andamento",
+    title: "In progress",
     color: "#F59E0B",
   },
   {
     key: "unstarted_issues",
-    title: "Não iniciados",
+    title: "Not started",
     color: "#3A3A3A",
   },
   {

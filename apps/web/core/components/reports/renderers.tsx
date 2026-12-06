@@ -1,6 +1,6 @@
 /**
- * Renderizadores de cada relatório. `ReportRenderer` despacha por reportId.
- * Cada função recebe o payload já carregado da API (ver ReportsService / backend).
+ * Renderers of each report. `ReportRenderer` dispatches by reportId.
+ * Each function receives the payload already loaded from the API (see ReportsService / backend).
  */
 import {
   BarList,
@@ -30,33 +30,33 @@ function ticketRef(row: { legacy_ticket_number?: string | null; sequence_id?: nu
   return "—";
 }
 
-// ── 1. Visão geral de chamados ──────────────────────────────────────────────
+// ── 1. Tickets overview ──────────────────────────────────────────────
 function TicketsOverview({ data }: { data: any }) {
   const k = data.kpis ?? {};
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Total de chamados" value={k.total ?? 0} />
-        <KpiCard label="Concluídos" value={k.completed ?? 0} accent="green" />
-        <KpiCard label="Em andamento" value={k.in_progress ?? 0} accent="blue" />
-        <KpiCard label="Pendentes" value={k.pending ?? 0} accent="amber" />
-        <KpiCard label="Cancelados" value={k.cancelled ?? 0} accent="red" />
-        <KpiCard label="Taxa de conclusão" value={`${k.completion_rate ?? 0}%`} accent="green" />
+        <KpiCard label="Total tickets" value={k.total ?? 0} />
+        <KpiCard label="Completed" value={k.completed ?? 0} accent="green" />
+        <KpiCard label="In progress" value={k.in_progress ?? 0} accent="blue" />
+        <KpiCard label="Pending" value={k.pending ?? 0} accent="amber" />
+        <KpiCard label="Canceled" value={k.cancelled ?? 0} accent="red" />
+        <KpiCard label="Completion rate" value={`${k.completion_rate ?? 0}%`} accent="green" />
         <KpiCard
-          label="Tempo médio de resolução"
+          label="Average resolution time"
           value={fmtDays(k.avg_resolution_days)}
-          hint="dias entre abertura e conclusão"
+          hint="days between opening and completion"
         />
       </KpiGrid>
 
-      <SectionTitle>Distribuição por prioridade</SectionTitle>
+      <SectionTitle>Distribution by priority</SectionTitle>
       <BarList
         items={(data.by_priority ?? []).map(
           (p: any): BarItem => ({ label: p.label, value: p.count, color: PRIORITY_COLORS[p.key] })
         )}
       />
 
-      <SectionTitle>Distribuição por status</SectionTitle>
+      <SectionTitle>Distribution by status</SectionTitle>
       <BarList
         items={(data.by_status ?? []).map(
           (s: any, i: number): BarItem => ({
@@ -70,23 +70,23 @@ function TicketsOverview({ data }: { data: any }) {
   );
 }
 
-// ── 2. Chamados por sistema ─────────────────────────────────────────────────
+// ── 2. Tickets by system ─────────────────────────────────────────────────
 function BySystem({ data }: { data: any }) {
   const cols: Column<any>[] = [
-    { key: "name", header: "Sistema", render: (r) => <span className="font-medium text-primary">{r.name}</span> },
+    { key: "name", header: "System", render: (r) => <span className="font-medium text-primary">{r.name}</span> },
     { key: "total", header: "Total", align: "right" },
-    { key: "percentage", header: "% do total", align: "right", render: (r) => `${r.percentage}%` },
-    { key: "completed", header: "Concluídos", align: "right" },
-    { key: "open", header: "Abertos", align: "right" },
-    { key: "avg", header: "Tempo médio", align: "right", render: (r) => fmtDays(r.avg_resolution_days) },
+    { key: "percentage", header: "% of total", align: "right", render: (r) => `${r.percentage}%` },
+    { key: "completed", header: "Completed", align: "right" },
+    { key: "open", header: "Open", align: "right" },
+    { key: "avg", header: "Average time", align: "right", render: (r) => fmtDays(r.avg_resolution_days) },
   ];
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Total de chamados" value={data.total ?? 0} />
-        <KpiCard label="Sistemas com chamados" value={data.count ?? 0} />
+        <KpiCard label="Total tickets" value={data.total ?? 0} />
+        <KpiCard label="Systems with tickets" value={data.count ?? 0} />
       </KpiGrid>
-      <SectionTitle hint="Top 12">Ranking de sistemas</SectionTitle>
+      <SectionTitle hint="Top 12">Systems ranking</SectionTitle>
       <BarList
         items={(data.rows ?? []).slice(0, 12).map(
           (r: any, i: number): BarItem => ({
@@ -97,31 +97,31 @@ function BySystem({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle>Detalhamento por sistema</SectionTitle>
+      <SectionTitle>Breakdown by system</SectionTitle>
       <ReportTable columns={cols} rows={data.rows ?? []} />
       <SituacaoPorSistema rows={data.rows ?? []} />
     </div>
   );
 }
 
-// ── 3. Chamados por entidade ────────────────────────────────────────────────
+// ── 3. Tickets by entity ────────────────────────────────────────────────
 function ByEntity({ data }: { data: any }) {
   const cols: Column<any>[] = [
-    { key: "name", header: "Entidade", render: (r) => <span className="font-medium text-primary">{r.name}</span> },
-    { key: "city", header: "Cidade/UF", render: (r) => [r.city, r.state].filter(Boolean).join(" / ") || "—" },
+    { key: "name", header: "Entity", render: (r) => <span className="font-medium text-primary">{r.name}</span> },
+    { key: "city", header: "City/State", render: (r) => [r.city, r.state].filter(Boolean).join(" / ") || "—" },
     { key: "total", header: "Total", align: "right" },
     { key: "percentage", header: "%", align: "right", render: (r) => `${r.percentage}%` },
-    { key: "open", header: "Abertos", align: "right" },
-    { key: "high_priority", header: "Urg./Alta", align: "right" },
-    { key: "avg", header: "Tempo médio", align: "right", render: (r) => fmtDays(r.avg_resolution_days) },
+    { key: "open", header: "Open", align: "right" },
+    { key: "high_priority", header: "Urg./High", align: "right" },
+    { key: "avg", header: "Average time", align: "right", render: (r) => fmtDays(r.avg_resolution_days) },
   ];
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Total de chamados" value={data.total ?? 0} />
-        <KpiCard label="Entidades com chamados" value={data.count ?? 0} />
+        <KpiCard label="Total tickets" value={data.total ?? 0} />
+        <KpiCard label="Entities with tickets" value={data.count ?? 0} />
       </KpiGrid>
-      <SectionTitle hint="Top 12">Ranking de entidades</SectionTitle>
+      <SectionTitle hint="Top 12">Entities ranking</SectionTitle>
       <BarList
         items={(data.rows ?? []).slice(0, 12).map(
           (r: any, i: number): BarItem => ({
@@ -132,51 +132,51 @@ function ByEntity({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle>Detalhamento por entidade</SectionTitle>
+      <SectionTitle>Breakdown by entity</SectionTitle>
       <ReportTable columns={cols} rows={data.rows ?? []} />
     </div>
   );
 }
 
-// ── 4. Chamados por prioridade ──────────────────────────────────────────────
+// ── 4. Tickets by priority ──────────────────────────────────────────────
 function ByPriority({ data }: { data: any }) {
   const cols: Column<any>[] = [
-    { key: "label", header: "Prioridade", render: (r) => <span className="font-medium text-primary">{r.label}</span> },
+    { key: "label", header: "Priority", render: (r) => <span className="font-medium text-primary">{r.label}</span> },
     { key: "total", header: "Total", align: "right" },
-    { key: "completed", header: "Concluídos", align: "right" },
-    { key: "open", header: "Abertos", align: "right" },
-    { key: "avg", header: "Tempo médio", align: "right", render: (r) => fmtDays(r.avg_resolution_days) },
+    { key: "completed", header: "Completed", align: "right" },
+    { key: "open", header: "Open", align: "right" },
+    { key: "avg", header: "Average time", align: "right", render: (r) => fmtDays(r.avg_resolution_days) },
   ];
   const critCols: Column<any>[] = [
-    { key: "ref", header: "Chamado", render: (r) => <span className="font-medium text-primary">{ticketRef(r)}</span> },
-    { key: "name", header: "Título", render: (r) => <span className="line-clamp-1">{r.name}</span> },
-    { key: "priority_label", header: "Prioridade" },
-    { key: "project", header: "Sistema", render: (r) => r.project ?? "—" },
-    { key: "entity", header: "Entidade", render: (r) => r.entity ?? "—" },
-    { key: "age_days", header: "Idade", align: "right", render: (r) => `${r.age_days} d` },
+    { key: "ref", header: "Ticket", render: (r) => <span className="font-medium text-primary">{ticketRef(r)}</span> },
+    { key: "name", header: "Title", render: (r) => <span className="line-clamp-1">{r.name}</span> },
+    { key: "priority_label", header: "Priority" },
+    { key: "project", header: "System", render: (r) => r.project ?? "—" },
+    { key: "entity", header: "Entity", render: (r) => r.entity ?? "—" },
+    { key: "age_days", header: "Age", align: "right", render: (r) => `${r.age_days} d` },
   ];
   return (
     <div>
-      <SectionTitle>Distribuição por prioridade</SectionTitle>
+      <SectionTitle>Distribution by priority</SectionTitle>
       <BarList
         items={(data.rows ?? []).map(
           (r: any): BarItem => ({ label: r.label, value: r.total, color: PRIORITY_COLORS[r.key] })
         )}
       />
-      <SectionTitle>Desempenho por prioridade</SectionTitle>
+      <SectionTitle>Performance by priority</SectionTitle>
       <ReportTable columns={cols} rows={data.rows ?? []} />
-      <SectionTitle hint="Urgentes/Altas em aberto há mais tempo">⚠ Lista crítica</SectionTitle>
-      <ReportTable columns={critCols} rows={data.critical ?? []} emptyLabel="Nenhum chamado crítico em aberto. 🎉" />
+      <SectionTitle hint="Urgent/High open the longest">⚠ Critical list</SectionTitle>
+      <ReportTable columns={critCols} rows={data.critical ?? []} emptyLabel="No critical open tickets. 🎉" />
     </div>
   );
 }
 
-// ── 5. Chamados por tipo de atividade ───────────────────────────────────────
+// ── 5. Tickets by activity type ───────────────────────────────────────
 function ByType({ data }: { data: any }) {
   const cols: Column<any>[] = [
     {
       key: "name",
-      header: "Tipo / Etiqueta",
+      header: "Type / Label",
       render: (r) => (
         <span className="flex items-center gap-2 font-medium text-primary">
           <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: r.color }} />
@@ -185,80 +185,80 @@ function ByType({ data }: { data: any }) {
       ),
     },
     { key: "total", header: "Total", align: "right" },
-    { key: "completed", header: "Concluídos", align: "right" },
-    { key: "open", header: "Abertos", align: "right" },
-    { key: "avg", header: "Tempo médio", align: "right", render: (r) => fmtDays(r.avg_resolution_days) },
+    { key: "completed", header: "Completed", align: "right" },
+    { key: "open", header: "Open", align: "right" },
+    { key: "avg", header: "Average time", align: "right", render: (r) => fmtDays(r.avg_resolution_days) },
   ];
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Chamados analisados" value={data.total_issues ?? 0} />
-        <KpiCard label="Sem etiqueta" value={data.untagged ?? 0} accent="amber" />
-        <KpiCard label="Tipos distintos" value={(data.rows ?? []).length} />
+        <KpiCard label="Tickets analyzed" value={data.total_issues ?? 0} />
+        <KpiCard label="No label" value={data.untagged ?? 0} accent="amber" />
+        <KpiCard label="Distinct types" value={(data.rows ?? []).length} />
       </KpiGrid>
-      <SectionTitle>Volume por tipo</SectionTitle>
+      <SectionTitle>Volume by type</SectionTitle>
       <BarList
         items={(data.rows ?? [])
           .slice(0, 14)
           .map((r: any): BarItem => ({ label: r.name, value: r.total, color: r.color }))}
       />
-      <SectionTitle>Detalhamento</SectionTitle>
+      <SectionTitle>Breakdown</SectionTitle>
       <ReportTable columns={cols} rows={data.rows ?? []} />
       <MatrizSistemaPorTipo rows={data.by_system ?? []} />
     </div>
   );
 }
 
-// ── 6. Produtividade por técnico ────────────────────────────────────────────
+// ── 6. Productivity by technician ────────────────────────────────────────────
 function Productivity({ data }: { data: any }) {
   const cols: Column<any>[] = [
-    { key: "name", header: "Responsável", render: (r) => <span className="font-medium text-primary">{r.name}</span> },
-    { key: "assigned", header: "Atribuídos", align: "right" },
-    { key: "completed", header: "Resolvidos", align: "right" },
-    { key: "completion_rate", header: "Taxa", align: "right", render: (r) => `${r.completion_rate}%` },
-    { key: "avg", header: "Tempo médio", align: "right", render: (r) => fmtDays(r.avg_resolution_days) },
-    { key: "logged_hours", header: "Horas", align: "right", render: (r) => fmtHours(r.logged_hours) },
-    { key: "interactions", header: "Interações", align: "right" },
+    { key: "name", header: "Assignee", render: (r) => <span className="font-medium text-primary">{r.name}</span> },
+    { key: "assigned", header: "Assigned", align: "right" },
+    { key: "completed", header: "Resolved", align: "right" },
+    { key: "completion_rate", header: "Rate", align: "right", render: (r) => `${r.completion_rate}%` },
+    { key: "avg", header: "Average time", align: "right", render: (r) => fmtDays(r.avg_resolution_days) },
+    { key: "logged_hours", header: "Hours", align: "right", render: (r) => fmtHours(r.logged_hours) },
+    { key: "interactions", header: "Interactions", align: "right" },
   ];
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Pessoas com atividade" value={data.count ?? 0} />
+        <KpiCard label="People with activity" value={data.count ?? 0} />
       </KpiGrid>
-      <SectionTitle hint="Top 12 por chamados atribuídos">Carga por responsável</SectionTitle>
+      <SectionTitle hint="Top 12 by assigned tickets">Workload by assignee</SectionTitle>
       <BarList
         items={(data.rows ?? []).slice(0, 12).map(
           (r: any, i: number): BarItem => ({
             label: r.name,
             value: r.assigned,
-            sub: `${r.completed} resolv.`,
+            sub: `${r.completed} resolved`,
             color: CHART_PALETTE[i % CHART_PALETTE.length],
           })
         )}
       />
-      <SectionTitle>Detalhamento por responsável</SectionTitle>
+      <SectionTitle>Breakdown by assignee</SectionTitle>
       <ReportTable columns={cols} rows={data.rows ?? []} />
     </div>
   );
 }
 
-// ── 7. Tempo gasto ──────────────────────────────────────────────────────────
+// ── 7. Time spent ──────────────────────────────────────────────────────────
 function TimeTracking({ data }: { data: any }) {
   const k = data.kpis ?? {};
   const issueCols: Column<any>[] = [
-    { key: "ref", header: "Chamado", render: (r) => <span className="font-medium text-primary">{ticketRef(r)}</span> },
-    { key: "name", header: "Título", render: (r) => <span className="line-clamp-1">{r.name}</span> },
-    { key: "project", header: "Sistema", render: (r) => r.project ?? "—" },
-    { key: "hours", header: "Horas", align: "right", render: (r) => fmtHours(r.hours) },
+    { key: "ref", header: "Ticket", render: (r) => <span className="font-medium text-primary">{ticketRef(r)}</span> },
+    { key: "name", header: "Title", render: (r) => <span className="line-clamp-1">{r.name}</span> },
+    { key: "project", header: "System", render: (r) => r.project ?? "—" },
+    { key: "hours", header: "Hours", align: "right", render: (r) => fmtHours(r.hours) },
   ];
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Total registrado" value={fmtHours(k.total_hours)} />
-        <KpiCard label="Lançamentos" value={k.entries ?? 0} />
-        <KpiCard label="Média por lançamento" value={`${k.avg_minutes_per_entry ?? 0} min`} />
+        <KpiCard label="Total logged" value={fmtHours(k.total_hours)} />
+        <KpiCard label="Entries" value={k.entries ?? 0} />
+        <KpiCard label="Average per entry" value={`${k.avg_minutes_per_entry ?? 0} min`} />
       </KpiGrid>
-      <SectionTitle>Horas por usuário</SectionTitle>
+      <SectionTitle>Hours by user</SectionTitle>
       <BarList
         unit="h"
         items={(data.by_user ?? []).slice(0, 12).map(
@@ -269,7 +269,7 @@ function TimeTracking({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle>Horas por sistema</SectionTitle>
+      <SectionTitle>Hours by system</SectionTitle>
       <BarList
         unit="h"
         items={(data.by_system ?? []).slice(0, 12).map(
@@ -280,33 +280,33 @@ function TimeTracking({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle>Chamados que mais consumiram tempo</SectionTitle>
+      <SectionTitle>Tickets that consumed the most time</SectionTitle>
       <ReportTable columns={issueCols} rows={data.top_issues ?? []} />
       <LancamentosPorAnalista analistas={data.by_analyst ?? []} />
     </div>
   );
 }
 
-// ── 8. Interações / mensagens ───────────────────────────────────────────────
+// ── 8. Interactions / messages ───────────────────────────────────────────────
 function Interactions({ data }: { data: any }) {
   const k = data.kpis ?? {};
   const issueCols: Column<any>[] = [
-    { key: "ref", header: "Chamado", render: (r) => <span className="font-medium text-primary">{ticketRef(r)}</span> },
-    { key: "name", header: "Título", render: (r) => <span className="line-clamp-1">{r.name}</span> },
-    { key: "project", header: "Sistema", render: (r) => r.project ?? "—" },
-    { key: "entity", header: "Entidade", render: (r) => r.entity ?? "—" },
-    { key: "interactions", header: "Interações", align: "right" },
+    { key: "ref", header: "Ticket", render: (r) => <span className="font-medium text-primary">{ticketRef(r)}</span> },
+    { key: "name", header: "Title", render: (r) => <span className="line-clamp-1">{r.name}</span> },
+    { key: "project", header: "System", render: (r) => r.project ?? "—" },
+    { key: "entity", header: "Entity", render: (r) => r.entity ?? "—" },
+    { key: "interactions", header: "Interactions", align: "right" },
   ];
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Total de interações" value={k.total_interactions ?? 0} />
-        <KpiCard label="Chamados" value={k.total_issues ?? 0} />
-        <KpiCard label="Média por chamado" value={k.avg_per_issue ?? 0} />
+        <KpiCard label="Total interactions" value={k.total_interactions ?? 0} />
+        <KpiCard label="Tickets" value={k.total_issues ?? 0} />
+        <KpiCard label="Average per ticket" value={k.avg_per_issue ?? 0} />
       </KpiGrid>
-      <SectionTitle hint="Possíveis gargalos">Chamados com mais interações</SectionTitle>
+      <SectionTitle hint="Possible bottlenecks">Tickets with the most interactions</SectionTitle>
       <ReportTable columns={issueCols} rows={data.most_active_issues ?? []} />
-      <SectionTitle>Interações por usuário</SectionTitle>
+      <SectionTitle>Interactions by user</SectionTitle>
       <BarList
         items={(data.by_user ?? []).slice(0, 12).map(
           (u: any, i: number): BarItem => ({
@@ -316,7 +316,7 @@ function Interactions({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle>Interações por sistema</SectionTitle>
+      <SectionTitle>Interactions by system</SectionTitle>
       <BarList
         items={(data.by_system ?? []).slice(0, 12).map(
           (s: any, i: number): BarItem => ({
@@ -330,19 +330,19 @@ function Interactions({ data }: { data: any }) {
   );
 }
 
-// ── 9. Visão geral de visitas ───────────────────────────────────────────────
+// ── 9. Visits overview ───────────────────────────────────────────────
 function VisitsOverview({ data }: { data: any }) {
   const k = data.kpis ?? {};
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Total de visitas" value={k.total ?? 0} />
-        <KpiCard label="Concluídas" value={k.completed ?? 0} accent="green" />
-        <KpiCard label="Agendadas" value={k.scheduled ?? 0} accent="blue" />
-        <KpiCard label="Canceladas" value={k.cancelled ?? 0} accent="red" />
-        <KpiCard label="Duração média" value={fmtHours(k.avg_duration_hours)} />
+        <KpiCard label="Total visits" value={k.total ?? 0} />
+        <KpiCard label="Completed" value={k.completed ?? 0} accent="green" />
+        <KpiCard label="Scheduled" value={k.scheduled ?? 0} accent="blue" />
+        <KpiCard label="Canceled" value={k.cancelled ?? 0} accent="red" />
+        <KpiCard label="Average duration" value={fmtHours(k.avg_duration_hours)} />
       </KpiGrid>
-      <SectionTitle>Por status</SectionTitle>
+      <SectionTitle>By status</SectionTitle>
       <BarList
         items={(data.by_status ?? []).map(
           (s: any, i: number): BarItem => ({
@@ -352,7 +352,7 @@ function VisitsOverview({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle>Por motivo</SectionTitle>
+      <SectionTitle>By reason</SectionTitle>
       <BarList
         items={(data.by_motive ?? []).map(
           (m: any, i: number): BarItem => ({
@@ -362,7 +362,7 @@ function VisitsOverview({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle>Por técnico</SectionTitle>
+      <SectionTitle>By technician</SectionTitle>
       <BarList
         items={(data.by_technician ?? []).slice(0, 12).map(
           (t: any, i: number): BarItem => ({
@@ -372,7 +372,7 @@ function VisitsOverview({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle>Por entidade</SectionTitle>
+      <SectionTitle>By entity</SectionTitle>
       <BarList
         items={(data.by_entity ?? []).slice(0, 12).map(
           (e: any, i: number): BarItem => ({
@@ -382,7 +382,7 @@ function VisitsOverview({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle>Por sistema</SectionTitle>
+      <SectionTitle>By system</SectionTitle>
       <BarList
         items={(data.by_system ?? []).map(
           (s: any, i: number): BarItem => ({
@@ -392,7 +392,7 @@ function VisitsOverview({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle>Por cidade</SectionTitle>
+      <SectionTitle>By city</SectionTitle>
       <BarList
         items={(data.by_city ?? []).slice(0, 12).map(
           (c: any, i: number): BarItem => ({
@@ -406,16 +406,16 @@ function VisitsOverview({ data }: { data: any }) {
   );
 }
 
-// ── 10. Tendência temporal ──────────────────────────────────────────────────
+// ── 10. Time trend ──────────────────────────────────────────────────
 function Trends({ data }: { data: any }) {
   const series: any[] = data.series ?? [];
   const cols: Column<any>[] = [
-    { key: "month", header: "Mês", render: (r) => <span className="font-medium text-primary">{r.month}</span> },
-    { key: "created", header: "Criados", align: "right" },
-    { key: "completed", header: "Concluídos", align: "right" },
+    { key: "month", header: "Month", render: (r) => <span className="font-medium text-primary">{r.month}</span> },
+    { key: "created", header: "Created", align: "right" },
+    { key: "completed", header: "Completed", align: "right" },
     {
       key: "net",
-      header: "Saldo (backlog)",
+      header: "Balance (backlog)",
       align: "right",
       render: (r) => (
         <span className={r.net > 0 ? "text-red-600" : "text-green-600"}>{r.net > 0 ? `+${r.net}` : r.net}</span>
@@ -424,7 +424,7 @@ function Trends({ data }: { data: any }) {
   ];
   return (
     <div>
-      <SectionTitle hint="Período filtrado ou últimos 12 meses">Criados vs concluídos</SectionTitle>
+      <SectionTitle hint="Filtered period or last 12 months">Created vs completed</SectionTitle>
       <div className="space-y-2">
         {series.map((s) => {
           const max = Math.max(1, ...series.map((x) => Math.max(x.created, x.completed)));
@@ -448,9 +448,9 @@ function Trends({ data }: { data: any }) {
         })}
       </div>
       <p className="mt-2 text-11 text-tertiary">
-        <span className="text-blue-600">■</span> Criados &nbsp; <span className="text-green-600">■</span> Concluídos
+        <span className="text-blue-600">■</span> Created &nbsp; <span className="text-green-600">■</span> Completed
       </p>
-      <SectionTitle>Tabela mensal</SectionTitle>
+      <SectionTitle>Monthly table</SectionTitle>
       <ReportTable columns={cols} rows={series} />
     </div>
   );
@@ -460,19 +460,19 @@ function Trends({ data }: { data: any }) {
 function BacklogAging({ data }: { data: any }) {
   const bucketColors = ["#22c55e", "#eab308", "#f97316", "#ef4444"];
   const oldCols: Column<any>[] = [
-    { key: "ref", header: "Chamado", render: (r) => <span className="font-medium text-primary">{ticketRef(r)}</span> },
-    { key: "name", header: "Título", render: (r) => <span className="line-clamp-1">{r.name}</span> },
-    { key: "priority_label", header: "Prioridade" },
-    { key: "project", header: "Sistema", render: (r) => r.project ?? "—" },
-    { key: "entity", header: "Entidade", render: (r) => r.entity ?? "—" },
-    { key: "age_days", header: "Idade", align: "right", render: (r) => `${r.age_days} d` },
+    { key: "ref", header: "Ticket", render: (r) => <span className="font-medium text-primary">{ticketRef(r)}</span> },
+    { key: "name", header: "Title", render: (r) => <span className="line-clamp-1">{r.name}</span> },
+    { key: "priority_label", header: "Priority" },
+    { key: "project", header: "System", render: (r) => r.project ?? "—" },
+    { key: "entity", header: "Entity", render: (r) => r.entity ?? "—" },
+    { key: "age_days", header: "Age", align: "right", render: (r) => `${r.age_days} d` },
   ];
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Chamados em aberto" value={data.total_open ?? 0} accent="amber" />
+        <KpiCard label="Open tickets" value={data.total_open ?? 0} accent="amber" />
       </KpiGrid>
-      <SectionTitle>Distribuição por idade</SectionTitle>
+      <SectionTitle>Distribution by age</SectionTitle>
       <BarList
         items={(data.buckets ?? []).map(
           (b: any, i: number): BarItem => ({
@@ -482,8 +482,8 @@ function BacklogAging({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle hint="Top 25 mais antigos">Chamados envelhecidos</SectionTitle>
-      <ReportTable columns={oldCols} rows={data.oldest ?? []} emptyLabel="Nenhum chamado em aberto." />
+      <SectionTitle hint="Top 25 oldest">Aging tickets</SectionTitle>
+      <ReportTable columns={oldCols} rows={data.oldest ?? []} emptyLabel="No open tickets." />
     </div>
   );
 }
@@ -492,19 +492,19 @@ function BacklogAging({ data }: { data: any }) {
 function Sla({ data }: { data: any }) {
   const k = data.kpis ?? {};
   const cols: Column<any>[] = [
-    { key: "label", header: "Prioridade", render: (r) => <span className="font-medium text-primary">{r.label}</span> },
-    { key: "resolved", header: "Resolvidos", align: "right" },
-    { key: "avg", header: "Tempo médio", align: "right", render: (r) => fmtHours(r.avg_resolution_hours) },
+    { key: "label", header: "Priority", render: (r) => <span className="font-medium text-primary">{r.label}</span> },
+    { key: "resolved", header: "Resolved", align: "right" },
+    { key: "avg", header: "Average time", align: "right", render: (r) => fmtHours(r.avg_resolution_hours) },
   ];
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Chamados resolvidos" value={k.total_resolved ?? 0} />
-        <KpiCard label="Tempo médio" value={fmtHours(k.avg_resolution_hours)} />
-        <KpiCard label="Resolvidos em ≤ 24h" value={`${k.pct_within_24h ?? 0}%`} accent="green" />
-        <KpiCard label="Resolvidos em ≤ 72h" value={`${k.pct_within_72h ?? 0}%`} accent="green" />
+        <KpiCard label="Resolved tickets" value={k.total_resolved ?? 0} />
+        <KpiCard label="Average time" value={fmtHours(k.avg_resolution_hours)} />
+        <KpiCard label="Resolved in ≤ 24h" value={`${k.pct_within_24h ?? 0}%`} accent="green" />
+        <KpiCard label="Resolved in ≤ 72h" value={`${k.pct_within_72h ?? 0}%`} accent="green" />
       </KpiGrid>
-      <SectionTitle>Distribuição dos tempos de resolução</SectionTitle>
+      <SectionTitle>Distribution of resolution times</SectionTitle>
       <BarList
         items={(data.bands ?? []).map(
           (b: any, i: number): BarItem => ({
@@ -514,33 +514,33 @@ function Sla({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle>Tempo médio por prioridade</SectionTitle>
+      <SectionTitle>Average time by priority</SectionTitle>
       <ReportTable columns={cols} rows={data.by_priority ?? []} />
     </div>
   );
 }
 
-// ── 13. Dashboard executivo ─────────────────────────────────────────────────
+// ── 13. Executive dashboard ─────────────────────────────────────────────────
 function Executive({ data }: { data: any }) {
   const k = data.kpis ?? {};
   return (
     <div>
       <KpiGrid>
-        <KpiCard label="Total de chamados" value={k.total_tickets ?? 0} />
-        <KpiCard label="Concluídos" value={k.completed ?? 0} accent="green" />
-        <KpiCard label="Taxa de conclusão" value={`${k.completion_rate ?? 0}%`} accent="green" />
-        <KpiCard label="Em aberto" value={k.open_total ?? 0} accent="amber" />
+        <KpiCard label="Total tickets" value={k.total_tickets ?? 0} />
+        <KpiCard label="Completed" value={k.completed ?? 0} accent="green" />
+        <KpiCard label="Completion rate" value={`${k.completion_rate ?? 0}%`} accent="green" />
+        <KpiCard label="Open" value={k.open_total ?? 0} accent="amber" />
         <KpiCard
-          label="Urgentes/Altas em aberto"
+          label="Urgent/High open"
           value={k.open_high_priority ?? 0}
           accent="red"
-          hint="atenção da gerência"
+          hint="management attention"
         />
-        <KpiCard label="Tempo médio de resolução" value={fmtDays(k.avg_resolution_days)} />
-        <KpiCard label="Horas registradas" value={fmtHours(k.total_logged_hours)} />
-        <KpiCard label="Visitas técnicas" value={k.total_visits ?? 0} accent="blue" />
+        <KpiCard label="Average resolution time" value={fmtDays(k.avg_resolution_days)} />
+        <KpiCard label="Hours logged" value={fmtHours(k.total_logged_hours)} />
+        <KpiCard label="Technical visits" value={k.total_visits ?? 0} accent="blue" />
       </KpiGrid>
-      <SectionTitle hint="Top 5">Sistemas com mais chamados</SectionTitle>
+      <SectionTitle hint="Top 5">Systems with the most tickets</SectionTitle>
       <BarList
         items={(data.top_systems ?? []).map(
           (s: any, i: number): BarItem => ({
@@ -550,7 +550,7 @@ function Executive({ data }: { data: any }) {
           })
         )}
       />
-      <SectionTitle hint="Top 5">Entidades com mais chamados</SectionTitle>
+      <SectionTitle hint="Top 5">Entities with the most tickets</SectionTitle>
       <BarList
         items={(data.top_entities ?? []).map(
           (e: any, i: number): BarItem => ({
@@ -591,6 +591,6 @@ export function ReportRenderer({
   contexto?: TContextoDoRelatorio;
 }) {
   const Comp = RENDERERS[reportId];
-  if (!Comp) return <p className="text-12 text-tertiary">Relatório desconhecido.</p>;
+  if (!Comp) return <p className="text-12 text-tertiary">Unknown report.</p>;
   return <Comp data={data} contexto={contexto} />;
 }

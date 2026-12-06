@@ -67,8 +67,8 @@ export const ProjectAuthWrapper = observer(function ProjectAuthWrapper(props: IP
   const {can} = useMyWorkspaceActions(workspaceSlug);
   // derived values
   const currentProjectRole = getProjectRoleByWorkspaceSlugAndProjectId(workspaceSlug, projectId);
-  // Entrar no sistema exige participar dele (vínculo); o backend já devolve
-  // admin e Gestor de Projeto em todo sistema.
+  // Entering the system requires taking part in it (link); the backend already returns
+  // admin and Project Manager in every system.
   const hasPermissionToCurrentProject = currentProjectRole !== undefined;
   // Quem gerencia membros de sistema pode se incluir num sistema privado.
   const canJoinAnyProject = can("member.manage");

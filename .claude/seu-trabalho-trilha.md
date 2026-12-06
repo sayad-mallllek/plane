@@ -1,99 +1,99 @@
-# "Seu trabalho": trilha de atividades e rótulos da tela
+# "Your work": activity trail and screen labels
 
-Tela `/:slug/profile/:userId` (abas Resumo, Atribuído, Criado, Inscrito, Atividade).
-Este documento explica o que quebrou nela e onde cada peça mora hoje.
+Screen `/:slug/profile/:userId` (tabs Summary, Assigned, Created, Subscribed, Activity).
+This document explains what broke in it and where each piece lives today.
 
-## 1. O defeito de origem: endpoint devolvia o objeto cru do Prisma
+## 1. The original defect: the endpoint returned the raw Prisma object
 
 `GET /api/v1/workspaces/:slug/user-activity/:user_id/`
-(`apps/api-ts/src/modules/workspace/index.ts`) fazia `prisma.issueActivity.findMany`
-e devolvia o resultado direto. O frontend tipa a trilha em **snake_case**
-(`IIssueActivity`, `packages/types/src/issues.ts`), então tudo chegava `undefined`
-sem erro nenhum. É o mesmo defeito sistêmico descrito na memória
+(`apps/api-ts/src/modules/workspace/index.ts`) ran `prisma.issueActivity.findMany`
+and returned the result directly. The frontend types the trail in **snake_case**
+(`IIssueActivity`, `packages/types/src/issues.ts`), so everything arrived `undefined`
+with no error at all. It is the same systemic defect described in the memory
 `api-snake-case-contract`.
 
-O que a tela perdia:
+What the screen was losing:
 
-| Campo esperado | O que chegava | Sintoma |
+| Expected field | What arrived | Symptom |
 | --- | --- | --- |
-| `actor_detail` | nada | avatar "?" e nome do autor em branco em TODA linha |
-| `new_value` / `old_value` | `newValue` / `oldValue` | "definiu o estado como" sem o estado |
-| `new_value` do prazo | idem | toda mudança de prazo virava "removeu a data de entrega" |
-| `issue_detail` / `project_detail` | nada | o link do chamado virava "um chamado" |
-| `workspace_detail` | nada | link do autor apontava para `/undefined/profile/undefined` |
-| `total_pages` / `count` | nada | o botão "Carregar mais" da aba Atividade nunca aparecia |
+| `actor_detail` | nothing | "?" avatar and blank author name on EVERY row |
+| `new_value` / `old_value` | `newValue` / `oldValue` | "set the state to" without the state |
+| `new_value` of the due date | same | every due date change became "removed the due date" |
+| `issue_detail` / `project_detail` | nothing | the ticket link became "a ticket" |
+| `workspace_detail` | nothing | the author link pointed to `/undefined/profile/undefined` |
+| `total_pages` / `count` | nothing | the "Load more" button on the Activity tab never appeared |
 
-### Onde está a correção
+### Where the fix is
 
-`apps/api-ts/src/utils/trilha.ts` — serializer único da trilha:
+`apps/api-ts/src/utils/trilha.ts` — the trail's single serializer:
 
-- `ATIVIDADE_INCLUDE`: traz o chamado (nome e `sequence_id`) para o link da frase.
-- `readReferenciasDaTrilha`: carrega autor e projeto **em lote**. `IssueActivity` NÃO
-  tem relação com `User` nem com `Project` no schema (só guarda os ids), então
-  resolver linha a linha seria N+1.
-- `serializeAtividade` / `serializeTrilha`: a forma `IIssueActivity`.
-- `withoutMarcadorInterno`: filtro Prisma que tira os marcadores internos da trilha.
+- `ATIVIDADE_INCLUDE`: brings the ticket (name and `sequence_id`) for the sentence's link.
+- `readReferenciasDaTrilha`: loads author and project **in batch**. `IssueActivity` has NO
+  relation to `User` or `Project` in the schema (it only stores the ids), so
+  resolving row by row would be N+1.
+- `serializeAtividade` / `serializeTrilha`: the `IIssueActivity` shape.
+- `withoutMarcadorInterno`: Prisma filter that removes internal markers from the trail.
 
-**Campo novo na trilha entra aqui e no mapa de frases do frontend** (§3), senão a
-linha aparece em branco.
+**A new trail field goes here and into the frontend's sentence map** (§3), otherwise the
+row shows up blank.
 
-## 2. Marcadores internos não são atividade de usuário
+## 2. Internal markers are not user activity
 
-`portal_resposta` (resposta ao cliente dispensada) e `intake_replica` (idempotência
-da réplica para a solicitação) existem para o sistema se reencontrar. Não têm frase,
-e na tela saíam como uma linha só com o avatar. Ficam de fora da listagem pelo
+`portal_resposta` (reply to the client dismissed) and `intake_replica` (idempotency
+of the replica to the request) exist so the system can find its place again. They have no sentence,
+and on screen they came out as a single row with only the avatar. They are left out of the listing by
 `withoutMarcadorInterno`.
 
-## 3. Frontend: campo da trilha → frase
+## 3. Frontend: trail field → sentence
 
-`apps/web/core/components/core/activity-fields.ts` (puro, com teste ao lado):
+`apps/web/core/components/core/activity-fields.ts` (pure, with a test next to it):
 
-- `readActivityField`: normaliza o campo. Linha sem campo é a criação do chamado; a
-  estimativa é gravada com o TIPO no nome (`estimate_points`, `estimate_categories`)
-  e aponta para a mesma frase de `estimate_point`.
-- `hasFraseDoCampo`: o mapa de frases tem texto para este campo?
+- `readActivityField`: normalizes the field. A row without a field is the ticket creation; the
+  estimate is stored with the TYPE in the name (`estimate_points`, `estimate_categories`)
+  and points to the same sentence as `estimate_point`.
+- `hasFraseDoCampo`: does the sentence map have text for this field?
 
-`apps/web/core/components/core/activity.tsx` mantém o mapa `activityDetails` (uma
-strategy por campo) e exporta `hasActivityMessage`. As duas listas da tela
-(`profile/overview/activity.tsx` e `profile/activity/activity-list.tsx`) filtram por
-ele: **melhor não listar do que listar em branco**.
+`apps/web/core/components/core/activity.tsx` keeps the `activityDetails` map (one
+strategy per field) and exports `hasActivityMessage`. The screen's two lists
+(`profile/overview/activity.tsx` and `profile/activity/activity-list.tsx`) filter by
+it: **better not to list than to list blank**.
 
-Frases que dependiam de valor que a trilha não guarda:
+Sentences that depended on a value the trail does not store:
 
-- `assignees` e `labels` são gravados só como "a lista mudou" (sem quem entrou ou
-  saiu). Quando `old_value` e `new_value` estão vazios, a frase vira "atualizou os
-  responsáveis" / "atualizou as etiquetas" em vez de "removeu o responsável" seguido
-  de nada.
+- `assignees` and `labels` are stored only as "the list changed" (without who joined or
+  left). When `old_value` and `new_value` are empty, the sentence becomes "updated the
+  assignees" / "updated the labels" instead of "removed the assignee" followed by
+  nothing.
 
-## 4. Rótulos em português
+## 4. Labels in Portuguese
 
-- **Prioridade**: a trilha e a API guardam o valor cru (`low`, `high`). O rótulo sai
-  de `readPriorityTranslationKey` (`packages/constants/src/issue/common.ts`), fonte
-  única usada pelo gráfico "Chamados por prioridade" e pela frase da trilha
-  (`PriorityLabel`). O valor que a API usa NÃO muda.
-- `issue.priority.none` foi criado como "Nenhuma": `common.none` é "Nenhum", e
-  prioridade é substantivo feminino.
-- **Estado**: `STATE_GROUPS[...].label` (`packages/constants/src/state.ts`) já está em
-  português. A "Carga de trabalho" tinha dois casos escritos à mão em inglês ("Not
-  started", "Working on") que sobrescreviam o rótulo; o gráfico "Chamados por estado"
-  usava `capitalizeFirstLetter(state_group)`, que devolvia o grupo cru.
-- "You" e "created"/"Commented" viraram `common.you`, `activity.created_work_item` e
+- **Priority**: the trail and the API store the raw value (`low`, `high`). The label comes from
+  `readPriorityTranslationKey` (`packages/constants/src/issue/common.ts`), the single
+  source used by the "Tickets by priority" chart and by the trail sentence
+  (`PriorityLabel`). The value the API uses does NOT change.
+- `issue.priority.none` was created as "Nenhuma": `common.none` is "Nenhum", and
+  priority is a feminine noun.
+- **State**: `STATE_GROUPS[...].label` (`packages/constants/src/state.ts`) is already in
+  Portuguese. "Workload" had two hand-written cases in English ("Not
+  started", "Working on") that overrode the label; the "Tickets by state" chart
+  used `capitalizeFirstLetter(state_group)`, which returned the raw group.
+- "You" and "created"/"Commented" became `common.you`, `activity.created_work_item` and
   `activity.commented` (`packages/i18n/src/locales/{pt-BR,en}/common.json`).
 
-## 5. Testes
+## 5. Tests
 
-- Contrato: `apps/api-ts/tests/contract/trilha-do-perfil.test.ts` (autor, valores,
-  chamado/projeto/espaço, forma snake_case, marcador interno fora).
-- Puro: `apps/web/core/components/core/activity-fields.test.ts`.
+- Contract: `apps/api-ts/tests/contract/trilha-do-perfil.test.ts` (author, values,
+  ticket/project/workspace, snake_case shape, internal marker excluded).
+- Pure: `apps/web/core/components/core/activity-fields.test.ts`.
 
-## 6. Pendente (fora deste conserto)
+## 6. Open items (outside this fix)
 
-- A trilha ainda não grava QUEM entrou ou saiu em `assignees`/`labels`. Gravar
-  `old_value`/`new_value` + identificador em `apps/api-ts/src/modules/issue/index.ts`
-  deixaria a frase completa ("adicionou o responsável Fulano").
-- `GET .../issues/:id/activities/` (usado só por teste) e o feed `/history/` do
-  chamado continuam com serialização própria; quando alguém mexer neles, o lugar
-  certo é `@utils/trilha`.
-- `apps/web/core/components/profile/activity/activity-list.tsx` mostra "Avião" como
-  autor do arquivamento automático. É a marca do fork, não texto em inglês; quem
-  cuidar da marca decide o nome.
+- The trail still does not record WHO joined or left in `assignees`/`labels`. Recording
+  `old_value`/`new_value` + identifier in `apps/api-ts/src/modules/issue/index.ts`
+  would make the sentence complete ("added the assignee Fulano").
+- `GET .../issues/:id/activities/` (used only by a test) and the ticket's `/history/` feed
+  still have their own serialization; when someone touches them, the right place
+  is `@utils/trilha`.
+- `apps/web/core/components/profile/activity/activity-list.tsx` shows "Avião" as the
+  author of the automatic archiving. It is the fork's brand, not English text; whoever
+  handles the branding decides the name.

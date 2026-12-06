@@ -45,14 +45,14 @@ const ROLE_OPTIONS = Object.entries(ROLE).map(([level, label]) => ({ value: Numb
 type TTextField = Exclude<keyof TNewMemberAccount, "role" | "project_ids">;
 
 const TEXT_FIELDS: { name: TTextField; label: string; type: "text" | "email" | "password"; placeholder?: string }[] = [
-  { name: "first_name", label: "Nome *", type: "text" },
-  { name: "last_name", label: "Sobrenome", type: "text" },
-  { name: "email", label: "E-mail *", type: "email", placeholder: "nome@empresa.com.br" },
-  { name: "username", label: "Usuário", type: "text", placeholder: "Se ficar em branco, sai do e-mail" },
-  { name: "password", label: "Senha *", type: "password", placeholder: "Pelo menos 8 caracteres" },
+  { name: "first_name", label: "First name *", type: "text" },
+  { name: "last_name", label: "Last name", type: "text" },
+  { name: "email", label: "Email *", type: "email", placeholder: "name@company.com" },
+  { name: "username", label: "Username", type: "text", placeholder: "If left blank, taken from the email" },
+  { name: "password", label: "Password *", type: "password", placeholder: "At least 8 characters" },
 ];
 
-/** Cria a conta direto, sem convite, já com papel e sistemas. */
+/** Creates the account directly, without an invitation, already with role and systems. */
 export const CreateMemberModal = observer(function CreateMemberModal({ open, onClose, workspaceSlug }: Props) {
   const {
     workspace: { fetchWorkspaceMembers },
@@ -74,8 +74,8 @@ export const CreateMemberModal = observer(function CreateMemberModal({ open, onC
       const created = await memberAccountService.create(workspaceSlug, form);
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Usuário criado",
-        message: `${created.display_name} já pode entrar.`,
+        title: "User created",
+        message: `${created.display_name} can now sign in.`,
       });
       void fetchWorkspaceMembers(workspaceSlug);
       onClose();
@@ -83,9 +83,9 @@ export const CreateMemberModal = observer(function CreateMemberModal({ open, onC
       const message = applyApiFieldErrors(
         error,
         (path, text) => setError(path as keyof TNewMemberAccount, { message: text }),
-        "Não foi possível criar o usuário."
+        "Could not create the user."
       );
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message });
     }
   };
 
@@ -94,7 +94,7 @@ export const CreateMemberModal = observer(function CreateMemberModal({ open, onC
       <Dialog.Panel width={EDialogWidth.XL}>
         <form onSubmit={handleSubmit(onSubmit)} className="max-h-[85vh] space-y-4 overflow-y-auto p-6">
           <div className="flex items-center justify-between">
-            <Dialog.Title>Criar usuário</Dialog.Title>
+            <Dialog.Title>Create user</Dialog.Title>
             <button type="button" onClick={onClose} className="rounded p-1 text-secondary hover:bg-surface-2">
               <X className="h-4 w-4" />
             </button>
@@ -128,7 +128,7 @@ export const CreateMemberModal = observer(function CreateMemberModal({ open, onC
               </div>
             ))}
             <div>
-              <span className="mb-1 block text-12 font-medium text-secondary">Papel *</span>
+              <span className="mb-1 block text-12 font-medium text-secondary">Role *</span>
               <Controller
                 control={control}
                 name="role"
@@ -141,7 +141,7 @@ export const CreateMemberModal = observer(function CreateMemberModal({ open, onC
           </div>
 
           <div>
-            <span className="mb-1 block text-12 font-medium text-secondary">Sistemas</span>
+            <span className="mb-1 block text-12 font-medium text-secondary">Systems</span>
             <Controller
               control={control}
               name="project_ids"
@@ -153,10 +153,10 @@ export const CreateMemberModal = observer(function CreateMemberModal({ open, onC
 
           <div className="flex justify-end gap-2">
             <Button variant="secondary" size="lg" type="button" onClick={onClose}>
-              Cancelar
+              Cancel
             </Button>
             <Button variant="primary" size="lg" type="submit" loading={isSubmitting}>
-              Criar usuário
+              Create user
             </Button>
           </div>
         </form>

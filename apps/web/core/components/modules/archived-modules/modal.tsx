@@ -44,8 +44,8 @@ export function ArchiveModuleModal(props: Props) {
       .then(() => {
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Arquivado com sucesso",
-          message: "Seus arquivos podem ser encontrados nos arquivos do projeto.",
+          title: "Archived successfully",
+          message: "Your archives can be found in the project archives.",
         });
         onClose();
         router.push(`/${workspaceSlug}/projects/${projectId}/modules`);
@@ -54,8 +54,8 @@ export function ArchiveModuleModal(props: Props) {
       .catch(() =>
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: "Não foi possível arquivar o módulo. Tente novamente.",
+          title: "Error!",
+          message: "Could not archive the module. Try again.",
         })
       )
       .finally(() => setIsArchiving(false));
@@ -66,11 +66,11 @@ export function ArchiveModuleModal(props: Props) {
       <div className="px-5 py-4">
         <h3 className="text-18 font-medium 2xl:text-20">Archive module {moduleName}</h3>
         <p className="mt-3 text-13 text-secondary">
-          Tem certeza de que deseja arquivar o módulo? Todos os seus arquivos podem ser restaurados depois.
+          Are you sure you want to archive the module? All its files can be restored later.
         </p>
         <div className="mt-3 flex justify-end gap-2">
           <Button variant="secondary" size="lg" onClick={onClose}>
-            Cancelar
+            Cancel
           </Button>
           <Button variant="primary" size="lg" tabIndex={1} onClick={handleArchiveModule} loading={isArchiving}>
             {isArchiving ? "Archiving" : "Archive"}

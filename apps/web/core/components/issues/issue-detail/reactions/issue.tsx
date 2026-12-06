@@ -50,15 +50,15 @@ export const IssueReaction = observer(function IssueReaction(props: TIssueReacti
           if (!workspaceSlug || !projectId || !issueId) throw new Error("Missing fields");
           await createReaction(workspaceSlug, projectId, issueId, reaction);
           setToast({
-            title: "Sucesso!",
+            title: "Success!",
             type: TOAST_TYPE.SUCCESS,
-            message: "Reação criada com sucesso",
+            message: "Reaction created successfully",
           });
         } catch (_error) {
           setToast({
-            title: "Erro!",
+            title: "Error!",
             type: TOAST_TYPE.ERROR,
-            message: "Falha ao criar reação",
+            message: "Failed to create reaction",
           });
         }
       },
@@ -67,15 +67,15 @@ export const IssueReaction = observer(function IssueReaction(props: TIssueReacti
           if (!workspaceSlug || !projectId || !issueId || !currentUser?.id) throw new Error("Missing fields");
           await removeReaction(workspaceSlug, projectId, issueId, reaction, currentUser.id);
           setToast({
-            title: "Sucesso!",
+            title: "Success!",
             type: TOAST_TYPE.SUCCESS,
-            message: "Reação removida com sucesso",
+            message: "Reaction removed successfully",
           });
         } catch (_error) {
           setToast({
-            title: "Erro!",
+            title: "Error!",
             type: TOAST_TYPE.ERROR,
-            message: "Falha ao remover reação",
+            message: "Failed to remove reaction",
           });
         }
       },

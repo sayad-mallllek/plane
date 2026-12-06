@@ -26,12 +26,12 @@ function CampoDeBusca({ busca, onBusca }: { busca: string; onBusca: (valor: stri
   return (
     <label className="flex items-center gap-2 rounded-md border border-subtle bg-surface-1 px-2 py-1.5 focus-within:ring-2 focus-within:ring-accent-strong">
       <Search aria-hidden className="size-3.5 shrink-0 text-tertiary" />
-      <span className="sr-only">Buscar na referência</span>
+      <span className="sr-only">Search the reference</span>
       <input
         type="search"
         value={busca}
         onChange={(evento) => onBusca(evento.target.value)}
-        placeholder="Buscar hook, API, tipo…"
+        placeholder="Search hook, API, type…"
         className="w-full bg-transparent text-13 text-primary outline-none placeholder:text-placeholder"
       />
     </label>
@@ -40,7 +40,7 @@ function CampoDeBusca({ busca, onBusca }: { busca: string; onBusca: (valor: stri
 
 function IndiceLateral({ indice }: { indice: TSecaoDoIndice[] }) {
   return (
-    <nav aria-label="Índice da referência" className="flex flex-col gap-3 text-13">
+    <nav aria-label="Reference index" className="flex flex-col gap-3 text-13">
       {indice.map((secao) => (
         <div key={secao.id} className="flex flex-col gap-1">
           <a href={`#${secao.id}`} className="font-medium text-primary hover:text-accent-primary">
@@ -62,9 +62,9 @@ function IndiceLateral({ indice }: { indice: TSecaoDoIndice[] }) {
 }
 
 /**
- * Referência completa do SDK de widgets, montada do `referencia.json` gerado
- * do código, com índice lateral, busca, comandos de instalação pela origem
- * atual e o tutorial do exemplo até a home.
+ * Complete reference of the widget SDK, built from the `referencia.json` generated
+ * from the code, with a side index, search, install commands by the current
+ * origin and the tutorial from the example to the home page.
  */
 export function PaginaDeReferenciaDosWidgets({ workspaceSlug }: { workspaceSlug: string }) {
   const [busca, setBusca] = useState("");
@@ -84,18 +84,18 @@ export function PaginaDeReferenciaDosWidgets({ workspaceSlug }: { workspaceSlug:
         <div className="mx-auto flex max-w-4xl flex-col gap-10 px-6 py-10">
           <header className="flex flex-col gap-2">
             <span className="tracking-wider text-12 font-medium text-accent-primary uppercase">
-              Referência para desenvolvedores
+              Developer reference
             </span>
-            <h1 className="text-28 font-bold text-primary">Widgets da página inicial</h1>
+            <h1 className="text-28 font-bold text-primary">Home page widgets</h1>
             <p className="text-14 text-secondary">
-              {referencia.pacote.descricao} Versão {referencia.pacote.versao}.
+              {referencia.pacote.descricao} Version {referencia.pacote.versao}.
             </p>
             <div className="md:hidden">
               <CampoDeBusca busca={busca} onBusca={setBusca} />
             </div>
           </header>
 
-          {indice.length === 0 && <p className="text-14 text-secondary">Nada encontrado para “{busca}”.</p>}
+          {indice.length === 0 && <p className="text-14 text-secondary">Nothing found for “{busca}”.</p>}
           {isVisivel("instalar") && <SecaoInstalar comandos={comandos} versao={referencia.pacote.versao} />}
           {isVisivel("tutorial") && <SecaoTutorial comandos={comandos} workspaceSlug={workspaceSlug} />}
           {isVisivel("manifesto") && <SecaoManifesto manifesto={referencia.manifesto} />}

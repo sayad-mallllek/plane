@@ -64,7 +64,7 @@ export const AutoCloseAutomation = observer(function AutoCloseAutomation(props: 
     default_state: defaultState,
   };
 
-  // A automação é gravada no PATCH do sistema (`project.settings`).
+  // The automation is saved in the system's PATCH (`project.settings`).
   const isAdmin = canInProject("project.settings", currentProjectDetails?.id);
 
   const autoCloseStatus = useMemo(() => {

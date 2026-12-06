@@ -69,7 +69,7 @@ type Props = {
 export const IssueDetailsSidebar = observer(function IssueDetailsSidebar(props: Props) {
   const { t } = useTranslation();
   const { workspaceSlug, projectId, issueId, issueOperations, isEditable } = props;
-  // Prioridade é permissão própria (Gestor e admin; demais por concessão na tela de Funções).
+  // Priority is its own permission (Manager and admin; others by grant on the Roles screen).
   const { canChangePriority } = useProjectRolePermissions(projectId);
   // store hooks
   const { getProjectById } = useProject();
@@ -277,7 +277,7 @@ export const IssueDetailsSidebar = observer(function IssueDetailsSidebar(props: 
               />
             )}
 
-            {/* Etapa por último, perto da atividade: quem comenta lembra de mover. */}
+            {/* Stage last, near the activity: whoever comments remembers to move it. */}
             <SidebarPropertyListItem icon={StatePropertyIcon} label={t("common.state")}>
               <IssueStateField
                 workspaceSlug={workspaceSlug}

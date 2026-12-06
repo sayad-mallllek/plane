@@ -1,7 +1,7 @@
 /**
- * Player do vídeo anexado. Abre numa largura de leitura, nunca passa do
- * editor nem da altura da tela, e quem edita arrasta a borda para ajustar.
- * Só a largura é gravada: a altura segue a proporção do vídeo.
+ * Attached video player. Opens at a reading width, never exceeds the
+ * editor or the screen height, and whoever edits drags the edge to adjust.
+ * Only the width is saved: the height follows the video proportion.
  */
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useRef, useState } from "react";
@@ -59,14 +59,14 @@ export function VideoDoAnexo({ name, sourceUrl, largura, isEditable, onResize }:
         aria-label={name}
         className="block h-auto max-h-[60vh] w-full rounded-sm bg-black object-contain"
       >
-        {/* Vídeo enviado pelo usuário não traz legenda; a faixa vazia mantém o player acessível. */}
+        {/* A video uploaded by the user has no captions; the empty track keeps the player accessible. */}
         <track kind="captions" />
       </video>
       {isEditable && (
         <div
           role="separator"
           aria-orientation="vertical"
-          aria-label="Redimensionar vídeo"
+          aria-label="Resize video"
           tabIndex={-1}
           onPointerDown={onPointerDown}
           className="absolute top-1/2 -right-1 h-12 w-1.5 -translate-y-1/2 cursor-ew-resize rounded-full bg-layer-3 opacity-0 transition-opacity group-hover:opacity-100"

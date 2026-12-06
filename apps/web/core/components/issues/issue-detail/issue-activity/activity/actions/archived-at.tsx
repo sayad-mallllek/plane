@@ -39,7 +39,7 @@ export const IssueArchivedAtActivity = observer(function IssueArchivedAtActivity
       ends={ends}
       customUserName={activity.new_value === "archive" ? "Avião" : undefined}
     >
-      {activity.new_value === "restore" ? "restaurou o chamado" : "arquivou o chamado"}.
+      {activity.new_value === "restore" ? "restored the ticket" : "archived the ticket"}.
     </IssueActivityBlockComponent>
   );
 });

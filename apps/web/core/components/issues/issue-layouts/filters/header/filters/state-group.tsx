@@ -29,8 +29,8 @@ export const FilterStateGroup = observer(function FilterStateGroup(props: Props)
 
   const appliedFiltersCount = appliedFilters?.length ?? 0;
 
-  // A busca é feita pelo rótulo traduzido: numa interface em português ninguém
-  // digita "unstarted" para achar "Não iniciado".
+  // The search is done by the translated label: in an English interface nobody
+  // types "unstarted" to find "Not started".
   const busca = searchQuery.toLowerCase();
   const filteredOptions = Object.values(STATE_GROUPS).filter((s) => s.label.toLowerCase().includes(busca));
 
@@ -67,12 +67,12 @@ export const FilterStateGroup = observer(function FilterStateGroup(props: Props)
                   className="ml-8 text-11 font-medium text-accent-primary"
                   onClick={handleViewToggle}
                 >
-                  {itemsToRender === filteredOptions.length ? "Mostrar menos" : "Mostrar tudo"}
+                  {itemsToRender === filteredOptions.length ? "Show less" : "Show all"}
                 </button>
               )}
             </>
           ) : (
-            <p className="text-11 text-placeholder italic">Nenhum resultado encontrado</p>
+            <p className="text-11 text-placeholder italic">No results found</p>
           )}
         </div>
       )}

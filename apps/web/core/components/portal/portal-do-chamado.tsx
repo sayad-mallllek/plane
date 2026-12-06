@@ -18,7 +18,7 @@ function LinhaDaAvaliacao({ avaliacao }: { avaliacao: TAvaliacaoDoCliente }) {
       <span className="text-primary">
         Resolveu: <strong>{avaliacao.expectation_label}</strong> · Atendimento:{" "}
         <strong>{avaliacao.service_rating_label}</strong>
-        {!avaliacao.is_current && <span className="text-tertiary"> (antes de reabrir)</span>}
+        {!avaliacao.is_current && <span className="text-tertiary"> (before reopening)</span>}
       </span>
       {avaliacao.comment && <span className="text-secondary">“{avaliacao.comment}”</span>}
       <span className="text-11 text-tertiary">{renderFormattedDate(avaliacao.created_at)}</span>
@@ -27,8 +27,8 @@ function LinhaDaAvaliacao({ avaliacao }: { avaliacao: TAvaliacaoDoCliente }) {
 }
 
 /**
- * Quem abriu pelo portal do cliente e como ele avaliou o atendimento.
- * Some quando o chamado não veio do portal.
+ * Who opened it through the customer portal and how they rated the service.
+ * Hidden when the ticket did not come from the portal.
  */
 export function PortalDoChamado({ workspaceSlug, issueId }: Props) {
   const { data } = usePortalDoChamado(workspaceSlug, issueId);
@@ -37,15 +37,15 @@ export function PortalDoChamado({ workspaceSlug, issueId }: Props) {
   return (
     <div className="mx-6 mb-2 flex flex-col gap-2 rounded-md border border-subtle px-3 py-2">
       <span className="text-13 text-secondary">
-        Aberto pelo portal do cliente por <strong className="text-primary">{data.account.name}</strong> (
+        Opened through the customer portal by <strong className="text-primary">{data.account.name}</strong> (
         {data.account.email})
       </span>
       {data.evaluations.length === 0 && (
-        <span className="text-12 text-tertiary">O cliente ainda não avaliou o atendimento.</span>
+        <span className="text-12 text-tertiary">The customer has not rated the service yet.</span>
       )}
       {data.evaluations.length > 0 && (
         <div className="flex flex-col gap-1">
-          <span className="text-12 font-medium text-secondary">Avaliação do cliente</span>
+          <span className="text-12 font-medium text-secondary">Customer rating</span>
           <ul className="flex flex-col gap-2">
             {data.evaluations.map((avaliacao) => (
               <LinhaDaAvaliacao key={avaliacao.id} avaliacao={avaliacao} />

@@ -59,8 +59,8 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
   // open the realtime (SSE) channel for this workspace so views can live-update
   useRealtimeChannel(workspaceSlug?.toString());
   useAvisoDeChamado(workspaceSlug?.toString());
-  // Quem atende fica online no chat assim que entra no sistema, sem precisar
-  // abrir a tela do atendimento.
+  // Agents go online in the chat as soon as they enter the system, without having to
+  // open the support screen.
   usePresencaDoAtendente(workspaceSlug?.toString());
   // store hooks
   const {signOut, data: currentUser} = useUser();
@@ -73,8 +73,8 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
   const {isMobile} = usePlatformOS();
   const {loader, workspaceInfoBySlug, fetchUserWorkspaceInfo, fetchUserProjectPermissions} = useUserPermissions();
   const {fetchWorkspaceStates} = useProjectState();
-  // Matriz de ações (permissões v2) carregada na entrada do espaço: menus e stores
-  // (`canDo`) leem dela.
+  // Action matrix (permissions v2) loaded on workspace entry: menus and stores
+  // (`canDo`) read from it.
   useMyWorkspaceActions(workspaceSlug?.toString());
   // derived values
   const allWorkspaces = workspaces ? Object.values(workspaces) : undefined;
@@ -105,7 +105,7 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
     workspaceSlug && currentWorkspace ? () => fetchWorkspaceMembers(workspaceSlug.toString()) : null,
     {revalidateIfStale: false, revalidateOnFocus: false},
   );
-  // fetch workspace favorite (todo membro do espaço tem favoritos)
+  // fetch workspace favorite (every workspace member has favorites)
   useSWR(
     workspaceSlug && currentWorkspace ? WORKSPACE_FAVORITE(workspaceSlug.toString()) : null,
     workspaceSlug && currentWorkspace ? () => fetchFavorite(workspaceSlug.toString()) : null,
@@ -136,8 +136,8 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
     await signOut().catch(() =>
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: "Falha ao sair. Tente novamente.",
+        title: "Error!",
+        message: "Failed to sign out. Try again.",
       }),
     );
   };
@@ -187,9 +187,9 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
                 alt="Avião logo"
               />
             </div>
-            <h3 className="text-center text-16 font-semibold">Espaço de trabalho não encontrado</h3>
+            <h3 className="text-center text-16 font-semibold">Workspace not found</h3>
             <p className="text-center text-13 text-secondary">
-              Nenhum espaço de trabalho encontrado com a URL. Ele pode não existir ou você não tem autorização para visualizá-lo.
+              No workspace found with the URL. It may not exist or you may not be authorized to view it.
             </p>
             <div className="flex items-center justify-center gap-2 pt-4">
               {allWorkspaces && allWorkspaces.length > 0 && (
@@ -213,7 +213,7 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
                   href="/create-workspace/"
                   className={cn(getButtonStyling("secondary", "base"))}
                 >
-                  Criar novo espaço de trabalho
+                  Create new workspace
                 </Link>
               )}
             </div>
@@ -232,7 +232,7 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
         <div className="grid h-full place-items-center p-4">
           <div className="space-y-8 text-center">
             <div className="space-y-2">
-              <h3 className="text-16 font-semibold">Não autorizado!</h3>
+              <h3 className="text-16 font-semibold">Not authorized!</h3>
               <p className="mx-auto w-1/2 text-13 text-secondary">
                 You{"'"}re not a member of this workspace. Please contact the workspace admin to get an invitation or check your pending
                 invitations.
@@ -241,12 +241,12 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
             <div className="flex items-center justify-center gap-2">
               <Link href="/invitations">
                 <span>
-                  <Button variant="secondary">Verificar convites pendentes</Button>
+                  <Button variant="secondary">Check pending invitations</Button>
                 </span>
               </Link>
               <Link href="/create-workspace">
                 <span>
-                  <Button variant="primary">Criar novo espaço de trabalho</Button>
+                  <Button variant="primary">Create new workspace</Button>
                 </span>
               </Link>
             </div>
@@ -256,9 +256,9 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
     );
   }
 
-  // A janela que pede a resposta ao cliente mora aqui, e não numa tela: o
-  // chamado do portal pode ser concluído no quadro, no detalhe, no peek, na
-  // planilha ou na triagem, e a cobrança precisa aparecer venha de onde vier.
+  // The window that asks for the customer's reply lives here, not on a screen: the
+  // portal ticket can be completed on the board, the detail, the peek, the
+  // spreadsheet or the triage, and the prompt must appear wherever it comes from.
   return (
     <>
       {children}

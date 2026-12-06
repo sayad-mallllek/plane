@@ -36,10 +36,10 @@ function ProjectViewIssuesPage({ params }: Route.ComponentProps) {
     return (
       <EmptyState
         image={emptyView}
-        title="A visualização não existe"
-        description="A visualização que você procura não existe ou você não tem permissão para vê-la."
+        title="The view does not exist"
+        description="The view you are looking for does not exist or you do not have permission to see it."
         primaryButton={{
-          text: "Ver outras visualizações",
+          text: "View other views",
           onClick: () => router.push(`/${workspaceSlug}/projects/${projectId}/views`),
         }}
       />

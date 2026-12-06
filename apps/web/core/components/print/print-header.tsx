@@ -27,9 +27,9 @@ type Props = {
 const formatGeneratedAt = () => new Date().toLocaleString("pt-BR");
 
 /**
- * Cabeçalho padrão de qualquer documento impresso: logo configurável do
- * workspace, título, subtítulo, metadados (filtros aplicados, período…) e a
- * data/hora de geração.
+ * Standard header for any printed document: configurable
+ * workspace logo, title, subtitle, metadata (applied filters, period…) and the
+ * generation date/time.
  */
 export const PrintHeader = observer(function PrintHeader(props: Props) {
   const { title, subtitle, meta, className } = props;

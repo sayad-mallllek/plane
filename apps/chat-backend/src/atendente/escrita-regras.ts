@@ -1,17 +1,17 @@
 /**
- * Quem escreve numa conversa: só o atendente dono dela.
+ * Who writes in a conversation: only the agent who owns it.
  *
- * `chat.ver_todas` abre a conversa dos outros para LEITURA (gestão, auditoria).
- * Antes, quem a abria também respondia, e a mensagem saía para o cliente como
- * se o atendimento tivesse trocado de mãos sem transferência. Para assumir a
- * conversa de outra pessoa o caminho é a transferência, que deixa o rastro.
+ * `chat.ver_todas` opens other people's conversations for READING (management, audit).
+ * Before, whoever opened it could also reply, and the message went out to the customer as
+ * if the conversation had changed hands without a transfer. To take over
+ * someone else's conversation the way is the transfer, which leaves a trail.
  *
- * Conversa sem dono (fila, robô) continua aceitando resposta de quem a enxerga.
+ * A conversation with no owner (queue, bot) keeps accepting replies from whoever can see it.
  */
 
 type SessaoComDono = { assignedAttendantId: string | null };
 
-export const SO_O_DONO_ESCREVE = "Esta conversa é de outro atendente. Você pode ler, mas não responder.";
+export const SO_O_DONO_ESCREVE = "This conversation belongs to another agent. You can read it, but not reply.";
 
 export const isConversaDeOutroAtendente = (sessao: SessaoComDono, userId: string): boolean =>
   sessao.assignedAttendantId !== null && sessao.assignedAttendantId !== userId;

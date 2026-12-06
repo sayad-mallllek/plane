@@ -1,19 +1,19 @@
 /**
- * Fonte de backups do MySQL legado (base `backup`, tabela `envio_autom`), a
- * mesma que o relatório da intranet lê. SÓ LEITURA.
+ * Backup source from the legacy MySQL (database `backup`, table `envio_autom`), the
+ * same one the intranet report reads. READ ONLY.
  *
- * Ligações, porque nenhuma é óbvia:
- *  - `envio_autom.id_entidade` é o código da entidade no SAC DESKTOP
- *    (`entidades.entidades_sac_desktop_id`), que NÃO é o id legado que o Plane
- *    guarda (`entities.legacy_id` = `entidades.entidades_id`). A tradução sai da
- *    base da intranet, por isso as duas bases aparecem aqui.
- *  - o nome do sistema vem de `sistemas.sistemas_nome` pelo
- *    `sistemas_cod_sac_desktop`; o código 8 é sempre "Integração".
+ * Links, because none is obvious:
+ *  - `envio_autom.id_entidade` is the entity code in the DESKTOP SAC
+ *    (`entidades.entidades_sac_desktop_id`), which is NOT the legacy id that Plane
+ *    stores (`entities.legacy_id` = `entidades.entidades_id`). The translation comes from the
+ *    intranet database, which is why both databases appear here.
+ *  - the system name comes from `sistemas.sistemas_nome` through
+ *    `sistemas_cod_sac_desktop`; code 8 is always "Integração".
  *
- * Sem `LEGACY_BACKUP_DB_URL` a factory devolve a fonte vazia — as telas mostram
- * "Sem dados de backup" e nada tenta conectar. A senha vive só no ambiente.
+ * Without `LEGACY_BACKUP_DB_URL` the factory returns the empty source: the screens show
+ * "No backup data" and nothing tries to connect. The password lives only in the environment.
  *
- * O MySQL do legado não aceita TLS, por isso `ssl` fica desligado de propósito.
+ * The legacy MySQL does not accept TLS, so `ssl` is off on purpose.
  */
 
 import mysql from "mysql2/promise";
@@ -39,20 +39,20 @@ import {
   type LinhaDoHistorico,
 } from "@modules/painel-tv/backups/historico";
 
-/** Fuso em que o legado gravou os DATETIME (Campo Grande, sem horário de verão). */
+/** Time zone in which the legacy stored the DATETIME values (Campo Grande, no daylight saving time). */
 const TZ_PADRAO = "-04:00";
 const DIAS_DE_TOLERANCIA = 1;
 const CACHE_MS = 5 * 60_000;
-/** Teto da gaveta de histórico: ninguém lê mais que isto numa tela. */
+/** Cap of the history drawer: nobody reads more than this on a screen. */
 const LIMITE_DO_HISTORICO = 300;
 const NOME_DE_BASE = /^[A-Za-z0-9_]+$/;
 
 type Opcoes = {
   url: string;
   /**
-   * Base da intranet no MESMO servidor, onde estão `entidades` e `sistemas`.
-   * `null` (produção): o código é o próprio `id_entidade` e os nomes dos
-   * sistemas são os fixos.
+   * Intranet database on the SAME server, where `entidades` and `sistemas` are.
+   * `null` (production): the code is `id_entidade` itself and the system
+   * names are the fixed ones.
    */
   intranetDb: string | null;
   tz?: string;
@@ -92,8 +92,8 @@ const toEnvio = (linha: Linha): EnvioAutom => ({
 });
 
 /**
- * Uma leitura do MySQL por chave a cada `CACHE_MS`: os painéis recarregam a
- * cada minuto e a cada mudança de chamado, e backup não muda de minuto em minuto.
+ * One MySQL read per key every `CACHE_MS`: the panels reload every
+ * minute and on every ticket change, and a backup does not change minute by minute.
  */
 function createCache<T>(agora: () => Date) {
   const guardadas = new Map<string, { em: number; dados: Promise<T> }>();
@@ -107,7 +107,7 @@ function createCache<T>(agora: () => Date) {
   };
 }
 
-/** `2026-09-21 00:00:00` no fuso do legado, como a coluna está gravada. */
+/** `2026-09-21 00:00:00` in the legacy time zone, as the column is stored. */
 const comoDataDoLegado = (instante: Date, tz: string): string => {
   const offsetMinutos = Number(tz.slice(1, 3)) * 60 + Number(tz.slice(4, 6));
   const sinal = tz.startsWith("-") ? -1 : 1;
@@ -122,7 +122,7 @@ export function createFonteMysqlDeBackups({
   agora = () => new Date(),
 }: Opcoes): FonteDeBackups {
   if (intranetDb !== null && !NOME_DE_BASE.test(intranetDb)) {
-    throw new Error(`Base da intranet inválida: ${intranetDb}`);
+    throw new Error(`Invalid intranet database: ${intranetDb}`);
   }
   const pool = mysql.createPool({ uri: url, connectionLimit: 2, ssl: undefined });
   const cache = createCache<unknown>(agora);
@@ -132,9 +132,9 @@ export function createFonteMysqlDeBackups({
     return linhas as Linha[];
   };
 
-  // `tamanho_banco > 100`: o relatório legado descarta envios desse tamanho
-  // (banco vazio ou arquivo quebrado) — eles não contam como backup feito. A
-  // data sai formatada pelo MySQL para o driver não escolher um fuso por nós.
+  // `tamanho_banco > 100`: the legacy report discards uploads of that size
+  // (empty database or broken file); they do not count as a backup made. The
+  // date comes formatted by MySQL so the driver does not pick a time zone for us.
   const COLUNAS = `e.id, e.id_entidade, e.id_sistema,
              DATE_FORMAT(e.datahora_envio, '%Y-%m-%d %H:%i:%s') AS datahora_envio,
              e.tamanho_banco, e.corrompido, e.envio_ftp, e.erro_backup, e.erro_restore`;
@@ -167,9 +167,9 @@ export function createFonteMysqlDeBackups({
       return linhas.map(toEnvio);
     }) as Promise<EnvioAutom[]>;
 
-  // O histórico mostra o envio QUEBRADO também (é o que a infra confere), por
-  // isso nada de `tamanho_banco > 100` aqui, e traz as colunas que só ele usa:
-  // nome do arquivo, o computador de onde veio e a versão do app de backup.
+  // The history shows the BROKEN upload too (it is what infra checks), so
+  // no `tamanho_banco > 100` here, and it brings the columns only it uses:
+  // file name, the computer it came from and the backup app version.
   const COLUNAS_DO_HISTORICO = `e.id, e.id_entidade, e.id_sistema,
              DATE_FORMAT(e.datahora_envio, '%Y-%m-%d %H:%i:%s') AS datahora_envio,
              e.tamanho_banco, e.nome_arquivo, e.host, e.ip_externo, e.versao_backup,
@@ -228,7 +228,7 @@ export function createFonteMysqlDeBackups({
     async findHistorico({ entidade, sistema, agora: instante, dias }: ConsultaDoHistorico): Promise<EnvioDetalhado[]> {
       const codigoPorLegado = await lerCodigoPorLegado([entidade]);
       const codigo = entidade.legacyId === null ? undefined : codigoPorLegado.get(entidade.legacyId);
-      // Entidade que não existe no SAC desktop nunca mandou backup nenhum.
+      // An entity that does not exist in the desktop SAC never sent any backup.
       if (!codigo) return [];
 
       const desde = comoDataDoLegado(buildStaleSince(instante, dias, tz), tz);
@@ -251,21 +251,21 @@ export function createFonteMysqlDeBackups({
   };
 }
 
-/** Backup fora do ar não pode derrubar o painel: a lista volta vazia. */
+/** A backup source being down cannot take the panel down: the list comes back empty. */
 const semQuebrar = <T>(promessa: Promise<T[]>): Promise<T[]> =>
   promessa.catch((erro) => {
-    console.error("[painel-tv] backups do legado indisponíveis:", erro?.message ?? erro);
+    console.error("[painel-tv] legacy backups unavailable:", erro?.message ?? erro);
     return [];
   });
 
 /**
- * Qual fonte vale neste ambiente. Sem `LEGACY_BACKUP_DB_URL`, a vazia; falha de
- * conexão também cai na vazia, porque backup atrasado não pode derrubar o mapa.
+ * Which source applies in this environment. Without `LEGACY_BACKUP_DB_URL`, the empty one; a
+ * connection failure also falls back to the empty one, because an overdue backup cannot take the map down.
  */
 export function createFonteDeBackups(env: Record<string, string | undefined> = process.env): FonteDeBackups {
   const url = env.LEGACY_BACKUP_DB_URL?.trim();
   if (!url) return FONTE_VAZIA;
-  // Só o banco de DEV tem a intranet no mesmo servidor; em produção fica vazio.
+  // Only the DEV database has the intranet on the same server; in production it stays empty.
   const intranetDb = env.LEGACY_INTRANET_DB?.trim() || null;
   const fonte = createFonteMysqlDeBackups({ url, intranetDb, tz: env.LEGACY_BACKUP_TZ?.trim() || TZ_PADRAO });
   return {

@@ -5,16 +5,16 @@
  */
 
 /**
- * Rodapé das telas de autenticação.
+ * Footer of the authentication screens.
  *
- * A versão original trazia a prova social da Plane (Zerodha, Sony, Dolby,
- * Accenture) e "mais de 10.000 equipes" — clientes e números que não são nossos.
- * Ficou só a assinatura do produto.
+ * The original version carried Plane social proof (Zerodha, Sony, Dolby,
+ * Accenture) and "more than 10,000 teams" - customers and numbers that are not ours.
+ * Only the product signature remains.
  */
 export function AuthFooter() {
   return (
     <div className="flex flex-col items-center gap-2">
-      <span className="text-13 text-tertiary">Avião · Gestão de chamados e atendimento</span>
+      <span className="text-13 text-tertiary">Avião · Ticket and service management</span>
     </div>
   );
 }

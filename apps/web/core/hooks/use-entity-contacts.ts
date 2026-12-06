@@ -20,9 +20,9 @@ export const ENTITY_CONTACTS_KEY = (workspaceSlug: string, filters: TEntityConta
 export const ENTITY_CONTACT_TYPES_KEY = (workspaceSlug: string) => `ENTITY_CONTACT_TYPES_${workspaceSlug}`;
 
 /**
- * Contatos de um espaço, opcionalmente filtrados. A busca por nome/e-mail/
- * telefone é do servidor (o legado tem 2433 registros; filtrar no navegador
- * obrigaria a baixar todos).
+ * Contacts of a workspace, optionally filtered. The name/email/
+ * phone search is done by the server (the legacy has 2433 records; filtering in the browser
+ * would force downloading all of them).
  */
 export const useEntityContacts = (workspaceSlug: string | undefined, filters: TEntityContactFilters = {}) => {
   const key = workspaceSlug ? ENTITY_CONTACTS_KEY(workspaceSlug, filters) : null;
@@ -49,11 +49,11 @@ export const useEntityContacts = (workspaceSlug: string | undefined, filters: TE
 };
 
 /**
- * Uma página de contatos. É o que a tela de cadastro usa: com 2.433 registros,
- * a lista inteira na árvore trava a página a cada clique num dropdown.
+ * One page of contacts. It is what the registration screen uses: with 2,433 records,
+ * the whole list in the tree freezes the page on every click in a dropdown.
  *
- * `keepPreviousData` deixa a página atual no lugar enquanto a próxima chega —
- * sem isso a tabela pisca em branco a cada letra digitada na busca.
+ * `keepPreviousData` keeps the current page in place while the next one arrives —
+ * without it the table flashes blank on every letter typed in the search.
  */
 export const useEntityContactsPage = (
   workspaceSlug: string | undefined,
@@ -85,7 +85,7 @@ export const useEntityContactsPage = (
   };
 };
 
-/** Contatos de uma entidade — atalho do contrato, cache próprio. */
+/** Contacts of an entity — contract shortcut, own cache. */
 export const useEntityContactsOf = (workspaceSlug: string | undefined, entityId: string | null | undefined) => {
   const key = workspaceSlug && entityId ? `ENTITY_CONTACTS_OF_${workspaceSlug}_${entityId}` : null;
 
@@ -109,7 +109,7 @@ export const useEntityContactsOf = (workspaceSlug: string | undefined, entityId:
   };
 };
 
-/** Papéis (Prefeito, Secretário, Técnico T.I.) — lista curta e estável. */
+/** Roles (Mayor, Secretary, IT Technician) — short, stable list. */
 export const useEntityContactTypes = (workspaceSlug: string | undefined) => {
   const key = workspaceSlug ? ENTITY_CONTACT_TYPES_KEY(workspaceSlug) : null;
 
@@ -134,8 +134,8 @@ export const useEntityContactTypes = (workspaceSlug: string | undefined) => {
 };
 
 /**
- * Contatos com o mesmo telefone ou e-mail. É só aviso: quem cadastra decide se
- * é a mesma pessoa. Sem telefone nem e-mail, não consulta.
+ * Contacts with the same phone or email. It is only a warning: whoever registers decides whether
+ * it is the same person. Without a phone or email, it is not queried.
  */
 export const useContactDuplicates = (workspaceSlug: string | undefined, query: TContactDuplicateQuery) => {
   const hasCriteria = Boolean(query.phone || query.email);

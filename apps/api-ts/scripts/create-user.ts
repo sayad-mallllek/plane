@@ -1,8 +1,8 @@
 /**
- * Cria (ou atualiza) um usuário e o vincula a um workspace com o papel informado.
- * Útil para criar contas de teste/operacionais sem passar pelo fluxo de convite.
+ * Creates (or updates) a user and links them to a workspace with the given role.
+ * Useful to create test/operational accounts without going through the invite flow.
  *
- * Uso:
+ * Usage:
  *   DATABASE_URL=postgresql://... \
  *   USER_EMAIL=atendimento@quality.local \
  *   USER_PASSWORD=atendimento \
@@ -11,9 +11,9 @@
  *   WORKSPACE_SLUG=quality \
  *   bun run scripts/create-user.ts
  *
- * Papéis: 20=Admin, 18=Gestor de Projeto, 15=Membro, 12=TI, 8=Qualidade,
- *         6=Atendimento, 5=Convidado.
- * O papel no workspace é limitado a 15 (regra do próprio produto), exceto Admin.
+ * Roles: 20=Admin, 18=Project Manager, 15=Member, 12=IT, 8=Quality,
+ *        6=Service, 5=Guest.
+ * The workspace role is capped at 15 (the product's own rule), except Admin.
  */
 
 import {PrismaPg} from "@prisma/adapter-pg";
@@ -40,18 +40,18 @@ function usernameFrom(email: string): string {
 
 async function main() {
   if (!EMAIL) {
-    log("❌  Informe USER_EMAIL.");
+    log("❌  Provide USER_EMAIL.");
     process.exit(1);
   }
 
   const workspace = await prisma.workspace.findFirst({where: {slug: WORKSPACE_SLUG, deletedAt: null}});
   if (!workspace) {
-    log(`❌  Workspace '${WORKSPACE_SLUG}' não encontrado.`);
+    log(`❌  Workspace '${WORKSPACE_SLUG}' not found.`);
     process.exit(1);
   }
 
   const password = await Bun.password.hash(PASSWORD, {algorithm: "bcrypt", cost: 12});
-  // isPasswordAutoset=false impede que o seeder sobrescreva a senha definida aqui.
+  // isPasswordAutoset=false prevents the seeder from overwriting the password set here.
   const base = {
     password,
     isPasswordAutoset: false,
@@ -66,9 +66,9 @@ async function main() {
   const user = existing
     ? await prisma.user.update({where: {email: EMAIL}, data: base})
     : await prisma.user.create({data: {...base, email: EMAIL, username: usernameFrom(EMAIL), lastName: ""}});
-  log(`✅  Usuário ${existing ? "atualizado" : "criado"}: ${EMAIL} (${user.id})`);
+  log(`✅  User ${existing ? "updated" : "created"}: ${EMAIL} (${user.id})`);
 
-  // O papel de workspace é limitado a 15; papéis customizados abaixo disso permanecem.
+  // The workspace role is capped at 15; custom roles below that stay.
   const workspaceRole = ROLE >= 20 ? 20 : Math.min(ROLE, 15);
   const member = await prisma.workspaceMember.findFirst({
     where: {workspaceId: workspace.id, memberId: user.id},
@@ -83,7 +83,7 @@ async function main() {
       data: {workspaceId: workspace.id, memberId: user.id, role: workspaceRole, isActive: true},
     });
   }
-  log(`✅  Vinculado ao workspace ${WORKSPACE_SLUG} com papel ${workspaceRole}`);
+  log(`✅  Linked to workspace ${WORKSPACE_SLUG} with role ${workspaceRole}`);
 
   if (ALL_PROJECTS) {
     const projects = await prisma.project.findMany({
@@ -107,7 +107,7 @@ async function main() {
       }
       linked++;
     }
-    log(`✅  Vinculado a ${linked} projeto(s) com papel ${ROLE}`);
+    log(`✅  Linked to ${linked} project(s) with role ${ROLE}`);
   }
 
   await prisma.$disconnect();
@@ -116,6 +116,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error("[create-user] falhou:", e);
+  console.error("[create-user] failed:", e);
   process.exit(1);
 });

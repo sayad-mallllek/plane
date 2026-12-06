@@ -30,7 +30,7 @@ type Contexto = {
   goTo: (aba: AbaDoDisparo) => void;
 };
 
-/** Uma entrada por aba: aba nova = uma linha aqui. */
+/** One entry per tab: new tab = one line here. */
 const CONTEUDO_DA_ABA: Record<AbaDoDisparo, (c: Contexto) => ReactNode> = {
   mensagens: (c) => (
     <AbaMensagens
@@ -83,9 +83,9 @@ export const DisparoApp = observer(function DisparoApp({ slug }: { slug: string 
   const [mensagemId, setMensagemId] = useState("");
   const [execucaoId, setExecucaoId] = useState<string | null>(null);
 
-  if (carregandoPermissao || carregandoConfig) return <Aviso>Carregando…</Aviso>;
-  if (!can(ACAO_DO_DISPARO)) return <Aviso>Você não tem permissão para disparar mensagens.</Aviso>;
-  if (!config?.enabled) return <Aviso>O chat está desligado neste espaço.</Aviso>;
+  if (carregandoPermissao || carregandoConfig) return <Aviso>Loading…</Aviso>;
+  if (!can(ACAO_DO_DISPARO)) return <Aviso>You do not have permission to send bulk messages.</Aviso>;
+  if (!config?.enabled) return <Aviso>The chat is turned off in this workspace.</Aviso>;
 
   const contexto: Contexto = {
     slug,
@@ -103,7 +103,7 @@ export const DisparoApp = observer(function DisparoApp({ slug }: { slug: string 
         <Link
           href={`/${slug}/chat`}
           className="grid size-8 place-items-center rounded-lg border border-subtle text-secondary transition-colors hover:bg-layer-1 hover:text-primary"
-          title="Voltar ao atendimento"
+          title="Back to service"
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
@@ -111,8 +111,8 @@ export const DisparoApp = observer(function DisparoApp({ slug }: { slug: string 
           <Megaphone className="h-4 w-4" />
         </span>
         <div className="flex flex-col">
-          <span className="text-15 leading-tight font-semibold text-primary">Disparo de mensagens</span>
-          <span className="text-12 text-tertiary">Mensagens em massa pelo WhatsApp do espaço.</span>
+          <span className="text-15 leading-tight font-semibold text-primary">Bulk messaging</span>
+          <span className="text-12 text-tertiary">Mass messages through the workspace WhatsApp.</span>
         </div>
       </header>
       <nav className="flex gap-1 overflow-x-auto border-b border-subtle bg-surface-1 px-5 py-2.5">

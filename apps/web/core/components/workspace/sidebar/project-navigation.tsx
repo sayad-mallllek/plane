@@ -66,7 +66,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
       {
         i18n_key: "sidebar.work_items",
         key: "work_items",
-        name: "Chamados",
+        name: "Tickets",
         href: `/${workspaceSlug}/projects/${projectId}/issues`,
         icon: WorkItemsIcon,
         shouldRender: true,
@@ -111,7 +111,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
       {
         i18n_key: "sidebar.intake",
         key: "intake",
-        name: "Solicitações",
+        name: "Requests",
         href: `/${workspaceSlug}/projects/${projectId}/intake`,
         icon: IntakeIcon,
         shouldRender: project?.inbox_view ?? false,
@@ -161,7 +161,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
   return (
     <>
       {navigationItemsMemo.map((item) => {
-        // Abas de leitura: todo membro do sistema vê as que estão ligadas nos recursos.
+        // Read-only tabs: every system member sees the ones enabled in the features.
         if (!item.shouldRender) return;
 
         const shouldShowCount = item.key === "intake" && (project.intake_count ?? 0) > 0;

@@ -33,7 +33,7 @@ export const getFavoriteItemIcon = (type: string, logo?: TLogoProps) => {
 };
 
 export const generateFavoriteItemLink = (workspaceSlug: string, favorite: IFavorite) => {
-  // Página sem sistema é da wiki; a de sistema abre no sistema (fonte única: getPaginaPath).
+  // A page without a system belongs to the wiki; a system page opens in the system (single source: getPaginaPath).
   if (favorite.entity_type === "page")
     return getPaginaPath({
       workspaceSlug,

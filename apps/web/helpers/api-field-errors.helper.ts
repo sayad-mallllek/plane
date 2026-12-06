@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-/** Erro de escrita da API: `detail` para o aviso e `errors` para os campos. */
+/** API write error: `detail` for the notice and `errors` for the fields. */
 export type TApiError = {
   detail?: string;
   errors?: { path: string; message: string }[];
@@ -13,9 +13,9 @@ export type TApiError = {
 export type TSetFieldError = (path: string, message: string) => void;
 
 /**
- * Coloca cada erro da API no campo de mesmo nome e devolve a mensagem geral
- * para o aviso. O campo recusado pode estar fora da vista; o aviso diz o que
- * aconteceu e o campo diz onde.
+ * Puts each API error on the field of the same name and returns the general message
+ * for the notice. The rejected field may be out of view; the notice says what
+ * happened and the field says where.
  */
 export function applyApiFieldErrors(
   error: unknown,

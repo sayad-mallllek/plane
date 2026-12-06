@@ -3,8 +3,8 @@ import type { TRoleAction } from "@/services/roles.service";
 export type TActionGroup = { label: string; actions: TRoleAction[] };
 
 /**
- * Agrupa o catálogo do backend pelo `group` de cada ação, na ordem em que ele
- * chega. Ação nova registrada no backend aparece aqui sozinha, no grupo dela.
+ * Groups the backend catalog by the `group` of each action, in the order it
+ * arrives. A new action registered in the backend shows up here by itself, in its group.
  */
 export const groupActionCatalog = (catalog: TRoleAction[]): TActionGroup[] =>
   catalog.reduce<TActionGroup[]>((grupos, acao) => {

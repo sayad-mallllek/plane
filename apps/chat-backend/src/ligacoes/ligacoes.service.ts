@@ -1,10 +1,10 @@
 /**
- * Registro de ligações do FreePBX dentro do atendimento.
+ * FreePBX call logging inside the support flow.
  *
- * A ligação é uma `ChatSession` com `channel = "phone"` mais a linha de
- * `chat_ligacoes`. O PBX a registra por token de serviço; o atendente assume,
- * conclui (sistema, descrição e, se não foi detectado, quem ligou) e pode
- * vincular o chamado aberto a partir dela. Ver .claude/ligacoes-freepbx.md.
+ * A call is a `ChatSession` with `channel = "phone"` plus the
+ * `chat_ligacoes` row. The PBX registers it via a service token; the agent takes it over,
+ * completes it (system, description and, if not detected, who called) and can
+ * link the ticket opened from it. See .claude/ligacoes-freepbx.md.
  */
 
 import { CHAT_AUDIT_ACTIONS, recordChatAudit } from "@/audit";
@@ -48,7 +48,7 @@ import { sendToSession, sendToUser, sendToWorkspace } from "@/ws/hub";
 
 export type Atendente = { id: string };
 
-// ── Entrada do PBX ────────────────────────────────────────────────────────────
+// ── PBX input ─────────────────────────────────────────────────────────────────
 
 async function requireServiceToken(slug: string, headers: Record<string, string | undefined>) {
   const token = readServiceToken(headers);
@@ -57,7 +57,7 @@ async function requireServiceToken(slug: string, headers: Record<string, string 
   throw new TokenDeServicoInvalidoError();
 }
 
-/** Ramal mapeado para alguém que (ainda) atende no chat; senão, ninguém. */
+/** Extension mapped to someone who (still) serves in the chat; otherwise, nobody. */
 async function findAtendenteDoRamal(slug: string, extension: string | null): Promise<string | null> {
   if (!extension) return null;
   const ramal = await dao.findRamal(slug, extension);
@@ -67,8 +67,8 @@ async function findAtendenteDoRamal(slug: string, extension: string | null): Pro
 
 const EVENTO_POR_STATUS: Record<LigacaoStatus, (l: LigacaoRecebida) => string> = {
   answered: (l) =>
-    `Ligação recebida${l.caller ? ` de ${l.caller}` : ""}${l.extension ? ` no ramal ${l.extension}` : ""}.`,
-  missed: (l) => `Ligação não atendida${l.caller ? ` de ${l.caller}` : ""}.`,
+    `Call received${l.caller ? ` from ${l.caller}` : ""}${l.extension ? ` on extension ${l.extension}` : ""}.`,
+  missed: (l) => `Missed call${l.caller ? ` from ${l.caller}` : ""}.`,
 };
 
 async function readRegistrada(slug: string, sessionId: string) {
@@ -77,7 +77,7 @@ async function readRegistrada(slug: string, sessionId: string) {
   return sessao;
 }
 
-/** Reenvio do mesmo call_id: o PBX completa fim, duração e gravação. */
+/** Resend of the same call_id: the PBX completes end, duration and recording. */
 async function updateFromPbx(slug: string, ligacaoId: string, sessionId: string, l: LigacaoRecebida) {
   await dao.updateLigacao(ligacaoId, {
     ...(l.endedAt ? { endedAt: l.endedAt } : {}),
@@ -128,7 +128,7 @@ async function createFromPbx(slug: string, l: LigacaoRecebida) {
 function notifyAtendente(slug: string, sessionId: string, atendenteId: string | null, protocol: string) {
   if (!atendenteId) return;
   sendToUser(atendenteId, { type: "session.assigned", session_id: sessionId });
-  // LGPD: a partir daqui este atendente tem acesso ao registro da ligação.
+  // LGPD: from here on this agent has access to the call record.
   recordChatAudit({
     workspaceSlug: slug,
     sessionId,
@@ -141,9 +141,9 @@ function notifyAtendente(slug: string, sessionId: string, atendenteId: string | 
 const isUniqueViolation = (e: unknown): boolean => (e as { code?: string })?.code === "P2002";
 
 /**
- * Idempotente pelo `call_id`: o primeiro envio cria (201); os seguintes
- * completam o registro (200). Dois envios simultâneos do mesmo call_id caem no
- * índice único e o perdedor vira atualização.
+ * Idempotent by `call_id`: the first send creates (201); later ones
+ * complete the record (200). Two simultaneous sends of the same call_id hit the
+ * unique index and the loser becomes an update.
  */
 export async function registerLigacao(slug: string, headers: Record<string, string | undefined>, body: unknown) {
   await requireServiceToken(slug, headers);
@@ -165,9 +165,9 @@ export async function registerLigacao(slug: string, headers: Record<string, stri
 // ── Atendente ─────────────────────────────────────────────────────────────────
 
 /**
- * Mesma regra da lista de atendimentos: quem tem `chat.ver_todas` vê as dos
- * outros; o atendente, o que é dele. Ligação sem ninguém fica aberta a quem
- * atende, para assumir.
+ * Same rule as the conversation list: whoever has `chat.ver_todas` sees others';
+ * the agent sees their own. A call with nobody stays open to whoever
+ * serves, to take over.
  */
 async function requireLigacaoAcessivel(slug: string, sessionId: string, atendente: Atendente) {
   const sessao = await readRegistrada(slug, sessionId);
@@ -203,13 +203,13 @@ export async function assumeLigacao(slug: string, sessionId: string, atendente: 
 async function requireProjeto(slug: string, projectId: string) {
   const projeto = await dao.findProjetoDoEspaco(slug, projectId);
   if (projeto) return projeto;
-  throw new CamposInvalidosError([{ path: "project_id", message: "Sistema não encontrado." }]);
+  throw new CamposInvalidosError([{ path: "project_id", message: "System not found." }]);
 }
 
 /**
- * Conclui a ligação: classifica o sistema, grava o que o cliente pediu, cadastra
- * quem ligou quando o telefone não identificou, e encerra. Ligação sem atendente
- * passa a ser de quem concluiu (é quem responde por ela no relatório).
+ * Completes the call: classifies the system, stores what the customer asked, registers
+ * who called when the phone did not identify them, and closes. A call without an agent
+ * becomes that of whoever completed it (they answer for it in the report).
  */
 export async function concludeLigacao(slug: string, sessionId: string, atendente: Atendente, body: unknown) {
   const sessao = await requireLigacaoAcessivel(slug, sessionId, atendente);
@@ -240,7 +240,7 @@ export async function concludeLigacao(slug: string, sessionId: string, atendente
     sessionId,
     sender: "system",
     type: "event",
-    text: `Ligação concluída por ${await attendantName(atendente.id)}.`,
+    text: `Call completed by ${await attendantName(atendente.id)}.`,
   });
   sendToSession(sessionId, { type: "session.closed", session_id: sessionId, protocol: sessao.protocol });
   recordChatAudit({
@@ -253,7 +253,7 @@ export async function concludeLigacao(slug: string, sessionId: string, atendente
   return readLigacaoDetalhe(slug, sessionId, atendente);
 }
 
-/** O front cria o chamado pela rota do api-ts e informa aqui qual foi. */
+/** The front creates the ticket via the api-ts route and reports here which one it was. */
 export async function linkChamado(slug: string, sessionId: string, atendente: Atendente, body: unknown) {
   const sessao = await requireLigacaoAcessivel(slug, sessionId, atendente);
   const pedido = requireValid(parseChamado(body));
@@ -270,17 +270,17 @@ export async function linkChamado(slug: string, sessionId: string, atendente: At
     sessionId,
     sender: "system",
     type: "event",
-    text: `Chamado ${chamado.label} vinculado à ligação.`,
+    text: `Ticket ${chamado.label} linked to the call.`,
   });
   return readLigacaoDetalhe(slug, sessionId, atendente);
 }
 
-// ── Histórico do cliente ──────────────────────────────────────────────────────
+// ── Customer history ──────────────────────────────────────────────────────────
 
 /**
- * Conversas e ligações da mesma pessoa, da mais nova para a mais antiga. Só o
- * resumo (canal, sistema, quem atendeu, descrição da ligação): o conteúdo das
- * conversas continua na transcrição de cada uma.
+ * Conversations and calls of the same person, newest to oldest. Only the
+ * summary (channel, system, who served, call description): the content of the
+ * conversations stays in each one's transcript.
  */
 export async function readHistoricoDoCliente(slug: string, sessionId: string) {
   const sessao = await dao.findSessaoComLigacao(slug, sessionId);
@@ -299,7 +299,7 @@ export async function readHistoricoDoCliente(slug: string, sessionId: string) {
   return { results };
 }
 
-// ── Relatório ─────────────────────────────────────────────────────────────────
+// ── Report ────────────────────────────────────────────────────────────────────
 
 export async function readRelatorioDeLigacoes(slug: string, days: number) {
   const sessoes = await dao.findLigacoesDoPeriodo(slug, new Date(Date.now() - days * 86_400_000));
@@ -321,7 +321,7 @@ export async function readRelatorioDeLigacoes(slug: string, days: number) {
     })
   );
   const by_attendant = await Promise.all(
-    relatorio.by_attendant.map(async (a) => ({ ...a, name: a.id ? await attendantName(a.id) : "Sem atendente" }))
+    relatorio.by_attendant.map(async (a) => ({ ...a, name: a.id ? await attendantName(a.id) : "No agent" }))
   );
   return { days, ...relatorio, by_attendant };
 }

@@ -1,8 +1,8 @@
 // Rotas de congelamento.
-//  - Entidade do espaço: ação `entity.freeze`.
-//  - Membro do espaço (só o vínculo com este espaço): ação `workspace.members`.
-//  - Conta inteira: só admin da instância, fora de qualquer espaço.
-// Qualquer membro do espaço consulta o histórico da entidade e do vínculo.
+//  - Workspace entity: action `entity.freeze`.
+//  - Workspace member (only the link to this workspace): action `workspace.members`.
+//  - Whole account: instance admin only, outside any workspace.
+// Any workspace member can view the entity and link history.
 
 import { Elysia } from "elysia";
 import { authPlugin, type AuthUser } from "@middleware/auth";
@@ -78,9 +78,9 @@ async function findAccountFreezeDto(userId: string) {
 }
 
 /**
- * Membros congelados neste espaço. A lista comum de membros esconde o vínculo
- * inativo (para não aparecer em seletor de responsável); esta é a que a tela
- * de membros usa para mostrar o motivo e oferecer o descongelamento.
+ * Frozen members in this workspace. The regular member list hides the inactive
+ * link (so it does not show up in an assignee picker); this is the one the
+ * members screen uses to show the reason and offer unfreezing.
  */
 async function listFrozenMembers(slug: string, userId: string) {
   const ws = await getWorkspaceOrFail(slug);
@@ -93,9 +93,9 @@ async function listFrozenMembers(slug: string, userId: string) {
   return Promise.all(members.map((m) => findMemberFreezeDto(ws.id, m.memberId)));
 }
 
-// ── Espaço (entidade e vínculo) ───────────────────────────────────────────────
+// ── Workspace (entity and link) ───────────────────────────────────────────────
 
-// Ação exigida, entidade da trilha e o que a rota devolve, por tipo de alvo.
+// Required action, trail entity and what the route returns, by target type.
 const WORKSPACE_SUBJECTS: Record<
   WorkspaceKind,
   { action: EProjectAction; auditEntity: string; load: (workspaceId: string, id: string) => Promise<unknown> }
@@ -140,13 +140,13 @@ async function readWorkspaceHistory(kind: WorkspaceKind, slug: string, subjectId
   return listFreezeEvents(ws.id, kind, subjectId);
 }
 
-// ── Conta (instância) ─────────────────────────────────────────────────────────
+// ── Account (instance) ─────────────────────────────────────────────────────────
 
 function requireInstanceAdmin(user: AuthUser) {
-  if (!user.isInstanceAdmin) throw { status: 403, message: "Só o administrador da instância congela a conta." };
+  if (!user.isInstanceAdmin) throw { status: 403, message: "Only the instance admin can freeze the account." };
 }
 
-/** A trilha é por espaço: o congelamento da conta entra na de cada espaço da pessoa. */
+/** The trail is per workspace: freezing the account is recorded in each of the person's workspaces. */
 async function auditAccountOperation(userId: string, action: string, actor: AuthUser, headers: Headers) {
   const memberships = await prisma.workspaceMember.findMany({
     where: { memberId: userId, deletedAt: null },

@@ -2,7 +2,7 @@ import { cn } from "@plane/utils";
 
 type Props = { className?: string };
 
-/** A etiqueta do chamado devolvido à Qualidade: reaberto ou "Não atendido". */
+/** The label of the ticket returned to Quality: reopened or "Not served". */
 export function EtiquetaDevolvido({ className }: Props) {
   return (
     <span
@@ -11,7 +11,7 @@ export function EtiquetaDevolvido({ className }: Props) {
         className
       )}
     >
-      Devolvido
+      Returned
     </span>
   );
 }

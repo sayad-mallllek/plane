@@ -9,7 +9,7 @@
 import { PhoneCall } from "lucide-react";
 import { CANAL_FILTROS } from "@/components/chat/ligacoes/ligacao-helpers";
 
-/** Filtro por tipo na lista de atendimentos: todos, conversas ou ligações. */
+/** Filter by type in the service list: all, conversations or calls. */
 export function FiltroDeCanal({ value, onChange }: { value: string; onChange: (canal: string) => void }) {
   return (
     <div className="mx-3 mb-2 flex gap-0.5 rounded-lg bg-layer-2 p-0.5">
@@ -28,12 +28,12 @@ export function FiltroDeCanal({ value, onChange }: { value: string; onChange: (c
   );
 }
 
-/** Marca de ligação na lista, ao lado do status. */
+/** Mark of a call in the list, next to the status. */
 export function MarcaDeLigacao() {
   return (
     <span className="flex items-center gap-0.5 text-10 text-tertiary">
       <PhoneCall className="h-2.5 w-2.5" />
-      Ligação
+      Call
     </span>
   );
 }

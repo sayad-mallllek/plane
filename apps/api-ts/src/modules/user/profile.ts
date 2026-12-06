@@ -1,5 +1,5 @@
-// Campos de perfil que vieram da intranet (telefone, celular, aniversário e
-// apelido): leitura do corpo com validação que volta para o campo.
+// Profile fields that came from the intranet (phone, mobile, birthday and
+// nickname): reads the body with validation that points back to the field.
 
 import { createFieldError } from "@utils/field-error";
 
@@ -13,19 +13,19 @@ const TEXT_LIMITS: Record<string, [string, number]> = {
 
 function readLimitedText(path: string, value: unknown, max: number): string | null {
   const text = String(value ?? "").trim();
-  if (text.length > max) throw createFieldError(path, `Use até ${max} caracteres.`);
+  if (text.length > max) throw createFieldError(path, `Use up to ${max} characters.`);
   return text || null;
 }
 
-/** Data do calendário (sem hora). Recusa 31/02 e datas no futuro. */
+/** Calendar date (no time). Rejects 31/02 and future dates. */
 export function readBirthDate(value: unknown): Date | null {
   const text = String(value ?? "").trim();
   if (!text) return null;
   const match = DATE_RE.exec(text);
   const date = match ? new Date(`${text}T00:00:00Z`) : null;
   const isSameDay = date?.toISOString().slice(0, 10) === text;
-  if (!date || !isSameDay) throw createFieldError("birth_date", "Informe uma data válida.");
-  if (date.getTime() > Date.now()) throw createFieldError("birth_date", "A data não pode estar no futuro.");
+  if (!date || !isSameDay) throw createFieldError("birth_date", "Enter a valid date.");
+  if (date.getTime() > Date.now()) throw createFieldError("birth_date", "The date cannot be in the future.");
   return date;
 }
 
@@ -42,7 +42,7 @@ export function buildProfileDto(u: any) {
   return {
     phone: u.phone ?? null,
     mobile_phone: u.mobilePhone ?? null,
-    // O tipo IUser do frontend já tinha `mobile_number`; os dois apontam para o mesmo dado.
+    // The frontend IUser type already had `mobile_number`; both point to the same data.
     mobile_number: u.mobilePhone ?? null,
     birth_date: u.birthDate ? new Date(u.birthDate).toISOString().slice(0, 10) : null,
     nickname: u.nickname ?? null,

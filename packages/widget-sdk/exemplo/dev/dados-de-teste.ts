@@ -1,6 +1,6 @@
 /**
- * Respostas falsas do gateway para desenvolver sem a plataforma. Mude à vontade:
- * cada chave é a rota depois de /api/v1/widget-sdk.
+ * Fake gateway responses to develop without the platform. Change freely:
+ * each key is the route after /api/v1/widget-sdk.
  */
 const agora = new Date().toISOString();
 
@@ -23,7 +23,7 @@ const chamado = (sequencia: number, nome: string, etapa: string) => ({
 const ROTAS: Record<string, unknown> = {
   "/users/me": {
     id: "pessoa-1",
-    email: "ana@empresa.com.br",
+    email: "ana@company.com",
     display_name: "ana",
     first_name: "Ana",
     last_name: "Souza",
@@ -38,9 +38,9 @@ const ROTAS: Record<string, unknown> = {
   },
   "/worker-items": {
     data: [
-      chamado(42, "Erro ao emitir guia de recolhimento", "Em atendimento"),
-      chamado(41, "Importação do SPED parou no meio", "Em atendimento"),
-      chamado(39, "Dúvida sobre o fechamento da folha", "Aguardando cliente"),
+      chamado(42, "Error issuing payment slip", "In service"),
+      chamado(41, "SPED import stopped midway", "In service"),
+      chamado(39, "Question about payroll closing", "Waiting for client"),
     ],
     page: 0,
     total: 3,

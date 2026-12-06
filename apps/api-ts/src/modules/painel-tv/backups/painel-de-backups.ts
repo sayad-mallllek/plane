@@ -1,14 +1,14 @@
 /**
- * Painel de TV dos backups, no formato do relatório legado
- * (`siteintranet/backup/relatorio_backup.php`): quem está sem backup há mais de
- * N dias e, para quem enviou, cada backup com os sinalizadores de banco, FTP,
- * erro de backup e erro de restauração.
+ * Backups TV panel, in the format of the legacy report
+ * (`siteintranet/backup/relatorio_backup.php`): who has had no backup for more than
+ * N days and, for those who sent one, each backup with the database, FTP,
+ * backup error and restore error flags.
  *
- * Só os quatro sistemas que fazem backup no relatório: Contabilidade (1), ARH
- * (3), SIART (4) e Integração (8) — o grupo do banco de integração já chega
- * normalizado como 8 (`legado.ts`).
+ * Only the four systems that make backups in the report: Contabilidade (1), ARH
+ * (3), SIART (4) and Integração (8); the integration database group already arrives
+ * normalized as 8 (`legado.ts`).
  *
- * Puro: entidades, envios e atrasos entram prontos.
+ * Pure: entities, uploads and overdue items come in ready.
  */
 
 import { ENTIDADES_FORA_DO_BACKUP } from "@modules/painel-tv/backups/legado";
@@ -21,12 +21,12 @@ const DIA_MS = 86_400_000;
 
 export type EntidadeDoBackup = {
   id: string;
-  /** Código no SAC desktop; sem ele a entidade não existe para o backup. */
+  /** Code in the desktop SAC; without it the entity does not exist for backups. */
   codigo: number | null;
   nome: string;
   cidade: string | null;
   uf: string | null;
-  /** Data de liberação/expiração do SAC; ainda sem fonte aqui (ver .claude/paineis-tv.md). */
+  /** SAC release/expiry date; still no source here (see .claude/paineis-tv.md). */
   expiraEm: string | null;
 };
 
@@ -46,7 +46,7 @@ const UNIDADES: { limite: number; divisor: number; sufixo: string }[] = [
   { limite: Number.MAX_SAFE_INTEGER, divisor: 1_073_741_824, sufixo: "GB" },
 ];
 
-/** "5 MB", como o relatório legado escreve. */
+/** "5 MB", as the legacy report writes it. */
 export function formatTamanho(bytes: number): string {
   const unidade = UNIDADES.find((u) => bytes < u.limite) ?? UNIDADES[UNIDADES.length - 1]!;
   const valor = Math.round((bytes / unidade.divisor) * 100) / 100;
@@ -56,7 +56,7 @@ export function formatTamanho(bytes: number): string {
 const diasDesde = (instante: string | null, agora: Date): number | null =>
   instante === null ? null : Math.max(0, Math.floor((agora.getTime() - new Date(instante).getTime()) / DIA_MS));
 
-/** Verde no legado: banco íntegro, FTP enviado e nenhum erro. */
+/** Green in the legacy: database intact, FTP sent and no error. */
 const isEnvioOk = (envio: EnvioDeBackup) =>
   envio.corrompido === 0 && envio.envioFtp && !envio.erroBackup && !envio.erroRestore;
 
@@ -76,8 +76,8 @@ const serializeEnvio = (envio: EnvioDeBackup) => ({
 const readUf = (entidade: EntidadeDoBackup) => (entidade.uf ?? "").trim().toUpperCase();
 
 export function buildPainelDeBackups({ entidades, envios, atrasados, agora, dias, uf }: Entrada) {
-  // Sem código no SAC não há backup; e a lista fixa do relatório legado
-  // (Quality, entidades de teste) fica fora do painel inteiro.
+  // Without a SAC code there is no backup; and the fixed list of the legacy report
+  // (Quality, test entities) stays out of the whole panel.
   const doSac = entidades.filter((e) => e.codigo !== null && !ENTIDADES_FORA_DO_BACKUP.has(String(e.codigo)));
   const ufs = [...new Set(doSac.map(readUf).filter(Boolean))].toSorted();
   const filtro = (uf ?? "").trim().toUpperCase();
@@ -87,7 +87,7 @@ export function buildPainelDeBackups({ entidades, envios, atrasados, agora, dias
   const porEntidade = new Map<string, EnvioDeBackup[]>();
   for (const envio of doPainel) porEntidade.set(envio.entityId, [...(porEntidade.get(envio.entityId) ?? []), envio]);
 
-  // O "último backup" de quem ficou de fora é o mais recente entre os sistemas.
+  // The "last backup" of whoever was left out is the most recent among the systems.
   const ultimoPorEntidade = new Map<string, string | null>();
   for (const atrasado of atrasados) {
     const atual = ultimoPorEntidade.get(atrasado.entityId) ?? null;
@@ -96,8 +96,8 @@ export function buildPainelDeBackups({ entidades, envios, atrasados, agora, dias
     }
   }
 
-  // Quem nunca enviou nada nos quatro sistemas não faz backup (câmara sem
-  // sistema, entidade só de contrato): não é atraso, só entra na contagem.
+  // Whoever never sent anything in the four systems does not make backups (a council with no
+  // system, a contract-only entity): it is not overdue, it only enters the count.
   const naoFazemBackup = escolhidas.filter((e) => !porEntidade.has(e.id) && !ultimoPorEntidade.has(e.id));
 
   const semBackup = escolhidas

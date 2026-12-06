@@ -1,7 +1,7 @@
 /**
- * Páginas da wiki do espaço de trabalho (sem sistema). A API é a mesma árvore
- * de rotas das páginas de sistema, sem o projeto no caminho, mais as rotas que
- * só a wiki tem (`/wiki/pages/` e `/wiki/search/`).
+ * Workspace wiki pages (without a system). The API is the same route tree
+ * as system pages, without the project in the path, plus the routes that
+ * only the wiki has (`/wiki/pages/` and `/wiki/search/`).
  */
 import { API_BASE_URL } from "@plane/constants";
 import type { TDocumentPayload, TPage, TPageVersion, TWikiSearchResult } from "@plane/types";
@@ -24,7 +24,7 @@ export class WorkspacePageService extends APIService {
       });
   }
 
-  /** A wiki inteira em lista simples (`parent_id`, `sort_order`): a tela monta a árvore. */
+  /** The whole wiki as a flat list (`parent_id`, `sort_order`): the screen builds the tree. */
   async fetchTree(workspaceSlug: string): Promise<TPage[]> {
     return this.unwrap(this.get(`${this.base(workspaceSlug)}/wiki/pages/`));
   }

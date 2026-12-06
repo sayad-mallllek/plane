@@ -1,4 +1,4 @@
-/** Erros tipados do mural: a rota decide o status por `instanceof`, nunca pelo texto. */
+/** Typed message board errors: the route decides the status by `instanceof`, never by the text. */
 import type { MuralFieldError } from "@modules/mural/mural.rules";
 
 export class MuralError extends Error {
@@ -13,13 +13,13 @@ export class MuralError extends Error {
 
 export class MuralNotFoundError extends MuralError {
   constructor() {
-    super("Recado não encontrado.", 404);
+    super("Message not found.", 404);
   }
 }
 
-/** Corpo recusado: cada item volta para o campo do formulário. */
+/** Rejected body: each item goes back to the form field. */
 export class MuralValidationError extends MuralError {
   constructor(readonly errors: MuralFieldError[]) {
-    super("Revise os campos do recado.", 400);
+    super("Review the message fields.", 400);
   }
 }

@@ -1,7 +1,7 @@
 /**
- * Depois de recusar: o motivo vira comentário no chamado e quem abriu a
- * solicitação recebe no sino. Antes a recusa era silenciosa e o atendimento
- * não sabia o que responder ao cliente.
+ * After refusing: the reason becomes a comment on the ticket and whoever opened the
+ * request is notified in the bell. Refusal used to be silent and Service
+ * did not know what to tell the customer.
  */
 import prisma from "@db";
 import type { MotivoEscrito } from "@modules/solicitacao/motivo-escrito.rules";
@@ -12,7 +12,7 @@ import { publishRealtime } from "@utils/realtime";
 
 type Recusa = { workspaceId: string; projectId: string; issueId: string; actorId: string; motivo: MotivoEscrito };
 
-/** Quem abriu: o registro da triagem guarda; solicitação antiga só tem o criador do chamado. */
+/** Who opened it: the triage record stores it; an old request only has the ticket creator. */
 const findQuemAbriu = async (issueId: string): Promise<string | null> => {
   const [triagem, chamado] = await Promise.all([
     prisma.intakeIssue.findFirst({ where: { issueId, deletedAt: null }, select: { createdById: true } }),

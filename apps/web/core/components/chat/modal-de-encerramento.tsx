@@ -36,34 +36,34 @@ type Props = {
     entity_id?: string | null;
   };
   workspaceSlug: string;
-  /** Endereço do chat-backend: de lá vem o catálogo de motivos. */
+  /** Chat-backend address: the reasons catalog comes from there. */
   apiUrl: string;
   projetos: { value: string; label: string }[];
   onConfirmar: (dados: DadosDoEncerramento) => void;
   onCancelar: () => void;
-  /** Enquanto o encerramento está indo ao servidor. */
+  /** While the closing is going to the server. */
   enviando?: boolean;
 };
 
-/** Nada de buscar a base inteira a cada tecla: duas letras já filtram bem. */
+/** No searching the whole database on every keystroke: two letters already filter well. */
 const MINIMO_PARA_BUSCAR = 2;
 
 const CAIXA =
   "w-full rounded-md border border-subtle bg-surface-2 px-3 py-2 text-13 text-primary outline-none focus:border-accent-strong";
 
 /**
- * Encerramento do atendimento: classifica o sistema e diz quem era o cliente.
+ * Service closing: classifies the system and says who the customer was.
  *
- * Reproduz o que o SAC antigo fazia — escolher o sistema do suporte e, se a
- * pessoa não estivesse cadastrada, cadastrá-la na hora, sem sair da tela. Sem
- * isso o atendimento fecha sem dizer sobre o que era e o cliente fica anônimo
- * para sempre, porque depois ninguém volta para completar.
+ * Reproduces what the old service desk did — pick the support system and, if the
+ * person was not registered, register them on the spot, without leaving the screen. Without
+ * this the service closes without saying what it was about and the customer stays anonymous
+ * forever, because afterwards nobody comes back to complete it.
  *
- * O contato é o MESMO cadastro do resto do sistema (entidades, visita técnica):
- * quem o chat identificou pelo telefone é quem aparece aqui já selecionado.
+ * The contact is the SAME registry as the rest of the system (entities, technical visit):
+ * whoever the bot identified by phone is who shows up here already selected.
  *
- * O sistema só é pedido quando a conversa ainda não virou solicitação: nesse
- * caso ela já carrega o projeto e perguntar de novo seria retrabalho.
+ * The system is only requested when the conversation has not yet become a request: in that
+ * case it already carries the project and asking again would be rework.
  */
 export function ModalDeEncerramento({
   sessao,
@@ -76,7 +76,7 @@ export function ModalDeEncerramento({
 }: Props) {
   const precisaDeProjeto = !sessao.project_id;
   const [projeto, setProjeto] = useState("");
-  // Classificação do SAC: entidade (obrigatória), tipo do motivo, funcionalidade e observação.
+  // Service desk classification: entity (required), reason type, feature and note.
   const [entidade, setEntidade] = useState(sessao.entity_id ?? sessao.contact_entity_id ?? "");
   const [motivo, setMotivo] = useState("");
   const [modulo, setModulo] = useState("");
@@ -84,7 +84,7 @@ export function ModalDeEncerramento({
   const { entities } = useEntities(workspaceSlug);
   const { motivos } = useChatMotivos(apiUrl, workspaceSlug);
   const { modulos } = useModulosDoSistema(workspaceSlug, projeto || sessao.project_id);
-  // Já busca pelo e-mail que o cliente informou: se ele tem cadastro, aparece para vincular.
+  // Already searches by the e-mail the customer gave: if they have a record, it shows up to link.
   const [busca, setBusca] = useState(sessao.client_email ?? "");
   const [contatoId, setContatoId] = useState(sessao.entity_contact_id ?? "");
   const [contatoEscolhido, setContatoEscolhido] = useState<TEntityContact | null>(null);
@@ -101,7 +101,7 @@ export function ModalDeEncerramento({
     setContatoId(contato.id);
     setContatoEscolhido(contato);
     setBusca("");
-    // O contato é de uma entidade: já preenche, o atendente só troca se precisar.
+    // The contact belongs to an entity: already fills it in, the agent only changes it if needed.
     if (contato.entity_id && !entidade) setEntidade(contato.entity_id);
   };
 
@@ -126,15 +126,15 @@ export function ModalDeEncerramento({
     });
 
   const pendencia = [
-    [precisaDeProjeto && !projeto, "Escolha o sistema atendido."],
-    [!entidade, "Escolha a entidade."],
-    [!motivo, "Escolha o motivo."],
+    [precisaDeProjeto && !projeto, "Choose the served system."],
+    [!entidade, "Choose the entity."],
+    [!motivo, "Choose the reason."],
   ].find(([falta]) => falta)?.[1] as string | undefined;
   const opcoesDeEntidade = (entities ?? []).map((e) => ({ value: e.id, label: e.name }));
   const opcoesDeMotivo = motivos.map((m) => ({ value: m.label, label: m.label }));
 
-  // Quem o bot identificou pelo telefone chega sem o registro carregado: o nome
-  // do atendimento é o do próprio contato, e serve para mostrar a escolha.
+  // Whoever the bot identified by phone arrives without the record loaded: the name
+  // of the service is the contact's own, and serves to show the choice.
   const nomeDoContato = contatoEscolhido?.name ?? (contatoId ? sessao.client_name : null);
   const descricao = contatoEscolhido ? descricaoDoContato(contatoEscolhido) : (sessao.client_phone ?? "");
 
@@ -152,79 +152,79 @@ export function ModalDeEncerramento({
           aria-modal="true"
           onKeyDown={(e) => e.key === "Escape" && onCancelar()}
         >
-          <h2 className="text-15 font-semibold text-primary">Encerrar atendimento</h2>
+          <h2 className="text-15 font-semibold text-primary">End conversation</h2>
           <p className="mt-1 text-12 text-secondary">
-            Protocolo {sessao.protocol}. O cliente recebe a mensagem de encerramento e a pesquisa de satisfação.
+            Protocol {sessao.protocol}. The customer receives the closing message and the satisfaction survey.
           </p>
 
           <div className="mt-4 space-y-4">
             {precisaDeProjeto ? (
               <div>
-                <p className="mb-1 block text-12 font-medium text-secondary">Sistema atendido</p>
+                <p className="mb-1 block text-12 font-medium text-secondary">Served system</p>
                 <SelectPesquisavel
                   value={projeto}
                   onChange={escolherProjeto}
                   opcoes={projetos}
-                  placeholder="Selecione o sistema"
-                  searchPlaceholder="Buscar sistema"
+                  placeholder="Select the system"
+                  searchPlaceholder="Search system"
                 />
               </div>
             ) : (
               <p className="rounded-md border border-subtle bg-layer-1 px-3 py-2 text-12 text-secondary">
-                Já classificado como{" "}
+                Already classified as{" "}
                 <strong className="text-primary">{sessao.project_name ?? sessao.project_identifier}</strong>.
               </p>
             )}
 
             <div>
-              <p className="mb-1 block text-12 font-medium text-secondary">Entidade</p>
+              <p className="mb-1 block text-12 font-medium text-secondary">Entity</p>
               <SelectPesquisavel
                 value={entidade}
                 onChange={setEntidade}
                 opcoes={opcoesDeEntidade}
-                placeholder="Selecione a entidade"
-                searchPlaceholder="Buscar entidade"
+                placeholder="Select the entity"
+                searchPlaceholder="Search entity"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <p className="mb-1 block text-12 font-medium text-secondary">Motivo</p>
+                <p className="mb-1 block text-12 font-medium text-secondary">Reason</p>
                 <SelectPesquisavel
                   value={motivo}
                   onChange={setMotivo}
                   opcoes={opcoesDeMotivo}
-                  placeholder="Selecione"
+                  placeholder="Select"
                 />
               </div>
               <div>
-                <p className="mb-1 block text-12 font-medium text-secondary">Funcionalidade</p>
+                <p className="mb-1 block text-12 font-medium text-secondary">Feature</p>
                 <SelectPesquisavel
                   value={modulo}
                   onChange={setModulo}
                   opcoes={modulos}
-                  opcaoVazia={{ value: "", label: "Nenhuma" }}
-                  placeholder="Opcional"
-                  searchPlaceholder="Buscar módulo"
+                  opcaoVazia={{ value: "", label: "None" }}
+                  placeholder="Optional"
+                  searchPlaceholder="Search module"
                   disabled={!(projeto || sessao.project_id)}
                 />
               </div>
             </div>
 
             <div>
-              <p className="mb-1 block text-12 font-medium text-secondary">Observação</p>
+              <p className="mb-1 block text-12 font-medium text-secondary">Note</p>
               <textarea
                 value={observacao}
                 onChange={(e) => setObservacao(e.target.value)}
                 rows={2}
                 maxLength={2000}
-                placeholder="Opcional"
+                placeholder="Optional"
                 className={CAIXA}
               />
             </div>
 
             <div className="space-y-3 rounded-md border border-subtle p-3">
-              <p className="text-12 font-medium text-secondary">Contato</p>
+              <p className="text-12 font-medium text-secondary">Contact</p>
 
               {nomeDoContato ? (
                 <div className="flex items-start gap-2 rounded-md border border-subtle bg-layer-1 px-3 py-2">
@@ -236,7 +236,7 @@ export function ModalDeEncerramento({
                   <button
                     type="button"
                     onClick={limparContato}
-                    title="Trocar de contato"
+                    title="Change contact"
                     className="rounded p-1 text-secondary hover:bg-surface-2"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -250,7 +250,7 @@ export function ModalDeEncerramento({
                       autoFocus
                       value={busca}
                       onChange={(e) => setBusca(e.target.value)}
-                      placeholder="Buscar contato por nome, e-mail ou telefone"
+                      placeholder="Search contact by name, e-mail or phone"
                       className={`${CAIXA} pl-8`}
                     />
                   </div>
@@ -272,7 +272,7 @@ export function ModalDeEncerramento({
                       ))}
                       {contacts.length === 0 && (
                         <p className="px-3 py-2 text-12 text-secondary">
-                          {isLoading ? "Buscando…" : "Nenhum contato encontrado."}
+                          {isLoading ? "Searching…" : "No contact found."}
                         </p>
                       )}
                     </div>
@@ -286,7 +286,7 @@ export function ModalDeEncerramento({
                 className="flex items-center gap-1.5 text-12 text-accent-primary hover:underline"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Cadastrar contato
+                Register contact
               </button>
             </div>
           </div>
@@ -296,25 +296,25 @@ export function ModalDeEncerramento({
               onClick={onCancelar}
               className="rounded-md border border-subtle px-3 py-1.5 text-13 text-secondary hover:bg-layer-1"
             >
-              Cancelar
+              Cancel
             </button>
             <button
               onClick={confirmar}
               disabled={Boolean(pendencia) || enviando}
               className="rounded-md bg-danger-primary px-3 py-1.5 text-13 text-on-color disabled:cursor-not-allowed disabled:opacity-50"
-              title={pendencia ?? "Encerrar"}
+              title={pendencia ?? "End"}
             >
-              {enviando ? "Encerrando…" : "Encerrar"}
+              {enviando ? "Ending…" : "End"}
             </button>
           </div>
         </div>
       </div>
 
       {/*
-        Fora da caixa de encerramento de propósito: o `onClick` do fundo escuro
-        fecha o encerramento, e o React propaga o clique pela árvore de
-        componentes mesmo com o portal do diálogo — dentro dali, digitar no
-        cadastro fecharia a tela debaixo.
+        The backdrop `onClick` outside the closing box
+        closes the closing, and React propagates the click through the
+        component tree even with the dialog portal — inside there, typing in the
+        registration would close the screen underneath.
       */}
       <ContatoFormModal
         open={cadastroAberto}

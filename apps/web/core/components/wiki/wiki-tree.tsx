@@ -1,6 +1,6 @@
 /**
- * Árvore da wiki: monta a hierarquia com `buildWikiTree` (fonte única) e mantém
- * abertas as mães da página aberta, para ela sempre aparecer na barra.
+ * Wiki tree: builds the hierarchy with `buildWikiTree` (single source) and keeps
+ * the parents of the open page expanded, so it always shows in the sidebar.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react";
@@ -30,7 +30,7 @@ export const WikiTree = observer(function WikiTree(props: Props) {
     [activePageId, pages]
   );
 
-  // Abrir uma página pela busca ou por link deve revelar onde ela está.
+  // Opening a page through search or a link must reveal where it is.
   useEffect(() => {
     if (!ancestraisDaAtiva.length) return;
     setExpandidas((atuais) => new Set([...atuais, ...ancestraisDaAtiva]));

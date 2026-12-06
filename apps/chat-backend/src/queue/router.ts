@@ -18,15 +18,15 @@ import { nomeDoCliente } from "@/aviso-do-atendente";
 /**
  * Assign a session to a specific attendant and announce it everywhere: the client
  * (session.assigned), the attendant (so it appears as "theirs"), the workspace list,
- * and a named system event ("<Atendente> iniciou o atendimento.") so everyone sees
+ * and a named system event ("<Attendant> started the conversation.") so everyone sees
  * exactly who joined. Single source of truth for every assignment path (queue
  * routing, manual "Assumir", direct native route, transfer notwithstanding).
  */
 export async function assignSessionToAttendant(sessionId: string, userId: string) {
   const anterior = await prisma.chatSession.findUnique({ where: { id: sessionId } });
   if (!anterior) return null;
-  // Reassumir a mesma conversa não avisa o cliente de novo: um duplo clique no
-  // "Assumir" mandaria duas vezes a mesma frase para o WhatsApp dele.
+  // Resuming the same conversation does not notify the customer again: a double click on
+  // "Take over" would send the same sentence twice to their WhatsApp.
   const jaEraMinha = anterior.assignedAttendantId === userId && anterior.status === "active";
 
   const session = await prisma.chatSession.update({
@@ -34,8 +34,8 @@ export async function assignSessionToAttendant(sessionId: string, userId: string
     data: { assignedAttendantId: userId, status: "active" },
   });
   const name = await attendantName(userId);
-  // O nome do cliente viaja junto: o atendente pode estar em outra tela do
-  // sistema, sem a lista de conversas para consultar quem é.
+  // The customer name travels along: the agent may be on another screen of the
+  // system, without the conversation list to check who it is.
   sendToUser(userId, { type: "session.assigned", session_id: sessionId, client_name: nomeDoCliente(session) });
   sendToSession(sessionId, { type: "session.assigned", session_id: sessionId, attendant_id: userId });
   sendToWorkspace(session.workspaceId, { type: "session.activity", session_id: sessionId });
@@ -43,12 +43,12 @@ export async function assignSessionToAttendant(sessionId: string, userId: string
   if (!jaEraMinha) {
     await persistAndBroadcast({ sessionId, sender: "system", type: "event", text: `${name} iniciou o atendimento.` });
   }
-  // Ligação não tem cliente do outro lado para receber o aviso.
+  // A call has no customer on the other end to receive the notice.
   if (!jaEraMinha && !isPhoneSession(session)) {
-    // O evento acima é interno: quem está no WhatsApp não recebe nada e fica sem
-    // saber se tem alguém do outro lado. Esta é a mensagem que chega ao cliente.
+    // The event above is internal: whoever is on WhatsApp receives nothing and is left
+    // not knowing whether someone is on the other end. This is the message that reaches the customer.
     const cfg = await prisma.botConfig.findUnique({ where: { workspaceId: session.workspaceId } });
-    const aviso = (cfg?.assumedMessage ?? "{attendant} entrou no atendimento e vai te ajudar a partir de agora.").replace(
+    const aviso = (cfg?.assumedMessage ?? "{attendant} has joined the conversation and will help you from now on.").replace(
       "{attendant}",
       name
     );
@@ -56,7 +56,7 @@ export async function assignSessionToAttendant(sessionId: string, userId: string
       console.error("[aviso de atendente assumido]", e)
     );
   }
-  // LGPD: a partir daqui este atendente passa a ter acesso ao conteúdo da conversa.
+  // LGPD: from here on this agent has access to the conversation content.
   recordChatAudit({
     workspaceSlug: session.workspaceId,
     sessionId,
@@ -100,7 +100,7 @@ function roulettePick(weighted: { userId: string; weight: number }[]): string | 
  */
 export async function routeQueuedSession(sessionId: string): Promise<string | null> {
   const session = await prisma.chatSession.findUnique({ where: { id: sessionId } });
-  // Ligação espera alguém assumir: a fila automática não a distribui.
+  // A call waits for someone to take over: the automatic queue does not distribute it.
   if (!session || session.status !== "queued" || isPhoneSession(session)) return null;
 
   // Outside company business hours → don't route.

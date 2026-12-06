@@ -29,7 +29,7 @@ export const usePowerKCycleContextBasedActions = (): TPowerKCommandConfig[] => {
   // derived values
   const cycleDetails = cycleId ? getCycleById(cycleId.toString()) : null;
   const isFavorite = !!cycleDetails?.is_favorite;
-  // permission: o único comando com gate é favoritar, preferência pessoal (basta participar do sistema)
+  // permission: the only gated command is favoriting, a personal preference (being in the system is enough)
   const isEditingAllowed =
     canDoInProject(undefined, workspaceSlug?.toString(), cycleDetails?.project_id) && !cycleDetails?.archived_at;
   // translation

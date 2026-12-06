@@ -75,12 +75,12 @@ export const ImagePickerPopover = observer(function ImagePickerPopover(props: Pr
       },
       {
         key: "images",
-        title: "Imagens",
+        title: "Images",
         isEnabled: true,
       },
       {
         key: "upload",
-        title: "Enviar",
+        title: "Upload",
         isEnabled: true,
       },
     ],
@@ -140,9 +140,9 @@ export const ImagePickerPopover = observer(function ImagePickerPopover(props: Pr
           console.error("Error uploading user cover image:", error);
           setIsImageUploading(false);
           setToast({
-            message: error?.error ?? "Não foi possível enviar a imagem",
+            message: error?.error ?? "Could not upload the image",
             type: TOAST_TYPE.ERROR,
-            title: "Imagem não enviada",
+            title: "Image not uploaded",
           });
         });
     } else {
@@ -161,9 +161,9 @@ export const ImagePickerPopover = observer(function ImagePickerPopover(props: Pr
           console.error("Error uploading project cover image:", error);
           setIsImageUploading(false);
           setToast({
-            message: error?.error ?? "Não foi possível enviar a imagem",
+            message: error?.error ?? "Could not upload the image",
             type: TOAST_TYPE.ERROR,
-            title: "Imagem não enviada",
+            title: "Image not uploaded",
           });
         });
     }
@@ -233,13 +233,13 @@ export const ImagePickerPopover = observer(function ImagePickerPopover(props: Pr
                               value={value}
                               onChange={(e) => setFormData({ ...formData, search: e.target.value })}
                               ref={ref}
-                              placeholder="Buscar imagens"
+                              placeholder="Search images"
                               className="w-full text-13"
                             />
                           )}
                         />
                         <Button variant="primary" size="xl" onClick={() => setSearchParams(formData.search)}>
-                          Buscar
+                          Search
                         </Button>
                       </div>
                       {unsplashImages ? (
@@ -325,7 +325,7 @@ export const ImagePickerPopover = observer(function ImagePickerPopover(props: Pr
                         ) : (
                           <div>
                             <span className="mt-2 block text-13 font-medium text-secondary">
-                              {isDragActive ? "Solte a imagem aqui para enviar" : "Drag & drop image here"}
+                              {isDragActive ? "Drop the image here to upload" : "Drag & drop image here"}
                             </span>
                           </div>
                         )}
@@ -337,7 +337,7 @@ export const ImagePickerPopover = observer(function ImagePickerPopover(props: Pr
                       <p className="text-13 text-danger-primary">
                         {fileRejections[0].errors[0].code === "file-too-large"
                           ? "The image size cannot exceed 5 MB."
-                          : "Envie um arquivo em formato válido."}
+                          : "Upload a file in a valid format."}
                       </p>
                     )}
 
@@ -351,7 +351,7 @@ export const ImagePickerPopover = observer(function ImagePickerPopover(props: Pr
                           setImage(null);
                         }}
                       >
-                        Cancelar
+                        Cancel
                       </Button>
                       <Button
                         variant="primary"

@@ -10,33 +10,33 @@ import {EProjectAction, requireProjectAnyAction, requireWorkspaceAction} from "@
 import {getWorkspaceOrFail, requireWorkspaceMember} from "@utils/workspace";
 import Elysia from "elysia";
 
-/** Quem pode abrir chamado no projeto — a mesma régua das rotas de IA irmãs. */
+/** Who can open a ticket in the project — the same bar as the sibling AI routes. */
 const PODE_ABRIR_CHAMADO = [EProjectAction.ISSUE_CREATE, EProjectAction.INTAKE_CREATE];
 
 function comoId(valor: unknown): string | null {
   return typeof valor === "string" && valor.trim() ? valor.trim() : null;
 }
 
-/** O que a rota diz quando o serviço respondeu, mas sem proposta nenhuma. */
-const SEM_PROPOSTA = "A IA não propôs alteração para este texto.";
+/** What the route says when the service answered, but with no proposal at all. */
+const SEM_PROPOSTA = "The AI did not propose any change for this text.";
 
 /**
- * A resposta do "Melhorar com IA", na forma que a tela do diff consome.
+ * The "Improve with AI" response, in the shape the diff screen consumes.
  *
- * `response` e `original` continuam onde sempre estiveram — o texto da IA e o
- * do autor, lado a lado. O que entra é o que permite ESCOLHER entre os dois:
+ * `response` and `original` remain where they always were — the AI text and the
+ * author's, side by side. What is added is what allows CHOOSING between the two:
  *
- *  - `mudou` — houve proposta. `false` é o caso honesto de o serviço não ter
- *    produzido nada, e vem com `detail` dizendo isso por extenso, porque
- *    devolver o texto intacto sob um aviso de sucesso é mentir para quem clicou.
- *  - `avisos` — as suspeitas da guarda (`perdidos`, `inventados`). Informam a
- *    decisão; **não** vetam a proposta, e por isso não mudam nada aqui.
- *  - `aceitacao` — a nota antes → depois, ou `null` quando não houve nota. É
- *    referência ao lado do diff, nunca veredito: a rota não compara a nota com
- *    mínimo nenhum, não decide "já está bom" e não descarta proposta.
+ *  - `mudou` — there was a proposal. `false` is the honest case of the service not having
+ *    produced anything, and comes with `detail` saying so in plain words, because
+ *    returning the text untouched under a success notice is lying to whoever clicked.
+ *  - `avisos` — the guard's suspicions (`perdidos`, `inventados`). They inform the
+ *    decision; they do **not** veto the proposal, and so change nothing here.
+ *  - `aceitacao` — the score before → after, or `null` when there was no score. It is
+ *    a reference beside the diff, never a verdict: the route does not compare the score to
+ *    any minimum, does not decide "it is already good" and does not discard a proposal.
  *
- * Nenhum julgamento mora no servidor: ele entrega a proposta e os dados, e quem
- * escreveu o texto decide.
+ * No judgment lives on the server: it delivers the proposal and the data, and whoever
+ * wrote the text decides.
  */
 function corpoDaMelhoria(proposta: PropostaDeMelhoria, original: string) {
   return {
@@ -45,17 +45,17 @@ function corpoDaMelhoria(proposta: PropostaDeMelhoria, original: string) {
     mudou: proposta.mudou,
     avisos: proposta.avisos,
     aceitacao: proposta.aceitacao,
-    // Quando o serviço explica por que não propôs — "o documento não cabe
-    // inteiro no modelo" —, a explicação dele vale mais que a frase de reserva:
-    // ela diz o que fazer, e a genérica só diz que não deu.
+    // When the service explains why it did not propose — "the document does not fit
+    // entirely in the model" —, its explanation is worth more than the fallback sentence:
+    // it says what to do, and the generic one only says it did not work.
     ...(proposta.mudou ? {} : {detail: proposta.detail || SEM_PROPOSTA}),
   };
 }
 
 /**
- * Onde pendurar a trilha LGPD: o chamado quando ele existe, o projeto quando só
- * ele é conhecido, e o espaço de trabalho quando a tela mandou apenas o texto —
- * que é o caso do botão hoje.
+ * Where to hang the LGPD trail: the ticket when it exists, the project when only
+ * it is known, and the workspace when the screen sent only the text —
+ * which is the button's case today.
  */
 function alvoDaTrilha(workspaceId: string, projectId: string | null, issueId: string | null) {
   if (issueId) return {entity: AUDIT_ENTITIES.ISSUE, entityId: issueId};
@@ -126,7 +126,7 @@ export const aiModule = new Elysia({prefix: "/workspaces/:slug"})
     const b = body as any;
     if (!b.name || !b.provider_type) {
       set.status = 400;
-      return {detail: "name e provider_type são obrigatórios."};
+      return {detail: "name and provider_type are required."};
     }
 
     // If setting as default, unset others
@@ -155,7 +155,7 @@ export const aiModule = new Elysia({prefix: "/workspaces/:slug"})
     } catch (e: any) {
       if (e?.code === "P2002") {
         set.status = 409;
-        return {detail: "Já existe um provedor de IA com este nome."};
+        return {detail: "An AI provider with this name already exists."};
       }
       throw e;
     }
@@ -212,7 +212,7 @@ export const aiModule = new Elysia({prefix: "/workspaces/:slug"})
     });
     if (!provider) {
       set.status = 400;
-      return {detail: "Nenhum provedor de IA ativo configurado."};
+      return {detail: "No active AI provider configured."};
     }
 
     const b = body as any;
@@ -224,17 +224,17 @@ export const aiModule = new Elysia({prefix: "/workspaces/:slug"})
       return {response, task, model: provider.defaultModel};
     } catch (e: any) {
       set.status = 502;
-      return {detail: `Erro no provedor de IA: ${e.message}`};
+      return {detail: `AI provider error: ${e.message}`};
     }
   })
 
-  // ── Melhorar com IA ────────────────────────────────────────────────────────
-  // A rota só orquestra: quem melhora o texto — o provedor cadastrado pelo
-  // espaço ou a IA de requisitos — é escolhido em `melhoria-de-texto.ts`.
+  // ── Improve with AI ────────────────────────────────────────────────────────
+  // The route only orchestrates: who improves the text — the provider registered by the
+  // workspace or the requirements AI — is chosen in `melhoria-de-texto.ts`.
   //
-  // Ela também não JULGA a proposta (Parte 3 do contrato): entrega o texto da
-  // IA, o do autor, os avisos da guarda e a nota antes → depois, e quem decide
-  // se aplica é quem escreveu.
+  // It also does not JUDGE the proposal (Part 3 of the contract): it delivers the AI
+  // text, the author's, the guard warnings and the score before → after, and whoever decides
+  // whether to apply it is whoever wrote it.
 
   .post("/ai-assistant/improve-text/", async ({params: {slug}, body, user, headers, set}) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -244,11 +244,11 @@ export const aiModule = new Elysia({prefix: "/workspaces/:slug"})
     const inputHtml: string = typeof b.content === "string" ? b.content : "";
     if (!inputHtml || inputHtml === "<p></p>") {
       set.status = 400;
-      return {detail: "Nenhum texto para melhorar."};
+      return {detail: "No text to improve."};
     }
 
-    // A tela ainda manda só o texto; quando mandar o chamado, o contexto vem do
-    // banco — e aí a permissão do projeto passa a valer, como nas rotas irmãs.
+    // The screen still sends only the text; when it sends the ticket, the context comes from
+    // the database — and then the project permission starts to apply, as in the sibling routes.
     const issueId = comoId(b.issue_id);
     const projectId = comoId(b.project_id) ?? (issueId ? await projetoDoChamado(ws.id, issueId) : null);
     if (projectId) await requireProjectAnyAction(ws.id, projectId, user.id, PODE_ABRIR_CHAMADO);
@@ -263,11 +263,11 @@ export const aiModule = new Elysia({prefix: "/workspaces/:slug"})
     });
     if (!melhorador) {
       set.status = 400;
-      return {detail: "Nenhum provedor de IA configurado. Acesse Configurações → Provedores de IA."};
+      return {detail: "No AI provider configured. Go to Settings → AI Providers."};
     }
 
-    // LGPD: o texto do chamado está saindo da aplicação. Fica registrado que
-    // saiu, para onde e quanto — nunca o que saiu.
+    // LGPD: the ticket text is leaving the application. It is recorded that
+    // it left, where to and how much — never what left.
     const alvo = alvoDaTrilha(ws.id, projectId, issueId);
     recordAudit({
       workspaceId: ws.id,
@@ -280,20 +280,20 @@ export const aiModule = new Elysia({prefix: "/workspaces/:slug"})
 
     try {
       const proposta = await melhorador.melhorar();
-      // Nada chegou: o serviço falhou ou respondeu vazio. Quem clicou está
-      // esperando, então a falha aparece — não vira um "melhorei" silencioso.
+      // Nothing arrived: the service failed or answered empty. Whoever clicked is
+      // waiting, so the failure shows — it does not become a silent "improved".
       if (!proposta.html) {
-        // Recusa explicada não é falha: o serviço leu o texto e disse por que
-        // não propõe. Isso chega como recado ("Sem proposta"), não como erro —
-        // 502 mandaria a tela dizer "Erro na IA" para uma resposta correta.
+        // An explained refusal is not a failure: the service read the text and said why
+        // it does not propose. This arrives as a note ("No proposal"), not as an error —
+        // 502 would make the screen say "AI error" for a correct answer.
         if (proposta.detail) return corpoDaMelhoria(proposta, inputHtml);
         set.status = 502;
-        return {detail: "A IA não devolveu um texto melhorado. Tente novamente em instantes."};
+        return {detail: "The AI did not return an improved text. Please try again shortly."};
       }
       return corpoDaMelhoria(proposta, inputHtml);
     } catch (e: any) {
       set.status = 502;
-      return {detail: `Erro no provedor de IA: ${e.message}`};
+      return {detail: `AI provider error: ${e.message}`};
     }
   })
 
@@ -306,7 +306,7 @@ export const aiModule = new Elysia({prefix: "/workspaces/:slug"})
     });
     if (!provider || !provider.apiKey) {
       set.status = 400;
-      return {detail: "Nenhum provedor de IA ativo configurado."};
+      return {detail: "No active AI provider configured."};
     }
 
     const b = body as any;
@@ -318,7 +318,7 @@ export const aiModule = new Elysia({prefix: "/workspaces/:slug"})
       return {response, task, model: provider.defaultModel};
     } catch (e: any) {
       set.status = 502;
-      return {detail: `Erro no provedor de IA: ${e.message}`};
+      return {detail: `AI provider error: ${e.message}`};
     }
   });
 
@@ -329,7 +329,7 @@ async function callAiProvider(provider: any, task: string, content: string): Pro
     suggest_description: `Write a clear, detailed description for this task:\n\n${content}`,
     generate_documentation: `Generate technical documentation for this:\n\n${content}`,
     suggest_response: `Suggest a helpful response to this support ticket:\n\n${content}`,
-    improve_text: `Você é um assistente de escrita profissional em português. Melhore o texto abaixo: corrija erros ortográficos e gramaticais, melhore a clareza e o profissionalismo, mantendo o mesmo significado e idioma (português). Retorne APENAS o texto melhorado, sem explicações adicionais.\n\n${content}`,
+    improve_text: `You are a professional writing assistant. Improve the text below: fix spelling and grammar errors, improve clarity and professionalism, keeping the same meaning and language. Return ONLY the improved text, with no additional explanations.\n\n${content}`,
     // For improve_text_with_context the caller builds the full prompt and passes it as content
     improve_text_with_context: content,
   };

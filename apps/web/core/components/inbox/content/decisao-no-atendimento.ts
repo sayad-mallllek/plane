@@ -1,6 +1,6 @@
 /**
- * A solicitação que nasceu com o Atendimento (portal, ouvidoria) espera ele
- * encaminhar para a triagem ou encerrar ali. Mesma regra do servidor:
+ * A request that originated with Service (portal, ombudsman) waits for it to
+ * forward it to triage or close it there. Same rule as the server:
  * `apps/api-ts/src/modules/solicitacao/no-atendimento.rules.ts`.
  */
 export const STATUS_NO_ATENDIMENTO = -3;

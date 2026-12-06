@@ -14,16 +14,16 @@ function emit(payload: UiEventPayload) {
 }
 
 /**
- * Pedidos de interface à plataforma: modal, gaveta e confirmação. Dispara o
- * evento `widget:ui`. Não precisa de permissão.
+ * UI requests to the platform: modal, drawer and confirmation. Fires the
+ * `widget:ui` event. No permission needed.
  */
 export const uiApi = {
   /**
-   * Abre um modal.
-   * @param config Título, conteúdo e tamanho.
-   * @returns `{ close }` para fechar o modal pelo widget.
+   * Opens a modal.
+   * @param config Title, content and size.
+   * @returns `{ close }` to close the modal from the widget.
    * @example
-   * const modal = uiApi.modal({ title: "Detalhes", content: "Chamado SUP-42" });
+   * const modal = uiApi.modal({ title: "Details", content: "Ticket SUP-42" });
    * modal.close();
    */
   modal(config: ModalConfig): { close: () => void } {
@@ -32,11 +32,11 @@ export const uiApi = {
   },
 
   /**
-   * Abre uma gaveta lateral.
-   * @param config Título, conteúdo e lado.
-   * @returns `{ close }` para fechar a gaveta pelo widget.
+   * Opens a side drawer.
+   * @param config Title, content and side.
+   * @returns `{ close }` to close the drawer from the widget.
    * @example
-   * uiApi.drawer({ title: "Filtros", content: "...", position: "right" });
+   * uiApi.drawer({ title: "Filters", content: "...", position: "right" });
    */
   drawer(config: DrawerConfig): { close: () => void } {
     emit({ event: "drawer:open", config });
@@ -44,10 +44,10 @@ export const uiApi = {
   },
 
   /**
-   * Pede uma confirmação à pessoa.
-   * @param config Pergunta, rótulos e o que fazer em cada resposta.
+   * Asks the person for confirmation.
+   * @param config Question, labels and what to do on each answer.
    * @example
-   * uiApi.confirm({ title: "Limpar filtros?", message: "Os filtros salvos serão apagados.", onConfirm: () => storageApi.clear() });
+   * uiApi.confirm({ title: "Clear filters?", message: "Saved filters will be deleted.", onConfirm: () => storageApi.clear() });
    */
   confirm(config: ConfirmConfig): void {
     emit({ event: "confirm:open", config });

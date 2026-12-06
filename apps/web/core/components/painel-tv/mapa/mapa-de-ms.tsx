@@ -1,24 +1,24 @@
 /**
- * O mapa de Mato Grosso do Sul do painel de TV, com Leaflet.
+ * The Mato Grosso do Sul map of the TV panel, with Leaflet.
  *
- * A base é o **Esri World Topo Map**: mapa de terreno colorido, com rios,
- * sombreamento de relevo e vegetação. Numa TV, de longe, é o que dá ao painel
- * cara de mapa de verdade; um mapa só de ruas fica branco e vazio no interior
- * de MS, e o desenho chapado anterior não dizia nada sobre a região. O tile é
- * escurecido por CSS para conviver com o painel escuro (ver `mapa-do-painel.css`).
+ * The base is the **Esri World Topo Map**: colored terrain map, with rivers,
+ * relief shading and vegetation. On a TV, from afar, it is what gives the panel
+ * the look of a real map; a streets-only map is white and empty in the interior
+ * of MS, and the previous flat drawing said nothing about the region. The tile is
+ * darkened by CSS to coexist with the dark panel (see `mapa-do-painel.css`).
  *
- * O que está FORA do estado fica escurecido por uma máscara, e o contorno de MS
- * é traçado por cima: o estado salta, e o resto continua servindo de referência.
+ * What is OUTSIDE the state is darkened by a mask, and the MS outline
+ * is drawn on top: the state stands out, and the rest still serves as a reference.
  *
- * Sem internet, os tiles não chegam e a TV ficaria com um retângulo cinza. Por
- * isso o componente vigia `tileerror`, o relógio e `navigator.onLine`, e cai
- * para `MapaDeReserva` (SVG do GeoJSON versionado) quando o mapa não vem.
+ * Without internet, the tiles do not arrive and the TV would be left with a gray rectangle. That is
+ * why the component watches `tileerror`, the clock and `navigator.onLine`, and falls back
+ * to `MapaDeReserva` (SVG from the versioned GeoJSON) when the map does not come.
  *
- * Atribuição do provedor é obrigatória e fica no canto, pelo controle do Leaflet.
+ * The provider attribution is mandatory and stays in the corner, via the Leaflet control.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as L from "leaflet";
-// Folha de estilo é efeito colateral por natureza: não há o que atribuir.
+// A stylesheet is a side effect by nature: there is nothing to assign.
 /* oxlint-disable-next-line import/no-unassigned-import */
 import "leaflet/dist/leaflet.css";
 /* oxlint-disable-next-line import/no-unassigned-import */
@@ -43,9 +43,9 @@ import {
 import type { TPontoDoMapa } from "./mapa-tv";
 
 /**
- * National Geographic da Esri: o mais colorido dos mapas de terreno públicos
- * (verde, ocre, relevo sombreado, hidrografia azul) e legível de longe. O
- * World Topo ficava pálido demais na TV.
+ * Esri's National Geographic: the most colorful of the public terrain maps
+ * (green, ochre, shaded relief, blue hydrography) and legible from afar. The
+ * World Topo was too pale on the TV.
  */
 const TERRENO = {
   url: "https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}",
@@ -54,17 +54,17 @@ const TERRENO = {
 };
 
 /**
- * Rodovias por cima do terreno: o National Geographic quase não desenha
- * estrada nessa escala, e as BRs ligando as cidades são o que a equipe usa
- * para se localizar. A camada da Esri é transparente, feita para sobrepor.
+ * Highways over the terrain: the National Geographic barely draws
+ * roads at this scale, and the BRs linking the cities are what the team uses
+ * to find its bearings. The Esri layer is transparent, made to overlay.
  */
 const RODOVIAS = {
   url: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
   zoomMaximo: 14,
   /**
-   * Na escala do estado a Esri só desenha as federais. Pedir o tile de DOIS
-   * níveis acima e desenhá-lo com um quarto do tamanho traz as estaduais
-   * (Nioaque a Guia Lopes, por exemplo) sem mudar o enquadramento.
+   * At the state scale Esri only draws the federal ones. Requesting the tile TWO
+   * levels up and drawing it at a quarter of the size brings in the state ones
+   * (Nioaque to Guia Lopes, for example) without changing the framing.
    */
   niveisAcima: 2,
 };
@@ -76,10 +76,10 @@ const toLimites = (limites: L.LatLngBounds): LimitesDoMapa => ({
   leste: limites.getEast(),
 });
 
-/** Folga em volta do estado: o mapa não passeia para fora de MS. */
+/** Margin around the state: the map does not wander outside MS. */
 const FOLGA_DOS_LIMITES = 0.12;
 
-/** Tile que não chega em 8 s é rede sem saída, não lentidão. */
+/** A tile that does not arrive in 8 s is a network with no access, not slowness. */
 const ESPERA_PELOS_TILES_MS = 8_000;
 
 const TILES_NO_COMECO: EstadoDosTiles = { isOnline: true, tilesCarregados: 0, errosDeTile: 0 };
@@ -88,13 +88,13 @@ type Props = { pontos: TPontoDoMapa[]; destacado: string | null };
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 
-/** O nome da entidade é texto de cadastro e entra em HTML cru do `divIcon`. */
+/** The entity name is registration text and goes into raw `divIcon` HTML. */
 const escapeHtml = (texto: string): string => texto.replace(/[&<>"]/g, (caractere) => ESCAPES[caractere]!);
 
 const corDoPonto = (ponto: TPontoDoMapa): string =>
   ponto.servidores_offline > 0 ? STATUS.critico : COR_DA_FAIXA[readFaixaDoVolume(ponto.abertos)];
 
-/** O marcador é HTML: o Leaflet só sabe injetar string no `divIcon`. */
+/** The marker is HTML: Leaflet only knows how to inject a string into `divIcon`. */
 function buildHtmlDoMarcador(ponto: TPontoDoMapa, emDestaque: boolean): string {
   const raio = readRaioDoMarcador(ponto.abertos);
   const estilo = [
@@ -116,8 +116,8 @@ function buildHtmlDoMarcador(ponto: TPontoDoMapa, emDestaque: boolean): string {
 }
 
 const AVISOS_DA_ENTIDADE: { when: (e: TPontoDoMapa["entidades"][number]) => boolean; texto: string; cor: string }[] = [
-  { when: (e) => e.servidor === "offline", texto: "servidor offline", cor: STATUS.critico },
-  { when: (e) => e.backup_atrasado, texto: "backup atrasado", cor: STATUS.atencao },
+  { when: (e) => e.servidor === "offline", texto: "server offline", cor: STATUS.critico },
+  { when: (e) => e.backup_atrasado, texto: "overdue backup", cor: STATUS.atencao },
 ];
 
 const buildAvisosDaEntidade = (entidade: TPontoDoMapa["entidades"][number]): string =>
@@ -125,7 +125,7 @@ const buildAvisosDaEntidade = (entidade: TPontoDoMapa["entidades"][number]): str
     .map((aviso) => ` <b style="color:${aviso.cor}">${aviso.texto}</b>`)
     .join("");
 
-/** Cartão de detalhe da cidade, entidade por entidade. */
+/** City detail card, entity by entity. */
 function buildHtmlDoCartao(ponto: TPontoDoMapa): string {
   const linhas = ponto.entidades
     .slice(0, 6)
@@ -147,8 +147,8 @@ function MapaComTerreno({
   const marcadores = useRef<L.LayerGroup | null>(null);
   const limitesDoEstado = useRef<L.LatLngBounds | null>(null);
   const mapaVivo = useRef<L.Map | null>(null);
-  // O enquadramento segue as cidades, e o efeito do mapa não pode depender de
-  // `pontos` (recriaria o Leaflet a cada atualização): a lista vive num ref.
+  // The framing follows the cities, and the map effect cannot depend on
+  // `pontos` (it would recreate Leaflet on every update): the list lives in a ref.
   const pontosRef = useRef(pontos);
   pontosRef.current = pontos;
   const [isDesenhado, setDesenhado] = useState(false);
@@ -172,8 +172,8 @@ function MapaComTerreno({
     let vivo = true;
 
     const mapa = L.map(no, {
-      // A TV não tem ponteiro nem teclado: tudo o que o Leaflet oferece de
-      // interação só serviria para a tela sair do lugar e ninguém devolver.
+      // The TV has no pointer or keyboard: everything Leaflet offers in terms of
+      // interaction would only make the screen move out of place with nobody to put it back.
       zoomControl: false,
       dragging: false,
       scrollWheelZoom: false,
@@ -195,7 +195,7 @@ function MapaComTerreno({
     terreno.on("tileload", onTileCarregado);
     terreno.on("tileerror", onTileComErro);
     terreno.addTo(mapa);
-    // Painel próprio: as estradas ganham contraste no CSS sem escurecer o terreno.
+    // Own panel: the roads gain contrast in CSS without darkening the terrain.
     mapa.createPane("rodovias").style.zIndex = "350";
     L.tileLayer(RODOVIAS.url, {
       pane: "rodovias",
@@ -221,7 +221,7 @@ function MapaComTerreno({
         interactive: false,
       }).addTo(mapa);
 
-      // A grade municipal dá textura e ajuda a situar a cidade sem ler o nome.
+      // The municipal grid gives texture and helps locate the city without reading the name.
       L.polyline(readBuracosDaMalha(aneis), {
         color: "#ffffff",
         weight: 0.5,
@@ -243,9 +243,9 @@ function MapaComTerreno({
       return undefined;
     });
 
-    // O painel nasce dentro de um flex e pode medir zero quando o mapa é
-    // criado: reenquadrar a cada medida nova evita a TV abrir com o estado
-    // cortado ou perdido no canto.
+    // The panel is born inside a flex and can measure zero when the map is
+    // created: re-framing on each new measurement prevents the TV from opening with the state
+    // cut off or lost in the corner.
     const observador = new ResizeObserver(() => {
       mapa.invalidateSize();
       enquadrar(mapa, pontosRef.current);
@@ -281,7 +281,7 @@ function MapaComTerreno({
         }),
         keyboard: false,
         riseOnHover: true,
-        title: `${ponto.cidade}: ${ponto.abertos} chamado(s) aberto(s)`,
+        title: `${ponto.cidade}: ${ponto.abertos} open ticket(s)`,
       })
         .bindTooltip(buildHtmlDoCartao(ponto), {
           className: "cartao-do-mapa",
@@ -292,13 +292,13 @@ function MapaComTerreno({
     }
   }, [pontos, destacado, isDesenhado]);
 
-  return <div ref={caixa} className="mapa-do-painel" role="img" aria-label="Mapa de Mato Grosso do Sul" />;
+  return <div ref={caixa} className="mapa-do-painel" role="img" aria-label="Map of Mato Grosso do Sul" />;
 }
 
 /**
- * Escolhe entre o mapa de terreno e o desenho de reserva, e não volta atrás
- * sozinho: uma TV que ficasse trocando de mapa a cada tile perdido cansaria
- * mais que um mapa simples.
+ * Chooses between the terrain map and the fallback drawing, and does not go back
+ * by itself: a TV that kept switching maps on every lost tile would tire
+ * more than a simple map.
  */
 export function MapaDeMs({ pontos, destacado }: Props) {
   const [tiles, setTiles] = useState<EstadoDosTiles>(() => ({
@@ -330,8 +330,8 @@ export function MapaDeMs({ pontos, destacado }: Props) {
     };
   }, []);
 
-  // Rede que engole o pedido em silêncio não dispara `tileerror`: sem este
-  // relógio, a TV ficaria para sempre num retângulo vazio esperando o mapa.
+  // A network that swallows the request silently does not fire `tileerror`: without this
+  // clock, the TV would stay forever on an empty rectangle waiting for the map.
   useEffect(() => {
     const relogio = setTimeout(
       () => setTiles((atual) => (atual.tilesCarregados > 0 ? atual : { ...atual, errosDeTile: ERROS_ATE_A_RESERVA })),

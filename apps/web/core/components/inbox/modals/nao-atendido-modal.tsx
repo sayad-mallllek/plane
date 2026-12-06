@@ -11,7 +11,7 @@ type Props = {
   onSubmit: (motivoHtml: string) => Promise<void>;
 };
 
-/** "Não atendido": o motivo vai para a Qualidade e o chamado volta para a triagem. */
+/** "Not served": the reason goes to Quality and the ticket goes back to triage. */
 export function NaoAtendidoModal(props: Props) {
   const { isOpen, onClose, data, onSubmit } = props;
   const { getProjectById } = useProject();
@@ -24,16 +24,16 @@ export function NaoAtendidoModal(props: Props) {
       onClose={onClose}
       onSubmit={onSubmit}
       regras={REGRAS_DO_NAO_ATENDIDO}
-      titulo="Não atendido"
+      titulo="Not served"
       descricao={
         <>
-          <span className="font-medium text-primary">{formatNumeroNoSistema(sistema, data.sequence_id)}</span> volta
-          para a triagem. A Qualidade recebe o que faltou.
+          <span className="font-medium text-primary">{formatNumeroNoSistema(sistema, data.sequence_id)}</span> goes
+          back to triage. Quality receives what was missing.
         </>
       }
-      rotulo="O que faltou"
-      placeholder="O que o cliente ainda não consegue fazer"
-      botao={{ texto: "Devolver para a triagem", enviando: "Devolvendo", variante: "error-fill" }}
+      rotulo="What was missing"
+      placeholder="What the client still cannot do"
+      botao={{ texto: "Return to triage", enviando: "Returning", variante: "error-fill" }}
     />
   );
 }

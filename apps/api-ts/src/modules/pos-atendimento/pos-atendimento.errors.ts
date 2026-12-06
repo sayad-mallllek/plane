@@ -1,6 +1,6 @@
 /**
- * Erros tipados do pós-atendimento, com o status HTTP. O `errorHandler` da API
- * devolve `{detail, errors}` e a tela põe cada `errors[i]` no campo de mesmo nome.
+ * Typed after-service follow-up errors, with the HTTP status. The API `errorHandler`
+ * returns `{detail, errors}` and the UI puts each `errors[i]` on the field of the same name.
  */
 import type { PosFieldError } from "@modules/pos-atendimento/pos-atendimento.rules";
 
@@ -16,7 +16,7 @@ export class PosAtendimentoError extends Error {
 }
 
 export class PosNotFoundError extends PosAtendimentoError {
-  constructor(message = "Pós-atendimento não encontrado.") {
+  constructor(message = "After-service follow-up not found.") {
     super(message, 404);
   }
 }
@@ -33,9 +33,9 @@ export class PosNotConcludedError extends PosAtendimentoError {
   }
 }
 
-/** Formulário recusado: cada item volta para o campo. */
+/** Form rejected: each item goes back to its field. */
 export class PosValidationError extends PosAtendimentoError {
   constructor(errors: PosFieldError[]) {
-    super("Revise os campos do pós-atendimento.", 400, errors);
+    super("Review the after-service follow-up fields.", 400, errors);
   }
 }

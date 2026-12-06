@@ -10,7 +10,7 @@ import portalContasService, { type TListaDeContas, type TPortalDoChamado } from 
 
 export const PORTAL_CONTAS_KEY = (workspaceSlug: string) => `PORTAL_CONTAS_${workspaceSlug}`;
 
-/** As contas do portal do espaço (tela de Configurações). */
+/** The workspace's portal accounts (Settings screen). */
 export const usePortalContas = (workspaceSlug: string | undefined, enabled = true) => {
   const key = workspaceSlug && enabled ? PORTAL_CONTAS_KEY(workspaceSlug) : null;
   const { data, error, isLoading, isValidating, mutate } = useSWR<TListaDeContas>(
@@ -29,7 +29,7 @@ export const usePortalContas = (workspaceSlug: string | undefined, enabled = tru
   };
 };
 
-/** A conta que abriu o chamado pelo portal e as avaliações dela; `null` quando não veio do portal. */
+/** The account that opened the ticket through the portal and its ratings; `null` when it did not come from the portal. */
 export const usePortalDoChamado = (workspaceSlug: string | undefined, issueId: string | undefined) => {
   const key = workspaceSlug && issueId ? `PORTAL_DO_CHAMADO_${workspaceSlug}_${issueId}` : null;
   const { data, error, isLoading, isValidating, mutate } = useSWR<TPortalDoChamado | null>(

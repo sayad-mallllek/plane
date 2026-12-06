@@ -1,7 +1,7 @@
 /**
- * O que a análise faz com o resultado. Cada modo carrega uma frase que diz o
- * que acontece na prática — a diferença entre eles não é de intensidade, é de
- * consequência, e só um deles impede alguém de trabalhar.
+ * What the analysis does with the result. Each mode carries a sentence saying
+ * what happens in practice: the difference between them is not one of intensity but of
+ * consequence, and only one of them stops someone from working.
  */
 import { AlertTriangle } from "lucide-react";
 import { SelectPesquisavel } from "@/components/common/select-pesquisavel";
@@ -9,16 +9,16 @@ import { MODOS_DE_ANALISE, type TModoDeAnalise } from "@/services/configuracao-d
 
 const DESCRICAO_DOS_MODOS: Record<TModoDeAnalise, { label: string; descricao: string }> = {
   avisar: {
-    label: "Avisar",
-    descricao: "Mostra o que falta e deixa salvar assim mesmo. Recomendado.",
+    label: "Warn",
+    descricao: "Shows what is missing and lets you save anyway. Recommended.",
   },
   exigir: {
-    label: "Exigir",
-    descricao: "Bloqueia o salvamento enquanto a nota estiver abaixo da mínima.",
+    label: "Require",
+    descricao: "Blocks saving while the score is below the minimum.",
   },
   silencioso: {
-    label: "Silencioso",
-    descricao: "Analisa e guarda o resultado sem mostrar nada a quem salva.",
+    label: "Silent",
+    descricao: "Analyzes and stores the result without showing anything to whoever saves.",
   },
 };
 
@@ -55,23 +55,23 @@ export function SeletorDeModo(props: Props) {
 }
 
 /**
- * O único modo com consequência dura merece um aviso do tamanho da
- * consequência: alguém vai ficar sem conseguir abrir o chamado.
+ * The only mode with a hard consequence deserves a notice as big as the
+ * consequence: someone will be unable to open the ticket.
  */
 function AvisoDoModoExigir({ minimoAceitacao }: { minimoAceitacao: number }) {
   return (
     <div className="flex items-start gap-3 rounded-md border border-warning-primary/40 bg-warning-subtle p-3">
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning-primary" />
       <div className="min-w-0 text-13 text-secondary">
-        <p className="text-sm font-medium text-primary">Este modo impede o salvamento</p>
+        <p className="text-sm font-medium text-primary">This mode blocks saving</p>
         <p className="mt-0.5">
-          Quem escrever um chamado com nota abaixo de <strong>{minimoAceitacao}%</strong> não consegue salvar até
-          melhorar o texto. Use quando a equipe já conhece o checklist — em time novo, prefira{" "}
-          <strong>Avisar</strong>.
+          Anyone who writes a ticket with a score below <strong>{minimoAceitacao}%</strong> cannot save until
+          they improve the text. Use it when the team already knows the checklist; for a new team, prefer{" "}
+          <strong>Warn</strong>.
         </p>
         <p className="mt-1">
-          Se a IA estiver fora do ar ou demorar demais, o chamado salva normalmente mesmo neste modo: um serviço
-          indisponível nunca trava o trabalho.
+          If the AI is down or takes too long, the ticket saves normally even in this mode: an unavailable
+          service never blocks the work.
         </p>
       </div>
     </div>

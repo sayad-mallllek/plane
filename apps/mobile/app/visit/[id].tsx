@@ -15,15 +15,15 @@ import { shortDate } from "@/utils/format";
 import { contactIdsOf, contactSubtitle, parseContacts } from "@/utils/visit-contacts";
 
 const MOTIVATIONS: { key: keyof TechnicalVisit; label: string }[] = [
-  { key: "mot_update", label: "Atualização" },
-  { key: "mot_bug_fix", label: "Correção de erros" },
-  { key: "mot_training", label: "Treinamento" },
-  { key: "mot_improvement", label: "Melhoria" },
-  { key: "mot_commercial", label: "Comercial" },
-  { key: "mot_other", label: "Outros" },
+  { key: "mot_update", label: "Update" },
+  { key: "mot_bug_fix", label: "Bug fix" },
+  { key: "mot_training", label: "Training" },
+  { key: "mot_improvement", label: "Improvement" },
+  { key: "mot_commercial", label: "Commercial" },
+  { key: "mot_other", label: "Other" },
 ];
 
-// Concluída (4) e Cancelada (5) são fechadas para edição, igual à web.
+// Completed (4) and Canceled (5) are closed for editing, same as the web.
 const CLOSED_STATUS = [4, 5];
 
 function Field({ label, value }: { label: string; value?: string | null }) {
@@ -46,15 +46,15 @@ export default function VisitDetailScreen() {
 
   const visit = useAsync<TechnicalVisit | null>(() => (slug && id ? endpoints.visits.get(slug, id) : Promise.resolve(null)), [slug, id]);
   const entities = useAsync<Entity[]>(() => (slug ? endpoints.entities.list(slug) : Promise.resolve([])), [slug]);
-  // Só busca depois de saber a visita: antes disso a entidade é desconhecida e
-  // a lista viria com os contatos do espaço inteiro.
+  // Only fetches after the visit is known: before that the entity is unknown and
+  // the list would come with the contacts of the whole workspace.
   const directory = useEntityContacts(visit.data ? slug : undefined, visit.data?.entity_id);
 
   const [picker, setPicker] = useState(false);
   const [linking, setLinking] = useState(false);
 
-  // O cadastro do contato é editado em outra rota; ao voltar dela esta tela
-  // não remonta, então sem recarregar no foco a lista continuaria desatualizada.
+  // The contact record is edited on another route; when coming back from it this screen
+  // does not remount, so without reloading on focus the list would stay outdated.
   const firstFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
@@ -68,7 +68,7 @@ export default function VisitDetailScreen() {
 
   if (visit.loading && !visit.data) return <Loading />;
   const v = visit.data;
-  if (!v) return <Screen><Text>Visita não encontrada.</Text></Screen>;
+  if (!v) return <Screen><Text>Visit not found.</Text></Screen>;
   const entity = entities.data?.find((e) => e.id === v.entity_id);
   const tags = MOTIVATIONS.filter((m) => Boolean(v[m.key]));
   const contacts = v.contact_records ?? [];
@@ -76,8 +76,8 @@ export default function VisitDetailScreen() {
   const legacyContacts = parseContacts(v.contacts);
   const canEditContacts = can("manageVisits") && !CLOSED_STATUS.includes(v.status ?? 0);
 
-  // Vincular exige o id que só o servidor emite, então não passa pelo outbox
-  // (que enfileira apenas criações): sem conexão a seção fica só de leitura.
+  // Linking requires the id that only the server issues, so it does not go through the outbox
+  // (which queues only creations): without a connection the section is read-only.
   const setContactIds = async (ids: string[]) => {
     if (!slug || !id) return;
     setLinking(true);
@@ -85,7 +85,7 @@ export default function VisitDetailScreen() {
       await endpoints.visits.update(slug, id, { contact_ids: ids });
       visit.refetch();
     } catch {
-      Alert.alert("Erro", "Não foi possível atualizar os responsáveis desta visita.");
+      Alert.alert("Error", "Could not update the contacts of this visit.");
     } finally {
       setLinking(false);
     }
@@ -100,18 +100,18 @@ export default function VisitDetailScreen() {
 
   return (
     <Screen scroll refreshControl={<RefreshControl refreshing={visit.loading} onRefresh={visit.refetch} tintColor={colors.primary} />}>
-      <Text variant="title">{v.visit_number ? `Visita #${v.visit_number}` : "Visita técnica"}</Text>
+      <Text variant="title">{v.visit_number ? `Visit #${v.visit_number}` : "Technical visit"}</Text>
 
       <Card>
-        <Field label="Entidade" value={entity?.name} />
+        <Field label="Entity" value={entity?.name} />
         <Divider />
-        <Field label="Município" value={v.city} />
+        <Field label="Municipality" value={v.city} />
         <Divider />
-        <Field label="Período" value={v.period} />
+        <Field label="Period" value={v.period} />
         <Divider />
-        <Field label="Programada" value={shortDate(v.scheduled_date)} />
+        <Field label="Scheduled" value={shortDate(v.scheduled_date)} />
         <Divider />
-        <Field label="Executada" value={shortDate(v.started_at)} />
+        <Field label="Performed" value={shortDate(v.started_at)} />
       </Card>
 
       {tags.length ? (
@@ -125,9 +125,9 @@ export default function VisitDetailScreen() {
       ) : null}
 
       <Row align="space-between">
-        <Text variant="heading">Responsáveis</Text>
+        <Text variant="heading">Contacts</Text>
         {canEditContacts && online && contacts.length ? (
-          <Button title="Adicionar" variant="ghost" onPress={() => setPicker(true)} />
+          <Button title="Add" variant="ghost" onPress={() => setPicker(true)} />
         ) : null}
       </Row>
       <Card>
@@ -148,9 +148,9 @@ export default function VisitDetailScreen() {
           ))
         ) : (
           <>
-            <Text variant="secondary">Ninguém registrado como responsável nesta visita.</Text>
+            <Text variant="secondary">No contact registered for this visit.</Text>
             {canEditContacts && online ? (
-              <Button title="Adicionar contato" variant="secondary" onPress={() => setPicker(true)} />
+              <Button title="Add contact" variant="secondary" onPress={() => setPicker(true)} />
             ) : null}
           </>
         )}
@@ -158,7 +158,7 @@ export default function VisitDetailScreen() {
         {legacyContacts.length ? (
           <>
             <Divider />
-            <Text variant="caption">Anotado no SAC (histórico, somente leitura)</Text>
+            <Text variant="caption">Noted in the service desk (history, read-only)</Text>
             {legacyContacts.map((name, i) => (
               <Text key={`${i}-${name}`} variant="secondary">• {name}</Text>
             ))}
@@ -168,18 +168,18 @@ export default function VisitDetailScreen() {
         {canEditContacts && !online ? (
           <View style={{ backgroundColor: colors.pendingBg, borderRadius: radius.sm, padding: spacing.sm }}>
             <Text variant="tertiary" color={colors.pending}>
-              Offline — é preciso conexão para alterar os responsáveis desta visita.
+              Offline — a connection is needed to change the contacts of this visit.
             </Text>
           </View>
         ) : null}
       </Card>
 
-      <Text variant="heading">Resumo</Text>
+      <Text variant="heading">Summary</Text>
       <Card style={{ padding: 0, overflow: "hidden" }}>
         <RichTextViewer html={v.summary ?? ""} minHeight={100} />
       </Card>
 
-      <Text variant="heading">Conclusão</Text>
+      <Text variant="heading">Conclusion</Text>
       <Card style={{ padding: 0, overflow: "hidden" }}>
         <RichTextViewer html={v.conclusion ?? ""} minHeight={100} />
       </Card>
@@ -195,8 +195,8 @@ export default function VisitDetailScreen() {
         canCreate={can("createIntake")}
         emptyHint={
           v.entity_id
-            ? "Nenhum contato cadastrado nesta entidade — cadastre quem recebeu a equipe."
-            : "Esta visita não tem entidade; a lista mostra os contatos do espaço de trabalho."
+            ? "No contact registered for this entity — register who received the team."
+            : "This visit has no entity; the list shows the workspace contacts."
         }
         onToggle={toggleContact}
         onCreate={async (draft) => {

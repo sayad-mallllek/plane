@@ -1,5 +1,5 @@
 /**
- * Filtros e agrupamento das visões de "Todos os chamados" (23/11/2026).
+ * Filters and grouping for the "All tickets" views (23/11/2026).
  */
 import type { IIssueDisplayFilterOptions, TWorkItemFilterExpression } from "@plane/types";
 
@@ -10,10 +10,10 @@ type FiltrosDaVisao = {
 };
 
 /**
- * Visão estática ("Todos os chamados") não tem filtro gravado: vale o que a
- * barra já aplicou (o modelo do setor é reaplicado ao abrir a tela, antes de a
- * visão terminar de carregar). Zerar aqui fazia a busca sair sem filtro, com
- * os chips na tela.
+ * A static view ("All tickets") has no saved filter: whatever the
+ * bar already applied stands (the department template is reapplied when the screen opens, before the
+ * view finishes loading). Resetting here made the search go out unfiltered, with
+ * the chips on screen.
  */
 export const readRichFiltersDaVisao = ({ isVisaoEstatica, daVisaoSalva, atual }: FiltrosDaVisao) =>
   isVisaoEstatica ? atual : daVisaoSalva;

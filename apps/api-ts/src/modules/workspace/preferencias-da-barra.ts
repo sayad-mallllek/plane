@@ -1,9 +1,9 @@
 import prisma from "@db";
 
 /**
- * Preferências da barra lateral, por pessoa e por espaço: quais itens ficam
- * fixados e em que ordem. Qualquer chave do catálogo do web é aceita; a regra de
- * qual item aparece mora no web, aqui só se guarda a escolha.
+ * Sidebar preferences, per person and per workspace: which items stay
+ * pinned and in what order. Any key from the web catalog is accepted; the rule of
+ * which item appears lives in the web, here only the choice is stored.
  */
 export type PreferenciaDaBarra = { key: string; is_pinned?: boolean; sort_order?: number };
 export type PreferenciasDaBarra = Record<string, PreferenciaDaBarra>;
@@ -11,7 +11,7 @@ export type PreferenciaRecebida = { key: string; is_pinned?: unknown; sort_order
 
 const buildChaveDoAjuste = (userId: string) => `sidebar_prefs:${userId}`;
 
-/** Campo que não veio (ou veio com tipo errado) mantém o que já estava gravado. */
+/** A field that did not come (or came with the wrong type) keeps what was already stored. */
 export const mergePreferenciaDaBarra = (
   atual: PreferenciaDaBarra | undefined,
   recebida: PreferenciaRecebida
@@ -31,9 +31,9 @@ export const readPreferenciasDaBarra = async (workspaceId: string, userId: strin
 };
 
 /**
- * Grava as preferências recebidas por cima das gravadas e devolve o mapa inteiro.
- * Dois cliques seguidos no menu Mais chegam ao mesmo tempo: a trava por pessoa e
- * espaço impede que a segunda gravação leia o mapa antigo e apague a primeira.
+ * Writes the received preferences over the stored ones and returns the whole map.
+ * Two clicks in a row on the More menu arrive at the same time: the lock per person and
+ * workspace prevents the second write from reading the old map and erasing the first.
  */
 export const applyPreferenciasDaBarra = async (
   workspaceId: string,

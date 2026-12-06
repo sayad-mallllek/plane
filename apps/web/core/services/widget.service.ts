@@ -13,10 +13,10 @@ export interface IWidget {
   status: "ACTIVE" | "INACTIVE" | "PENDING_APPROVAL" | "ARCHIVED";
   storage_key: string;
   created_by: string | null;
-  /** `global` aparece para todos; `user` só na home de quem enviou. */
+  /** `global` shows for everyone; `user` only on the home of whoever uploaded it. */
   scope: "global" | "user";
   owner_user_id: string | null;
-  /** Quem enviou o widget de usuário (null no global). */
+  /** Who uploaded the user widget (null for global). */
   owner: { id: string; display_name: string; email: string; first_name: string; last_name: string } | null;
   created_at: string;
   updated_at: string;
@@ -30,7 +30,7 @@ export interface IWidgetListResponse {
   next_page_results: boolean;
 }
 
-/** `global`: só os de todos. `users`: os privados de todo mundo (só quem administra). Sem valor: os globais mais os meus. */
+/** `global`: only those for everyone. `users`: everyone's private ones (admins only). No value: the global ones plus mine. */
 export type TEscopoDaListagem = "global" | "users";
 
 const toFormDoZip = (file: File) => {
@@ -59,12 +59,12 @@ export class WidgetService extends APIService {
     return this.get(`/api/v1/widgets/?${params.toString()}`).then((r) => r.data);
   }
 
-  /** Os widgets que a própria pessoa enviou (só na home dela). */
+  /** The widgets the person themselves uploaded (only on their home). */
   async listMine(): Promise<IWidgetListResponse> {
     return this.get("/api/v1/widgets/mine/").then((r) => r.data);
   }
 
-  /** Envia um widget "meu": qualquer membro ativo, sem precisar de quem administra. */
+  /** Uploads a "mine" widget: any active member, without needing an admin. */
   async uploadMine(file: File): Promise<IWidget> {
     return this.post("/api/v1/widgets/mine/", toFormDoZip(file), MULTIPART).then((r) => r.data);
   }
@@ -73,7 +73,7 @@ export class WidgetService extends APIService {
     return this.delete(`/api/v1/widgets/mine/${id}/`).then(() => undefined);
   }
 
-  /** Widget de usuário passa a aparecer para todos (quem administra). */
+  /** A user widget starts showing for everyone (admins). */
   async makeGlobal(id: string): Promise<IWidget> {
     return this.post(`/api/v1/widgets/${id}/make-global/`).then((r) => r.data);
   }

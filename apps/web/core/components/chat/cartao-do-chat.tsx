@@ -9,12 +9,12 @@ import type { ReactNode } from "react";
 type Props = {
   titulo: string;
   descricao?: string;
-  /** Botões à direita do título. */
+  /** Buttons to the right of the title. */
   acoes?: ReactNode;
   children: ReactNode;
 };
 
-/** Cartão das telas de configuração e disparo do chat: título, apoio e conteúdo. */
+/** Card of the chat settings and bulk messaging screens: title, support text and content. */
 export function CartaoDoChat({ titulo, descricao, acoes, children }: Props) {
   return (
     <section className="shadow-sm rounded-xl border border-subtle bg-surface-1">
@@ -30,7 +30,7 @@ export function CartaoDoChat({ titulo, descricao, acoes, children }: Props) {
   );
 }
 
-/** Rótulo e campo, com a dica do que o texto aceita. */
+/** Label and field, with a hint of what the text accepts. */
 export function CampoDoChat({ rotulo, dica, children }: { rotulo: string; dica?: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">

@@ -1,11 +1,11 @@
 /**
- * Função (WorkflowRole) de cada membro do espaço, para os relatórios que agrupam
- * ou filtram por setor (log consolidado, painel de TV). Mesma resolução de
- * `resolveRole` (@utils/permission-checks): a função gravada no vínculo, senão a
- * função do espaço com o nível do vínculo, senão o padrão em memória.
+ * Role (WorkflowRole) of each workspace member, for the reports that group
+ * or filter by department (consolidated log, TV panel). Same resolution as
+ * `resolveRole` (@utils/permission-checks): the role stored on the link, otherwise the
+ * workspace role with the link level, otherwise the in-memory default.
  *
- * Aqui só se descobre O NOME da função para exibir e agrupar; permissão continua
- * sendo checada pela matriz de ações.
+ * Here we only find the role NAME to display and group by; permission is still
+ * checked by the action matrix.
  */
 import prisma from "@db";
 import { DEFAULT_ROLES, defaultRoleForLevel } from "@utils/permissions";
@@ -41,7 +41,7 @@ export async function findFuncoesDosMembros(workspaceId: string): Promise<Map<st
   return new Map(vinculos.map((v) => [v.memberId, resolveFuncaoDoMembro(v, gravadas)]));
 }
 
-/** As funções que o espaço conhece, para o filtro da tela. */
+/** The roles the workspace knows, for the screen filter. */
 export async function findFuncoesDoEspaco(workspaceId: string): Promise<FuncaoDoMembro[]> {
   const gravadas = await findFuncoesGravadas(workspaceId);
   const lista = gravadas.length ? gravadas : DEFAULT_ROLES;

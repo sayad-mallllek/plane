@@ -1,14 +1,14 @@
 /**
- * Store da wiki do espaço de trabalho (páginas sem sistema).
+ * Store for the workspace wiki (pages without a system).
  *
- * Segue o contrato do store de páginas de sistema (`IProjectPageStore`) porque
- * os componentes do editor (cabeçalho, excluir, eventos em tempo real) recebem
- * o tipo de store e chamam os mesmos métodos. Onde o contrato pede `projectId`,
- * a wiki ignora: o escopo é o espaço inteiro.
+ * It follows the system pages store contract (`IProjectPageStore`) because
+ * the editor components (header, delete, realtime events) receive
+ * the store type and call the same methods. Where the contract asks for `projectId`,
+ * the wiki ignores it: the scope is the whole workspace.
  *
- * O que só a wiki tem: a árvore (`fetchTree`, `treePages`), mover/reordenar
- * (`movePageInTree`) e as ações da pessoa no espaço (`setMinhasAcoes`), que
- * decidem o que a tela oferece. Quem barra de verdade é a API.
+ * What only the wiki has: the tree (`fetchTree`, `treePages`), move/reorder
+ * (`movePageInTree`) and the person's actions in the workspace (`setMinhasAcoes`), which
+ * decide what the screen offers. The API is what really blocks.
  */
 import { set, unset } from "lodash-es";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
@@ -21,7 +21,7 @@ import type { IProjectPageStore } from "./project-page.store";
 import type { TWorkspacePage } from "./workspace-page";
 import { WorkspacePage } from "./workspace-page";
 
-/** Chaves das ações da matriz que a wiki consulta (iguais às do catálogo da API). */
+/** Keys of the matrix actions the wiki checks (same as the API catalog's). */
 export const WIKI_ACTIONS = {
   VIEW: "wiki.view",
   EDIT: "wiki.edit",
@@ -44,10 +44,10 @@ export interface IWorkspacePageStore extends IProjectPageStore {
   movePageInTree: (pageId: string, posicao: { parent_id: string | null; sort_order: number }) => Promise<void>;
 }
 
-const ERRO_DA_LISTA = { title: "Falhou", description: "Não foi possível carregar a wiki. Tente novamente." };
-const ERRO_DA_PAGINA = { title: "Falhou", description: "Não foi possível carregar a página. Tente novamente." };
-const ERRO_AO_CRIAR = { title: "Falhou", description: "Não foi possível criar a página. Tente novamente." };
-const ERRO_AO_EXCLUIR = { title: "Falhou", description: "Não foi possível excluir a página. Tente novamente." };
+const ERRO_DA_LISTA = { title: "Failed", description: "Could not load the wiki. Please try again." };
+const ERRO_DA_PAGINA = { title: "Failed", description: "Could not load the page. Please try again." };
+const ERRO_AO_CRIAR = { title: "Failed", description: "Could not create the page. Please try again." };
+const ERRO_AO_EXCLUIR = { title: "Failed", description: "Could not delete the page. Please try again." };
 
 export class WorkspacePageStore implements IWorkspacePageStore {
   loader: TLoader = "init-loader";
@@ -85,7 +85,7 @@ export class WorkspacePageStore implements IWorkspacePageStore {
     });
   }
 
-  // ── permissões (o que mostrar) ────────────────────────────────────────────
+  // ── permissions (what to show) ────────────────────────────────────────────
 
   setMinhasAcoes = (acoes: string[]) => {
     this.minhasAcoes = acoes;
@@ -114,7 +114,7 @@ export class WorkspacePageStore implements IWorkspacePageStore {
     return Object.keys(this.data).length > 0;
   }
 
-  /** Páginas ativas da wiki: a barra lateral monta a árvore com `buildWikiTree`. */
+  /** Active wiki pages: the sidebar builds the tree with `buildWikiTree`. */
   get treePages() {
     return Object.values(this.data).filter((page) => !page.archived_at && !page.deleted_at);
   }
@@ -145,7 +145,7 @@ export class WorkspacePageStore implements IWorkspacePageStore {
 
   clearAllFilters = () => runInAction(() => set(this.filters, ["filters"], {}));
 
-  /** Grava a página no store: atualiza a instância existente ou cria uma nova. */
+  /** Saves the page in the store: updates the existing instance or creates a new one. */
   private upsertPage = (page: TPage, shouldUpdateName = true) => {
     if (!page?.id) return;
     const existente = this.getPageById(page.id);
@@ -180,13 +180,13 @@ export class WorkspacePageStore implements IWorkspacePageStore {
     return this.load(async () => {
       const pages = await this.service.fetchTree(workspaceSlug);
       runInAction(() => {
-        // Ativa que não veio mais foi arquivada junto com a mãe, excluída ou
-        // ficou privada: sai da árvore.
+        // An active page that did not come back was archived along with its parent, deleted or
+        // became private: it leaves the tree.
         const ativas = new Set(pages.map((page) => page.id));
         this.treePages
           .filter((page) => page.id && !ativas.has(page.id))
           .forEach((page) => unset(this.data, [page.id as string]));
-        // O nome não é sobrescrito: quem está digitando o título não perde o texto.
+        // The name is not overwritten: whoever is typing the title does not lose the text.
         pages.forEach((page) => this.upsertPage(page, false));
       });
       return pages;
@@ -202,7 +202,7 @@ export class WorkspacePageStore implements IWorkspacePageStore {
     }, ERRO_DA_LISTA);
   };
 
-  /** Contrato do store de páginas: na wiki, "a lista" é a árvore inteira. */
+  /** Page store contract: in the wiki, "the list" is the whole tree. */
   fetchPagesList = async (workspaceSlug: string, _projectId?: string, pageType?: TPageNavigationTabs) =>
     pageType === "archived" ? this.fetchArchived(workspaceSlug) : this.fetchTree(workspaceSlug);
 
@@ -226,8 +226,8 @@ export class WorkspacePageStore implements IWorkspacePageStore {
   };
 
   /**
-   * Excluir solta as filhas (a API as sobe para a raiz): o store faz o mesmo
-   * para a árvore não esconder as filhas até a próxima recarga.
+   * Deleting detaches the children (the API moves them up to the root): the store does the same
+   * so the tree does not hide the children until the next reload.
    */
   removePage = async ({ pageId, shouldSync = true }: { pageId: string; shouldSync?: boolean }) => {
     const { workspaceSlug } = this.store.router;
@@ -249,12 +249,12 @@ export class WorkspacePageStore implements IWorkspacePageStore {
     }
   };
 
-  /** "Mover para outro sistema" não se aplica à wiki (ver `WorkspacePage.canCurrentUserMovePage`). */
+  /** "Move to another system" does not apply to the wiki (see `WorkspacePage.canCurrentUserMovePage`). */
   movePage = async () => undefined;
 
   /**
-   * Mover na árvore (outra mãe) e reordenar (outra posição entre as irmãs). A
-   * tela muda na hora; se a API recusar, a posição anterior volta.
+   * Move in the tree (another parent) and reorder (another position among siblings). The
+   * screen changes immediately; if the API refuses, the previous position comes back.
    */
   movePageInTree = async (pageId: string, posicao: { parent_id: string | null; sort_order: number }) => {
     const { workspaceSlug } = this.store.router;
@@ -263,7 +263,7 @@ export class WorkspacePageStore implements IWorkspacePageStore {
     const anterior = { parent_id: page.parent_id ?? null, sort_order: page.sort_order ?? 0 };
     page.mutateProperties(posicao);
     try {
-      // Só a posição vai no PATCH: `BasePage.update` manda a página inteira.
+      // Only the position goes in the PATCH: `BasePage.update` sends the whole page.
       await this.service.update(workspaceSlug, pageId, posicao);
     } catch (error) {
       runInAction(() => page.mutateProperties(anterior));

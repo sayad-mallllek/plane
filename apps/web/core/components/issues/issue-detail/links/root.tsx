@@ -52,16 +52,16 @@ export function IssueLinkRoot(props: TIssueLinkRoot) {
           if (!workspaceSlug || !projectId || !issueId) throw new Error("Missing required fields");
           await createLink(workspaceSlug, projectId, issueId, data);
           setToast({
-            message: "O link foi criado com sucesso",
+            message: "The link was created successfully",
             type: TOAST_TYPE.SUCCESS,
-            title: "Link criado",
+            title: "Link created",
           });
           toggleIssueLinkModal(false);
         } catch (error: any) {
           setToast({
-            message: error?.data?.error ?? "Não foi possível criar o link",
+            message: error?.data?.error ?? "Could not create the link",
             type: TOAST_TYPE.ERROR,
-            title: "Link não criado",
+            title: "Link not created",
           });
           throw error;
         }
@@ -71,16 +71,16 @@ export function IssueLinkRoot(props: TIssueLinkRoot) {
           if (!workspaceSlug || !projectId || !issueId) throw new Error("Missing required fields");
           await updateLink(workspaceSlug, projectId, issueId, linkId, data);
           setToast({
-            message: "O link foi atualizado com sucesso",
+            message: "The link was updated successfully",
             type: TOAST_TYPE.SUCCESS,
-            title: "Link atualizado",
+            title: "Link updated",
           });
           toggleIssueLinkModal(false);
         } catch (error) {
           setToast({
-            message: "Não foi possível atualizar o link",
+            message: "Could not update the link",
             type: TOAST_TYPE.ERROR,
-            title: "Link não atualizado",
+            title: "Link not updated",
           });
           throw error;
         }
@@ -90,16 +90,16 @@ export function IssueLinkRoot(props: TIssueLinkRoot) {
           if (!workspaceSlug || !projectId || !issueId) throw new Error("Missing required fields");
           await removeLink(workspaceSlug, projectId, issueId, linkId);
           setToast({
-            message: "O link foi removido com sucesso",
+            message: "The link was removed successfully",
             type: TOAST_TYPE.SUCCESS,
-            title: "Link removido",
+            title: "Link removed",
           });
           toggleIssueLinkModal(false);
         } catch {
           setToast({
-            message: "Não foi possível remover o link",
+            message: "Could not remove the link",
             type: TOAST_TYPE.ERROR,
-            title: "Link não removido",
+            title: "Link not removed",
           });
         }
       },

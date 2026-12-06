@@ -6,30 +6,30 @@
 
 import type { TEntityContact } from "@plane/types";
 
-/** Mensagem do erro devolvido pela API (`{ detail }`), com texto de reserva. */
+/** Message of the error returned by the API (`{ detail }`), with fallback text. */
 export function mensagemDeErro(erro: unknown, reserva: string): string {
   const detail = (erro as { detail?: unknown } | null)?.detail;
   return typeof detail === "string" && detail ? detail : reserva;
 }
 
-/** Linha de apoio do contato: papel, telefone e e-mail, sem vazios. */
+/** Contact support line: role, phone and email, without blanks. */
 export function descricaoDoContato(contact: TEntityContact): string {
   return [contact.type_name, contact.phone, contact.email].filter(Boolean).join(" · ");
 }
 
-/** `1980-05-01T00:00:00Z` e `1980-05-01` viram `1980-05-01` (valor de `<input type="date">`). */
+/** `1980-05-01T00:00:00Z` and `1980-05-01` become `1980-05-01` (value of `<input type="date">`). */
 export function toCampoDeData(valor?: string | null): string {
   return valor ? valor.slice(0, 10) : "";
 }
 
 /**
- * Telefone brasileiro, com ou sem DDI.
+ * Brazilian phone, with or without country code.
  *
- * O SAC guardava o campo como texto livre e recebeu de tudo — inclusive
- * `9999999999`. Aqui o número é a chave que o chat usa para reconhecer quem
- * está do outro lado do WhatsApp: errado, o cliente volta a ser um
- * desconhecido a cada conversa. Por isso o campo passa a ser mascarado
- * enquanto se digita e conferido antes de salvar.
+ * The service desk stored the field as free text and received everything — including
+ * `9999999999`. Here the number is the key the chat uses to recognize who
+ * is on the other side of WhatsApp: wrong, and the client becomes an
+ * unknown on every conversation. That is why the field is now masked
+ * while typing and checked before saving.
  */
 const DDI_BR = "55";
 
@@ -37,7 +37,7 @@ export function onlyDigitos(valor: string): string {
   return (valor ?? "").replace(/\D/g, "");
 }
 
-/** Tira o 55 da frente quando o que sobra ainda é um número nacional plausível. */
+/** Strips the leading 55 when what remains is still a plausible national number. */
 function withoutDdi(digitos: string): string {
   const cortado = digitos.startsWith(DDI_BR) ? digitos.slice(2) : digitos;
   return cortado.length === 10 || cortado.length === 11 ? cortado : digitos;
@@ -49,19 +49,19 @@ export function formatTelefone(valor: string): string {
   if (d.length <= 2) return d;
   const ddd = `(${d.slice(0, 2)}) `;
   if (d.length <= 6) return ddd + d.slice(2);
-  // Com 11 dígitos o nono entra no primeiro bloco: (67) 99999-0000.
+  // With 11 digits the ninth goes in the first block: (67) 99999-0000.
   const corte = d.length > 10 ? 7 : 6;
   return `${ddd}${d.slice(2, corte)}-${d.slice(corte)}`;
 }
 
-/** Vazio é válido: telefone é opcional. */
+/** Empty is valid: the phone is optional. */
 export function telefoneInvalido(valor: string): string | null {
   const d = onlyDigitos(valor);
   if (!d) return null;
   const nacional = withoutDdi(d);
-  if (nacional.length !== 10 && nacional.length !== 11) return "Telefone deve ter 10 ou 11 dígitos, com DDD.";
+  if (nacional.length !== 10 && nacional.length !== 11) return "Phone must have 10 or 11 digits, with area code.";
   if (nacional.length === 11 && nacional[2] !== "9")
-    return "Celular com 11 dígitos precisa começar com 9 depois do DDD.";
-  if (nacional[0] === "0") return "DDD inválido.";
+    return "A mobile number with 11 digits must start with 9 after the area code.";
+  if (nacional[0] === "0") return "Invalid area code.";
   return null;
 }

@@ -7,9 +7,9 @@ interface WidgetUploadModalProps {
   onClose: () => void;
   onUpload: (file: File) => Promise<void>;
   isUploading: boolean;
-  /** Título do modal. Padrão: Enviar widget. */
+  /** Modal title. Default: Upload widget. */
   titulo?: string;
-  /** Uma frase abaixo do título, quando o envio tem um efeito que a pessoa precisa saber. */
+  /** A sentence below the title, when the upload has an effect the user needs to know about. */
   aviso?: string;
 }
 
@@ -18,7 +18,7 @@ export const WidgetUploadModal: React.FC<WidgetUploadModalProps> = ({
   onClose,
   onUpload,
   isUploading,
-  titulo = "Enviar widget",
+  titulo = "Upload widget",
   aviso,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -30,7 +30,7 @@ export const WidgetUploadModal: React.FC<WidgetUploadModalProps> = ({
 
   const handleFile = (file: File) => {
     if (!file.name.endsWith(".zip")) {
-      setError("Apenas arquivos .zip são aceitos.");
+      setError("Only .zip files are accepted.");
       return;
     }
     setError(null);
@@ -51,7 +51,7 @@ export const WidgetUploadModal: React.FC<WidgetUploadModalProps> = ({
       setSelectedFile(null);
       onClose();
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? "Falha ao enviar o arquivo.");
+      setError(e?.response?.data?.detail ?? "Failed to upload the file.");
     }
   };
 
@@ -86,7 +86,7 @@ export const WidgetUploadModal: React.FC<WidgetUploadModalProps> = ({
           />
           <div className="text-24 text-tertiary">📦</div>
           <p className="mt-2 text-13 text-tertiary">
-            {selectedFile ? selectedFile.name : "Arraste e solte widget.zip ou clique para procurar"}
+            {selectedFile ? selectedFile.name : "Drag and drop widget.zip or click to browse"}
           </p>
         </div>
 
@@ -102,14 +102,14 @@ export const WidgetUploadModal: React.FC<WidgetUploadModalProps> = ({
             className="rounded-lg px-4 py-2 text-13 text-secondary hover:bg-layer-1"
             disabled={isUploading}
           >
-            Cancelar
+            Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={!selectedFile || isUploading}
             className="rounded-lg bg-accent-primary px-4 py-2 text-13 font-medium text-on-color hover:opacity-90 disabled:opacity-50"
           >
-            {isUploading ? "Enviando…" : "Enviar"}
+            {isUploading ? "Uploading…" : "Upload"}
           </button>
         </div>
       </div>

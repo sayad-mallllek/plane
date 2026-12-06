@@ -1,12 +1,12 @@
-// Trilha de auditoria (LGPD) para o chat.
+// Audit trail (LGPD) for the chat.
 //
-// O chat compartilha o Postgres do Plane, mas o schema Prisma daqui não conhece
-// o model AuditLog (é do api-ts). Em vez de duplicar o model — e arriscar as duas
-// definições divergirem —, gravamos com SQL direto na mesma tabela `audit_logs`.
+// The chat shares the Plane Postgres, but the Prisma schema here does not know
+// the AuditLog model (it belongs to api-ts). Instead of duplicating the model — and risking the two
+// definitions diverging —, we write with direct SQL to the same `audit_logs` table.
 //
-// Conversas de atendimento carregam dado pessoal (nome, telefone, conteúdo das
-// mensagens), então abrir/exportar uma conversa é acesso que precisa ficar
-// registrado. Falha ao auditar NUNCA derruba o atendimento.
+// Support conversations carry personal data (name, phone, message
+// content), so opening/exporting a conversation is access that must be
+// recorded. A failure to audit NEVER takes down the support session.
 
 import prisma from "@db";
 
@@ -21,8 +21,8 @@ export const CHAT_AUDIT_ACTIONS = {
 } as const;
 
 /**
- * O que foi auditado. Visibilidade do atendente é sobre a pessoa, não a
- * conversa; o disparo em massa registra a execução (ou a mensagem, no Status).
+ * What was audited. Agent visibility is about the person, not the
+ * conversation; bulk messaging records the run (or the message, in Status).
  */
 export const CHAT_AUDIT_ENTITIES = {
   SESSION: "chat_session",
@@ -31,7 +31,7 @@ export const CHAT_AUDIT_ENTITIES = {
 } as const;
 type ChatAuditEntity = (typeof CHAT_AUDIT_ENTITIES)[keyof typeof CHAT_AUDIT_ENTITIES];
 
-/** O workspace do chat é o SLUG; a trilha exige o uuid do workspace do Plane. */
+/** The chat workspace is the SLUG; the trail requires the Plane workspace uuid. */
 async function resolveWorkspaceId(slug: string): Promise<string | null> {
   try {
     const rows = (await prisma.$queryRaw`
@@ -52,7 +52,7 @@ function clientIp(headers: any): string | null {
 
 export async function recordChatAudit(args: {
   workspaceSlug: string;
-  /** Id do registro auditado: a conversa, o atendente (ATTENDANT) ou o envio (DISPARO). */
+  /** Id of the audited record: the conversation, the agent (ATTENDANT) or the send (DISPARO). */
   sessionId: string;
   entity?: ChatAuditEntity;
   action: string;
@@ -78,6 +78,6 @@ export async function recordChatAudit(args: {
         '{}'::jsonb, ${JSON.stringify({ ...args.metadata, origem: "chat" })}::jsonb
       )`;
   } catch (e) {
-    console.error("[chat-audit] falha ao registrar evento:", e);
+    console.error("[chat-audit] failed to record event:", e);
   }
 }

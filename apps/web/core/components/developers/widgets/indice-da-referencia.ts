@@ -15,19 +15,19 @@ const normalize = (texto: string) =>
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 
-/** Sem busca, tudo aparece; com busca, cada palavra precisa estar em algum termo. */
+/** Without a search, everything appears; with a search, each word must be in some term. */
 export function isItemDaBusca(termos: string[], busca: string): boolean {
   const palavras = normalize(busca).split(/\s+/).filter(Boolean);
   const texto = normalize(termos.join(" "));
   return palavras.every((palavra) => texto.includes(palavra));
 }
 
-/** Seções do índice, na ordem da página. As que têm itens listam um por hook, API, tipo etc. */
+/** Index sections, in page order. Those with items list one per hook, API, type, etc. */
 const buildSecoes = (r: TReferencia): TSecaoDoIndice[] => [
-  { id: "instalar", titulo: "Instalar o SDK", itens: [] },
-  { id: "tutorial", titulo: "Tutorial: do zero à home", itens: [] },
-  { id: "manifesto", titulo: "Manifesto", itens: [] },
-  { id: "permissoes", titulo: "Permissões", itens: [] },
+  { id: "instalar", titulo: "Install the SDK", itens: [] },
+  { id: "tutorial", titulo: "Tutorial: from zero to the home page", itens: [] },
+  { id: "manifesto", titulo: "Manifest", itens: [] },
+  { id: "permissoes", titulo: "Permissions", itens: [] },
   {
     id: "hooks",
     titulo: "Hooks",
@@ -44,12 +44,12 @@ const buildSecoes = (r: TReferencia): TSecaoDoIndice[] => [
   },
   {
     id: "funcoes",
-    titulo: "Funções",
+    titulo: "Functions",
     itens: r.funcoes.map((f) => ({ id: `funcao-${f.nome}`, titulo: f.nome, termos: [f.nome, f.descricao] })),
   },
   {
     id: "tipos",
-    titulo: "Tipos",
+    titulo: "Types",
     itens: r.tipos.map((t) => ({
       id: `tipo-${t.nome}`,
       titulo: t.nome,
@@ -58,16 +58,16 @@ const buildSecoes = (r: TReferencia): TSecaoDoIndice[] => [
   },
   {
     id: "constantes",
-    titulo: "Constantes",
+    titulo: "Constants",
     itens: r.constantes.map((c) => ({ id: `constante-${c.nome}`, titulo: c.nome, termos: [c.nome, c.descricao] })),
   },
-  { id: "ciclo-de-vida", titulo: "Ciclo de vida", itens: [] },
-  { id: "eventos", titulo: "Eventos", itens: [] },
-  { id: "erros", titulo: "Erros e códigos", itens: [] },
-  { id: "limites", titulo: "Limites", itens: [] },
+  { id: "ciclo-de-vida", titulo: "Lifecycle", itens: [] },
+  { id: "eventos", titulo: "Events", itens: [] },
+  { id: "erros", titulo: "Errors and codes", itens: [] },
+  { id: "limites", titulo: "Limits", itens: [] },
 ];
 
-/** Uma seção entra na busca pelo título (com todos os itens) ou pelos itens que batem. */
+/** A section enters the search by its title (with all items) or by the items that match. */
 const filterSecao = (secao: TSecaoDoIndice, busca: string): TSecaoDoIndice | null => {
   if (isItemDaBusca([secao.titulo], busca)) return secao;
   const itens = secao.itens.filter((item) => isItemDaBusca(item.termos, busca));

@@ -1,10 +1,10 @@
 /**
- * Gestão dos painéis de TV em Configurações do espaço: chaves de API (criar,
- * listar, revogar) e o mapeamento das colunas de cada painel.
+ * Management of the TV panels in workspace Settings: API keys (create,
+ * list, revoke) and the column mapping of each panel.
  *
- * Rotas finas: conferem `panel.manage` na matriz de ações, chamam o service e
- * traduzem o erro tipado por `instanceof`. A criação e a revogação entram na
- * trilha de auditoria (é credencial de acesso a dados do espaço).
+ * Thin routes: they check `panel.manage` in the action matrix, call the service and
+ * translate the typed error by `instanceof`. Creation and revocation go into the
+ * audit trail (it is a credential for access to workspace data).
  */
 
 import { Elysia } from "elysia";
@@ -41,7 +41,7 @@ async function requireGestao(slug: string, userId: string, headers: unknown): Pr
   return { workspaceId: ws.id, slug, userId, headers: headers as Record<string, string | undefined> };
 }
 
-/** Erro tipado vira `{detail, errors?}` com o status dele; o resto sobe. */
+/** A typed error becomes `{detail, errors?}` with its status; anything else is rethrown. */
 async function respond<T>(set: Set, executar: () => Promise<T>, okStatus?: number) {
   try {
     const corpo = await executar();
@@ -60,7 +60,7 @@ const requirePainelDoQuadro = (valor: unknown): PainelDoQuadro => {
   throw new PainelDesconhecidoError();
 };
 
-/** Nomes das etapas do espaço, para a tela montar as colunas sem digitar. */
+/** Names of the workspace stages, so the screen can build columns without typing. */
 async function findEtapasDoEspaco(workspaceId: string): Promise<string[]> {
   const etapas = await prisma.state.findMany({
     where: { workspaceId, deletedAt: null },
@@ -77,8 +77,8 @@ async function readColunas(workspaceId: string, painel: PainelDoQuadro) {
     findEtapasDoEspaco(workspaceId),
   ]);
   const columns = readColunasDoPainel(painel, config?.columns ?? null);
-  // Identidade, não conteúdo: `readColunasDoPainel` devolve o PRÓPRIO padrão
-  // quando não há configuração válida gravada.
+  // Identity, not content: `readColunasDoPainel` returns the default ITSELF
+  // when there is no valid configuration saved.
   return { painel, columns, is_default: columns === COLUNAS_PADRAO[painel], etapas_do_espaco: etapas };
 }
 
@@ -119,7 +119,7 @@ export const painelDeTvModule = new Elysia({ prefix: "/workspaces/:slug/tv-panel
     })
   )
 
-  /** Volta ao mapeamento padrão do código. */
+  /** Goes back to the default mapping in the code. */
   .delete("/columns/:painel/", async ({ params: { slug, painel }, user, set }) =>
     respond(set, async () => {
       const ctx = await requireGestao(slug, user.id, undefined);

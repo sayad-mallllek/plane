@@ -153,7 +153,7 @@ export const ExtendedSidebarItem = observer(function ExtendedSidebarItem(props: 
 
   const icon = getSidebarNavigationItemIcon(item.key);
 
-  // Mesmo recorte da barra: item preso a uma ação da matriz só aparece para quem a tem.
+  // Same cut as the bar: an item tied to a matrix action only shows for whoever has it.
   if (!isRequiredActionAllowed(item.action, can)) return null;
 
   return (

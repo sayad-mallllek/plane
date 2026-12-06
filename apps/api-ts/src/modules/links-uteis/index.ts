@@ -1,7 +1,7 @@
 /**
- * Página "Links úteis": os endereços que a equipe passa para cliente, candidato
- * e TV, reunidos num lugar só. Leitura para todo membro do espaço; o que muda
- * por pessoa é quanto ela vê (integrações e god mode).
+ * "Useful links" page: the addresses the team gives to customers, candidates
+ * and the TV, gathered in one place. Read access for every workspace member; what changes
+ * per person is how much they see (integrations and god mode).
  */
 import { Elysia } from "elysia";
 import { authPlugin } from "@middleware/auth";

@@ -1,4 +1,4 @@
-/** Contrato snake_case do pós-atendimento (`TPosAtendimento` / `TPosFilaItem` no web). */
+/** snake_case contract of the after-service follow-up (`TPosAtendimento` / `TPosFilaItem` no web). */
 import {
   POS_ORIGEM,
   POS_SITUACAO_LABELS,
@@ -91,7 +91,7 @@ export function serializeVisitItem(
     id: row.id,
     code: row.visitNumber ?? "",
     ticket_number: null,
-    title: row.visitNumber ? `Visita técnica ${row.visitNumber}` : "Visita técnica",
+    title: row.visitNumber ? `Technical visit ${row.visitNumber}` : "Technical visit",
     project_id: null,
     sequence_id: null,
     sistemas: findVisitProjectIds(row)

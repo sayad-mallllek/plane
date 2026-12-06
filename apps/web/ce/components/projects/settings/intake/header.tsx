@@ -68,7 +68,7 @@ export const ProjectInboxHeader = observer(function ProjectInboxHeader() {
       <Header.RightItem>
         {currentProjectDetails?.inbox_view && workspaceSlug && projectId && isAuthorized ? (
           <div className="flex items-center gap-2">
-            {/* O mesmo modal de toda abertura de solicitação: entidade, descrição e o número no fim. */}
+            {/* The same modal as every request opening: entity, description and the number at the end. */}
             <ModalDeSolicitacaoAvulsa
               workspaceSlug={workspaceSlug.toString()}
               isOpen={createIssueModal}
@@ -76,7 +76,7 @@ export const ProjectInboxHeader = observer(function ProjectInboxHeader() {
               projectIdInicial={projectId.toString()}
             />
             <Button variant="primary" size="lg" onClick={() => setCreateIssueModal(true)}>
-              Nova solicitação
+              New request
             </Button>
           </div>
         ) : (

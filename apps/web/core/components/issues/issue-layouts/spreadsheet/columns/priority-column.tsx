@@ -21,7 +21,7 @@ type Props = {
 
 export const SpreadsheetPriorityColumn = observer(function SpreadsheetPriorityColumn(props: Props) {
   const { issue, onChange, disabled, onClose } = props;
-  // Prioridade é permissão própria (Gestor e admin; demais por concessão na tela de Funções).
+  // Priority is its own permission (Manager and admin; others by grant on the Roles screen).
   const { canChangePriority } = useProjectRolePermissions(issue.project_id ?? undefined);
 
   return (

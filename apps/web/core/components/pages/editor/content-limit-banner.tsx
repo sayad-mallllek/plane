@@ -20,7 +20,7 @@ export function ContentLimitBanner({ className, onDismiss }: Props) {
           <TriangleAlert />
         </span>
         <span className="font-medium">
-          Limite de conteúdo atingido e a sincronização em tempo real está desativada. Crie uma nova página ou use páginas aninhadas para continuar sincronizando.
+          Content limit reached and real-time sync is turned off. Create a new page or use nested pages to keep syncing.
         </span>
       </div>
       {onDismiss && (
@@ -28,7 +28,7 @@ export function ContentLimitBanner({ className, onDismiss }: Props) {
           type="button"
           onClick={onDismiss}
           className="ml-auto text-placeholder hover:text-secondary"
-          aria-label="Dispensar aviso de limite de conteúdo"
+          aria-label="Dismiss content limit notice"
         >
           ✕
         </button>

@@ -1,5 +1,5 @@
-# O node_modules da RAIZ do contexto é a teia de symlinks do pnpm; quem vai
-# para a imagem é o .deploy/node_modules, materializado por `pnpm deploy`.
+# The node_modules at the ROOT of the context is the pnpm symlink web; what goes
+# into the image is .deploy/node_modules, materialized by `pnpm deploy`.
 node_modules/
 .turbo/
 *.log

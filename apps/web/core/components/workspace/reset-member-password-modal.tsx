@@ -43,7 +43,7 @@ export const ResetMemberPasswordModal = observer(function ResetMemberPasswordMod
   const handleSubmit = async () => {
     if (!workspaceSlug || !userDetails.id) return;
     if (password.trim().length < 4) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "A senha precisa ter ao menos 4 caracteres." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "The password must have at least 4 characters." });
       return;
     }
     setIsSubmitting(true);
@@ -51,16 +51,16 @@ export const ResetMemberPasswordModal = observer(function ResetMemberPasswordMod
       const res = await workspaceService.resetWorkspaceMemberPassword(workspaceSlug, userDetails.id, password.trim());
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Senha redefinida",
-        message: `Nova senha de ${userDetails.display_name}: ${res.password}`,
+        title: "Password reset",
+        message: `New password for ${userDetails.display_name}: ${res.password}`,
       });
       handleClose();
     } catch (err: unknown) {
       const error = err as { detail?: string };
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
-        message: error?.detail || "Não foi possível redefinir a senha. Tente novamente.",
+        title: "Error",
+        message: error?.detail || "Could not reset the password. Please try again.",
       });
       setIsSubmitting(false);
     }
@@ -74,21 +74,21 @@ export const ResetMemberPasswordModal = observer(function ResetMemberPasswordMod
             <KeyRound className="size-5 text-secondary" aria-hidden="true" />
           </div>
           <div className="flex-1">
-            <h3 className="text-h5-medium text-primary">Redefinir senha</h3>
+            <h3 className="text-h5-medium text-primary">Reset password</h3>
             <p className="mt-1 text-sm text-secondary">
-              Defina uma nova senha para <span className="font-medium">{userDetails.display_name}</span>. Informe-a ao
-              usuário; ele poderá alterá-la depois nas configurações de conta.
+              Set a new password for <span className="font-medium">{userDetails.display_name}</span>. Tell it to the
+              user; they can change it later in the account settings.
             </p>
             <div className="mt-4">
               <label className="mb-1 block text-sm font-medium text-secondary" htmlFor="reset-password-input">
-                Nova senha
+                New password
               </label>
               <Input
                 id="reset-password-input"
                 type="text"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Nova senha"
+                placeholder="New password"
                 className="w-full"
                 autoFocus
               />
@@ -97,10 +97,10 @@ export const ResetMemberPasswordModal = observer(function ResetMemberPasswordMod
         </div>
         <div className="mt-5 flex items-center justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={handleClose} disabled={isSubmitting}>
-            Cancelar
+            Cancel
           </Button>
           <Button variant="primary" size="sm" onClick={handleSubmit} loading={isSubmitting}>
-            {isSubmitting ? "Redefinindo..." : "Redefinir senha"}
+            {isSubmitting ? "Resetting..." : "Reset password"}
           </Button>
         </div>
       </div>

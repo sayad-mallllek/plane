@@ -171,7 +171,7 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
   // derived values
   const projectDetails = projectId ? getProjectById(projectId) : undefined;
 
-  // análise de levantamento de requisitos ao salvar
+  // requirements gathering analysis on save
   const tituloAtual = watch("name") ?? "";
   const descricaoAtual = textoDoEditor(watch("description_html"));
   const tipoDeRequisito = useTipoDeRequisito(watch("label_ids"));
@@ -180,9 +180,9 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     projectId,
     entityId: selectedEntityId,
   });
-  // Seletores da modal: sem eles a análise cobra no texto o que a pessoa já
-  // escolheu no campo ao lado — foi exatamente a queixa de prioridade marcada
-  // e cobrada mesmo assim.
+  // Modal selectors: without them the analysis charges in the text for what the person already
+  // chose in the neighboring field — exactly the complaint about a priority that was set
+  // and still charged.
   const prioridadeAtual = watch("priority") ?? undefined;
   const prazoAtual = watch("target_date") ?? undefined;
   const analise = useAnaliseDeChamado({
@@ -278,10 +278,10 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     )
       return;
 
-    // A IA entra aqui: o botão já está em `isSubmitting`, então o carregando é
-    // o mesmo do salvar. `false` significa "o painel apareceu, leia" — quem
-    // quiser seguir clica de novo (no modo `exigir` o botão fica travado).
-    // Falha, demora ou resposta vazia devolvem `true` e o chamado salva.
+    // The AI comes in here: the button is already in `isSubmitting`, so the loading state is
+    // the same as save's. `false` means "the panel appeared, read it" — whoever
+    // wants to proceed clicks again (in `exigir` mode the button stays locked).
+    // Failure, delay or an empty response return `true` and the ticket saves.
     if (!(await analise.liberarSalvamento())) return;
 
     const submitData: any = !data?.id
@@ -303,7 +303,7 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     await onSubmit(submitData, is_draft_issue)
       .then(() => {
         setGptAssistantModal(false);
-        // o próximo chamado começa sem o veredito do anterior
+        // the next ticket starts without the previous one's verdict
         analise.descartar();
         if (isCreateMoreToggleEnabled && workItemTemplateId) {
           handleTemplateChange({
@@ -346,8 +346,8 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     } catch {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: "Falha ao mover o chamado para o projeto. Tente novamente.",
+        title: "Error!",
+        message: "Failed to move the ticket to the project. Try again.",
       });
     } finally {
       setIsMoving(false);
@@ -576,7 +576,7 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
                   analisando={analise.analisando}
                   aoReanalisar={analise.reanalisar}
                   aoColar={colarTrechoNoEditor(editorRef)}
-                  rotuloColar="Colar na descrição"
+                  rotuloColar="Paste into description"
                   className="mb-3"
                 />
               )}
@@ -609,8 +609,8 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
                           } else {
                             setToast({
                               type: TOAST_TYPE.ERROR,
-                              title: "Erro!",
-                              message: "O editor ainda está processando alterações. Aguarde antes de continuar.",
+                              title: "Error!",
+                              message: "The editor is still processing changes. Wait before continuing.",
                             });
                           }
                         }}

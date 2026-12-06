@@ -38,10 +38,10 @@ export const PowerKModalSearchResults = observer(function PowerKModalSearchResul
         if (section.length <= 0) return null;
 
         return (
-          // forceMount: estes resultados já vieram filtrados pelo servidor. O
-          // filtro do cmdk é um "contém" cru sobre `value`, então ele descartava
-          // tudo que casou por um campo que não está no texto do item — era o que
-          // sumia com a busca por número legado ("500-2026"): o servidor achava o
+          // forceMount: these results already came filtered by the server. The
+          // cmdk filter is a raw "contains" over `value`, so it discarded
+          // everything that matched on a field that is not in the item's text — it was what
+          // made the search by legacy number ("500-2026") vanish: the server found the
           // chamado e o navegador o escondia.
           <Command.Group key={key} heading={currentSection.title} forceMount>
             {section.map((item) => {
@@ -55,10 +55,10 @@ export const PowerKModalSearchResults = observer(function PowerKModalSearchResul
                 value = `${value}-${item.sequence_id}`;
               }
 
-              // A chave que a pessoa copia da tela é composta ("ALMOXA-954"), e é
-              // ela que vai para a caixa de busca. Fica explícita no `value` para
-              // que o filtro do cmdk concorde com o servidor em vez de só ser
-              // contornado pelo `forceMount`.
+              // The key the person copies from the screen is composite ("ALMOXA-954"), and it is
+              // what goes into the search box. It is made explicit in `value` so
+              // that the cmdk filter agrees with the server instead of just being
+              // bypassed by `forceMount`.
               if ("project__identifier" in item && "sequence_id" in item) {
                 value = `${value}-${item.project__identifier}-${item.sequence_id}`;
               }
@@ -67,7 +67,7 @@ export const PowerKModalSearchResults = observer(function PowerKModalSearchResul
                 value = `${value}-${item.legacy_ticket_number}`;
               }
 
-              // Número anual ("12-2026"): mesma razão da chave composta acima.
+              // Annual number ("12-2026"): same reason as the composite key above.
               if ("ticket_number" in item && item.ticket_number) {
                 value = `${value}-${item.ticket_number}`;
               }

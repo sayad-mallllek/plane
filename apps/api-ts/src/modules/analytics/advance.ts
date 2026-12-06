@@ -1,19 +1,19 @@
 /**
- * Analytics avançada — os três endpoints que a tela de Análises consome.
+ * Advanced analytics — the three endpoints the Analytics screen consumes.
  *
- * O frontend (`AnalyticsService`) sempre chamou `advance-analytics`,
- * `advance-analytics-stats` e `advance-analytics-charts`; nenhum existia no
- * backend TypeScript, então a tela abria com **todos os contadores zerados** e
- * os gráficos vazios, mesmo com 50 mil chamados na base.
+ * The frontend (`AnalyticsService`) has always called `advance-analytics`,
+ * `advance-analytics-stats` and `advance-analytics-charts`; none existed in the
+ * TypeScript backend, so the screen opened with **all counters at zero** and
+ * empty charts, even with 50 thousand tickets in the database.
  *
- * Formatos esperados (definidos em `packages/types/src/analytics.ts`):
- *  - `advance-analytics?tab=overview`    → contadores do espaço de trabalho
- *  - `advance-analytics?tab=work-items`  → contadores por grupo de etapa
- *  - `advance-analytics-charts?type=...` → `TChartData[]` ou `{schema, data}`
- *  - `advance-analytics-stats?type=...`  → uma linha por projeto/responsável
+ * Expected formats (defined in `packages/types/src/analytics.ts`):
+ *  - `advance-analytics?tab=overview`    → workspace counters
+ *  - `advance-analytics?tab=work-items`  → counters by stage group
+ *  - `advance-analytics-charts?type=...` → `TChartData[]` or `{schema, data}`
+ *  - `advance-analytics-stats?type=...`  → one row per project/assignee
  *
- * `?type=points` troca a métrica: em vez de CONTAR chamados, SOMA os pontos de
- * estimativa (é o `y_axis=estimate` do Django legado, em `utils/analytics_plot.py`).
+ * `?type=points` switches the metric: instead of COUNTING tickets, it SUMS the
+ * estimate points (it is the `y_axis=estimate` of the legacy Django, in `utils/analytics_plot.py`).
  */
 import Elysia from "elysia";
 import prisma from "@db";
@@ -24,7 +24,7 @@ import { getWorkspaceOrFail, requireWorkspaceMember } from "@utils/workspace";
 
 type Consulta = Record<string, unknown>;
 
-/** Filtro base compartilhado por todos os endpoints desta tela. */
+/** Base filter shared by all endpoints of this screen. */
 function filtroChamados(workspaceId: string, query: Consulta, projectId?: string) {
   const projetos = String(query.project_ids ?? "")
     .split(",")
@@ -40,20 +40,20 @@ function filtroChamados(workspaceId: string, query: Consulta, projectId?: string
   } as any;
 }
 
-/** Contadores da aba "Visão geral". */
+/** Counters for the "Overview" tab. */
 async function visaoGeral(workspaceId: string, where: any) {
   const membros = { workspaceId, isActive: true, deletedAt: null };
   const [total_users, total_admins, total_members, total_guests, total_projects, total_work_items, total_cycles, total_intake] =
     await Promise.all([
       prisma.workspaceMember.count({ where: membros }),
-      // Níveis do fork: 5 visualizador · 6 atendimento · 8 qualidade · 12 TI
-      // · 15 membro · 18 gestor · 20 admin. De 6 para cima a pessoa trabalha
-      // nos chamados; abaixo disso só consulta.
-      // permissao-estrutural: contagem para o painel, não checagem de acesso.
+      // Fork levels: 5 viewer · 6 service · 8 quality · 12 IT
+      // · 15 member · 18 manager · 20 admin. From 6 up the person works
+      // on the tickets; below that they only read.
+      // permissao-estrutural: count for the dashboard, not an access check.
       prisma.workspaceMember.count({ where: { ...membros, role: { gte: 20 } } }),
-      // permissao-estrutural: contagem para o painel.
+      // permissao-estrutural: count for the dashboard.
       prisma.workspaceMember.count({ where: { ...membros, role: { gte: 6, lt: 20 } } }),
-      // permissao-estrutural: contagem para o painel.
+      // permissao-estrutural: count for the dashboard.
       prisma.workspaceMember.count({ where: { ...membros, role: { lt: 6 } } }),
       prisma.project.count({ where: { workspaceId, deletedAt: null, archivedAt: null } }),
       prisma.issue.count({ where }),
@@ -74,29 +74,29 @@ async function visaoGeral(workspaceId: string, where: any) {
 }
 
 /**
- * Os cartões da tela leem `data[campo].count` (`IAnalyticsResponseFields`), não
- * um número solto: devolver o número cru deixava todos os contadores em zero.
+ * The screen cards read `data[campo].count` (`IAnalyticsResponseFields`), not
+ * a bare number: returning the raw number left all counters at zero.
  */
 function contadores(valores: Record<string, number>) {
   return Object.fromEntries(Object.entries(valores).map(([k, v]) => [k, { count: v, filter_count: v }]));
 }
 
 /**
- * Métrica do eixo Y: quantos chamados ou quantos pontos de estimativa.
+ * Y-axis metric: how many tickets or how many estimate points.
  *
- * O front pede a soma por `?type=points`; `y_axis=ESTIMATE_POINT_COUNT` é o
- * mesmo pedido escrito no vocabulário de `ChartYAxisMetric` (@plane/types).
+ * The front asks for the sum via `?type=points`; `y_axis=ESTIMATE_POINT_COUNT` is the
+ * same request written in the vocabulary of `ChartYAxisMetric` (@plane/types).
  */
 type Metrica = "chamados" | "pontos";
 
 const metricaDe = (query: Consulta): Metrica =>
   query.type === "points" || query.y_axis === "ESTIMATE_POINT_COUNT" ? "pontos" : "chamados";
 
-/** Como um recorte vira número. */
+/** How a slice becomes a number. */
 const medidorDe = (metrica: Metrica): ((where: any) => Promise<number>) =>
   metrica === "pontos" ? somarPontosDosChamados : (where: any) => prisma.issue.count({ where });
 
-/** Contadores da aba "Chamados", por grupo de etapa. */
+/** Counters for the "Tickets" tab, by stage group. */
 async function porGrupoDeEtapa(where: any, metrica: Metrica) {
   const medir = medidorDe(metrica);
   const porGrupo = (group?: string | string[]) =>
@@ -114,29 +114,29 @@ async function porGrupoDeEtapa(where: any, metrica: Metrica) {
   return contadores({ total_work_items, started_work_items, backlog_work_items, un_started_work_items, completed_work_items });
 }
 
-// ── Gráficos ────────────────────────────────────────────────────────────────
+// ── Charts ──────────────────────────────────────────────────────────────────
 
 /**
- * Cada propriedade do eixo X sabe agrupar os chamados e nomear os grupos.
- * Mapa de estratégias em vez de um `switch` gigante: acrescentar uma dimensão
- * é adicionar uma entrada.
+ * Each X-axis property knows how to group the tickets and name the groups.
+ * A strategy map instead of a giant `switch`: adding a dimension
+ * is adding an entry.
  */
 type Agrupador = (where: any) => Promise<Array<{ key: string; name: string; count: number }>>;
 
 const semRotulo = (valor: string | null) => valor ?? "none";
 
 /**
- * "none" é ausência de valor, não um id: mandá-lo para a busca de rótulos faz o
- * Postgres recusar a consulta inteira ("invalid input syntax for type uuid").
+ * "none" is the absence of a value, not an id: sending it to the label lookup makes
+ * Postgres reject the whole query ("invalid input syntax for type uuid").
  */
 const idsDe = (chaves: string[]) => chaves.filter((chave) => chave && chave !== "none");
 
 /**
- * A prioridade é guardada em inglês no banco; os gráficos mostram em português.
- * Os rótulos vêm de `@utils/prioridade`, com um nome próprio para a ausência:
- * numa legenda "Sem prioridade" diz mais que o "Nenhum" do seletor.
+ * Priority is stored in English in the database; charts show it in the display language.
+ * The labels come from `@utils/prioridade`, with its own name for absence:
+ * in a legend "No priority" says more than the selector's "None".
  */
-const PRIORIDADES = new Map(Object.entries({ ...ROTULO_DE_PRIORIDADE, none: "Sem prioridade" }));
+const PRIORIDADES = new Map(Object.entries({ ...ROTULO_DE_PRIORIDADE, none: "No priority" }));
 
 type ColunaDeChamado = "stateId" | "priority" | "projectId" | "createdById" | "estimatePointId";
 
@@ -153,7 +153,7 @@ async function agruparPorColuna(
   });
 }
 
-/** Cada dimensão sabe buscar o rótulo dos seus ids. */
+/** Each dimension knows how to look up the label of its ids. */
 const ROTULOS: Record<string, (ids: string[]) => Promise<Array<{ id: string; rotulo: string | null }>>> = {
   state: async (ids) =>
     (await prisma.state.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })).map((r) => ({
@@ -175,7 +175,7 @@ const ROTULOS: Record<string, (ids: string[]) => Promise<Array<{ id: string; rot
       id: r.id,
       rotulo: r.name,
     })),
-  // O rótulo de um ponto de estimativa é o valor dele ("3", "M", …).
+  // The label of an estimate point is its value ("3", "M", …).
   estimatePoint: async (ids) =>
     (await prisma.estimatePoint.findMany({ where: { id: { in: ids } }, select: { id: true, value: true } })).map((r) => ({
       id: r.id,
@@ -229,13 +229,13 @@ const AGRUPADORES: Record<string, Agrupador> = {
   },
 };
 
-// ── Os mesmos agrupamentos, somando pontos de estimativa ────────────────────
+// ── The same groupings, summing estimate points ─────────────────────────────
 //
-// A contagem é agregada pelo banco (`groupBy`), mas a soma precisa do VALOR do
-// ponto — que é texto, porque uma escala pode ser categórica. Então o total é
-// somado aqui, já descartando o que não é número (ver @utils/estimate).
+// The count is aggregated by the database (`groupBy`), but the sum needs the VALUE of the
+// point — which is text, because a scale can be categorical. So the total is
+// summed here, already discarding what is not a number (see @utils/estimate).
 
-/** Só chamado estimado entra na soma; o resto não tem ponto para somar. */
+/** Only estimated tickets enter the sum; the rest has no point to sum. */
 const comEstimativa = (where: any) => ({ ...where, estimatePointId: { not: null } });
 
 const acumular = (pares: Array<[string, number]>) => {
@@ -300,7 +300,7 @@ const SOMADORES: Record<string, Agrupador> = {
 
 const agrupadoresDe = (metrica: Metrica) => (metrica === "pontos" ? SOMADORES : AGRUPADORES);
 
-/** Métricas do eixo Y que apenas restringem o conjunto contado. */
+/** Y-axis metrics that only restrict the counted set. */
 const RECORTE_METRICA: Record<string, (where: any) => any> = {
   WORK_ITEM_COUNT: (where) => where,
   PENDING_WORK_ITEM_COUNT: (where) => ({ ...where, state: { group: { in: ["backlog", "unstarted", "triage"] } } }),
@@ -308,7 +308,7 @@ const RECORTE_METRICA: Record<string, (where: any) => any> = {
   IN_PROGRESS_WORK_ITEM_COUNT: (where) => ({ ...where, state: { group: "started" } }),
 };
 
-/** Série diária de criados x concluídos, no formato `{schema, data}`. */
+/** Daily series of created x completed, in the `{schema, data}` format. */
 async function criadosVersusResolvidos(where: any) {
   const chamados = await prisma.issue.findMany({
     where,
@@ -337,10 +337,10 @@ async function criadosVersusResolvidos(where: any) {
 }
 
 /**
- * Uma linha por projeto (ou por responsável, na visão de um projeto só).
+ * One row per project (or per assignee, in the single-project view).
  *
- * As linhas saem sempre da contagem, para que um projeto sem nenhuma estimativa
- * continue aparecendo na tabela — zerado, e não sumido.
+ * Rows always come from the count, so that a project with no estimate at all
+ * keeps showing up in the table — zeroed, not vanished.
  */
 async function tabelaDeChamados(where: any, porResponsavel: boolean, metrica: Metrica) {
   const grupos = porResponsavel ? await AGRUPADORES.ASSIGNEES(where) : await AGRUPADORES.PROJECTS(where);
@@ -374,9 +374,9 @@ async function tabelaDeChamados(where: any, porResponsavel: boolean, metrica: Me
   );
 }
 
-// ── Rotas ───────────────────────────────────────────────────────────────────
+// ── Routes ──────────────────────────────────────────────────────────────────
 
-/** Registra os três endpoints sob o prefixo dado (workspace ou projeto). */
+/** Registers the three endpoints under the given prefix (workspace or project). */
 function rotas(prefix: string, comProjeto: boolean) {
   return new Elysia({ prefix, name: `advance-analytics${comProjeto ? "-project" : ""}` })
     .use(authPlugin)
@@ -385,8 +385,8 @@ function rotas(prefix: string, comProjeto: boolean) {
       const ws = await getWorkspaceOrFail((params as any).slug);
       await requireWorkspaceMember(ws.id, user.id);
       const where = filtroChamados(ws.id, query as Consulta, comProjeto ? (params as any).project_id : undefined);
-      // A visão geral também conta pessoas, projetos e ciclos: somar pontos ali
-      // não significaria nada, então a métrica só vale na aba de chamados.
+      // The overview also counts people, projects and cycles: summing points there
+      // would mean nothing, so the metric only applies on the tickets tab.
       return query.tab === "work-items"
         ? porGrupoDeEtapa(where, metricaDe(query as Consulta))
         : visaoGeral(ws.id, where);
@@ -397,15 +397,15 @@ function rotas(prefix: string, comProjeto: boolean) {
       await requireWorkspaceMember(ws.id, user.id);
       const where = filtroChamados(ws.id, query as Consulta, comProjeto ? (params as any).project_id : undefined);
 
-      // O radar fica ilegível com uma centena de eixos: mostramos os sistemas
-      // com mais chamados (a tela rotula a lista de acordo).
+      // The radar becomes unreadable with a hundred axes: we show the systems
+      // with the most tickets (the screen labels the list accordingly).
       if (query.type === "projects") {
         const projetos = await AGRUPADORES.PROJECTS(where);
         return projetos.sort((a, b) => b.count - a.count).slice(0, 10);
       }
       if (query.type === "work-items") return criadosVersusResolvidos(where);
 
-      // custom-work-items (e `type=points`): eixos escolhidos pelo usuário.
+      // custom-work-items (and `type=points`): axes chosen by the user.
       const metrica = metricaDe(query as Consulta);
       const agrupadores = agrupadoresDe(metrica);
       const agrupador = agrupadores[String(query.x_axis ?? "PRIORITY")] ?? agrupadores.PRIORITY;

@@ -1,7 +1,7 @@
 /**
- * O setor em que cada chamado está, lido da matriz de Funções do espaço (ver
- * setor-do-chamado.rules). Fonte única da faixa de urgentes e da lista de
- * solicitações.
+ * The department each ticket is in, read from the workspace Roles matrix (see
+ * setor-do-chamado.rules). Single source for the urgent strip and the request
+ * list.
  */
 import { findFuncaoDosMembros, findFuncoesDoEspaco, findTransicoesPermitidas } from "@modules/urgentes/urgentes.dao";
 import {
@@ -20,7 +20,7 @@ export type ChamadoParaSetor = {
 const readPermissoes = (valor: unknown): string[] =>
   Array.isArray(valor) ? valor.filter((p): p is string => typeof p === "string") : [];
 
-/** Chamado → setor (ou `null` quando a matriz não diz). */
+/** Ticket → department (or `null` when the matrix does not say). */
 export async function findSetoresDosChamados(
   workspaceId: string,
   chamados: ChamadoParaSetor[]

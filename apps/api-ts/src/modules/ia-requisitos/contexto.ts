@@ -1,23 +1,23 @@
 /**
- * Montagem do contexto do chamado enviado ao modelo.
+ * Building the ticket context sent to the model.
  *
- * O modelo é um especialista em levantamento de requisitos: sem saber de que
- * projeto, de que entidade e do que já foi dito no chamado, ele só consegue
- * repetir lugar-comum. Aqui juntamos título, descrição, comentários recentes,
- * tipo (correção/melhoria), projeto, entidade, prioridade, prazo e o texto
- * extraído dos anexos.
+ * The model is a requirements-gathering specialist: without knowing which
+ * project, which entity and what has already been said in the ticket, it can only
+ * repeat platitudes. Here we gather title, description, recent comments,
+ * type (fix/improvement), project, entity, priority, due date and the text
+ * extracted from attachments.
  *
- * Tipo, entidade, prioridade e prazo são **seletores da modal**, não texto:
- * mandá-los preenchidos é o que impede o checklist de cobrar da descrição uma
- * informação que já está no campo ao lado.
+ * Type, entity, priority and due date are **modal selectors**, not text:
+ * sending them filled in is what keeps the checklist from demanding from the description
+ * information that is already in the adjacent field.
  *
- * Duas origens, uma ordem: o **chamado salvo vence**; o que a tela informou
- * entra como reserva, porque na criação o chamado ainda não existe no banco. A
- * exceção é o `tipo`, que a tela deduz da etiqueta escolhida na hora e que por
- * isso vence quando vem dito (ver `tipoDoChamado`).
+ * Two sources, one order: the **saved ticket wins**; what the screen reported
+ * is a fallback, because at creation the ticket does not exist in the database yet. The
+ * exception is `tipo`, which the screen infers from the label chosen on the spot and which
+ * therefore wins when given (see `tipoDoChamado`).
  *
- * Nada aqui lança: contexto incompleto ainda rende sugestão, então cada parte
- * que falha é omitida em silêncio.
+ * Nothing here throws: an incomplete context still yields a suggestion, so each part
+ * that fails is silently omitted.
  */
 
 import prisma from "@db";
@@ -27,19 +27,19 @@ import type {AnexoIa, CampoIa, ContextoIa} from "@modules/ia-requisitos/tipos";
 import {rotuloDePrioridade} from "@utils/prioridade";
 import {serveAsset} from "@utils/storage";
 
-/** Últimos comentários enviados, em ordem cronológica. */
+/** Latest comments sent, in chronological order. */
 const MAX_COMENTARIOS = 5;
-/** Anexos com OCR por chamada — cada um custa uma ida ao worker dentro do orçamento. */
+/** Attachments with OCR per call — each one costs a trip to the worker within the budget. */
 const MAX_ANEXOS = 3;
-/** Acima disso o OCR não compensa o tempo (contrato: teto de 2 s no total). */
+/** Above this, OCR is not worth the time (contract: 2 s ceiling in total). */
 const MAX_BYTES_OCR = 5 * 1024 * 1024;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * O que do chamado salvo entra no contexto, por campo em edição (contrato).
- * Mandar de volta o que a pessoa está digitando só confunde o modelo — o texto
- * em edição já viaja em `texto_atual`.
+ * What from the saved ticket enters the context, per field being edited (contract).
+ * Sending back what the person is typing only confuses the model — the text
+ * being edited already travels in `texto_atual`.
  */
 const PARTES_POR_CAMPO: Record<CampoIa, {titulo: boolean; descricao: boolean}> = {
   titulo: {titulo: false, descricao: false},
@@ -47,7 +47,7 @@ const PARTES_POR_CAMPO: Record<CampoIa, {titulo: boolean; descricao: boolean}> =
   comentario: {titulo: true, descricao: true},
 };
 
-/** Rótulos padrão do fork que classificam o chamado (ver utils/project-defaults). */
+/** Default fork labels that classify the ticket (see utils/project-defaults). */
 const TIPO_POR_ROTULO: Record<string, string> = {
   correcao: "correcao",
   melhoria: "melhoria",
@@ -63,14 +63,14 @@ function normalizar(texto: string): string {
 }
 
 /**
- * HTML do editor -> texto, com UMA LINHA POR BLOCO.
+ * Editor HTML -> text, with ONE LINE PER BLOCK.
  *
- * A versão anterior trocava toda tag por espaço e depois colapsava `\s+`: o
- * chamado inteiro chegava numa linha só. O checklist da IA lê seções, passos
- * numerados e critérios DADO/QUANDO/ENTÃO por linha, e sem elas os cinco
- * critérios do autor viravam um — o cenário de exceção, que exige dois, ficava
- * inalcançável. Fim de parágrafo, de item de lista, de título e `<br>` viram
- * quebra de linha; o resto das tags continua virando espaço.
+ * The previous version replaced every tag with a space and then collapsed `\s+`: the
+ * whole ticket arrived on a single line. The AI checklist reads sections, numbered
+ * steps and GIVEN/WHEN/THEN (DADO/QUANDO/ENTÃO) criteria per line, and without them the author's five
+ * criteria became one — the exception scenario, which requires two, became
+ * unreachable. End of paragraph, list item, heading and `<br>` become a
+ * line break; the rest of the tags still become a space.
  */
 const FIM_DE_BLOCO = /<\/(?:p|div|li|h[1-6]|tr|blockquote|pre)>|<br\s*\/?>/gi;
 
@@ -86,9 +86,9 @@ function semHtml(html: string): string {
 }
 
 /**
- * O que a tela sabe e o banco ainda não: no modal de novo chamado o título e a
- * descrição só existem no navegador. Entra como RESERVA — o registro salvo
- * sempre vence — e passa pelos mesmos tetos de tamanho do resto.
+ * What the screen knows and the database does not yet: in the new-ticket modal the title and
+ * description exist only in the browser. It enters as a FALLBACK — the saved record
+ * always wins — and goes through the same size ceilings as the rest.
  */
 export type ContextoInformado = {
   projeto?: unknown;
@@ -97,33 +97,33 @@ export type ContextoInformado = {
   descricao?: unknown;
   comentarios?: unknown;
   tipo?: unknown;
-  /** Chave do banco (`urgent`) ou o rótulo já traduzido (`Urgente`). */
+  /** Database key (`urgent`) or the already translated label (`Urgente`). */
   prioridade?: unknown;
-  /** A data de vencimento escolhida na modal; qualquer forma que o `Date` leia. */
+  /** The due date chosen in the modal; any form that `Date` can read. */
   prazo?: unknown;
 };
 
 export type PedidoDeContexto = {
   workspaceId: string;
   /**
-   * O projeto do chamado. É `null` quando quem chama não sabe em que projeto
-   * está — o "Melhorar com IA" da caixa de comentário, por exemplo, manda só o
-   * texto. Sem projeto não há o que buscar no banco e o contexto sai inteiro do
-   * que a tela informou.
+   * The ticket's project. It is `null` when the caller does not know which project
+   * it is in — the comment box's "Improve with AI", for example, sends only the
+   * text. Without a project there is nothing to look up in the database and the context comes entirely from
+   * what the screen reported.
    */
   projectId: string | null;
   issueId?: string | null;
-  /** Tipo informado pela tela quando o chamado ainda nem existe. */
+  /** Type reported by the screen when the ticket does not even exist yet. */
   tipo?: string | null;
-  /** Entidade informada pela tela quando o chamado ainda nem existe. */
+  /** Entity reported by the screen when the ticket does not even exist yet. */
   entityId?: string | null;
-  /** Contexto que a tela já tem em mãos, usado como reserva. */
+  /** Context the screen already has at hand, used as a fallback. */
   informado?: ContextoInformado | null;
   campo: CampoIa;
   cfg: ConfigIaRequisitos;
 };
 
-/** Tetos por campo: o que vem da tela é dado do usuário indo para fora. */
+/** Ceilings per field: what comes from the screen is user data going outward. */
 const LIMITE = {nome: 200, titulo: 500, descricao: 5000, comentario: 2000} as const;
 
 function textoInformado(valor: unknown, limite: number): string | null {
@@ -133,11 +133,11 @@ function textoInformado(valor: unknown, limite: number): string | null {
 }
 
 /**
- * Uma data em ISO 8601, ou `null` quando não dá para ler.
+ * A date in ISO 8601, or `null` when it cannot be read.
  *
- * A modal manda `"2026-09-30"`, o banco manda um `Date` — os dois viram o mesmo
- * instante em UTC, e o que não for data nenhuma sai como ausente em vez de
- * virar "Invalid Date" no meio do contexto.
+ * The modal sends `"2026-09-30"`, the database sends a `Date` — both become the same
+ * instant in UTC, and anything that is not a date comes out as absent instead of
+ * becoming "Invalid Date" in the middle of the context.
  */
 function dataInformada(valor: unknown): string | null {
   if (valor instanceof Date) return Number.isNaN(valor.getTime()) ? null : valor.toISOString();
@@ -155,8 +155,8 @@ function comentariosInformados(valor: unknown): string[] {
 }
 
 /**
- * Projeto de um chamado existente. A caixa de comentário sabe em que chamado
- * está, nem sempre em que projeto — e a permissão é por projeto.
+ * Project of an existing ticket. The comment box knows which ticket it is
+ * in, not always which project — and permission is per project.
  */
 export async function projetoDoChamado(workspaceId: string, issueId: string): Promise<string | null> {
   const chamado = await prisma.issue.findFirst({
@@ -166,7 +166,7 @@ export async function projetoDoChamado(workspaceId: string, issueId: string): Pr
   return chamado?.projectId ?? null;
 }
 
-/** Nome do arquivo como o usuário o vê, com o id como último recurso. */
+/** File name as the user sees it, with the id as a last resort. */
 function nomeDoAnexo(anexo: {id: string; asset: string; attributes: unknown}): string {
   const nome = (anexo.attributes as any)?.name;
   if (typeof nome === "string" && nome.trim()) return nome.trim();
@@ -174,9 +174,9 @@ function nomeDoAnexo(anexo: {id: string; asset: string; attributes: unknown}): s
 }
 
 /**
- * O binário do anexo. `IssueAttachment.asset` guarda o id do `FileAsset` no
- * fluxo atual e o caminho antigo nos registros migrados — as duas formas são
- * aceitas, como nas rotas legadas de asset.
+ * The attachment binary. `IssueAttachment.asset` holds the `FileAsset` id in the
+ * current flow and the old path in migrated records — both forms are
+ * accepted, as in the legacy asset routes.
  */
 async function conteudoDoAnexo(chaveOuId: string): Promise<{blob: Blob; tipo: string} | null> {
   const alternativas: any[] = [{asset: {endsWith: chaveOuId}}];
@@ -186,16 +186,16 @@ async function conteudoDoAnexo(chaveOuId: string): Promise<{blob: Blob; tipo: st
   if (!arquivo) return null;
   if (arquivo.size > MAX_BYTES_OCR) return null;
 
-  // A chave no storage é o id do asset (ver utils/storage e modules/asset).
+  // The storage key is the asset id (see utils/storage and modules/asset).
   const resposta = await serveAsset(arquivo.id, arquivo.mimeType);
   if (!resposta) return null;
   return {blob: await resposta.blob(), tipo: arquivo.mimeType ?? ""};
 }
 
 /**
- * Anexos com o texto extraído. O modelo é de texto: é no print que costuma
- * estar a mensagem de erro, então sem OCR o anexo não agrega nada.
- * Os OCRs vão em paralelo para caberem no orçamento de tempo.
+ * Attachments with the extracted text. The model is text-only: the error message usually
+ * is in the screenshot, so without OCR the attachment adds nothing.
+ * The OCRs run in parallel to fit the time budget.
  */
 async function carregarAnexos(cfg: ConfigIaRequisitos, issueId: string): Promise<AnexoIa[]> {
   const anexos = await prisma.issueAttachment.findMany({
@@ -212,14 +212,14 @@ async function carregarAnexos(cfg: ConfigIaRequisitos, issueId: string): Promise
         if (!arquivo || !arquivo.tipo.startsWith("image/")) return {nome, texto_extraido: ""};
         return {nome, texto_extraido: await extrairTextoDeImagem(cfg, {nome, tipo: arquivo.tipo, conteudo: arquivo.blob})};
       } catch (e: any) {
-        console.warn(`[ia-requisitos] anexo "${nome}" ficou sem texto extraído:`, e?.message ?? e);
+        console.warn(`[ia-requisitos] attachment "${nome}" ended up without extracted text:`, e?.message ?? e);
         return {nome, texto_extraido: ""};
       }
     }),
   );
 }
 
-/** Tipo do chamado: o informado pela tela vence; senão, sai dos rótulos do item. */
+/** Ticket type: the one reported by the screen wins; otherwise it comes from the item's labels. */
 function tipoDoChamado(informado: string | null | undefined, rotulos: string[]): string | null {
   const explicito = TIPO_POR_ROTULO[normalizar(informado ?? "")];
   if (explicito) return explicito;
@@ -248,8 +248,8 @@ export async function montarContexto(pedido: PedidoDeContexto): Promise<Contexto
           name: true,
           descriptionStripped: true,
           descriptionHtml: true,
-          // Os campos estruturados da modal: são eles que dispensam o texto de
-          // repetir entidade, prioridade e prazo.
+          // The modal's structured fields: they are what spare the text from
+          // repeating entity, priority and due date.
           priority: true,
           targetDate: true,
           entity: {select: {name: true}},
@@ -287,17 +287,17 @@ export async function montarContexto(pedido: PedidoDeContexto): Promise<Contexto
     tipo: tipoDoChamado(pedido.tipo ?? textoInformado(daTela.tipo, LIMITE.nome), rotulos),
     projeto: projeto?.name ?? textoInformado(daTela.projeto, LIMITE.nome),
     entidade: chamado?.entity?.name ?? entidadeInformada?.name ?? textoInformado(daTela.entidade, LIMITE.nome),
-    // Campos estruturados: o valor gravado vence sempre que existir, e o que a
-    // tela informou entra como reserva — igual ao título e à descrição. Na
-    // prática a prioridade sai sempre do banco quando há chamado (a coluna tem
-    // `none` por padrão); o prazo só quando alguém já o escolheu.
+    // Structured fields: the stored value always wins when it exists, and what the
+    // screen reported is a fallback — same as title and description. In
+    // practice the priority always comes from the database when there is a ticket (the column
+    // defaults to `none`); the due date only when someone has already chosen it.
     prioridade: rotuloDePrioridade(chamado?.priority) ?? rotuloDePrioridade(daTela.prioridade),
     prazo: dataInformada(chamado?.targetDate) ?? dataInformada(daTela.prazo),
     comentarios: comentarios.length ? comentarios : comentariosInformados(daTela.comentarios),
     anexos,
   };
 
-  // Do chamado salvo quando ele existe; do que está na tela enquanto não existe.
+  // From the saved ticket when it exists; from what is on the screen while it does not.
   if (partes.titulo) {
     const titulo = chamado?.name?.trim() || textoInformado(daTela.titulo, LIMITE.titulo);
     if (titulo) contexto.titulo = titulo;

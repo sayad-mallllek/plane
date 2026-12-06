@@ -15,7 +15,7 @@ import {
 } from "@/services/audit.service";
 
 type UseAuditLogsOptions = {
-  /** `true` consulta apenas os próprios acessos (direito do titular). */
+  /** `true` queries only the user's own accesses (the data subject's right). */
   onlyMine?: boolean;
   enabled?: boolean;
 };
@@ -53,10 +53,10 @@ export function useAuditLogs(
   };
 }
 
-/** Teto da impressão: a trilha é para conferência, a exportação completa é o CSV. */
+/** Print ceiling: the trail is for checking, the full export is the CSV. */
 export const LIMITE_DA_IMPRESSAO_DA_AUDITORIA = 1000;
 
-/** Busca sob demanda os registros dos filtros atuais para imprimir. */
+/** Fetches on demand the records for the current filters to print. */
 export function useAuditLogsParaImpressao(workspaceSlug: string | undefined) {
   return useCallback(
     async (filters: TAuditFilters) => {
@@ -72,8 +72,8 @@ export function useAuditLogsParaImpressao(workspaceSlug: string | undefined) {
 }
 
 /**
- * Registra ações que só existem no navegador (imprimir, exportar). Falha aqui
- * nunca interrompe o que o usuário está fazendo.
+ * Records actions that only exist in the browser (print, export). A failure here
+ * never interrupts what the user is doing.
  */
 export function useAuditRecorder(workspaceSlug: string | undefined) {
   return useCallback(

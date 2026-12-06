@@ -14,7 +14,7 @@ export default function WidgetDocsPage() {
 
   return (
     <>
-      <PageHead title="Widgets: referência para desenvolvedores" />
+      <PageHead title="Widgets: developer reference" />
       <PaginaDeReferenciaDosWidgets workspaceSlug={workspaceSlug?.toString() ?? ""} />
     </>
   );

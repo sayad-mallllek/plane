@@ -1,7 +1,7 @@
 /**
- * Campos de um contato do cadastro da entidade. O mesmo formulário serve ao
- * cadastro rápido de dentro da visita e à edição do contato, por isso ele só
- * recebe e devolve o rascunho — quem grava é a tela.
+ * Fields of an entity registry contact. The same form serves the
+ * quick registration from inside the visit and the contact edit, so it only
+ * receives and returns the draft — saving is up to the screen.
  */
 import React from "react";
 import { Pressable, View } from "react-native";
@@ -48,18 +48,18 @@ export function ContactForm({
   return (
     <View style={{ gap: spacing.md }}>
       <View style={{ gap: spacing.xs }}>
-        <Text variant="caption">Nome</Text>
+        <Text variant="caption">Name</Text>
         <Input
           value={value.name}
           onChangeText={(name) => set({ name })}
-          placeholder="Maria Souza"
+          placeholder="Mary Smith"
           autoFocus={autoFocus}
         />
       </View>
 
       {types.length ? (
         <View style={{ gap: spacing.xs }}>
-          <Text variant="caption">Tipo</Text>
+          <Text variant="caption">Type</Text>
           <Row gap={spacing.xs} style={{ flexWrap: "wrap" }} align="flex-start">
             {types.map((t) => (
               <TypeChip key={t.id} label={t.name} active={t.id === value.type_id} onPress={() => set({ type_id: t.id })} />
@@ -69,7 +69,7 @@ export function ContactForm({
       ) : null}
 
       <View style={{ gap: spacing.xs }}>
-        <Text variant="caption">Telefone</Text>
+        <Text variant="caption">Phone</Text>
         <Input
           value={value.phone ?? ""}
           onChangeText={(phone) => set({ phone })}
@@ -83,7 +83,7 @@ export function ContactForm({
         <Input
           value={value.email ?? ""}
           onChangeText={(email) => set({ email })}
-          placeholder="maria@entidade.gov.br"
+          placeholder="mary@entity.gov"
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}

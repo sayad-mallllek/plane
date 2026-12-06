@@ -107,9 +107,9 @@ export class WorkspaceIssues extends BaseIssuesStore implements IWorkspaceIssues
         this.setLoader(loadType);
       });
       this.clear(!isExistingPaginationOptions);
-      // Grava as opções já na saída, não na resposta: o modelo do setor é
-      // reaplicado com a primeira busca no ar, e sem as opções a mudança de
-      // filtro não refazia a busca (a lista ficava sem filtro, com os chips).
+      // Saves the options on the way out, not on the response: the department template is
+      // reapplied with the first search in flight, and without the options the filter
+      // change did not redo the search (the list stayed unfiltered, with the chips).
       runInAction(() => {
         this.paginationOptions = options;
       });

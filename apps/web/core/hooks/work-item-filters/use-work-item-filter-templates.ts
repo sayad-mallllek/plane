@@ -76,10 +76,10 @@ export const useWorkItemFilterTemplates = (filter: IWorkItemFilterInstance | und
   /**
    * Onde fica o modelo escolhido, POR PROJETO.
    *
-   * Guardamos a CHAVE do modelo, não as condições: os ids de etapa mudam de
-   * projeto para projeto, e gravá-los deixaria o filtro apontando para estados
-   * que não existem ali. Com a chave, a resolução acontece de novo a cada
-   * carga, contra as etapas reais daquele projeto.
+   * We store the template KEY, not the conditions: stage ids change from
+   * project to project, and saving them would leave the filter pointing to states
+   * that do not exist there. With the key, resolution happens again on every
+   * load, against that project's real stages.
    */
   const chaveDoArmazenamento = `aviao:modelo-de-filtro:${routerProjectId?.toString() ?? "espaco-de-trabalho"}`;
 
@@ -89,7 +89,7 @@ export const useWorkItemFilterTemplates = (filter: IWorkItemFilterInstance | und
         if (key) localStorage.setItem(chaveDoArmazenamento, key);
         else localStorage.removeItem(chaveDoArmazenamento);
       } catch {
-        // navegador sem armazenamento (aba anônima restrita): só não lembra
+        // browser without storage (restricted incognito tab): it just does not remember
       }
     },
     [chaveDoArmazenamento]
@@ -134,10 +134,10 @@ export const useWorkItemFilterTemplates = (filter: IWorkItemFilterInstance | und
   /**
    * Reaplica o modelo lembrado na primeira carga.
    *
-   * Só quando não há filtro montado: se a pessoa chegou com algo aplicado (link
-   * compartilhado, visualização salva), sobrescrever seria tirar da mão dela o
-   * que ela pediu. E espera os `templates`, que só existem depois de as etapas
-   * do projeto carregarem.
+   * Only when no filter is set up: if the person arrived with something applied (shared
+   * link, saved view), overwriting would take from their hands what
+   * they asked for. And it waits for `templates`, which only exist after the project
+   * stages load.
    */
   const jaRestaurou = useRef(false);
   useEffect(() => {

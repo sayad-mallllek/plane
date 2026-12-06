@@ -1,8 +1,8 @@
 /**
- * O recorte do chamado que a tela de detalhe guarda no store. É montado campo a
- * campo: o que não estiver aqui some do chamado depois que o detalhe carrega.
- * A entidade faltava, e o chamado aberto direto (faixa de urgentes, link da
- * notificação) mostrava "Adicionar entidade" mesmo tendo uma.
+ * The slice of the ticket that the detail screen keeps in the store. It is assembled field by
+ * field: whatever is not here disappears from the ticket after the detail loads.
+ * The entity was missing, and the ticket opened directly (urgent strip, notification
+ * link) showed "Add entity" even though it had one.
  */
 import type { TIssue } from "@plane/types";
 
@@ -38,12 +38,12 @@ export const buildIssueDoDetalhe = (issue: TIssue): TIssue => ({
   is_epic: issue?.is_epic,
   ticket_number: issue?.ticket_number,
   legacy_ticket_number: issue?.legacy_ticket_number,
-  // Só o GET de um chamado traz: o outro lado do "Alterar sistema" e a solicitação de origem.
+  // Only a ticket GET brings it: the other side of "Change system" and the originating request.
   moved_to_issue: issue?.moved_to_issue,
   moved_from_issue: issue?.moved_from_issue,
   solicitacao: issue?.solicitacao,
   entity_id: issue?.entity_id,
   entity: issue?.entity,
-  // Quem está vendo o detalhe acabou de abrir o chamado (ver markAsRead).
+  // Whoever is viewing the detail just opened the ticket (see markAsRead).
   is_unread: false,
 });

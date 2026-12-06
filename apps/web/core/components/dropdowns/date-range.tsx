@@ -70,17 +70,17 @@ type Props = {
   defaultOpen?: boolean;
   renderInPortal?: boolean;
   /**
-   * Habilita a escolha de hora e minuto no FIM do intervalo (o vencimento).
-   * O início continua só-dia: `start_date` é sempre meia-noite. Desligado por
-   * padrão — ciclos e módulos usam o mesmo componente e não têm hora.
+   * Enables choosing hour and minute at the END of the range (the due date).
+   * The start stays day-only: `start_date` is always midnight. Off by
+   * default — cycles and modules use the same component and have no time.
    */
   showTime?: boolean;
 };
 
 /**
- * Aplica "HH:mm" a um dia sem tocar no resto dele.
- * Devolve undefined enquanto o campo de hora estiver incompleto (o input
- * `type="time"` manda "" no meio da digitação), para não gravar um valor pela metade.
+ * Applies "HH:mm" to a day without touching the rest of it.
+ * Returns undefined while the time field is incomplete (the input
+ * `type="time"` sends "" in the middle of typing), so a half value is not saved.
  */
 const applyTimeToDate = (date: Date, time: string): Date | undefined => {
   const [hours, minutes] = time.split(":").map(Number);
@@ -131,10 +131,10 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [dateRange, setDateRange] = useState<DateRange>(value);
   /**
-   * A hora vive separada do intervalo de propósito. O calendário devolve sempre
-   * dias à meia-noite e, ao começar um novo intervalo, chega a zerar o fim —
-   * derivar a hora de `dateRange.to` a perderia no meio da seleção. Aqui ela
-   * sobrevive aos cliques e ainda pode ser escolhida antes dos dias.
+   * The time lives separate from the range on purpose. The calendar always returns
+   * days at midnight and, when starting a new range, even clears the end —
+   * deriving the time from `dateRange.to` would lose it in the middle of the selection. Here it
+   * survives the clicks and can even be chosen before the days.
    */
   const [endTime, setEndTime] = useState<string>(() => (value.to ? renderFormattedTime(value.to) : ""));
   // hooks
@@ -182,15 +182,15 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
   };
 
   const handleRangeSelect = (range: DateRange | undefined) => {
-    // Sem hora no seletor o comportamento antigo continua intacto.
+    // Without a time in the picker the old behavior stays intact.
     if (!showTime || !range?.to) return onSelect?.(range);
-    // Trocar o dia do prazo não pode apagar a hora que a pessoa já escolheu.
+    // Changing the due day must not erase the time the person already chose.
     onSelect?.({ ...range, to: applyTimeToDate(range.to, endTime) ?? range.to });
   };
 
   const handleTimeChange = (time: string) => {
     setEndTime(time);
-    // Ainda sem dia de prazo: a hora fica guardada e entra quando ele for escolhido.
+    // No due day yet: the time is kept and applied when one is chosen.
     if (!dateRange.to) return;
 
     const to = applyTimeToDate(dateRange.to, time);
@@ -202,7 +202,7 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
 
   useEffect(() => {
     setDateRange(value);
-    // Só sobrescreve a hora digitada quando o fim volta do store com um valor.
+    // Only overwrite the typed time when the end comes back from the store with a value.
     if (value.to) setEndTime(renderFormattedTime(value.to));
   }, [value]);
 
@@ -334,7 +334,7 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
           <div className="flex items-center gap-2 border-t border-subtle px-3 py-2">
             <Clock className="size-3.5 shrink-0 text-tertiary" />
             <label className="grow text-caption-sm-regular text-secondary" htmlFor={timeInputId}>
-              Horário do prazo
+              Due time
             </label>
             <Input
               id={timeInputId}
@@ -344,9 +344,9 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
               value={endTime}
               onChange={(e) => handleTimeChange(e.target.value)}
               onKeyDown={(e) => {
-                // O input de hora usa Tab e as setas para andar entre os campos
-                // de hora e minuto; se esses eventos subirem, o dropdown fecha
-                // no meio da digitação. Só o Esc continua chegando lá.
+                // The time input uses Tab and the arrows to move between the hour
+                // and minute fields; if those events bubble up, the dropdown closes
+                // in the middle of typing. Only Esc keeps reaching it.
                 if (e.key !== "Escape") e.stopPropagation();
               }}
             />

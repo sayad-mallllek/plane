@@ -32,7 +32,7 @@ const WorkspaceSettingLayout = observer(function WorkspaceSettingLayout({ params
   const pathname = usePathname();
   // derived values
   const { accessKey } = pathnameToAccessKey(pathname);
-  // Tela fora do mapa continua fechada; a do mapa exige a ação da matriz que ela declara.
+  // A screen outside the map stays closed; one in the map requires the matrix action it declares.
   const isKnownSetting = accessKey in WORKSPACE_SETTINGS_ACTIONS;
   const isAuthorized = isKnownSetting && isRequiredActionAllowed(WORKSPACE_SETTINGS_ACTIONS[accessKey], can);
 
@@ -44,7 +44,7 @@ const WorkspaceSettingLayout = observer(function WorkspaceSettingLayout({ params
       />
       <div className="inset-y-0 flex h-full w-full flex-row">
         <div className="relative flex size-full">
-          {/* O menu continua à vista: quem não pode esta tela pode ter acesso a outra. */}
+          {/* The menu stays visible: whoever cannot access this screen may have access to another. */}
           <div className="hidden h-full md:block">
             <WorkspaceSettingsSidebarRoot />
           </div>

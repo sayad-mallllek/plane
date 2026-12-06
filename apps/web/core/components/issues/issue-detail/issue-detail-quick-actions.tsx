@@ -154,7 +154,7 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
             <Tooltip tooltipContent={t("common.actions.copy_link")} isMobile={isMobile}>
               <IconButton variant="secondary" size="lg" onClick={handleCopyText} icon={CopyLinkIcon} />
             </Tooltip>
-            {/* LGPD: imprimir um chamado é acesso a dado pessoal — fica na trilha. */}
+            {/* LGPD: printing a ticket is access to personal data — it stays in the trail. */}
             <PrintButton
               documentTitle={`${projectIdentifier ?? ""}-${issue.sequence_id}`}
               auditEntity="issue"
@@ -166,7 +166,7 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
                 workspaceSlug={workspaceSlug}
                 projectId={projectId}
                 issueId={issueId}
-                titulo={`Chamado ${projectIdentifier ?? ""}-${issue.sequence_id}: ${issue.name}`}
+                titulo={`Ticket ${projectIdentifier ?? ""}-${issue.sequence_id}: ${issue.name}`}
               />
             )}
             {!issue?.archived_at && (

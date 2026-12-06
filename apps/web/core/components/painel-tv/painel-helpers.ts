@@ -1,17 +1,17 @@
 /**
- * Regras de tela dos painéis de TV. Puro: nada de React, nada de rede.
+ * TV panel screen rules. Pure: no React, no network.
  *
- * A TV só sabe abrir uma URL, então tudo que o operador escolhe vive nela: a
- * chave (`?key=`), o intervalo da rotação das abas (`?intervalo=`), o som
- * (`?som=1`), a UF (`?uf=`) e a janela de dias do painel de backups (`?dias=`).
+ * The TV only knows how to open a URL, so everything the operator chooses lives in it: the
+ * key (`?key=`), the tab rotation interval (`?intervalo=`), the sound
+ * (`?som=1`), the state (`?uf=`) and the day window of the backups panel (`?dias=`).
  */
 
 export const PAINEIS_DA_TV = [
-  { chave: "ti", titulo: "Painel do TI" },
-  { chave: "qualidade", titulo: "Painel da Qualidade" },
-  { chave: "atendimento", titulo: "Painel do Atendimento" },
-  { chave: "mapa", titulo: "Mapa de chamados" },
-  { chave: "backups", titulo: "Painel de Backups" },
+  { chave: "ti", titulo: "IT panel" },
+  { chave: "qualidade", titulo: "Quality panel" },
+  { chave: "atendimento", titulo: "Service panel" },
+  { chave: "mapa", titulo: "Ticket map" },
+  { chave: "backups", titulo: "Backups panel" },
 ] as const;
 
 export type PainelDaTv = (typeof PAINEIS_DA_TV)[number]["chave"];
@@ -33,7 +33,7 @@ export type OpcoesDoPainel = {
   somLigado: boolean;
   uf: string | null;
   dias: number | null;
-  /** `?interativo=1`: a barra de filtros aparece mesmo sem login. */
+  /** `?interativo=1`: the filter bar appears even without login. */
   interativo: boolean;
 };
 
@@ -60,7 +60,7 @@ export function readOpcoesDaUrl(busca: string): OpcoesDoPainel {
 const MINUTO = 60;
 const HORA = 3600;
 
-/** "45s", "1min 30s", "2h 03min" — curto o bastante para caber no cartão. */
+/** "45s", "1min 30s", "2h 03min" - short enough to fit on the card. */
 export function formatDuracao(segundos: number | null | undefined): string {
   if (segundos === null || segundos === undefined) return "—";
   if (segundos < MINUTO) return `${Math.max(0, Math.round(segundos))}s`;
@@ -86,26 +86,26 @@ export const formatData = (iso: string | null | undefined): string => {
   return Number.isNaN(data.getTime()) ? "—" : data.toLocaleDateString("pt-BR");
 };
 
-/** "Sistema · Entidade", só com o que existir. */
+/** "System · Entity", with only what exists. */
 export const buildOrigemDoChamado = (sistema: string | null, entidade: string | null): string =>
   [sistema, entidade].filter(Boolean).join(" · ");
 
 /**
- * O urgente que o banner mostra nesta volta da rotação. Índice além da lista
- * (a lista encolheu entre duas atualizações) cai no último em vez de sumir.
+ * The urgent one the banner shows in this turn of the rotation. An index beyond the list
+ * (the list shrank between two updates) falls to the last one instead of disappearing.
  */
 export function readUrgenteDaVez<T>(urgentes: T[], indice: number): T | null {
   if (urgentes.length === 0) return null;
   return urgentes[Math.min(Math.max(indice, 0), urgentes.length - 1)] ?? null;
 }
 
-/** Próxima aba da rotação; volta ao começo no fim da lista. */
+/** Next tab of the rotation; returns to the start at the end of the list. */
 export const proximaAba = (atual: number, total: number): number => (total <= 0 ? 0 : (atual + 1) % total);
 
 export const FAIXAS_DO_VOLUME = ["vazio", "baixo", "medio", "alto"] as const;
 export type FaixaDoVolume = (typeof FAIXAS_DO_VOLUME)[number];
 
-/** Faixa de volume do marcador do mapa (o número de chamados abertos). */
+/** Volume band of the map marker (the number of open tickets). */
 export function readFaixaDoVolume(abertos: number): FaixaDoVolume {
   if (abertos <= 0) return "vazio";
   if (abertos <= 4) return "baixo";
@@ -119,7 +119,7 @@ export type UrgenciaDaEspera = (typeof URGENCIAS)[number];
 const ESPERA_DE_ATENCAO_SEG = 5 * 60;
 const ESPERA_CRITICA_SEG = 15 * 60;
 
-/** Espera longa na fila do atendimento: 5 min acende, 15 min grita. */
+/** Long wait in the service queue: 5 min lights up, 15 min shouts. */
 export function readUrgenciaDaEspera(segundos: number): UrgenciaDaEspera {
   if (segundos >= ESPERA_CRITICA_SEG) return "critico";
   if (segundos >= ESPERA_DE_ATENCAO_SEG) return "atencao";

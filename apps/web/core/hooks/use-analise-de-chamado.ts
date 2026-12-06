@@ -1,27 +1,27 @@
 /**
- * A análise do chamado no momento de salvar — Parte 2 do contrato em
+ * The ticket analysis at save time — Part 2 of the contract in
  * `.claude/CONTRATO_IA_REQUISITOS.md`.
  *
- * Diferente do texto fantasma, que pergunta sozinho enquanto se digita, esta
- * consulta é uma **ação**: nasce do clique em salvar. Por isso `useSWRMutation`
- * (`trigger`/`isMutating`/`reset`) em vez de `useSWR` — mesma biblioteca, o
- * lado dela que existe para mutação disparada por gente.
+ * Unlike the ghost text, which asks on its own while typing, this
+ * query is an **action**: it comes from clicking save. Hence `useSWRMutation`
+ * (`trigger`/`isMutating`/`reset`) instead of `useSWR` — same library, the
+ * side of it that exists for mutation triggered by people.
  *
- * Quem chama envolve o próprio salvar:
+ * Whoever calls wraps their own save:
  *
  * ```ts
- * if (!(await liberarSalvamento())) return;   // o painel aparece; o clique seguinte salva
+ * if (!(await liberarSalvamento())) return;   // the panel appears; the next click saves
  * await salvarDeVerdade();
  * descartar();
  * ```
  *
- * Duas garantias que não se negociam:
+ * Two guarantees that are not negotiable:
  *
- * 1. **A IA nunca impede de trabalhar.** Falhou, demorou ou veio vazia →
- *    `liberarSalvamento()` devolve `true`, inclusive no modo `exigir`. Sem
- *    nota, não bloqueia.
- * 2. **Recurso desligado não custa nada.** Sem configuração ativa nenhuma
- *    requisição sai e nenhum pixel é reservado na tela.
+ * 1. **The AI never prevents work.** It failed, was slow or came back empty →
+ *    `liberarSalvamento()` returns `true`, even in `exigir` mode. With no
+ *    score, it does not block.
+ * 2. **A disabled feature costs nothing.** With no active configuration no
+ *    request goes out and no pixel is reserved on the screen.
  */
 import { useCallback, useMemo, useRef } from "react";
 import useSWRMutation from "swr/mutation";
@@ -41,11 +41,11 @@ export const ANALISE_DE_CHAMADO_KEY = (workspaceSlug: string, campo: TCampoDeAna
   `ANALISE_DE_CHAMADO_${workspaceSlug}_${campo}_${alvo}`;
 
 type TEstrategiaDeModo = {
-  /** Espera a análise antes de decidir? O modo silencioso não espera ninguém. */
+  /** Waits for the analysis before deciding? Silent mode waits for no one. */
   aguarda: boolean;
-  /** Com uma análise que tem algo a dizer, o salvamento segue mesmo assim? */
+  /** With an analysis that has something to say, does the save go ahead anyway? */
   liberaApos: (analise: TAnaliseDeChamado, minimo: number) => boolean;
-  /** Com o painel já na tela, o clique seguinte salva? */
+  /** With the panel already on screen, does the next click save? */
   insiste: boolean;
 };
 
@@ -53,14 +53,14 @@ const ESTRATEGIA: Record<TModoDeAnalise, TEstrategiaDeModo> = {
   // Mostra o que achou e devolve o controle; quem quiser salvar assim mesmo
   // clica de novo.
   avisar: { aguarda: true, liberaApos: () => false, insiste: true },
-  // Abaixo do mínimo o salvar fica bloqueado. Nota ausente não é nota baixa:
-  // serviço fora do ar libera.
+  // Below the minimum, saving is blocked. A missing score is not a low score:
+  // a service that is down lets it through.
   exigir: {
     aguarda: true,
     liberaApos: (analise, minimo) => analise.aceitacao === null || analise.aceitacao >= minimo,
     insiste: false,
   },
-  // Analisa e guarda, sem interromper — nem com espera, nem com painel.
+  // Analyzes and stores, without interrupting — neither with a wait, nor with a panel.
   silencioso: { aguarda: false, liberaApos: () => true, insiste: true },
 };
 
@@ -73,12 +73,12 @@ type TConteudo = {
 type TParametros = {
   workspaceSlug: string | undefined;
   campo: TCampoDeAnalise;
-  /** Um dos dois: o projeto na abertura, o chamado no comentário. */
+  /** One of the two: the project on opening, the ticket on a comment. */
   projectId?: string | null;
   issueId?: string | null;
   entityId?: string | null;
   tipo?: string | null;
-  /** O que será salvo, já em texto puro. */
+  /** What will be saved, already as plain text. */
   conteudo: TConteudo;
   contexto: TContextoDeRequisito;
 };
@@ -121,18 +121,18 @@ export const useAnaliseDeChamado = (params: TParametros) => {
   );
 
   /**
-   * O conteúdo exato que gerou a análise que está na tela.
+   * The exact content that generated the analysis currently on screen.
    *
-   * Sem isto, editar o texto depois de analisar e clicar em salvar guardava o
-   * chamado com o veredito do texto ANTERIOR — a análise valia para algo que
-   * não existe mais. É o caso mais comum de todos: a pessoa lê o que falta,
-   * corrige, e salva.
+   * Without this, editing the text after analyzing and clicking save stored the
+   * ticket with the verdict of the PREVIOUS text — the analysis was valid for something that
+   * no longer exists. It is the most common case of all: the person reads what is missing,
+   * fixes it, and saves.
    */
   const conteudoAnalisado = useRef<string | null>(null);
   const assinatura = JSON.stringify(conteudo);
   const vereditoVencido = conteudoAnalisado.current !== null && conteudoAnalisado.current !== assinatura;
 
-  /** Nunca rejeita: a resposta neutra é uma resposta válida. */
+  /** Never rejects: the neutral answer is a valid answer. */
   const pedir = useCallback(async (): Promise<TAnaliseDeChamado> => {
     try {
       const resposta = (await trigger(montarPedido())) ?? SEM_ANALISE;
@@ -146,7 +146,7 @@ export const useAnaliseDeChamado = (params: TParametros) => {
   const analise = data ?? null;
   const estrategia = ESTRATEGIA[configuracao.modo];
 
-  // O painel do modo silencioso não existe, mesmo com análise em mãos.
+  // The silent mode panel does not exist, even with an analysis in hand.
   const mostrarPainel = Boolean(
     habilitada && configuracao.modo !== "silencioso" && analise && temAlgoADizer(analise)
   );
@@ -154,23 +154,23 @@ export const useAnaliseDeChamado = (params: TParametros) => {
   const bloqueado = Boolean(
     habilitada &&
       configuracao.modo === "exigir" &&
-      // Texto editado depois da análise destrava o botão: senão a pessoa
-      // corrige o que faltava e fica presa, sem como pedir a nova análise.
+      // Text edited after the analysis unlocks the button: otherwise the person
+      // fixes what was missing and gets stuck, with no way to request a new analysis.
       !vereditoVencido &&
       analise &&
       analise.aceitacao !== null &&
       analise.aceitacao < configuracao.minimo_aceitacao
   );
 
-  /** `true` = pode salvar agora. `false` = o painel está na tela; leia e decida. */
+  /** `true` = can save now. `false` = the panel is on screen; read and decide. */
   const liberarSalvamento = useCallback(async (): Promise<boolean> => {
     if (!habilitada || !temConteudo(conteudo)) return true;
     if (!estrategia.aguarda) {
       void pedir();
       return true;
     }
-    // Painel na tela já vale como "leu e decidiu" — mas só enquanto o texto
-    // for o mesmo que foi analisado. Mudou, analisa de novo.
+    // A panel on screen already counts as "read and decided" — but only while the text
+    // is the same one that was analyzed. If it changed, analyze again.
     if (mostrarPainel && estrategia.insiste && !vereditoVencido) return true;
     const resultado = await pedir();
     if (!temAlgoADizer(resultado)) return true;
@@ -181,7 +181,7 @@ export const useAnaliseDeChamado = (params: TParametros) => {
     () => ({
       analise,
       configuracao,
-      /** Botão de salvar em carregando enquanto a IA responde. */
+      /** Save button in loading state while the AI responds. */
       analisando: isMutating,
       mostrarPainel,
       bloqueado,

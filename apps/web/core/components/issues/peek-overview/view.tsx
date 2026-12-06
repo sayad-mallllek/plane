@@ -49,14 +49,14 @@ interface IIssueView {
 const TEXTOS_DO_AVISO_DE_SAIDA: Record<TAvisoDeSaida, { titulo: string; texto: string; ficar: string; sair: string }> =
   {
     processando: {
-      titulo: "Comentário em processamento",
-      texto: "O comentário ainda não foi salvo. Aguarde para não perder o que foi escrito.",
+      titulo: "Comment being processed",
+      texto: "The comment has not been saved yet. Wait so you do not lose what was written.",
       ficar: "Aguardar",
-      sair: "Fechar assim mesmo",
+      sair: "Close anyway",
     },
     rascunho: {
-      titulo: "Comentário não enviado",
-      texto: "O que você escreveu será perdido. Envie o comentário antes de fechar.",
+      titulo: "Comment not sent",
+      texto: "What you wrote will be lost. Send the comment before closing.",
       ficar: "Continuar escrevendo",
       sair: "Descartar e fechar",
     },
@@ -101,7 +101,7 @@ export const IssueView = observer(function IssueView(props: IIssueView) {
     if (embedIssue && embedRemoveCurrentNotification) embedRemoveCurrentNotification();
   };
 
-  // Fechar com comentário não enviado, ou no meio do envio, perde o texto: avisa antes.
+  // Closing with an unsent comment, or mid-send, loses the text: warn first.
   const closePeek = () => {
     const aviso = comentariosEmProcessamento.readAvisoDeSaida(issueId);
     if (aviso) {
@@ -128,7 +128,7 @@ export const IssueView = observer(function IssueView(props: IIssueView) {
     () => {
       const isAnyDropbarOpen = editorRef.current?.isAnyDropbarOpen();
       if (!embedIssue) {
-        // O seletor do "/banco" abre fora do peek: clicar nele não é sair do chamado.
+        // The "/banco" picker opens outside the peek: clicking it is not leaving the ticket.
         if (seletoresDeBancoAbertos.hasAlgum) return;
         if (!isAnyModalOpen && !isAnyEpicModalOpen && !isAnyLocalModalOpen && !isAnyDropbarOpen) {
           closePeek();

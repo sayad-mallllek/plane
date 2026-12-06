@@ -1,11 +1,11 @@
 /**
- * Autenticação de serviço para as rotas internas (`/api/internal/*`), que o
- * chat chama sem usuário logado: o robô do WhatsApp registra ouvidoria,
- * currículo e troca de e-mail em nome do cliente.
+ * Service authentication for the internal routes (`/api/internal/*`), which the
+ * chat calls without a logged-in user: the WhatsApp bot registers ombudsman cases,
+ * résumés and email changes on behalf of the customer.
  *
- * O segredo é compartilhado pelos dois processos em `CHAT_SERVICE_TOKEN` e
- * viaja no cabeçalho `X-Service-Token`. Sem o segredo configurado as rotas
- * ficam DESLIGADAS (503): token vazio nunca vale como token.
+ * The secret is shared by the two processes in `CHAT_SERVICE_TOKEN` and
+ * travels in the `X-Service-Token` header. Without the secret configured the routes
+ * are OFF (503): an empty token never counts as a token.
  */
 import { timingSafeEqual } from "crypto";
 
@@ -25,10 +25,10 @@ export function readServiceToken(env: Record<string, string | undefined> = proce
   return env.CHAT_SERVICE_TOKEN?.trim() || undefined;
 }
 
-// `esperado` é obrigatório de propósito: com valor padrão, passar `undefined`
-// ("não há token") voltaria a ler o ambiente.
+// `esperado` is required on purpose: with a default value, passing `undefined`
+// ("there is no token") would go back to reading the environment.
 export function requireServiceToken(headers: Headers, esperado: string | undefined): void {
-  if (!esperado) throw { status: 503, message: "Integração com o chat não configurada." };
+  if (!esperado) throw { status: 503, message: "Chat integration is not configured." };
   if (isServiceTokenValid(headers[SERVICE_TOKEN_HEADER], esperado)) return;
-  throw { status: 401, message: "Credencial de serviço inválida." };
+  throw { status: 401, message: "Invalid service credential." };
 }

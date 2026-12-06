@@ -47,8 +47,8 @@ export const coreRoutes: RouteConfigEntry[] = [
   // ALL APP ROUTES
   // ========================================================================
   layout("./(all)/layout.tsx", [
-    // Painéis de TV: tela cheia, FORA do layout do espaço — abrem sem login do
-    // Plane, com a chave do painel em `?key=` (ver .claude/paineis-tv.md).
+    // TV panels: full screen, OUTSIDE the workspace layout; they open without a Plane
+    // login, with the panel key in `?key=` (see .claude/paineis-tv.md).
     route(":workspaceSlug/painel/:painel", "./(all)/painel/[workspaceSlug]/[painel]/page.tsx"),
 
     // ======================================================================
@@ -133,35 +133,35 @@ export const coreRoutes: RouteConfigEntry[] = [
         route(":workspaceSlug/visits", "./(all)/[workspaceSlug]/(projects)/visits/page.tsx"),
         route(":workspaceSlug/visits/:visitId", "./(all)/[workspaceSlug]/(projects)/visits/[visitId]/page.tsx"),
 
-        // Mural de recados (a seção da home abre daqui o histórico)
+        // Message board (the home section opens the history from here)
         route(":workspaceSlug/mural", "./(all)/[workspaceSlug]/(projects)/mural/page.tsx"),
 
-        // Wiki do espaço (páginas sem sistema)
+        // Workspace wiki (pages without a system)
         layout("./(all)/[workspaceSlug]/(projects)/wiki/layout.tsx", [
           route(":workspaceSlug/wiki", "./(all)/[workspaceSlug]/(projects)/wiki/page.tsx"),
           route(":workspaceSlug/wiki/:pageId", "./(all)/[workspaceSlug]/(projects)/wiki/[pageId]/page.tsx"),
         ]),
-        // Pós-atendimento de chamados e visitas, e o relatório de satisfação
+        // After-service follow-up for tickets and visits, and the satisfaction report
         route(":workspaceSlug/pos-atendimento", "./(all)/[workspaceSlug]/(projects)/pos-atendimento/page.tsx"),
         route(
           ":workspaceSlug/pos-atendimento/satisfacao",
           "./(all)/[workspaceSlug]/(projects)/pos-atendimento/satisfacao/page.tsx"
         ),
 
-        // Contatos (responsáveis das entidades)
+        // Contacts (entity contact persons)
         route(":workspaceSlug/contatos", "./(all)/[workspaceSlug]/(projects)/contatos/page.tsx"),
-        // Lista de e-mails dos responsáveis para disparo (contato.export)
+        // Contact email list for bulk messaging (contato.export)
         route(":workspaceSlug/contatos/emails", "./(all)/[workspaceSlug]/(projects)/contatos/emails/page.tsx"),
 
-        // Ouvidoria (ouvidoria.read), denúncia interna e currículos (curriculo.read)
+        // Ombudsman (ouvidoria.read), internal anonymous report and résumés (curriculo.read)
         route(":workspaceSlug/ouvidoria", "./(all)/[workspaceSlug]/(projects)/ouvidoria/page.tsx"),
         route(":workspaceSlug/denuncias", "./(all)/[workspaceSlug]/(projects)/denuncias/page.tsx"),
         route(":workspaceSlug/curriculos", "./(all)/[workspaceSlug]/(projects)/curriculos/page.tsx"),
 
-        // Links úteis (endereços públicos do espaço, leitura para todo membro)
+        // Useful links (public workspace addresses, readable by every member)
         route(":workspaceSlug/links-uteis", "./(all)/[workspaceSlug]/(projects)/links-uteis/page.tsx"),
 
-        // Chat / Atendimento (plugin)
+        // Chat / Support (plugin)
         route(":workspaceSlug/chat", "./(all)/[workspaceSlug]/(projects)/chat/page.tsx"),
         route(":workspaceSlug/chat/disparo", "./(all)/[workspaceSlug]/(projects)/chat/disparo/page.tsx"),
         route(":workspaceSlug/chat-view/:protocol", "./(all)/[workspaceSlug]/(projects)/chat-view/[protocol]/page.tsx"),

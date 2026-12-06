@@ -1,19 +1,19 @@
 /**
- * Estilos compartilhados de impressão.
+ * Shared print styles.
  *
- * Duas estratégias são suportadas (ver core/components/print/use-print.ts):
+ * Two strategies are supported (see core/components/print/use-print.ts):
  *
- * 1. `document` — o conteúdo a imprimir é montado em um portal filho direto de
- *    <body> com a classe `.print-document-root`. Ao imprimir, todos os outros
- *    filhos de <body> (navegação, sidebar, modais) são removidos do fluxo.
- *    É a estratégia padrão: pagina corretamente em várias folhas.
+ * 1. `document` — the content to print is mounted in a portal that is a direct child of
+ *    <body> with the `.print-document-root` class. When printing, all other
+ *    children of <body> (navigation, sidebar, modals) are removed from the flow.
+ *    This is the default strategy: it paginates correctly across several sheets.
  *
- * 2. `area` — imprime um trecho da própria página marcado com
- *    `data-print-area`. Usada quando o conteúdo depende de medição de largura
- *    (gráficos), que não funciona dentro de um container oculto.
+ * 2. `area` — prints a section of the page itself marked with
+ *    `data-print-area`. Used when the content depends on width measurement
+ *    (charts), which does not work inside a hidden container.
  *
- * Utilitários: `data-print-hide` esconde um elemento na impressão e
- * `data-print-only` mostra um elemento apenas na impressão.
+ * Utilities: `data-print-hide` hides an element when printing and
+ * `data-print-only` shows an element only when printing.
  */
 
 .print-document-root {
@@ -37,7 +37,7 @@
     background: #fff !important;
   }
 
-  /* Estratégia 1: documento dedicado montado em portal */
+  /* Strategy 1: dedicated document mounted in a portal */
   html.print-mode-document body > *:not(.print-document-root) {
     display: none !important;
   }
@@ -47,12 +47,12 @@
     width: 100% !important;
   }
 
-  /* Documento montado que não foi o escolhido para esta impressão */
+  /* Mounted document that was not chosen for this print */
   html.print-mode-document .print-document-root[data-print-skip] {
     display: none !important;
   }
 
-  /* Estratégia 2: imprimir apenas uma área da página atual */
+  /* Strategy 2: print only one area of the current page */
   html.print-mode-area body * {
     visibility: hidden !important;
   }
@@ -73,15 +73,15 @@
     margin: 0 !important;
   }
 
-  /* Containers roláveis entre <body> e a área impressa recortariam o conteúdo
-     posicionado — soltamos altura e overflow de todos eles. */
+  /* Scrollable containers between <body> and the printed area would clip the
+        positioned content — we release the height and overflow of all of them. */
   html.print-mode-area body *:has([data-print-area]) {
     overflow: visible !important;
     height: auto !important;
     max-height: none !important;
   }
 
-  /* Utilitários */
+  /* Utilities */
   [data-print-hide] {
     display: none !important;
   }
@@ -119,7 +119,7 @@
     page-break-before: always;
   }
 
-  /* Conteúdo rico vindo do editor */
+  /* Rich content coming from the editor */
   .print-rich-text p {
     margin: 0 0 0.35rem;
   }

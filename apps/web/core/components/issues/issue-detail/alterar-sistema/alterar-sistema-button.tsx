@@ -1,7 +1,7 @@
 /**
- * Botão "Alterar sistema" da linha de ações do detalhe do chamado. Aparece só
- * para quem tem `issue.change_system` (matriz de ações) e só enquanto o
- * chamado ainda não foi movido.
+ * "Change system" button in the ticket detail's action row. Appears only
+ * for whoever has `issue.change_system` (action matrix) and only while the
+ * ticket has not yet been moved.
  */
 import { useState } from "react";
 import { observer } from "mobx-react";

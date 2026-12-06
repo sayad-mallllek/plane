@@ -1,12 +1,12 @@
 /**
- * Regras puras do webhook da Z-API: quem pode chamar e o que já é velho demais.
+ * Pure rules of the Z-API webhook: who can call and what is already too old.
  */
 import { timingSafeEqual } from "crypto";
 
 /**
- * Mensagem com 2 dias ou mais é descartada (`momment` do `zapi/receber.php`).
- * A Z-API reenvia a fila acumulada quando a instância volta do ar, e responder
- * hoje ao "bom dia" de anteontem abre conversa que ninguém pediu.
+ * A message 2 days old or more is discarded (`momment` of `zapi/receber.php`).
+ * Z-API resends the accumulated queue when the instance comes back up, and replying
+ * today to the day-before-yesterday's "good morning" opens a conversation nobody asked for.
  */
 export const IDADE_MAXIMA_DA_MENSAGEM_MS = 2 * 24 * 60 * 60 * 1000;
 
@@ -21,9 +21,9 @@ const isIgual = (esperado: string, recebido: string | undefined): boolean => {
 };
 
 /**
- * Sem token configurado o espaço aceita qualquer chamada (decisão do usuário:
- * não quebrar quem já está no ar). Configurado, o valor tem de vir no cabeçalho
- * `Client-Token` ou em `?token=` na URL cadastrada na Z-API.
+ * Without a configured token the space accepts any call (user decision:
+ * do not break whoever is already live). Once configured, the value must come in the header
+ * `Client-Token` or in `?token=` in the URL registered in Z-API.
  */
 export function isWebhookAutorizado(
   configurado: string | null | undefined,

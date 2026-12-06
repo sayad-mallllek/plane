@@ -1,62 +1,62 @@
 /**
- * Configuração da IA de levantamento de requisitos ("texto fantasma").
+ * Configuration of the requirements gathering AI ("ghost text").
  *
- * A credencial NUNCA vai para o navegador: o frontend fala só com o Plane e o
- * segredo é lido aqui, pelo mesmo caminho dos demais segredos do processo
- * (variável de ambiente — ver `.claude/DEPLOY.md`).
+ * The credential NEVER goes to the browser: the frontend talks only to Plane and the
+ * secret is read here, through the same path as the process's other secrets
+ * (environment variable — see `.claude/DEPLOY.md`).
  *
- * Sem `IA_REQUISITOS_URL` o recurso fica DESLIGADO. Esse é o estado de quem
- * sobe a aplicação sem configurar nada: a rota continua respondendo 200 com
- * sugestão vazia e ninguém percebe diferença ao escrever chamado.
+ * Without `IA_REQUISITOS_URL` the feature stays OFF. That is the state of whoever
+ * starts the application without configuring anything: the route keeps answering 200 with
+ * an empty suggestion and nobody notices a difference when writing a ticket.
  *
- * Endereço, formato do protocolo, credencial e modelo são configuração porque
- * o provedor é trocável (contrato, seção "Provedor de IA é trocável"): trocar
- * de provedor é mudar variável de ambiente, não mexer em código.
+ * Address, protocol format, credential and model are configuration because
+ * the provider is swappable (contract, section "AI provider is swappable"): switching
+ * providers means changing an environment variable, not touching code.
  *
- * A leitura acontece a cada chamada, e não uma vez no carregamento do módulo,
- * porque ligar/desligar e trocar de provedor precisam valer sem rebuild — e é
- * o que permite aos testes trocarem a configuração sem subir outro processo.
+ * The read happens on every call, not once at module load,
+ * because turning on/off and switching providers must take effect without a rebuild — and it is
+ * what lets tests change the configuration without starting another process.
  */
 
 export type ConfigIaRequisitos = {
   ligada: boolean;
-  /** Endereço base do serviço, sem barra final. Cada provedor compõe o caminho. */
+  /** Base address of the service, without a trailing slash. Each provider builds the path. */
   urlBase: string;
-  /** Nome do formato do protocolo (`aviao`, `openai`, `llamacpp`, `ollama`). */
+  /** Name of the protocol format (`aviao`, `openai`, `llamacpp`, `ollama`). */
   formato: string;
   chave: string;
-  /** Nome do modelo, para os formatos que pedem. */
+  /** Model name, for the formats that ask for it. */
   modelo: string;
   tempoLimiteMs: number;
-  /** Endpoint de extração de texto de imagem (`POST …/ocr`). */
+  /** Image text extraction endpoint (`POST …/ocr`). */
   urlOcr: string;
   tempoLimiteMelhoriaMs: number;
   tempoLimiteOcrMs: number;
-  /** Host do serviço, para a trilha de auditoria (sem credencial, sem caminho). */
+  /** Service host, for the audit trail (no credential, no path). */
   destino: string;
 };
 
-/** Teto de latência fixado no contrato: passou disso, o frontend descarta. */
-// O contrato falava em 2 s, mas a medição no modelo local desmentiu: descrição
-// leva ~2,2 s e chega a 2,7 s. Com 2 s a sugestão mais valiosa nunca chegava.
+/** Latency ceiling fixed in the contract: beyond it, the frontend discards. */
+// The contract said 2 s, but measuring the local model disproved it: a description
+// takes ~2.2 s and reaches 2.7 s. With 2 s the most valuable suggestion never arrived.
 const TEMPO_LIMITE_PADRAO_MS = 5000;
-/** O OCR divide o mesmo orçamento, então tem um teto menor que o da sugestão. */
+/** OCR shares the same budget, so it has a lower ceiling than the suggestion. */
 const TEMPO_LIMITE_OCR_PADRAO_MS = 1500;
 /**
- * Melhorar é outra natureza de espera. A sugestão aparece sozinha e some sem
- * ninguém pedir — 5 s ali já é demais. Aqui a pessoa CLICOU e está olhando o
- * girador, e o modelo escreve o template inteiro: medido em ~3,7 s, passando
- * de 5 s em texto grande. Com o teto da sugestão o botão dava 502 justamente
- * nos textos que mais precisavam de ajuda.
+ * Improving is a different kind of wait. The suggestion appears on its own and vanishes without
+ * anyone asking — 5 s there is already too much. Here the person CLICKED and is watching the
+ * spinner, and the model writes the whole template: measured at ~3.7 s, exceeding
+ * 5 s on large text. With the suggestion ceiling the button gave 502 precisely
+ * on the texts that most needed help.
  *
- * Foi de 30 s para 60 s quando o serviço passou a reescrever documento inteiro:
- * um chamado de 3,9 mil caracteres sai em ~22 s medidos, e o serviço tem um
- * orçamento próprio (`melhoria.tempo_total_s`) que fecha a rodada antes disto.
- * Quem manda no tempo é ele, que sabe quantas tentativas já gastou; aqui é só
- * a rede de segurança de quem espera do outro lado.
+ * It went from 30 s to 60 s when the service started rewriting whole documents:
+ * a ticket of 3.9 thousand characters takes ~22 s measured, and the service has its own
+ * budget (`melhoria.tempo_total_s`) that closes the round before this.
+ * It is the one in charge of time, since it knows how many attempts it has spent; here it is just
+ * the safety net for whoever is waiting on the other side.
  */
 const TEMPO_LIMITE_MELHORIA_PADRAO_MS = 60000;
-/** O modelo local é o provedor padrão — não o único. */
+/** The local model is the default provider — not the only one. */
 const FORMATO_PADRAO = "aviao";
 
 function texto(valor: string | undefined): string {
@@ -72,7 +72,7 @@ function inteiroPositivo(valor: string | undefined, padrao: number): number {
   return Number.isFinite(n) && n > 0 ? Math.trunc(n) : padrao;
 }
 
-/** `undefined`/vazio devolve o padrão; qualquer outra coisa é lida como booleano. */
+/** `undefined`/empty returns the default; anything else is read as a boolean. */
 function booleano(valor: string | undefined, padrao: boolean): boolean {
   const v = texto(valor).toLowerCase();
   if (!v) return padrao;
@@ -91,8 +91,8 @@ export function configIaRequisitos(): ConfigIaRequisitos {
   const urlBase = semBarraFinal(texto(process.env.IA_REQUISITOS_URL));
 
   return {
-    // Sem endereço não há para onde ligar. O interruptor explícito desliga
-    // mesmo com tudo configurado (janela de manutenção do worker, por exemplo).
+    // Without an address there is nowhere to connect. The explicit switch turns it off
+    // even with everything configured (a worker maintenance window, for example).
     ligada: Boolean(urlBase) && booleano(process.env.IA_REQUISITOS_ENABLED, true),
     urlBase,
     formato: texto(process.env.IA_REQUISITOS_FORMATO).toLowerCase() || FORMATO_PADRAO,

@@ -1,8 +1,8 @@
 /**
- * Provedor `ollama` — modelos servidos pelo Ollama.
+ * `ollama` provider — models served by Ollama.
  *
- * `POST {base}/api/chat`, texto em `.message.content`. `format: "json"` faz o
- * próprio servidor restringir a saída a JSON.
+ * `POST {base}/api/chat`, text in `.message.content`. `format: "json"` makes the
+ * server itself restrict the output to JSON.
  */
 
 import type {ConfigIaRequisitos} from "@modules/ia-requisitos/config";
@@ -63,8 +63,8 @@ export function criarProvedorOllama(cfg: ConfigIaRequisitos): ProvedorDeIa {
         await conversar(instrucaoDeAnaliseSistema(), instrucaoDeAnaliseUsuario(pedido)),
       );
     },
-    // Como nos demais formatos genéricos, a proposta vem sem `avisos` e sem nota
-    // de aceitação — quem os calcula é o serviço nativo.
+    // As in the other generic formats, the proposal comes without `avisos` and without an acceptance
+    // score — the native service is what calculates them.
     async melhorar(pedido: PedidoMelhoria): Promise<RespostaMelhoria> {
       const texto = await conversar(
         instrucaoDeMelhoriaSistema(),

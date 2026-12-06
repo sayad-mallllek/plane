@@ -21,13 +21,13 @@ const LEITORES_KEY = (slug: string, id: string) => `${PREFIXO}LEITORES_${slug}_$
 
 const SWR_OPTIONS = { revalidateOnFocus: false, keepPreviousData: true } as const;
 
-/** Revalida tudo do mural (home, aviso, histórico, leitores) depois de uma escrita ou evento. */
+/** Revalidates everything on the message board (home, notice, history, readers) after a write or event. */
 const refreshMural = () => mutateGlobal((key) => typeof key === "string" && key.startsWith(PREFIXO));
 
-/** Recado novo ou alterado por outra pessoa aparece sem recarregar (SSE). */
+/** A message created or changed by someone else shows up without reloading (SSE). */
 const useMuralRealtime = () => useRealtimeRefetch(isMuralEvent, () => void refreshMural());
 
-/** Seção da home: não lidos primeiro, fixados sempre. */
+/** Home section: unread first, pinned always. */
 export function useMuralHome(slug: string | undefined) {
   useMuralRealtime();
   const { data, error, isLoading, isValidating, mutate } = useSWR<TMuralRecado[]>(
@@ -38,7 +38,7 @@ export function useMuralHome(slug: string | undefined) {
   return { data, error, isLoading, isFetching: isValidating, refetch: mutate };
 }
 
-/** Obrigatórios que quem está logado ainda não confirmou. */
+/** Mandatory messages the logged-in person has not yet acknowledged. */
 export function useMuralPendentes(slug: string | undefined) {
   useMuralRealtime();
   const { data, error, isLoading, isValidating, mutate } = useSWR<TMuralRecado[]>(
@@ -49,7 +49,7 @@ export function useMuralPendentes(slug: string | undefined) {
   return { data, error, isLoading, isFetching: isValidating, refetch: mutate };
 }
 
-/** Uma página do histórico, com período e (para quem publica) os inativos. */
+/** One page of the history, with period and (for publishers) the inactive ones. */
 export function useMuralHistorico(slug: string | undefined, filtros: TMuralFiltros) {
   useMuralRealtime();
   const query = buildMuralQuery(filtros);
@@ -61,7 +61,7 @@ export function useMuralHistorico(slug: string | undefined, filtros: TMuralFiltr
   return { data, error, isLoading, isFetching: isValidating, refetch: mutate };
 }
 
-/** Um recado pelo id (link da notificação). */
+/** One message by id (notification link). */
 export function useMuralRecado(slug: string | undefined, id: string | null | undefined) {
   const isPronto = !!slug && !!id;
   const { data, error, isLoading, isValidating, mutate } = useSWR<TMuralRecado>(
@@ -72,7 +72,7 @@ export function useMuralRecado(slug: string | undefined, id: string | null | und
   return { data, error, isLoading, isFetching: isValidating, refetch: mutate };
 }
 
-/** Quem leu e quem não leu. Só pede quando `enabled` (a rota exige `mural.publish`). */
+/** Who read and who did not. Only requests when `enabled` (the route requires `mural.publish`). */
 export function useMuralLeitores(slug: string | undefined, id: string | undefined, enabled: boolean) {
   const isPronto = !!slug && !!id && enabled;
   const { data, error, isLoading, isValidating, mutate } = useSWR(
@@ -83,7 +83,7 @@ export function useMuralLeitores(slug: string | undefined, id: string | undefine
   return { data, error, isLoading, isFetching: isValidating, refetch: mutate };
 }
 
-/** Escritas do mural. Cada uma revalida as listas ao terminar. */
+/** Message board writes. Each one revalidates the lists when done. */
 export function useMuralActions(slug: string | undefined) {
   const { can, isLoading } = useMyWorkspaceActions(slug);
   const withRefresh =

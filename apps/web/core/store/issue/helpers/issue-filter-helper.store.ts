@@ -101,7 +101,7 @@ export class IssueFilterHelperStore implements IIssueFilterHelperStore {
         : undefined,
       order_by: displayFilters?.order_by || undefined,
       sub_issue: displayFilters?.sub_issue ?? true,
-      // Só vai no pedido quando ligado: o servidor entende "unread=true".
+      // Only goes in the request when on: the server understands "unread=true".
       unread: displayFilters?.unread || undefined,
     };
 

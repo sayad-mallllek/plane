@@ -1,17 +1,17 @@
 /**
- * O mapa de RESERVA do Mato Grosso do Sul, em SVG puro.
+ * The FALLBACK map of Mato Grosso do Sul, in plain SVG.
  *
- * É o que aparece quando os tiles do mapa colorido não chegam: a TV pode estar
- * numa rede sem saída para a internet, e um mapa de tiles ficaria cinza
- * justamente ali. Quem escolhe entre os dois é `mapa-de-ms.tsx`.
+ * It is what shows when the tiles of the colored map do not arrive: the TV may be on
+ * a network with no internet access, and a tile map would turn gray
+ * right there. Which of the two is used is chosen by `mapa-de-ms.tsx`.
  *
- * Desenhado a partir do GeoJSON dos municípios (IBGE) que vive NO REPOSITÓRIO,
- * com `d3-geo` para a projeção.
+ * Drawn from the GeoJSON of the municipalities (IBGE) that lives IN THE REPOSITORY,
+ * with `d3-geo` for the projection.
  *
- * Cada marcador é uma cidade com entidades clientes; o número em cima é o total
- * de chamados abertos. Cor por faixa de volume, anel vermelho quando algum
- * servidor da cidade está offline e um "B" quando há backup atrasado, sempre
- * com o número junto, porque cor sozinha não informa.
+ * Each marker is a city with client entities; the number on top is the total
+ * of open tickets. Color by volume band, red ring when some
+ * server in the city is offline and a "B" when there is an overdue backup, always
+ * with the number alongside, because color alone does not inform.
  */
 import { useEffect, useState } from "react";
 import { geoMercator, geoPath, type GeoPermissibleObjects } from "d3-geo";
@@ -21,8 +21,8 @@ import { DISTANCIA_MINIMA_EM_GRAUS, readRaioDoMarcador, spreadPontosProximos } f
 import type { TPontoDoMapa } from "./mapa-tv";
 
 /**
- * Só o que o desenho precisa do GeoJSON. Tipar o arquivo inteiro exigiria o
- * pacote `geojson` como dependência para nada.
+ * Only what the drawing needs from the GeoJSON. Typing the whole file would require the
+ * `geojson` package as a dependency for nothing.
  */
 type MunicipioDoMapa = { type: "Feature"; properties: { ibge: number }; geometry: unknown };
 type MalhaDeMunicipios = { type: "FeatureCollection"; features: MunicipioDoMapa[] };
@@ -35,8 +35,8 @@ export function MapaDeReserva({ pontos, destacado }: { pontos: TPontoDoMapa[]; d
 
   useEffect(() => {
     let vivo = true;
-    // Importação dinâmica: 300 KB de contornos não precisam entrar no bundle
-    // inicial do produto inteiro.
+    // Dynamic import: 300 KB of outlines do not need to enter the initial
+    // bundle of the whole product.
     void import("./dados/ms-municipios.geo.json").then((modulo) => {
       if (vivo) setMalha(modulo.default as unknown as MalhaDeMunicipios);
       return undefined;
@@ -47,12 +47,12 @@ export function MapaDeReserva({ pontos, destacado }: { pontos: TPontoDoMapa[]; d
   }, []);
 
   if (!malha)
-    return <div className="text-2xl flex h-full items-center justify-center text-white/40">Carregando o mapa…</div>;
+    return <div className="text-2xl flex h-full items-center justify-center text-white/40">Loading the map…</div>;
 
   const projecao = geoMercator().fitSize([LARGURA, ALTURA], malha as unknown as GeoPermissibleObjects);
   const caminho = geoPath(projecao);
-  // As mesmas posições de desenho do mapa colorido: cidade vizinha não pode
-  // sumir dentro do marcador da outra aqui também.
+  // The same drawing positions as the colored map: a neighboring city must not
+  // disappear inside the other's marker here either.
   const posicoes = spreadPontosProximos(pontos, DISTANCIA_MINIMA_EM_GRAUS);
 
   return (
@@ -60,7 +60,7 @@ export function MapaDeReserva({ pontos, destacado }: { pontos: TPontoDoMapa[]; d
       viewBox={`0 0 ${LARGURA} ${ALTURA}`}
       className="h-full w-full"
       role="img"
-      aria-label="Mapa de Mato Grosso do Sul"
+      aria-label="Map of Mato Grosso do Sul"
     >
       <g>
         {malha.features.map((municipio: MunicipioDoMapa) => (
@@ -115,8 +115,8 @@ export function MapaDeReserva({ pontos, destacado }: { pontos: TPontoDoMapa[]; d
                   </text>
                 </g>
               )}
-              {/* Contorno escuro no nome: cidades vizinhas se sobrepõem no mapa,
-                  e sem ele o nome de uma some dentro do marcador da outra. */}
+              {/* Dark outline on the name: neighboring cities overlap on the map,
+                  and without it one name disappears inside the other's marker. */}
               <text
                 y={readRaioDoMarcador(ponto.abertos) + 18}
                 textAnchor="middle"

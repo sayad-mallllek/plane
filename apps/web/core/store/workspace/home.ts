@@ -10,9 +10,9 @@ import type { IWorkspaceLinkStore } from "./link.store";
 import { WorkspaceLinkStore } from "./link.store";
 
 /**
- * Estado da home que atravessa componentes: o "Gerenciar widgets" abre pelo
- * cabeçalho da página e pela grade vazia. A grade em si (ordem, tamanho,
- * ligado) vive em `useGradeDaHome`, salva por pessoa e por espaço na API.
+ * Home state that crosses components: "Gerenciar widgets" opens from the
+ * page header and from the empty grid. The grid itself (order, size,
+ * enabled) lives in `useGradeDaHome`, saved per person and per workspace in the API.
  */
 export interface IHomeStore {
   // observables

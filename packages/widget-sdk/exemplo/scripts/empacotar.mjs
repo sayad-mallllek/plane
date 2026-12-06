@@ -1,5 +1,5 @@
-// Junta manifest.json e o build (dist/<entry>) em widget.zip, o arquivo que se
-// envia em "Gerenciar widgets > Enviar meu widget" ou em Configurações > Widgets.
+// Combines manifest.json and the build (dist/<entry>) into widget.zip, the file you
+// upload in "Manage widgets > Upload my widget" or in Settings > Widgets.
 import { readFileSync, writeFileSync } from "node:fs";
 import { strToU8, zipSync } from "fflate";
 
@@ -11,4 +11,4 @@ const zip = zipSync({
 });
 
 writeFileSync("widget.zip", zip);
-console.log(`widget.zip pronto: ${manifesto.name} ${manifesto.version}`);
+console.log(`widget.zip ready: ${manifesto.name} ${manifesto.version}`);

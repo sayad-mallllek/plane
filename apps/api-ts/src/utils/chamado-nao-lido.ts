@@ -1,14 +1,14 @@
 /**
- * Marca de não lido do chamado, por usuário.
+ * Unread marker of the ticket, per user.
  *
- * A marca é uma linha em `issue_unreads` (chamado × usuário): existe enquanto o
- * RESPONSÁVEL não abrir o chamado depois da última alteração relevante feita por
- * outra pessoa. Relevante é comentário novo, mudança de etapa ou de
- * responsáveis; título, prazo e o resto não acendem nada.
+ * The marker is a row in `issue_unreads` (ticket × user): it exists as long as the
+ * ASSIGNEE has not opened the ticket after the last relevant change made by
+ * another person. Relevant means a new comment, a stage change or an assignee
+ * change; title, due date and the rest do not light anything.
  *
- * Não reaproveita `notifications` de propósito: o sino só é gravado para mudança
- * de etapa, e marcar notificações como lidas ao abrir o chamado mudaria o
- * comportamento do sino.
+ * It does not reuse `notifications` on purpose: the bell is only written for a stage
+ * change, and marking notifications as read when opening the ticket would change
+ * the bell's behavior.
  */
 import type { Prisma } from "@prisma/client";
 import prisma from "@db";
@@ -18,8 +18,8 @@ type Cliente = Prisma.TransactionClient | typeof prisma;
 export type AlteracaoRelevante = { issueId: string; actorId: string | null };
 
 /**
- * Acende a marca para todo responsável atual, menos quem fez a alteração. Quem
- * deixou de ser responsável perde a marca: ela só existe para quem tem de agir.
+ * Lights the marker for every current assignee, except whoever made the change. Whoever
+ * stopped being an assignee loses the marker: it only exists for whoever has to act.
  */
 export async function markChamadoNaoLido(
   { issueId, actorId }: AlteracaoRelevante,
@@ -38,15 +38,15 @@ export async function markChamadoNaoLido(
   });
 }
 
-/** Abrir o detalhe apaga a marca de quem abriu. */
+/** Opening the detail clears the marker of whoever opened it. */
 export async function markChamadoLido(issueId: string, userId: string): Promise<void> {
   await prisma.issueUnread.deleteMany({ where: { issueId, userId } });
 }
 
-/** Filtro de "não lidos" para o `where` de `issue.findMany`. */
+/** "Unread" filter for the `where` of `issue.findMany`. */
 export const whereNaoLidoPor = (userId: string) => ({ unreads: { some: { userId } } });
 
-/** Quais destes chamados estão não lidos para o usuário. */
+/** Which of these tickets are unread for the user. */
 async function findNaoLidos(userId: string, issueIds: string[]): Promise<Set<string>> {
   if (!issueIds.length) return new Set();
   const linhas = await prisma.issueUnread.findMany({
@@ -57,8 +57,8 @@ async function findNaoLidos(userId: string, issueIds: string[]): Promise<Set<str
 }
 
 /**
- * Carimba `isUnread` em cada chamado (lido pelo `serializeIssue`). Uma consulta
- * só para a página inteira, não uma por chamado.
+ * Stamps `isUnread` on each ticket (read by `serializeIssue`). One query
+ * for the whole page, not one per ticket.
  */
 export async function withNaoLido<T extends { id: string }>(
   userId: string,

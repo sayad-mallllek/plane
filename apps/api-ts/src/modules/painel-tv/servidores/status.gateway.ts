@@ -1,17 +1,17 @@
 /**
- * Fonte de status de servidor que fala com o gateway dos bservers (qsSocket).
+ * Server status source that talks to the bservers gateway (qsSocket).
  *
- * **A conexão é do SERVIDOR, não do navegador.** O painel de TV abre sem login
- * do Plane; se a página falasse com o gateway, o token administrativo estaria
- * no HTML de uma tela sem dono. Então o api-ts consulta o gateway com a
- * credencial dele e entrega o resultado já digerido na rota do painel, que a
- * chave de painel autentica.
+ * **The connection belongs to the SERVER, not the browser.** The TV panel opens without a Plane
+ * login; if the page talked to the gateway, the admin token would be
+ * in the HTML of an ownerless screen. So api-ts queries the gateway with its own
+ * credential and delivers the result already digested on the panel route, which the
+ * panel key authenticates.
  *
- * É HTTP, não WebSocket: o gateway aceita as MESMAS ações administrativas nas
- * duas portas (`GET /admin/<acao>` com `x-admin-token`), e uma consulta a cada
- * 20 s não justifica manter um socket vivo dentro da API.
+ * It is HTTP, not WebSocket: the gateway accepts the SAME admin actions on both
+ * ports (`GET /admin/<action>` with `x-admin-token`), and a query every
+ * 20 s does not justify keeping a socket alive inside the API.
  *
- * Gateway fora do ar = nenhuma entidade recebe cor, e o mapa segue de pé.
+ * Gateway down = no entity gets a color, and the map stays up.
  */
 
 import { readEntidadesLegado } from "@modules/painel-tv/mapa/dados";
@@ -51,7 +51,7 @@ export function createFonteGatewayDeStatus({
       headers: { "x-admin-token": token },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!resposta.ok) throw new Error(`gateway respondeu ${resposta.status}`);
+    if (!resposta.ok) throw new Error(`gateway responded ${resposta.status}`);
     const corpo = (await resposta.json()) as RespostaDoGateway;
     return corpo.data?.clients ?? [];
   };
@@ -72,17 +72,17 @@ export function createFonteGatewayDeStatus({
 }
 
 /**
- * Gateway de PRODUÇÃO, sempre — inclusive em homologação. Os bservers de
- * verdade só se conectam a ele; apontar a homologação para o gateway local
- * deixaria o mapa inteiro sem status de servidor. A variável existe para trocar
- * o endereço sem mexer no código, não para escolher ambiente.
+ * PRODUCTION gateway, always, including in staging. The real bservers
+ * only connect to it; pointing staging at the local gateway
+ * would leave the whole map without server status. The variable exists to change
+ * the address without touching the code, not to choose an environment.
  */
 export const GATEWAY_PADRAO = "https://gwsocket.qualitysistemas.inf.br";
 
 /**
- * Qual fonte vale neste ambiente. Sem `GATEWAY_ADMIN_TOKEN`, a vazia — o
- * endereço tem padrão, a credencial não. Falha de rede também: o mapa desenha
- * sem a cor de status.
+ * Which source applies in this environment. Without `GATEWAY_ADMIN_TOKEN`, the empty one: the
+ * address has a default, the credential does not. A network failure too: the map draws
+ * without the status color.
  */
 export function createFonteDeStatusDeServidor(
   env: Record<string, string | undefined> = process.env
@@ -94,7 +94,7 @@ export function createFonteDeStatusDeServidor(
   return {
     findStatus: (entidades, instante) =>
       fonte.findStatus(entidades, instante).catch((erro) => {
-        console.error("[painel-tv] gateway dos servidores indisponível:", erro?.message ?? erro);
+        console.error("[painel-tv] servers gateway unavailable:", erro?.message ?? erro);
         return [];
       }),
   };

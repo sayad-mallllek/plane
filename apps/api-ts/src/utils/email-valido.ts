@@ -1,11 +1,11 @@
 /**
- * Formato de e-mail, em um lugar só. Quem valida e-mail no api-ts chama daqui:
- * duas expressões diferentes aceitam endereços diferentes, e a divergência só
- * aparece no cadastro que ninguém abriu ainda.
+ * Email format, in one place only. Whoever validates email in api-ts calls from here:
+ * two different expressions accept different addresses, and the divergence only
+ * shows up in the form nobody has opened yet.
  *
- * Propositalmente frouxa: recusa o que claramente não é endereço (sem arroba,
- * sem domínio, com espaço ou separador de lista). Quem diz se o endereço existe
- * é o envio, não a expressão.
+ * Deliberately loose: rejects what clearly is not an address (no at sign,
+ * no domain, with a space or list separator). Whether the address exists is
+ * up to the delivery, not the expression.
  */
 const EMAIL = /^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/;
 

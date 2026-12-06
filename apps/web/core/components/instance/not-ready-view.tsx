@@ -36,18 +36,18 @@ export function InstanceNotReady() {
           </div>
           <div className="flex h-full w-full flex-col items-center justify-center gap-7">
             <div className="flex flex-col items-center gap-11">
-              <img src={AviaoMark} className="h-24 w-40 object-contain" alt="Logotipo" />
+              <img src={AviaoMark} className="h-24 w-40 object-contain" alt="Logo" />
               <div className="flex max-w-124 flex-col items-center gap-3">
-                <h1 className="text-h2-semibold text-primary">Bem-vindo ao Avião</h1>
+                <h1 className="text-h2-semibold text-primary">Welcome to Avião</h1>
                 <p className="text-center text-body-md-regular text-secondary">
-                  Configure sua instância e crie seu primeiro espaço de trabalho para começar a gerenciar projetos e
-                  tarefas.
+                  Set up your instance and create your first workspace to start managing projects and
+                  tasks.
                 </p>
               </div>
             </div>
             <a href={GOD_MODE_URL} className="w-72">
               <Button variant="primary" className="w-full" size="xl">
-                Começar
+                Get started
               </Button>
             </a>
           </div>

@@ -28,14 +28,14 @@ const PROVIDER_TYPES = [
   { value: "openai", label: "OpenAI", defaultUrl: "https://api.openai.com", defaultModel: "gpt-4o-mini", needsKey: true },
   { value: "anthropic", label: "Anthropic / Claude", defaultUrl: "https://api.anthropic.com", defaultModel: "claude-haiku-4-5-20251001", needsKey: true },
   { value: "openrouter", label: "OpenRouter", defaultUrl: "https://openrouter.ai/api", defaultModel: "openai/gpt-4o-mini", needsKey: true },
-  { value: "custom", label: "Personalizado (compatível OpenAI)", defaultUrl: "", defaultModel: "", needsKey: false },
+  { value: "custom", label: "Custom (OpenAI-compatible)", defaultUrl: "", defaultModel: "", needsKey: false },
 ];
 
 const RESPONSE_FORMATS = [
   { value: "openai", label: "OpenAI — choices[].message.content" },
   { value: "ollama", label: "Ollama — message.content / response" },
   { value: "anthropic", label: "Anthropic — content[].text" },
-  { value: "text", label: "Texto puro / outro" },
+  { value: "text", label: "Plain text / other" },
 ];
 
 const EMPTY_FORM = { name: "", provider_type: "ollama", base_url: "", api_key: "", default_model: "", timeout_secs: 30, is_active: true, is_default: false, response_format: "openai" };
@@ -69,15 +69,15 @@ function ProviderModal({ initial, onSave, onClose }: { initial?: any; onSave: (d
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="w-full max-w-lg rounded-xl bg-surface-1 p-6 shadow-2xl">
-        <h2 className="mb-5 text-15 font-semibold">{initial ? "Editar Provedor de IA" : "Novo Provedor de IA"}</h2>
+        <h2 className="mb-5 text-15 font-semibold">{initial ? "Edit AI Provider" : "New AI Provider"}</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-12 font-medium text-secondary">Nome *</label>
-            <input required className="w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-13 outline-none focus:border-accent-primary" value={form.name} onChange={e => setForm((f: any) => ({...f, name: e.target.value}))} placeholder="Ex: Ollama Local" />
+            <label className="mb-1 block text-12 font-medium text-secondary">Name *</label>
+            <input required className="w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-13 outline-none focus:border-accent-primary" value={form.name} onChange={e => setForm((f: any) => ({...f, name: e.target.value}))} placeholder="E.g. Local Ollama" />
           </div>
 
           <div>
-            <label className="mb-1 block text-12 font-medium text-secondary">Tipo de Provedor *</label>
+            <label className="mb-1 block text-12 font-medium text-secondary">Provider Type *</label>
             <SelectPesquisavel
               value={form.provider_type}
               onChange={handleTypeChange}
@@ -86,40 +86,40 @@ function ProviderModal({ initial, onSave, onClose }: { initial?: any; onSave: (d
           </div>
 
           <div>
-            <label className="mb-1 block text-12 font-medium text-secondary">URL Base</label>
-            <input className="w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 font-mono text-13 outline-none focus:border-accent-primary" value={form.base_url} onChange={e => setForm((f: any) => ({...f, base_url: e.target.value}))} placeholder={form.provider_type === "custom" ? "https://ia.exemplo.com/api/ai/proxy" : (providerMeta?.defaultUrl ?? "http://localhost:11434")} />
+            <label className="mb-1 block text-12 font-medium text-secondary">Base URL</label>
+            <input className="w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 font-mono text-13 outline-none focus:border-accent-primary" value={form.base_url} onChange={e => setForm((f: any) => ({...f, base_url: e.target.value}))} placeholder={form.provider_type === "custom" ? "https://ai.example.com/api/ai/proxy" : (providerMeta?.defaultUrl ?? "http://localhost:11434")} />
             {form.provider_type === "custom" ? (
-              <p className="mt-1 text-11 text-tertiary">URL <strong>exata</strong> do endpoint — usada como você digitou (sem acrescentar <code>/v1/chat/completions</code>). Recebe o corpo no formato OpenAI: <code>{`{ model, messages, temperature, max_tokens }`}</code>.</p>
+              <p className="mt-1 text-11 text-tertiary"><strong>Exact</strong> endpoint URL, used as you typed it (without appending <code>/v1/chat/completions</code>). Receives the body in OpenAI format: <code>{`{ model, messages, temperature, max_tokens }`}</code>.</p>
             ) : (
-              <p className="mt-1 text-11 text-tertiary">Endereço da API. Para Ollama local: <code>http://localhost:11434</code></p>
+              <p className="mt-1 text-11 text-tertiary">API address. For local Ollama: <code>http://localhost:11434</code></p>
             )}
           </div>
 
           {form.provider_type === "custom" && (
             <div>
-              <label className="mb-1 block text-12 font-medium text-secondary">Formato da resposta</label>
+              <label className="mb-1 block text-12 font-medium text-secondary">Response format</label>
               <SelectPesquisavel
                 value={form.response_format}
                 onChange={(valor) => setForm((f: any) => ({...f, response_format: valor}))}
                 opcoes={RESPONSE_FORMATS.map(r => ({value: r.value, label: r.label}))}
               />
-              <p className="mt-1 text-11 text-tertiary">Como ler a resposta do seu proxy/modelo.</p>
+              <p className="mt-1 text-11 text-tertiary">How to read the response from your proxy/model.</p>
             </div>
           )}
 
           {providerMeta?.needsKey !== false && (
             <div>
               <label className="mb-1 block text-12 font-medium text-secondary">
-                API Key {providerMeta?.needsKey ? "*" : "(opcional)"}
+                API Key {providerMeta?.needsKey ? "*" : "(optional)"}
               </label>
               <input type="password" className="w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-13 outline-none focus:border-accent-primary font-mono text-13" value={form.api_key} onChange={e => setForm((f: any) => ({...f, api_key: e.target.value}))} placeholder="sk-..." />
             </div>
           )}
 
           <div>
-            <label className="mb-1 block text-12 font-medium text-secondary">Modelo Padrão</label>
+            <label className="mb-1 block text-12 font-medium text-secondary">Default Model</label>
             <input className="w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-13 outline-none focus:border-accent-primary font-mono text-13" value={form.default_model} onChange={e => setForm((f: any) => ({...f, default_model: e.target.value}))} placeholder={providerMeta?.defaultModel ?? "llama3"} />
-            <p className="mt-1 text-11 text-tertiary">Para Ollama, use o nome exato do modelo (ex: llama3, mistral, phi4).</p>
+            <p className="mt-1 text-11 text-tertiary">For Ollama, use the exact model name (e.g. llama3, mistral, phi4).</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -130,19 +130,19 @@ function ProviderModal({ initial, onSave, onClose }: { initial?: any; onSave: (d
             <div className="flex flex-col justify-end gap-2">
               <label className="flex items-center gap-2 text-13">
                 <input type="checkbox" checked={form.is_active} onChange={e => setForm((f: any) => ({...f, is_active: e.target.checked}))} />
-                Ativo
+                Active
               </label>
               <label className="flex items-center gap-2 text-13">
                 <input type="checkbox" checked={form.is_default} onChange={e => setForm((f: any) => ({...f, is_default: e.target.checked}))} />
-                Provedor padrão
+                Default provider
               </label>
             </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="rounded px-3 py-1.5 text-13 text-secondary hover:text-primary">Cancelar</button>
+            <button type="button" onClick={onClose} className="rounded px-3 py-1.5 text-13 text-secondary hover:text-primary">Cancel</button>
             <button type="submit" disabled={saving} className="rounded bg-accent-primary px-4 py-1.5 text-13 font-medium text-white hover:bg-accent-primary/90 disabled:opacity-50">
-              {saving ? "Salvando..." : "Salvar"}
+              {saving ? "Saving..." : "Save"}
             </button>
           </div>
         </form>
@@ -177,17 +177,17 @@ function AiSettingsPage() {
         setProviders(p => [...p, created]);
       }
       setModal({ open: false });
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Provedor de IA atualizado." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "AI provider updated." });
     } catch (e: any) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: e?.detail ?? "Não foi possível salvar." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: e?.detail ?? "Could not save." });
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Remover este provedor?")) return;
+    if (!confirm("Remove this provider?")) return;
     await aiService.remove(slug, id);
     setProviders(p => p.filter(x => x.id !== id));
-    setToast({ type: TOAST_TYPE.SUCCESS, title: "Removido", message: "Provedor removido com sucesso." });
+    setToast({ type: TOAST_TYPE.SUCCESS, title: "Removed", message: "Provider removed successfully." });
   };
 
   const handleSetDefault = async (id: string) => {
@@ -197,17 +197,17 @@ function AiSettingsPage() {
 
   return (
     <div className="flex h-full w-full flex-col overflow-y-auto">
-      <PageHead title="Provedores de IA" />
+      <PageHead title="AI Providers" />
       <div className="mx-auto w-full max-w-3xl px-6 py-8">
         <div className="mb-6 flex items-start justify-between">
           <div>
-            <h1 className="text-xl font-semibold">Provedores de IA</h1>
+            <h1 className="text-xl font-semibold">AI Providers</h1>
             <p className="mt-1 text-13 text-secondary">
-              Configure provedores de IA para o recurso "Melhorar com IA". Suporta Ollama (local), OpenAI, Anthropic e outros compatíveis com a API OpenAI.
+              Configure AI providers for the "Improve with AI" feature. Supports Ollama (local), OpenAI, Anthropic and others compatible with the OpenAI API.
             </p>
           </div>
           <button onClick={() => setModal({ open: true })} className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-2 text-13 font-medium text-white hover:bg-accent-primary/90">
-            <Plus className="h-4 w-4" /> Adicionar Provedor
+            <Plus className="h-4 w-4" /> Add Provider
           </button>
         </div>
 
@@ -215,9 +215,9 @@ function AiSettingsPage() {
         {loading && <div className="space-y-3">{[1,2].map(i => <div key={i} className="h-24 animate-pulse rounded-xl border border-subtle bg-surface-2" />)}</div>}
         {!loading && providers.length === 0 && (
           <div className="rounded-xl border-2 border-dashed border-subtle py-16 text-center">
-            <p className="text-13 text-secondary">Nenhum provedor de IA configurado.</p>
+            <p className="text-13 text-secondary">No AI provider configured.</p>
             <button onClick={() => setModal({ open: true })} className="mt-3 text-13 text-accent-primary hover:underline">
-              Adicionar o primeiro provedor
+              Add the first provider
             </button>
           </div>
         )}
@@ -232,23 +232,23 @@ function AiSettingsPage() {
                       <span className="text-14 font-semibold">{p.name}</span>
                       {p.is_default && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-accent-primary/15 px-2 py-0.5 text-11 font-medium text-accent-primary">
-                          <Check className="h-2.5 w-2.5" /> Padrão
+                          <Check className="h-2.5 w-2.5" /> Default
                         </span>
                       )}
                       {!p.is_active && (
-                        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-11 text-tertiary">Inativo</span>
+                        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-11 text-tertiary">Inactive</span>
                       )}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-3 text-12 text-secondary">
                       <span className="font-medium">{meta?.label ?? p.provider_type}</span>
                       {p.base_url && <span className="font-mono">{p.base_url}</span>}
-                      {p.default_model && <span>Modelo: <span className="font-mono">{p.default_model}</span></span>}
-                      {p.has_api_key && <span className="text-green-600">API Key configurada</span>}
+                      {p.default_model && <span>Model: <span className="font-mono">{p.default_model}</span></span>}
+                      {p.has_api_key && <span className="text-green-600">API Key configured</span>}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     {!p.is_default && (
-                      <button onClick={() => handleSetDefault(p.id)} title="Definir como padrão" className="rounded p-1.5 text-tertiary hover:bg-surface-2 hover:text-primary">
+                      <button onClick={() => handleSetDefault(p.id)} title="Set as default" className="rounded p-1.5 text-tertiary hover:bg-surface-2 hover:text-primary">
                         <Star className="h-4 w-4" />
                       </button>
                     )}
@@ -267,13 +267,13 @@ function AiSettingsPage() {
 
         {/* Help */}
         <div className="mt-8 rounded-xl border border-subtle bg-surface-2 p-4">
-          <h3 className="mb-2 text-13 font-semibold">Configuração rápida para Ollama</h3>
-          <p className="text-12 text-secondary">Para usar IA local com Ollama:</p>
+          <h3 className="mb-2 text-13 font-semibold">Quick setup for Ollama</h3>
+          <p className="text-12 text-secondary">To use local AI with Ollama:</p>
           <ol className="mt-2 space-y-1 text-12 text-secondary list-decimal list-inside">
-            <li>Instale o Ollama: <a href="https://ollama.ai" target="_blank" rel="noopener noreferrer" className="text-accent-primary hover:underline">ollama.ai</a></li>
-            <li>Baixe um modelo: <code className="rounded bg-surface-1 px-1">ollama pull llama3</code></li>
-            <li>Adicione um provedor acima com URL <code className="rounded bg-surface-1 px-1">http://localhost:11434</code></li>
-            <li>Defina como padrão e ative o botão "Melhorar com IA" nos editores</li>
+            <li>Install Ollama: <a href="https://ollama.ai" target="_blank" rel="noopener noreferrer" className="text-accent-primary hover:underline">ollama.ai</a></li>
+            <li>Download a model: <code className="rounded bg-surface-1 px-1">ollama pull llama3</code></li>
+            <li>Add a provider above with URL <code className="rounded bg-surface-1 px-1">http://localhost:11434</code></li>
+            <li>Set it as default and enable the "Improve with AI" button in the editors</li>
           </ol>
         </div>
       </div>

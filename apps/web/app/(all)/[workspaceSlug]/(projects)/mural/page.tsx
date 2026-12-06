@@ -25,7 +25,7 @@ function MuralPage() {
   const slug = workspaceSlug?.toString() ?? "";
   const { currentWorkspace } = useWorkspace();
   const { canPublish } = useMuralActions(slug);
-  // `?recado=<id>` vem da notificação do sino: abre o recado direto.
+  // `?recado=<id>` comes from the bell notification: opens the message directly.
   const recadoDoLink = useSearchParams().get("recado");
   const { data: recadoInicial } = useMuralRecado(slug, recadoDoLink);
   const modais = useMuralModais(recadoInicial);
@@ -49,7 +49,7 @@ function MuralPage() {
   };
 
   const total = data?.total_count ?? 0;
-  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Mural` : "Mural";
+  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Message board` : "Message board";
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
@@ -59,9 +59,9 @@ function MuralPage() {
         <div className="flex items-center gap-2">
           <Megaphone className="h-5 w-5 text-secondary" />
           <div>
-            <h1 className="text-lg font-semibold">Mural</h1>
+            <h1 className="text-lg font-semibold">Message board</h1>
             <p className="text-13 text-secondary">
-              {total} {total === 1 ? "recado" : "recados"}
+              {total} {total === 1 ? "message" : "messages"}
             </p>
           </div>
         </div>
@@ -72,14 +72,14 @@ function MuralPage() {
             className="inline-flex items-center gap-1.5 rounded bg-accent-primary px-3 py-2 text-13 font-medium text-white hover:bg-accent-primary/90"
           >
             <Plus className="h-4 w-4" />
-            Novo recado
+            New message
           </button>
         )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3 border-b border-subtle px-6 py-3 text-12">
         <label className="flex items-center gap-1.5 text-secondary">
-          De
+          From
           <input
             type="date"
             value={desde}
@@ -88,7 +88,7 @@ function MuralPage() {
           />
         </label>
         <label className="flex items-center gap-1.5 text-secondary">
-          Até
+          To
           <input
             type="date"
             value={ate}
@@ -103,7 +103,7 @@ function MuralPage() {
               checked={isWithInativos}
               onChange={(e) => setFiltro(() => setIsWithInativos(e.target.checked))}
             />
-            Mostrar inativos
+            Show inactive
           </label>
         )}
       </div>
@@ -111,12 +111,12 @@ function MuralPage() {
       <div className="flex-1 space-y-2 overflow-y-auto p-6">
         {error && (
           <p className="rounded border border-subtle bg-surface-2 px-4 py-3 text-13 text-secondary">
-            Não foi possível carregar o mural. Tente de novo em instantes.
+            Could not load the message board. Try again shortly.
           </p>
         )}
         {isLoading && <div className="h-32 animate-pulse rounded-lg border border-subtle bg-surface-2" />}
         {!isLoading && !error && !data?.results.length && (
-          <p className="py-10 text-center text-13 text-secondary">Nenhum recado no período.</p>
+          <p className="py-10 text-center text-13 text-secondary">No messages in the period.</p>
         )}
         {data?.results.map((recado) => (
           <MuralRecadoCard key={recado.id} recado={recado} onOpen={modais.onOpen} />
@@ -126,17 +126,17 @@ function MuralPage() {
           <div className="flex items-center justify-end gap-2 pt-2 text-12 text-secondary">
             <button
               type="button"
-              aria-label="Página anterior"
+              aria-label="Previous page"
               disabled={!data?.prev_page_results}
               onClick={() => setPagina((p) => Math.max(0, p - 1))}
               className="rounded border border-subtle p-1 disabled:opacity-40"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span>Página {pagina + 1}</span>
+            <span>Page {pagina + 1}</span>
             <button
               type="button"
-              aria-label="Próxima página"
+              aria-label="Next page"
               disabled={!data?.next_page_results}
               onClick={() => setPagina((p) => p + 1)}
               className="rounded border border-subtle p-1 disabled:opacity-40"

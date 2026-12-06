@@ -54,7 +54,7 @@ export const DeleteInboxIssueModal = observer(function DeleteInboxIssueModal({
         });
       })
       .catch((errors) => {
-        const isPermissionError = errors?.error === "Apenas o administrador ou o criador pode excluir o chamado";
+        const isPermissionError = errors?.error === "Only admin or creator can delete the issue";
         const currentError = isPermissionError
           ? PROJECT_ERROR_MESSAGES.permissionError
           : PROJECT_ERROR_MESSAGES.issueDeleteError;
@@ -76,11 +76,11 @@ export const DeleteInboxIssueModal = observer(function DeleteInboxIssueModal({
       title={t("inbox_issue.modals.delete.title")}
       content={
         <>
-          Tem certeza de que deseja excluir a solicitação{" "}
+          Are you sure you want to delete the request{" "}
           <span className="font-medium break-words text-primary">
             {projectDetails?.identifier}-{data?.sequence_id}
           </span>
-          {""}? A solicitação será excluída apenas da lista de solicitações e esta ação não pode ser desfeita.
+          {""}? The request will be deleted only from the requests list and this action cannot be undone.
         </>
       }
     />

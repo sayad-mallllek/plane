@@ -1,19 +1,19 @@
 /**
- * Tipo do chamado (Correção, Melhoria, Projeto) lido das etiquetas. No SAC era a
- * coluna `chamados_atividade`; aqui é a etiqueta padrão de mesmo nome
- * (`DEFAULT_LABELS` de @utils/project-defaults). Chamado sem nenhuma delas é "Outros".
+ * Ticket type (Correção, Melhoria, Projeto) read from the labels. In the service desk it was the
+ * column `chamados_atividade`; here it is the default label of the same name
+ * (`DEFAULT_LABELS` from @utils/project-defaults). A ticket with none of them is "Other".
  */
 export const TIPOS_DE_CHAMADO = ["correcao", "melhoria", "projeto", "outros"] as const;
 export type TipoDoChamado = (typeof TIPOS_DE_CHAMADO)[number];
 
 export const ROTULO_DO_TIPO: Record<TipoDoChamado, string> = {
-  correcao: "Correção",
-  melhoria: "Melhoria",
-  projeto: "Projeto",
-  outros: "Outros",
+  correcao: "Fix",
+  melhoria: "Improvement",
+  projeto: "Project",
+  outros: "Other",
 };
 
-/** Ordem de desempate quando o chamado tem mais de uma etiqueta de tipo. */
+/** Tie-break order when the ticket has more than one type label. */
 const PRECEDENCIA: readonly TipoDoChamado[] = ["correcao", "melhoria", "projeto"];
 
 export const normalizeTexto = (texto: string) =>

@@ -12,17 +12,17 @@ import {
 } from "@plane/constants";
 
 /**
- * Regra única de fixação da barra lateral. Todo item do catálogo pode ser fixado
- * e desfixado pela pessoa; o desfixado sai da barra e continua no menu Mais.
- * A escolha vem de `/sidebar-preferences/` (por pessoa e por espaço).
+ * Single pinning rule for the sidebar. Every item in the catalog can be pinned
+ * and unpinned by the user; an unpinned item leaves the sidebar and stays in the More menu.
+ * The choice comes from `/sidebar-preferences/` (per user and per workspace).
  */
 export type TPreferenciaDaBarra = { is_pinned?: boolean; sort_order?: number };
 export type TPreferenciasDaBarra = Record<string, TPreferenciaDaBarra | undefined>;
 
-// A Página inicial é a porta de entrada do espaço: é o único item que não sai da barra.
+// The Home page is the workspace entry point: it is the only item that never leaves the sidebar.
 const CHAVES_SEMPRE_NA_BARRA = new Set(["home"]);
 
-// Quem nunca mexeu nas preferências vê a barra como ela sempre foi.
+// Anyone who never touched the preferences sees the sidebar as it always was.
 const CHAVES_FIXADAS_POR_PADRAO = new Set([
   "your_work",
   "drafts",
@@ -41,7 +41,7 @@ const CHAVES_FIXADAS_POR_PADRAO = new Set([
   "reports",
 ]);
 
-/** Itens pessoais, na ordem em que aparecem na barra quando não há ordem gravada. */
+/** Personal items, in the order they appear in the sidebar when no order is saved. */
 export const ITENS_PESSOAIS_DA_BARRA: IWorkspaceSidebarNavigationItem[] = [
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["stickies"],
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["your-work"],
@@ -49,19 +49,19 @@ export const ITENS_PESSOAIS_DA_BARRA: IWorkspaceSidebarNavigationItem[] = [
 ];
 
 /**
- * Abrem o bloco Espaço, antes de Sistemas (pedido do cliente, 23/10/2026):
- * Solicitação/Triagem e Todos os chamados. A ordem gravada pela pessoa vence.
+ * They open the Workspace block, before Systems (customer request, 23/10/2026):
+ * Request/Triage and All tickets. The order saved by the user wins.
  */
 const CHAVES_QUE_ABREM_O_ESPACO = ["global-intake", "all-work-items"];
 
-/** Itens do bloco Espaço, na ordem padrão da barra. */
+/** Workspace block items, in the default sidebar order. */
 export const ITENS_DO_ESPACO_NA_BARRA: IWorkspaceSidebarNavigationItem[] = [
   ...CHAVES_QUE_ABREM_O_ESPACO.map((chave) => WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS[chave]),
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["projects"],
   ...WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS.filter((item) => !CHAVES_QUE_ABREM_O_ESPACO.includes(item.key)),
 ];
 
-/** Tudo o que o menu Mais oferece para fixar e desfixar. */
+/** Everything the More menu offers for pinning and unpinning. */
 export const ITENS_DO_MENU_MAIS: IWorkspaceSidebarNavigationItem[] = [
   ...ITENS_PESSOAIS_DA_BARRA,
   ...ITENS_DO_ESPACO_NA_BARRA,
@@ -79,13 +79,13 @@ const withEstado = <T extends { key: string }>(itens: T[], preferencias: TPrefer
     sort_order: readOrdem(item.key, preferencias),
   }));
 
-/** O que aparece na barra: só os fixados, pela ordem gravada (o catálogo desempata). */
+/** What shows in the sidebar: only pinned items, in the saved order (the catalog breaks ties). */
 export const buildItensDaBarra = <T extends { key: string }>(itens: T[], preferencias: TPreferenciasDaBarra) =>
   withEstado(itens, preferencias)
     .filter((item) => item.is_pinned)
     .sort((a, b) => a.sort_order - b.sort_order);
 
-/** O que aparece no menu Mais: fixados primeiro, depois os desfixados, cada grupo pela ordem gravada. */
+/** What shows in the More menu: pinned first, then unpinned, each group in the saved order. */
 export const buildItensDoMenuMais = <T extends { key: string }>(itens: T[], preferencias: TPreferenciasDaBarra) =>
   withEstado(
     itens.filter((item) => !CHAVES_SEMPRE_NA_BARRA.has(item.key)),

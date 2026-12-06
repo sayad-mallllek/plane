@@ -1,6 +1,6 @@
 /**
- * O widget: um componente React no export default. A home entrega a prop
- * `size` (o tamanho do cartão) e já deixa o SDK inicializado.
+ * The widget: a React component as the default export. The home page passes the
+ * `size` prop (the card size) and already leaves the SDK initialized.
  */
 import { useCurrentUser, useStats, useWorkerItems, type WidgetHomeProps } from "@mateusseiboth/widgets-aviao";
 
@@ -22,7 +22,7 @@ export default function MeuWidget({ size }: WidgetHomeProps) {
   if (error) {
     return (
       <p role="alert">
-        Não foi possível carregar os chamados. <button onClick={refetch}>Tentar de novo</button>
+        Could not load the tickets. <button onClick={refetch}>Try again</button>
       </p>
     );
   }
@@ -30,11 +30,11 @@ export default function MeuWidget({ size }: WidgetHomeProps) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <p style={{ margin: 0 }}>
-        Olá, {eu?.first_name || eu?.display_name || "pessoa"}. Há <strong>{totais?.worker_items_open ?? 0}</strong>{" "}
-        chamados abertos.
+        Hello, {eu?.first_name || eu?.display_name || "there"}. There are <strong>{totais?.worker_items_open ?? 0}</strong>{" "}
+        open tickets.
       </p>
       {loading ? (
-        <p style={{ margin: 0, opacity: 0.7 }}>Carregando...</p>
+        <p style={{ margin: 0, opacity: 0.7 }}>Loading...</p>
       ) : (
         <ul style={{ margin: 0, paddingLeft: 18 }}>
           {chamados?.data.map((chamado) => (

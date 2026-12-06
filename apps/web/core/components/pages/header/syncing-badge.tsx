@@ -36,15 +36,15 @@ export function PageSyncingBadge({ syncStatus }: Props) {
 
   const badgeContent = {
     syncing: {
-      label: "Sincronizando...",
-      tooltipHeading: "Sincronizando...",
-      tooltipContent: "Suas alterações estão sendo sincronizadas com o servidor. Você pode continuar fazendo alterações.",
+      label: "Syncing...",
+      tooltipHeading: "Syncing...",
+      tooltipContent: "Your changes are being synced with the server. You can keep making changes.",
     },
     error: {
-      label: "Conexão perdida",
-      tooltipHeading: "Conexão perdida",
+      label: "Connection lost",
+      tooltipHeading: "Connection lost",
       tooltipContent:
-        "Estamos com dificuldade para conectar ao servidor. Suas alterações serão sincronizadas e salvas a cada 10 segundos.",
+        "We are having trouble connecting to the server. Your changes will be synced and saved every 10 seconds.",
     },
   };
 

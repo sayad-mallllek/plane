@@ -11,8 +11,8 @@ import { useWidgetsInstalados } from "@/hooks/use-widgets-instalados";
 import { widgetService } from "@/services/widget.service";
 
 /**
- * "Meus widgets": enviar e remover o widget que só aparece na home da própria
- * pessoa. Depois de cada mudança, a lista da grade é recarregada.
+ * "My widgets": upload and remove the widget that only shows on the person's own
+ * home. After each change, the grid list is reloaded.
  */
 export function useMeusWidgets() {
   const instalados = useWidgetsInstalados();

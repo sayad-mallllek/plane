@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-// Ouvidoria, denúncia interna, currículos e lista de e-mails dos responsáveis.
-// Contrato em apps/api-ts/src/modules/{ouvidoria,denuncia,curriculo,contato-email}
-// e `.claude/ouvidoria-denuncia-curriculos.md`.
+// Ombudsman, internal anonymous report, résumés and the managers' email list.
+// Contract in apps/api-ts/src/modules/{ouvidoria,denuncia,curriculo,contato-email}
+// and `.claude/ouvidoria-denuncia-curriculos.md`.
 
 import { API_BASE_URL } from "@plane/constants";
 import { APIService } from "@/services/api.service";
@@ -39,7 +39,7 @@ export type TOuvidoria = {
   is_read: boolean;
   read_at: string | null;
   read_by: TPessoaResumo | null;
-  /** A solicitação criada a partir deste registro, com o processo. */
+  /** The request created from this record, with the process. */
   solicitacao: TSolicitacaoDaOuvidoria | null;
 };
 
@@ -52,7 +52,7 @@ export type TDenuncia = {
   title: string;
   description: string;
   is_anonymous: boolean;
-  /** Só o dia (`YYYY-MM-DD`): a denúncia não guarda hora, de propósito. */
+  /** Day only (`YYYY-MM-DD`): the report deliberately stores no time. */
   reported_on: string;
   author: TPessoaResumo | null;
 };
@@ -67,7 +67,7 @@ export type TCurriculo = {
   email: string | null;
   position: string;
   city: string | null;
-  /** "chat" (robô do WhatsApp) ou "site" (página Trabalhe conosco). */
+  /** "chat" (WhatsApp bot) or "site" (Work with us page). */
   source: string;
   message: string | null;
   file_name: string;
@@ -80,7 +80,7 @@ export type TCurriculo = {
   interviewed_by: TPessoaResumo | null;
 };
 
-/** Prazo de guarda (LGPD) e o interruptor da página pública de inscrição. */
+/** Retention period (LGPD) and the switch for the public application page. */
 export type TCurriculoConfig = { retention_days: number; site_enabled: boolean };
 
 export type TCurriculoMarcacao = Partial<{ is_read: boolean; is_interviewed: boolean }>;
@@ -134,14 +134,14 @@ export class OuvidoriaService extends APIService {
       .catch(rethrow);
   }
 
-  /** Quem pode receber uma solicitação (o Atendimento). */
+  /** Who can receive a request (Support). */
   listAtendentes(slug: string): Promise<TAtendente[]> {
     return this.get(`${this.ws(slug)}/atendentes/`)
       .then(dataOf<TAtendente[]>)
       .catch(rethrow);
   }
 
-  // ── Denúncia ──
+  // ── Anonymous report ──
   createDenuncia(slug: string, data: TDenunciaPayload) {
     return this.post(`${this.ws(slug)}/denuncias/`, data)
       .then(dataOf)
@@ -154,7 +154,7 @@ export class OuvidoriaService extends APIService {
       .catch(rethrow);
   }
 
-  // ── Currículos ──
+  // ── Résumés ──
   listCurriculos(slug: string, query: string): Promise<TPagina<TCurriculo>> {
     return this.get(`${this.ws(slug)}/curriculos/${query}`)
       .then(dataOf<TPagina<TCurriculo>>)
@@ -185,19 +185,19 @@ export class OuvidoriaService extends APIService {
       .catch(rethrow);
   }
 
-  /** Salva só o que vem no payload: prazo de guarda e interruptor são botões diferentes. */
+  /** Saves only what comes in the payload: retention period and switch are different buttons. */
   saveConfigDeCurriculos(slug: string, data: Partial<TCurriculoConfig>): Promise<TCurriculoConfig> {
     return this.patch(`${this.ws(slug)}/curriculos/config/`, data)
       .then(dataOf<TCurriculoConfig>)
       .catch(rethrow);
   }
 
-  /** Link direto: o navegador baixa com o cookie da sessão, e a API audita. */
+  /** Direct link: the browser downloads with the session cookie, and the API audits. */
   getCurriculoDownloadUrl(slug: string, id: string) {
     return `${API_BASE_URL}${this.ws(slug)}/curriculos/${id}/download/`;
   }
 
-  // ── Lista de e-mails dos responsáveis ──
+  // ── Managers' email list ──
   findListaDeEmails(slug: string, query: string): Promise<TListaDeEmails> {
     return this.get(`${this.ws(slug)}/contact-emails/${query}`)
       .then(dataOf<TListaDeEmails>)

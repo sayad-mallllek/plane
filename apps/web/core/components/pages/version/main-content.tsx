@@ -60,14 +60,14 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
       .then(() => {
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Versão da página restaurada.",
+          title: "Page version restored.",
         });
         handleClose();
       })
       .catch(() =>
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Falha ao restaurar a versão da página.",
+          title: "Failed to restore the page version.",
         })
       )
       .finally(() => setIsRestoring(false));
@@ -90,8 +90,8 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
               <TriangleAlert className="size-10" />
             </span>
             <div>
-              <h6 className="text-16 font-semibold">Algo deu errado!</h6>
-              <p className="text-13 text-tertiary">Não foi possível carregar a versão. Tente novamente.</p>
+              <h6 className="text-16 font-semibold">Something went wrong!</h6>
+              <p className="text-13 text-tertiary">Could not load the version. Please try again.</p>
             </div>
             <Button variant="link" onClick={handleRetry} loading={isRetrying}>
               Tentar novamente
@@ -109,12 +109,12 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
               </h6>
               <span className="flex flex-shrink-0 items-center gap-1 rounded-sm bg-accent-primary/20 px-1.5 py-1 text-11 font-medium text-accent-primary">
                 <EyeIcon className="size-3 flex-shrink-0" />
-                Somente visualização
+                Read-only
               </span>
             </div>
             {restoreEnabled && (
               <Button variant="primary" className="flex-shrink-0" onClick={handleRestoreVersion} loading={isRestoring}>
-                {isRestoring ? "Restaurando" : "Restaurar"}
+                {isRestoring ? "Restoring" : "Restore"}
               </Button>
             )}
           </div>

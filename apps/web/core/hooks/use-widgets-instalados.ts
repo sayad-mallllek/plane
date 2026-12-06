@@ -8,7 +8,7 @@ import useSWR from "swr";
 // services
 import { widgetService, type IWidget } from "@/services/widget.service";
 
-/** Widgets do marketplace ativos. A chave é a mesma para a grade e para cada cartão instalado. */
+/** Active marketplace widgets. The key is the same for the grid and for each installed card. */
 export function useWidgetsInstalados() {
   const { data, error, isLoading, isValidating, mutate } = useSWR<IWidget[]>(
     "HOME_MARKETPLACE_WIDGETS",

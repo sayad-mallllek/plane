@@ -44,9 +44,9 @@ export const SidebarQuickActions = observer(function SidebarQuickActions() {
   // derived values
   const canCreateIssue = can("issue.create");
 
-  // D2: quem só opera a mesa de atendimento (abre pedido, não cria chamado) abre
-  // SOLICITAÇÃO, no mesmo modal da conversa do chat (sistema, módulo, entidade,
-  // cliente parado), para qualquer sistema do espaço, mesmo sem participar dele.
+  // D2: whoever only operates the service desk (opens a request, does not create a ticket) opens
+  // a REQUEST, in the same modal as the chat conversation (system, module, entity,
+  // stalled customer), for any system in the workspace, even without being part of it.
   const isAtendimento = isIntakeOnlyOperator(can);
 
   const disabled = !isAtendimento && (joinedProjectIds.length === 0 || !canCreateIssue);
@@ -95,7 +95,7 @@ export const SidebarQuickActions = observer(function SidebarQuickActions() {
             <>
               <AddWorkItemIcon className="size-4" />
               <span className="max-w-[145px] truncate text-13 font-medium">
-                {isAtendimento ? "Nova solicitação" : t("sidebar.new_work_item")}
+                {isAtendimento ? "New request" : t("sidebar.new_work_item")}
               </span>
             </>
           }

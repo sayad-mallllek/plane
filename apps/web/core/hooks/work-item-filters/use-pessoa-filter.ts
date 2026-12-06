@@ -14,24 +14,24 @@ import { isCurrentUserSelected, resolvePessoaFilterAction, toPessoaList } from "
 import { useUser } from "@/hooks/store/user";
 
 export type TPessoaFilter = {
-  /** `false` quando não há filtro montado ou o usuário ainda não carregou. */
+  /** `false` when there is no filter set up or the user has not loaded yet. */
   isAvailable: boolean;
   isActive: boolean;
   toggle: () => void;
 };
 
 /**
- * Liga/desliga o usuário atual numa condição de pessoa **sem apagar o resto do
- * filtro**. Serve aos dois atalhos da barra: "Meus chamados" (`assignee_id`) e
+ * Turns the current user on/off in a person condition **without erasing the rest of the
+ * filter**. Serves the two shortcuts of the bar: "My tickets" (`assignee_id`) and
  * "Abertos por mim" (`created_by_id`).
  *
- * A diferença para os modelos do menu é essa: o modelo substitui tudo o que
- * estiver aplicado, enquanto estes botões só acrescentam (ou tiram) você da
- * condição. Dá para combinar o recorte do setor com "só os meus", que é
- * justamente o caso de quem quer parar de olhar o trabalho dos outros.
+ * The difference from the menu templates is this: the template replaces everything
+ * that is applied, while these buttons only add (or remove) you from the
+ * condition. You can combine the department cut with "only mine", which is
+ * exactly the case for whoever wants to stop looking at other people's work.
  *
- * A decisão em si vive em `@plane/utils` (`resolvePessoaFilterAction`), onde é
- * testada; aqui só aplicamos o resultado no store.
+ * The decision itself lives in `@plane/utils` (`resolvePessoaFilterAction`), where it is
+ * tested; here we only apply the result to the store.
  */
 export const usePessoaFilter = (
   filter: IWorkItemFilterInstance | undefined,

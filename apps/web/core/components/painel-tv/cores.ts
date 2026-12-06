@@ -1,22 +1,22 @@
 /**
- * Cores dos painéis de TV.
+ * TV panel colors.
  *
- * A paleta é a categórica validada da referência de visualização de dados (tons
- * do tema escuro), conferida para daltonismo: nenhum par vizinho fica abaixo do
- * piso de separação, e todas passam de 3:1 contra o fundo do painel. Por isso os
- * valores são LITERAIS aqui, e não tons soltos escolhidos por gosto.
+ * The palette is the categorical one validated by the data visualization reference (dark
+ * theme tones), checked for color blindness: no neighboring pair falls below the
+ * separation floor, and all exceed 3:1 against the panel background. That is why the
+ * values are LITERAL here, and not loose tones picked by taste.
  *
- * A cor nunca carrega sozinha o significado: toda coluna tem rótulo, todo
- * marcador do mapa tem número e toda situação tem texto ao lado.
+ * Color never carries meaning alone: every column has a label, every
+ * map marker has a number and every status has text beside it.
  */
 
 import type { FaixaDoVolume, UrgenciaDaEspera } from "./painel-helpers";
 
-/** Fundo do painel; é contra ele que as cores foram validadas. */
+/** Panel background; the colors were validated against it. */
 export const FUNDO_DO_PAINEL = "#101014";
 export const FUNDO_DO_CARTAO = "#1a1a19";
 
-/** Nome da cor da coluna (vem do backend) → tom validado. */
+/** Name of the column color (comes from the backend) → validated tone. */
 export const COR_DA_COLUNA: Record<string, string> = {
   azul: "#3987e5",
   laranja: "#d95926",
@@ -24,13 +24,13 @@ export const COR_DA_COLUNA: Record<string, string> = {
   ouro: "#c98500",
   rosa: "#d55181",
   roxo: "#9085e9",
-  // Neutro de propósito: coluna sem identidade própria ("Pendente").
+  // Neutral on purpose: column without its own identity ("Pending").
   cinza: "#8b8b86",
 };
 
 export const corDaColuna = (cor: string): string => COR_DA_COLUNA[cor] ?? COR_DA_COLUNA.cinza!;
 
-/** Situação (nunca reutilizada como cor de série). */
+/** Status (never reused as a series color). */
 export const STATUS = {
   bom: "#0ca30c",
   atencao: "#fab219",
@@ -38,7 +38,7 @@ export const STATUS = {
   critico: "#d03b3b",
 } as const;
 
-/** Prioridade do chamado; "urgente" é o "cliente parado" do SAC. */
+/** Ticket priority; "urgent" is the service desk's "stalled client". */
 export const COR_DA_PRIORIDADE: Record<string, string> = {
   urgent: STATUS.critico,
   high: STATUS.serio,
@@ -48,14 +48,14 @@ export const COR_DA_PRIORIDADE: Record<string, string> = {
 };
 
 export const ROTULO_DA_PRIORIDADE: Record<string, string> = {
-  urgent: "Cliente parado",
-  high: "Alta",
-  medium: "Média",
-  low: "Baixa",
-  none: "Sem prioridade",
+  urgent: "Stalled client",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  none: "No priority",
 };
 
-/** Volume de chamados abertos no marcador do mapa. */
+/** Volume of open tickets on the map marker. */
 export const COR_DA_FAIXA: Record<FaixaDoVolume, string> = {
   vazio: "#5b5b57",
   baixo: STATUS.bom,
@@ -64,27 +64,27 @@ export const COR_DA_FAIXA: Record<FaixaDoVolume, string> = {
 };
 
 export const ROTULO_DA_FAIXA: Record<FaixaDoVolume, string> = {
-  vazio: "Sem chamado aberto",
-  baixo: "Até 4 chamados",
-  medio: "5 a 14 chamados",
-  alto: "15 ou mais",
+  vazio: "No open tickets",
+  baixo: "Up to 4 tickets",
+  medio: "5 to 14 tickets",
+  alto: "15 or more",
 };
 
-/** Espera na fila do atendimento. */
+/** Wait in the service queue. */
 export const COR_DA_URGENCIA: Record<UrgenciaDaEspera, string> = {
   normal: "#c3c2b7",
   atencao: STATUS.atencao,
   critico: STATUS.critico,
 };
 
-/** Gravidade do atraso do backup (o backend manda a chave). */
+/** Severity of the backup delay (the backend sends the key). */
 export const COR_DA_GRAVIDADE: Record<string, string> = {
   atencao: STATUS.atencao,
   alerta: STATUS.serio,
   critico: STATUS.critico,
 };
 
-/** Situação do atendente na lateral do painel do atendimento. */
+/** Agent status on the side of the service panel. */
 export const COR_DO_ATENDENTE: Record<string, string> = {
   online: STATUS.bom,
   invisivel: STATUS.atencao,
@@ -93,6 +93,6 @@ export const COR_DO_ATENDENTE: Record<string, string> = {
 
 export const ROTULO_DO_ATENDENTE: Record<string, string> = {
   online: "Online",
-  invisivel: "Invisível",
+  invisivel: "Invisible",
   offline: "Offline",
 };

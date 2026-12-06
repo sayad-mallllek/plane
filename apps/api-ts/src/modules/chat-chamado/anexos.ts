@@ -1,14 +1,14 @@
 /**
- * Os arquivos da conversa do chat, copiados para o chamado.
+ * The chat conversation files, copied to the ticket.
  *
- * O chat guarda o binário no próprio storage e o serve em `/media/<chave>`; o
- * que veio do WhatsApp fica na URL da Z-API (`ext:<url>`). A API busca cada um
- * e grava pelo MESMO caminho do anexo do portal (`file_assets` +
- * `issue_attachments`, ver modules/portal/anexos.ts), então o chamado mostra o
- * arquivo como qualquer outro anexo.
+ * The chat keeps the binary in its own storage and serves it at `/media/<key>`; what
+ * came from WhatsApp stays at the Z-API URL (`ext:<url>`). The API fetches each one
+ * and writes it through the SAME path as the portal attachment (`file_assets` +
+ * `issue_attachments`, see modules/portal/anexos.ts), so the ticket shows the
+ * file like any other attachment.
  *
- * A URL externa foi escrita por quem chamou o webhook: só https, para a API não
- * virar ponte para endereço interno.
+ * The external URL was written by whoever called the webhook: https only, so the API does not
+ * become a bridge to an internal address.
  */
 
 import { randomUUID } from "crypto";
@@ -16,7 +16,7 @@ import prisma from "@db";
 import { ENTIDADE_CHAMADO } from "@modules/portal/anexos";
 import { saveAsset } from "@utils/storage";
 
-/** Onde a API alcança o chat-backend (rede interna do compose). */
+/** Where the API reaches the chat-backend (compose internal network). */
 export const CHAT_INTERNAL_URL = (process.env.CHAT_INTERNAL_URL || "http://chat-backend:8002").replace(/\/$/, "");
 
 const LIMITES = { porChamado: 20, tamanho: 25 * 1024 * 1024, tempoMs: 15_000 } as const;
@@ -98,9 +98,9 @@ async function saveAnexo(destino: Destino, m: MensagemComArquivo, indice: number
 }
 
 /**
- * Copia os arquivos (no máximo 20) um por vez. Arquivo que não chega (fora do
- * ar, grande demais, URL recusada) é contado e pulado: o chamado abre mesmo
- * assim, e a transcrição já registra o nome de cada arquivo.
+ * Copies the files (at most 20) one at a time. A file that does not arrive (offline,
+ * too large, URL refused) is counted and skipped: the ticket opens anyway,
+ * and the transcript already records each file name.
  */
 export async function copyAnexosDaConversa(
   destino: Destino,

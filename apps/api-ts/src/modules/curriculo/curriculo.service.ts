@@ -1,8 +1,8 @@
 /**
- * Service dos currículos: recebimento pelo robô, lista da tela, marcações,
- * exclusão definitiva e expurgo pelo prazo de guarda (LGPD). A permissão
- * (`curriculo.read`) é checada na rota; a autenticação de serviço, na rota
- * interna. Dependências injetadas para o teste unitário.
+ * Résumé service: receipt from the bot, screen list, flags,
+ * permanent deletion and purge by retention period (LGPD). The permission
+ * (`curriculo.read`) is checked in the route; service authentication, in the
+ * internal route. Dependencies injected for unit testing.
  */
 import type { CurriculoDao, CurriculoRow } from "@modules/curriculo/curriculo.dao";
 import {
@@ -64,14 +64,14 @@ export function createCurriculoService({ dao, storage, now, newId }: CurriculoDe
     return linhas.map((l) => serializeCurriculo(l, pessoas));
   };
 
-  /** Caminho único de gravação: valida, guarda o arquivo e grava a linha. */
+  /** Single write path: validates, stores the file and writes the row. */
   const save = async (
     workspaceId: string,
     { data, errors }: { data: CurriculoData; errors: FieldErrorItem[] },
     arquivo: Blob | null,
     nomeDoArquivo: string
   ) => {
-    requireNoFieldErrors([...errors, ...(await validatePdf(arquivo))], "Revise o currículo enviado.");
+    requireNoFieldErrors([...errors, ...(await validatePdf(arquivo))], "Review the submitted résumé.");
     const id = newId();
     const fileKey = `curriculos/${workspaceId}/${id}.pdf`;
     await storage.save(fileKey, arquivo as Blob);
@@ -96,23 +96,23 @@ export function createCurriculoService({ dao, storage, now, newId }: CurriculoDe
 
   const findOrFail = async (workspaceId: string, id: string) => {
     const linha = await dao.findOne(workspaceId, id);
-    if (!linha) throw new NotFoundError("Currículo não encontrado.");
+    if (!linha) throw new NotFoundError("Résumé not found.");
     return linha;
   };
 
-  /** Arquivo primeiro: sem ele o registro não serve; o arquivo órfão some no expurgo do storage. */
+  /** File first: without it the record is useless; the orphan file disappears in the storage purge. */
   const removeDefinitivo = async (linha: CurriculoRow) => {
     await storage.remove(linha.fileKey);
     await dao.remove(linha.id);
   };
 
   return {
-    /** Currículo que o robô do WhatsApp manda. */
+    /** Résumé sent by the WhatsApp bot. */
     create(workspaceId: string, body: Record<string, unknown>, arquivo: Blob | null, nomeDoArquivo: string) {
       return save(workspaceId, validateCurriculoInput(body), arquivo, nomeDoArquivo);
     },
 
-    /** Inscrição da página pública "Trabalhe conosco" (origem `site`). */
+    /** Sign-up from the public "Work with us" page (origin `site`). */
     createDoSite(workspaceId: string, body: Record<string, unknown>, arquivo: Blob | null, nomeDoArquivo: string) {
       return save(workspaceId, validateInscricaoDoSite(body, now()), arquivo, nomeDoArquivo);
     },
@@ -148,8 +148,8 @@ export function createCurriculoService({ dao, storage, now, newId }: CurriculoDe
     readConfig,
 
     /**
-     * Prazo de guarda e o interruptor da página pública. Cada campo só é
-     * tocado se vier no corpo: a tela salva um de cada vez.
+     * Retention period and the public page switch. Each field is only
+     * touched if it comes in the body: the screen saves one at a time.
      */
     async saveConfig(workspaceId: string, body: Record<string, unknown>) {
       const atual = await readConfig(workspaceId);
@@ -165,9 +165,9 @@ export function createCurriculoService({ dao, storage, now, newId }: CurriculoDe
     isSiteAberto: async (workspaceId: string) => (await dao.findConfig(workspaceId))?.siteEnabled === true,
 
     /**
-     * Expurgo da LGPD: apaga arquivo e registro do que passou do prazo do
-     * próprio espaço (sem configuração, o padrão). Devolve o que apagou para a
-     * rotina registrar na auditoria.
+     * LGPD purge: deletes file and record of whatever passed the retention period of the
+     * workspace itself (without configuration, the default). Returns what it deleted so the
+     * routine can record it in the audit.
      */
     async purgeExpired(): Promise<CurriculoRow[]> {
       const agora = now();
@@ -178,7 +178,7 @@ export function createCurriculoService({ dao, storage, now, newId }: CurriculoDe
         isVencido(c.receivedAt, prazoPorEspaco.get(c.workspaceId) ?? RETENCAO_PADRAO_DIAS, agora)
       );
       for (const linha of vencidos) {
-        // Um por vez: o storage (S3) não precisa de rajada, e a rotina é diária.
+        // One at a time: storage (S3) does not need a burst, and the routine is daily.
         // oxlint-disable-next-line no-await-in-loop
         await removeDefinitivo(linha);
       }

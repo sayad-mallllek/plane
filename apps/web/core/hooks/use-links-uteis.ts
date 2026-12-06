@@ -10,7 +10,7 @@ import linksUteisService, { type TGrupoDeLinks } from "@/services/links-uteis.se
 
 export const LINKS_UTEIS_KEY = (workspaceSlug: string) => `LINKS_UTEIS_${workspaceSlug}`;
 
-/** Links úteis do espaço, já recortados pelo que esta pessoa pode ver. */
+/** The workspace's useful links, already trimmed to what this person can see. */
 export function useLinksUteis(workspaceSlug: string | undefined) {
   const key = workspaceSlug ? LINKS_UTEIS_KEY(workspaceSlug) : null;
   const { data, error, isLoading, isValidating, mutate } = useSWR<TGrupoDeLinks[]>(

@@ -5,11 +5,11 @@
  */
 
 /**
- * Configuração da IA de levantamento de requisitos — por espaço de trabalho.
+ * Configuration of the requirements-gathering AI — per workspace.
  *
- * A tela só monta o cenário: confere que quem chegou é administrador, lê a
- * configuração e entrega ao formulário. Quem conhece as regras entre as opções
- * é o formulário; quem conhece o formato dos dados é o service.
+ * The screen only sets the scene: it checks that whoever arrived is an admin, reads the
+ * configuration and hands it to the form. The one who knows the rules between the options
+ * is the form; the one who knows the data format is the service.
  */
 
 "use client";
@@ -42,8 +42,8 @@ function IaRequisitosSettingsPage() {
 
   const canManageWorkspaceSettings = can("workspace.settings");
 
-  // O mesmo hook que o texto fantasma e a análise usam: uma leitura só, e o
-  // que for salvo aqui já chega às telas de chamado sem recarregar a página.
+  // The same hook the ghost text and the analysis use: a single read, and what
+  // is saved here already reaches the ticket screens without reloading the page.
   const { data, configuracao, iaDisponivel, isLoading, error, salvar } = useConfiguracaoDeIa(
     workspaceSlug?.toString()
   );
@@ -58,17 +58,17 @@ function IaRequisitosSettingsPage() {
       <PageHead title={pageTitle} />
       <SettingsHeading
         title={titulo}
-        description="A IA lê o chamado sendo escrito e ajuda quem abre a chegar num pedido completo: sugere a continuação do texto enquanto se digita e, ao salvar, confere o chamado contra o checklist de levantamento de requisitos. Estas opções valem para todo o espaço de trabalho."
+        description="The AI reads the ticket as it is being written and helps whoever opens it arrive at a complete request: it suggests the continuation of the text while typing and, on save, checks the ticket against the requirements-gathering checklist. These options apply to the whole workspace."
       />
 
       <div className="flex max-w-2xl flex-col gap-5">
         {iaDisponivel === false && <AvisoServicoDesligado />}
 
-        {isLoading && <div className="py-6 text-sm text-secondary">Carregando…</div>}
+        {isLoading && <div className="py-6 text-sm text-secondary">Loading…</div>}
 
         {!isLoading && !data && (
           <div className="py-6 text-sm text-secondary">
-            Não foi possível carregar a configuração da IA de requisitos.
+            Could not load the requirements AI configuration.
             {(error as { detail?: string } | undefined)?.detail ? ` ${(error as { detail: string }).detail}` : ""}
           </div>
         )}

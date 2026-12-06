@@ -1,7 +1,7 @@
 /**
- * Os sistemas para os quais se abre solicitação: todos do espaço, para quem
- * tem `intake.create` (ver `GET /workspaces/:slug/sistemas-para-solicitacao/`).
- * Fonte única do modal de solicitação avulsa e da solicitação da ouvidoria.
+ * The systems a request is opened for: all of the workspace, for whoever
+ * has `intake.create` (see `GET /workspaces/:slug/sistemas-para-solicitacao/`).
+ * Single source for the standalone request modal and the ombudsman request.
  */
 import useSWR from "swr";
 import { InboxIssueService } from "@/services/inbox";

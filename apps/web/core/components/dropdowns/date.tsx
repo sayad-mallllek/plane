@@ -43,7 +43,7 @@ type Props = TDropdownProps & {
   formatToken?: string;
   renderByDefault?: boolean;
   labelClassName?: string;
-  /** Habilita a escolha de hora e minuto além do dia (prazos de poucas horas). */
+  /** Enables choosing hour and minute besides the day (deadlines of a few hours). */
   showTime?: boolean;
 };
 
@@ -124,18 +124,18 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
   const selectedDate = getDateTime(value);
 
   const handleDaySelect = (date: Date | null) => {
-    // Sem hora no seletor o comportamento antigo continua: escolheu o dia, fecha.
+    // Without a time in the picker the old behavior stays: choosing the day closes it.
     if (!showTime || !date) return dropdownOnChange(date);
 
-    // Trocar o dia não pode apagar a hora que a pessoa já escolheu, e o dropdown
-    // fica aberto porque ainda falta a metade do valor.
+    // Changing the day must not erase the time the person already chose, and the dropdown
+    // stays open because half of the value is still missing.
     date.setHours(selectedDate?.getHours() ?? 0, selectedDate?.getMinutes() ?? 0, 0, 0);
     onChange(date);
   };
 
   const handleTimeChange = (time: string) => {
     const [hours, minutes] = time.split(":").map(Number);
-    // O input de hora devolve "" quando é limpo; aí não há o que aplicar.
+    // The time input returns "" when cleared; then there is nothing to apply.
     if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return;
 
     const nextDate = new Date(selectedDate ?? new Date());
@@ -237,7 +237,7 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
                 <div className="flex items-center gap-2 border-t border-subtle px-3 py-2">
                   <Clock className="size-3.5 shrink-0 text-tertiary" />
                   <label className="grow text-caption-sm-regular text-secondary" htmlFor={timeInputId}>
-                    Horário
+                    Time
                   </label>
                   <Input
                     id={timeInputId}
@@ -247,9 +247,9 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
                     value={selectedDate ? renderFormattedTime(selectedDate) : ""}
                     onChange={(e) => handleTimeChange(e.target.value)}
                     onKeyDown={(e) => {
-                      // O input de hora usa Tab e as setas para andar entre os campos
-                      // de hora e minuto; se esses eventos subirem, o dropdown fecha
-                      // no meio da digitação. Só o Esc continua chegando lá.
+                      // The time input uses Tab and the arrows to move between the hour
+                      // and minute fields; if those events bubble up, the dropdown closes
+                      // in the middle of typing. Only Esc keeps reaching it.
                       if (e.key !== "Escape") e.stopPropagation();
                     }}
                   />

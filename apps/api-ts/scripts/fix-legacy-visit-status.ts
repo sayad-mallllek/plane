@@ -1,26 +1,26 @@
 /**
- * Corrige a situação das visitas técnicas já migradas do SAC legado.
+ * Fixes the status of the technical visits already migrated from the legacy service desk.
  *
- * A primeira versão de `migrate-sac.ts` gravava `visita_situacao === 1 ? 1 : 0`.
- * No Plane o 1 é "Em Andamento", então toda visita concluída no SAC ficou em
- * andamento. Este script relê o MySQL legado e aplica o mapeamento de
- * `@modules/technical-visit/legacy-visit-status` pelo id legado.
+ * The first version of `migrate-sac.ts` saved `visita_situacao === 1 ? 1 : 0`.
+ * In Plane, 1 is "In Progress", so every visit completed in the service desk ended up in
+ * progress. This script rereads the legacy MySQL and applies the mapping of
+ * `@modules/technical-visit/legacy-visit-status` by the legacy id.
  *
- * Idempotente: só atualiza a visita cujo status AINDA é o que o importador antigo
- * gravou. Visita já corrigida, ou alterada pela tela depois da migração, fica como
- * está. Rodar duas vezes não muda nada na segunda.
+ * Idempotent: it only updates a visit whose status is STILL what the old importer
+ * saved. A visit already fixed, or changed on screen after the migration, stays as
+ * is. Running twice changes nothing the second time.
  *
- * Canceladas (`visita_status = 0`) nunca foram importadas pela versão antiga; elas
- * chegam pelo `migrate-sac.ts` corrigido. Aqui só são corrigidas se já existirem.
+ * Canceled (`visita_status = 0`) were never imported by the old version; they
+ * arrive through the fixed `migrate-sac.ts`. Here they are only fixed if they already exist.
  *
- * Uso (a partir de apps/api-ts, para o Bun ler os aliases do bunfig.toml):
+ * Usage (from apps/api-ts, so Bun reads the aliases from bunfig.toml):
  *   DATABASE_URL=postgresql://... \
  *   MYSQL_HOST=10.1.2.32 MYSQL_PORT=3306 MYSQL_USER=... MYSQL_PASS=... MYSQL_DB=quality_site_dev \
  *   WORKSPACE_SLUG=quality \
  *   bun run scripts/fix-legacy-visit-status.ts
  *
- * Opções (env):
- *   DRY_RUN=true   - só conta o que seria alterado
+ * Options (env):
+ *   DRY_RUN=true   - only counts what would be changed
  */
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
@@ -57,8 +57,8 @@ const buildWhere = (workspaceId: string, correction: IVisitStatusCorrection) => 
 
 const readLegacyVisitas = async (): Promise<ILegacyVisita[]> => {
   const mysql2 = await import("mysql2/promise");
-  // `as any`: os overloads de ConnectionOptions do mysql2 não aceitam `ssl: false`
-  // literal, embora o driver aceite (mesmo padrão de migrate-sac.ts).
+  // `as any`: the mysql2 ConnectionOptions overloads do not accept `ssl: false`
+  // literal, although the driver accepts it (same pattern as migrate-sac.ts).
   const conn = await mysql2.createConnection({ ...MYSQL_CONFIG } as any);
   const [rows] = await conn.query<any[]>("SELECT visita_id, visita_situacao, visita_status FROM visita");
   await conn.end();
@@ -73,23 +73,23 @@ const applyCorrection = async (workspaceId: string, correction: IVisitStatusCorr
 };
 
 async function main() {
-  log(`Correção da situação das visitas${DRY_RUN ? " (DRY RUN)" : ""}`);
+  log(`Visit status fix${DRY_RUN ? " (DRY RUN)" : ""}`);
   log(`MySQL: ${MYSQL_CONFIG.database}@${MYSQL_CONFIG.host}`);
 
   const workspace = await prisma.workspace.findFirst({ where: { slug: WORKSPACE_SLUG, deletedAt: null } });
-  if (!workspace) throw new Error(`Workspace '${WORKSPACE_SLUG}' não encontrado.`);
+  if (!workspace) throw new Error(`Workspace '${WORKSPACE_SLUG}' not found.`);
 
   const visitas = await readLegacyVisitas();
-  log(`${visitas.length} visitas lidas do legado`);
+  log(`${visitas.length} visits read from the legacy`);
 
   const plano = planVisitStatusCorrections(visitas);
   let total = 0;
   for (const correction of plano) {
     const count = await applyCorrection(workspace.id, correction);
     total += count;
-    log(`  ${correction.from} -> ${correction.to}: ${count} de ${correction.legacyIds.length} candidatas`);
+    log(`  ${correction.from} -> ${correction.to}: ${count} of ${correction.legacyIds.length} candidates`);
   }
-  log(`${DRY_RUN ? "Seriam alteradas" : "Alteradas"}: ${total}`);
+  log(`${DRY_RUN ? "Would be changed" : "Changed"}: ${total}`);
 }
 
 main()

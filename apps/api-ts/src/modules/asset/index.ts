@@ -34,7 +34,7 @@ const ENTITY_TYPE = { WORKSPACE: 0, PROJECT: 1, ISSUE: 2, PAGE: 3, COMMENT: 4 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Nome de exibição do arquivo: o original do upload, com o caminho como reserva. */
+/** Display name of the file: the upload original, with the path as fallback. */
 function assetFileName(asset: { asset: string; id: string; attributes: unknown }): string {
   const original = (asset.attributes as any)?.name;
   if (typeof original === "string" && original.trim()) return original.trim();
@@ -42,13 +42,13 @@ function assetFileName(asset: { asset: string; id: string; attributes: unknown }
 }
 
 /**
- * O anexo do chamado como o painel do produto o consome.
+ * The ticket attachment as the product panel consumes it.
  *
- * `asset_url` é o que faz o clique abrir o arquivo, e ele depende da convenção
- * com que o anexo foi gravado: os uploads da API v2 e do portal usam o id do
- * `file_assets` como chave no storage (um UUID), enquanto os registros vindos
- * do SAC guardam o caminho antigo. As duas formas convivem, então a URL sai de
- * qual delas está ali.
+ * `asset_url` is what makes the click open the file, and it depends on the convention
+ * with which the attachment was stored: uploads from API v2 and the portal use the id of
+ * `file_assets` as the storage key (a UUID), while records coming
+ * from the service desk keep the old path. Both forms coexist, so the URL comes from
+ * whichever of them is there.
  */
 function serializeIssueAttachment(a: any, slug: string, projectId: string, workspaceId: string) {
   const asset: string = a.asset ?? "";
@@ -72,11 +72,11 @@ function serializeIssueAttachment(a: any, slug: string, projectId: string, works
 }
 
 /**
- * Converte a resposta do storage em download ("salvar como") em vez de
- * visualização inline. Reaproveita o corpo e os headers que `serveAsset` já
- * montou (Content-Type e cache) e só acrescenta o Content-Disposition.
- * O `filename*` em RFC 5987 preserva acentos; o `filename` simples é o
- * fallback para clientes antigos, por isso vai sem caracteres não-ASCII.
+ * Converts the storage response into a download ("save as") instead of
+ * inline viewing. Reuses the body and headers that `serveAsset` already
+ * built (Content-Type and cache) and only adds the Content-Disposition.
+ * The `filename*` in RFC 5987 preserves accents; the plain `filename` is the
+ * fallback for old clients, which is why it goes without non-ASCII characters.
  */
 function asAttachment(response: Response, fileName: string): Response {
   const headers = new Headers(response.headers);
@@ -89,9 +89,9 @@ function asAttachment(response: Response, fileName: string): Response {
 }
 
 /**
- * Fluxo comum das duas rotas de download (workspace e projeto): confere o
- * registro, audita o acesso e devolve o binário como anexo.
- * `null` significa "não achei" — quem chama responde 404.
+ * Common flow of the two download routes (workspace and project): checks the
+ * record, audits the access and returns the binary as an attachment.
+ * `null` means "not found" — the caller responds 404.
  */
 async function downloadWorkspaceAsset(opts: {
   workspaceId: string;
@@ -104,7 +104,7 @@ async function downloadWorkspaceAsset(opts: {
     where: { id: opts.assetId, workspaceId: opts.workspaceId, isDeleted: false },
   });
   if (!asset) return null;
-  // LGPD: baixar um anexo é acesso a dado — registra quem, o quê e de onde.
+  // LGPD: downloading an attachment is data access — records who, what and from where.
   recordAudit({
     workspaceId: opts.workspaceId,
     entity: AUDIT_ENTITIES.ATTACHMENT,
@@ -114,18 +114,18 @@ async function downloadWorkspaceAsset(opts: {
     headers: opts.headers,
     metadata: { nome: assetFileName(asset), tipo: asset.mimeType, ...opts.metadata },
   });
-  // A chave no storage é o id do asset (ver saveFile/serveFile acima).
+  // The storage key is the asset id (see saveFile/serveFile above).
   const fileResponse = await serveFile(asset.id, asset.mimeType);
   if (!fileResponse) return null;
   return asAttachment(fileResponse, assetFileName(asset));
 }
 
 /**
- * As rotas legadas identificam o arquivo pelo último trecho da URL antiga
- * (ex.: "<uuid>-foto.png"), que corresponde ao fim do campo `asset`. Alguns
- * registros mais novos trazem o próprio id nessa posição, então aceitamos as
- * duas formas — o id só entra no filtro quando é um UUID válido, porque a
- * coluna é do tipo uuid e o Prisma recusaria qualquer outro texto.
+ * The legacy routes identify the file by the last segment of the old URL
+ * (e.g. "<uuid>-foto.png"), which matches the end of the `asset` field. Some
+ * newer records carry the id itself in that position, so we accept both
+ * forms — the id only enters the filter when it is a valid UUID, because the
+ * column is of type uuid and Prisma would reject any other text.
  */
 function legacyAssetMatch(assetKey: string) {
   const alternativas: any[] = [{ asset: { endsWith: assetKey } }];
@@ -133,7 +133,7 @@ function legacyAssetMatch(assetKey: string) {
   return alternativas;
 }
 
-// Rotas de asset com escopo de workspace, resolvidas pelo slug.
+// Workspace-scoped asset routes, resolved by the slug.
 const workspaceAssetRoutes = new Elysia({ prefix: "/workspaces/:slug" })
   .use(authPlugin)
 
@@ -145,7 +145,7 @@ const workspaceAssetRoutes = new Elysia({ prefix: "/workspaces/:slug" })
     const b = body as any;
     if (!b.asset) {
       set.status = 400;
-      return { detail: "asset (caminho/chave do arquivo) é obrigatório." };
+      return { detail: "asset (file path/key) is required." };
     }
 
     const asset = await prisma.fileAsset.create({
@@ -227,7 +227,7 @@ const workspaceAssetRoutes = new Elysia({ prefix: "/workspaces/:slug" })
       const b = body as any;
       if (!b.asset) {
         set.status = 400;
-        return { detail: "asset é obrigatório." };
+        return { detail: "asset is required." };
       }
 
       const attachment = await prisma.issueAttachment.create({
@@ -257,12 +257,12 @@ const workspaceAssetRoutes = new Elysia({ prefix: "/workspaces/:slug" })
     }
   );
 
-// ── Rotas legadas de file-assets ──────────────────────────────────────────────
-// Ficam fora do prefixo "/workspaces/:slug" porque nos caminhos antigos a
-// palavra "file-assets" ocupa a posição do slug:
+// ── Legacy file-assets routes ─────────────────────────────────────────────────
+// They live outside the "/workspaces/:slug" prefix because in the old paths the
+// word "file-assets" takes the slug position:
 //   /workspaces/file-assets/:workspace_id/:asset_key/
-// O editor ainda usa esses caminhos para imagens enviadas antes da API v2
-// (as que aparecem no documento como URL absoluta).
+// The editor still uses these paths for images uploaded before API v2
+// (the ones that show up in the document as an absolute URL).
 const legacyFileAssetRoutes = new Elysia()
   .use(authPlugin)
 
@@ -271,10 +271,10 @@ const legacyFileAssetRoutes = new Elysia()
     async ({ params: { workspace_id, asset_key }, user, set }) => {
       if (!UUID_RE.test(workspace_id)) {
         set.status = 400;
-        return { detail: "Workspace inválido." };
+        return { detail: "Invalid workspace." };
       }
       await requireWorkspaceMember(workspace_id, user.id);
-      // Exclusão lógica, igual às demais rotas de asset: o editor permite desfazer.
+      // Soft delete, like the other asset routes: the editor allows undo.
       await prisma.fileAsset.updateMany({
         where: { workspaceId: workspace_id, OR: legacyAssetMatch(asset_key) },
         data: { isDeleted: true, deletedAt: new Date() },
@@ -289,7 +289,7 @@ const legacyFileAssetRoutes = new Elysia()
     async ({ params: { workspace_id, asset_key }, user, set }) => {
       if (!UUID_RE.test(workspace_id)) {
         set.status = 400;
-        return { detail: "Workspace inválido." };
+        return { detail: "Invalid workspace." };
       }
       await requireWorkspaceMember(workspace_id, user.id);
       await prisma.fileAsset.updateMany({
@@ -300,8 +300,8 @@ const legacyFileAssetRoutes = new Elysia()
     }
   )
 
-  // Avatar/capa do próprio usuário: sem workspace no caminho, o dono é o
-  // vínculo em entityId — por isso ele entra no filtro (ninguém apaga o do outro).
+  // User's own avatar/cover: no workspace in the path, the owner is the
+  // link in entityId — that is why it enters the filter (nobody deletes someone else's).
   .delete("/users/file-assets/:asset_key/", async ({ params: { asset_key }, user, set }) => {
     await prisma.fileAsset.updateMany({
       where: { entityId: user.id, OR: legacyAssetMatch(asset_key) },
@@ -311,7 +311,7 @@ const legacyFileAssetRoutes = new Elysia()
     return null;
   });
 
-// Reúne os dois conjuntos sob o mesmo export já registrado em src/index.ts.
+// Gathers the two sets under the same export already registered in src/index.ts.
 export const assetModule = new Elysia().use(workspaceAssetRoutes).use(legacyFileAssetRoutes);
 
 // ── assets/v2 — new attachment API (frontend calls /api/assets/v2/workspaces/...) ──────
@@ -367,10 +367,10 @@ export const assetV2Module = new Elysia({ prefix: "/assets/v2/workspaces/:slug" 
     const asset = await prisma.fileAsset.findFirst({ where: { id: asset_id, workspaceId: ws.id, isDeleted: false } });
     if (!asset) {
       set.status = 404;
-      return { detail: "Arquivo não encontrado." };
+      return { detail: "File not found." };
     }
-    // LGPD: baixar um anexo é acesso a dado — registra quem, o quê e de onde.
-    // Uma vez por acesso: os pedaços seguintes do vídeo não contam de novo.
+    // LGPD: downloading an attachment is data access — records who, what and from where.
+    // Once per access: the following chunks of the video do not count again.
     if (isInicioDoArquivo(headers.range))
       recordAudit({
         workspaceId: ws.id,
@@ -386,13 +386,13 @@ export const assetV2Module = new Elysia({ prefix: "/assets/v2/workspaces/:slug" 
     return { id: asset.id, asset_url: `/media/${asset.asset}`, asset: asset.asset };
   })
 
-  // Download do anexo de workspace (botão "baixar" do editor).
+  // Download of the workspace attachment ("download" button of the editor).
   .get("/download/:asset_id/", async ({ params: { slug, asset_id }, set, user, headers }) => {
     const ws = await getWorkspaceOrFail(slug);
     const response = await downloadWorkspaceAsset({ workspaceId: ws.id, assetId: asset_id, actor: user, headers });
     if (!response) {
       set.status = 404;
-      return { detail: "Arquivo não encontrado." };
+      return { detail: "File not found." };
     }
     return response;
   })
@@ -436,7 +436,7 @@ export const assetV2Module = new Elysia({ prefix: "/assets/v2/workspaces/:slug" 
     const original = await prisma.fileAsset.findFirst({ where: { id: asset_id, workspaceId: ws.id } });
     if (!original) {
       set.status = 404;
-      return { detail: "Arquivo não encontrado." };
+      return { detail: "File not found." };
     }
     const dup = await prisma.fileAsset.create({
       data: {
@@ -531,10 +531,10 @@ export const assetV2Module = new Elysia({ prefix: "/assets/v2/workspaces/:slug" 
     const asset = await prisma.fileAsset.findFirst({ where: { id: asset_id, workspaceId: ws.id, isDeleted: false } });
     if (!asset) {
       set.status = 404;
-      return { detail: "Arquivo não encontrado." };
+      return { detail: "File not found." };
     }
-    // LGPD: baixar um anexo é acesso a dado — registra quem, o quê e de onde.
-    // Uma vez por acesso: os pedaços seguintes do vídeo não contam de novo.
+    // LGPD: downloading an attachment is data access — records who, what and from where.
+    // Once per access: the following chunks of the video do not count again.
     if (isInicioDoArquivo(headers.range))
       recordAudit({
         workspaceId: ws.id,
@@ -550,7 +550,7 @@ export const assetV2Module = new Elysia({ prefix: "/assets/v2/workspaces/:slug" 
     return { id: asset.id, asset_url: `/media/${asset.asset}`, asset: asset.asset };
   })
 
-  // Download do anexo de projeto (botão "baixar" do editor).
+  // Download of the project attachment ("download" button of the editor).
   .get(
     "/projects/:project_id/download/:asset_id/",
     async ({ params: { slug, project_id, asset_id }, set, user, headers }) => {
@@ -564,13 +564,13 @@ export const assetV2Module = new Elysia({ prefix: "/assets/v2/workspaces/:slug" 
       });
       if (!response) {
         set.status = 404;
-        return { detail: "Arquivo não encontrado." };
+        return { detail: "File not found." };
       }
       return response;
     }
   )
 
-  // Exclusão lógica do anexo de projeto (o editor apaga a imagem removida do texto).
+  // Soft delete of the project attachment (the editor deletes the image removed from the text).
   .delete("/projects/:project_id/:asset_id/", async ({ params: { slug, asset_id }, set }) => {
     const ws = await getWorkspaceOrFail(slug);
     await prisma.fileAsset
@@ -590,11 +590,11 @@ export const assetV2Module = new Elysia({ prefix: "/assets/v2/workspaces/:slug" 
     return { updated: ids.length };
   })
 
-  // Lista CRUA, sem envelope de paginação: é o contrato que o painel do chamado
-  // consome (`TIssueAttachment[]` em issue_attachment.service.ts). Envelopada, a
-  // lista chegava como objeto no `addAttachments` do store e o painel ficava
-  // vazio mesmo com anexo no banco. A rota /api/v1 equivalente segue paginada —
-  // é ela que o app móvel usa.
+  // RAW list, without a pagination envelope: it is the contract the ticket panel
+  // consumes (`TIssueAttachment[]` in issue_attachment.service.ts). Enveloped, the
+  // list arrived as an object in the store's `addAttachments` and the panel stayed
+  // empty even with an attachment in the database. The equivalent /api/v1 route is still paginated —
+  // it is the one the mobile app uses.
   .get(
     "/projects/:project_id/issues/:issue_id/attachments/",
     async ({ params: { slug, project_id, issue_id }, user }) => {
@@ -724,10 +724,10 @@ export const userAssetV2Module = new Elysia({ prefix: "/assets/v2/user-assets" }
     const asset = await prisma.fileAsset.findFirst({ where: { id: asset_id, isDeleted: false } });
     if (!asset) {
       set.status = 404;
-      return { detail: "Arquivo não encontrado." };
+      return { detail: "File not found." };
     }
-    // LGPD: baixar um anexo é acesso a dado — registra quem, o quê e de onde.
-    // Esta rota não tem workspace no caminho; usa o do próprio arquivo.
+    // LGPD: downloading an attachment is data access — records who, what and from where.
+    // This route has no workspace in the path; it uses the file's own.
     if (asset.workspaceId && isInicioDoArquivo(headers.range))
       recordAudit({
         workspaceId: asset.workspaceId,

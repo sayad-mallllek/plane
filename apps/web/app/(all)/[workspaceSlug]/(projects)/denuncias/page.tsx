@@ -52,23 +52,23 @@ function DenunciasPage() {
       setForm(FORM_VAZIO);
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Denúncia enviada",
-        message: "Obrigado. Sua denúncia foi registrada.",
+        title: "Report sent",
+        message: "Thank you. Your report was recorded.",
       });
     } catch (erro) {
       setErros(getFieldErrors(erro));
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Revise os campos da denúncia." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Review the report fields." });
     } finally {
       setIsEnviando(false);
     }
   };
 
-  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Denúncia` : "Denúncia";
+  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Anonymous report` : "Anonymous report";
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       <PageHead title={pageTitle} />
-      <CabecalhoDaPagina icone={<ShieldAlert className="h-5 w-5 text-secondary" />} titulo="Denúncia" />
+      <CabecalhoDaPagina icone={<ShieldAlert className="h-5 w-5 text-secondary" />} titulo="Anonymous report" />
 
       <div className="flex-1 space-y-6 overflow-y-auto p-6">
         <form
@@ -80,7 +80,7 @@ function DenunciasPage() {
         >
           <div>
             <label htmlFor="denuncia-titulo" className="mb-1 block text-13 font-medium">
-              Título
+              Title
             </label>
             <input
               id="denuncia-titulo"
@@ -93,7 +93,7 @@ function DenunciasPage() {
           </div>
           <div>
             <label htmlFor="denuncia-descricao" className="mb-1 block text-13 font-medium">
-              Descrição
+              Description
             </label>
             <textarea
               id="denuncia-descricao"
@@ -112,26 +112,26 @@ function DenunciasPage() {
               onChange={(e) => setForm({ ...form, is_anonymous: e.target.checked })}
             />
             <span>
-              Prefiro ficar anônimo
+              I prefer to stay anonymous
               <span className="block text-12 text-secondary">
-                A denúncia anônima não guarda seu nome nem o horário do envio, só o dia.
+                An anonymous report does not store your name or the time it was sent, only the day.
               </span>
             </span>
           </label>
           <button type="submit" className={botaoPrimario} disabled={isEnviando}>
-            {isEnviando ? "Enviando..." : "Enviar denúncia"}
+            {isEnviando ? "Sending..." : "Send report"}
           </button>
         </form>
 
         {canReadDenuncias && (
           <section className="space-y-2">
-            <h2 className="text-14 font-semibold">Denúncias recebidas ({data?.total_count ?? 0})</h2>
+            <h2 className="text-14 font-semibold">Reports received ({data?.total_count ?? 0})</h2>
             {error && (
-              <AvisoDaPagina>Não foi possível carregar as denúncias. Tente de novo em instantes.</AvisoDaPagina>
+              <AvisoDaPagina>Could not load the reports. Please try again shortly.</AvisoDaPagina>
             )}
             {isLoading && <div className="h-32 animate-pulse rounded-lg border border-subtle bg-surface-2" />}
             {!isLoading && !error && !data?.results.length && (
-              <p className="py-6 text-center text-13 text-secondary">Nenhuma denúncia recebida.</p>
+              <p className="py-6 text-center text-13 text-secondary">No reports received.</p>
             )}
             {data?.results.map((d) => (
               <article key={d.id} className="rounded-lg border border-subtle p-4">
@@ -139,7 +139,7 @@ function DenunciasPage() {
                   <p className="text-13 font-semibold">{d.title}</p>
                   <p className="text-12 text-secondary">
                     {formatDia(d.reported_on)} ·{" "}
-                    {d.is_anonymous ? "Anônima" : (d.author?.display_name ?? "Autor removido")}
+                    {d.is_anonymous ? "Anonymous" : (d.author?.display_name ?? "Author removed")}
                   </p>
                 </div>
                 <p className="mt-2 text-13 whitespace-pre-wrap">{d.description}</p>

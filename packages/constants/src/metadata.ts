@@ -11,7 +11,7 @@
  * mechanism the rest of the web app uses), or just edit the defaults below.
  *
  *   VITE_APP_NAME=Avião
- *   VITE_APP_TAGLINE="Gestão de chamados, visitas e projetos"
+ *   VITE_APP_TAGLINE="Ticket, visit and project management"
  *   VITE_APP_URL=https://app.example.com
  * ─────────────────────────────────────────────────────────────────────────────
  */
@@ -19,37 +19,37 @@
 /** Product / brand name. Single switch point for whitelabel builds. */
 export const APP_NAME = process.env.VITE_APP_NAME || "Avião";
 /** Short tagline shown alongside the product name. */
-export const APP_TAGLINE = process.env.VITE_APP_TAGLINE || "Gestão de chamados, visitas e projetos";
+export const APP_TAGLINE = process.env.VITE_APP_TAGLINE || "Ticket, visit and project management";
 /** Marketing / app URL. */
 export const APP_URL = process.env.VITE_APP_URL || "https://www.qualitysistemas.com.br";
 
 /**
- * Canais de suporte. Os links de ajuda do produto (menu "?", tela de erro,
- * manutenção, termos) apontam para cá — o fork não fala com o suporte do Plane.
- * O e-mail fica em `endpoints.ts` (SUPPORT_EMAIL), junto das demais URLs.
- * Trocar por env: VITE_SUPPORT_SITE / VITE_DOCS_URL.
+ * Support channels. The product help links ("?" menu, error screen,
+ * maintenance, terms) point here — the fork does not talk to Plane support.
+ * The email lives in `endpoints.ts` (SUPPORT_EMAIL), together with the other URLs.
+ * Override by env: VITE_SUPPORT_SITE / VITE_DOCS_URL.
  */
 export const SUPPORT_SITE = process.env.VITE_SUPPORT_SITE || APP_URL;
 export const DOCS_URL = process.env.VITE_DOCS_URL || SUPPORT_SITE;
 
-/** Links jurídicos exibidos na tela de entrada. Ajuste por env quando existirem páginas próprias. */
+/** Legal links shown on the sign-in screen. Override by env when dedicated pages exist. */
 export const TERMS_URL = process.env.VITE_TERMS_URL || SUPPORT_SITE;
 export const PRIVACY_URL = process.env.VITE_PRIVACY_URL || SUPPORT_SITE;
 
 export const SITE_NAME = `${APP_NAME} | ${APP_TAGLINE}`;
 export const SITE_TITLE = `${APP_NAME} | ${APP_TAGLINE}`;
 export const SITE_DESCRIPTION =
-  "Sistema de chamados, atendimento e visitas técnicas da Quality Sistemas: triagem, acompanhamento e indicadores num só lugar";
+  "Ticket, service and technical visit system by Quality Sistemas: triage, follow-up and metrics in one place";
 export const SITE_KEYWORDS =
-  "chamados, service desk, atendimento, suporte, gestão de projetos, triagem, kanban, ciclos, módulos, SLA, quality sistemas";
+  "tickets, service desk, service, support, project management, triage, kanban, cycles, modules, SLA, quality sistemas";
 export const SITE_URL = APP_URL;
 export const TWITTER_USER_NAME = `${APP_NAME} | ${APP_TAGLINE}`;
 
 // Publish (Spaces) metadata
-export const SPACE_SITE_NAME = `${APP_NAME} Publish | Torne seus quadros e roadmaps públicos com um clique.`;
-export const SPACE_SITE_TITLE = `${APP_NAME} Publish | Torne seus quadros públicos com um clique`;
-export const SPACE_SITE_DESCRIPTION = `${APP_NAME} Publish é uma ferramenta de gestão de feedback de clientes.`;
+export const SPACE_SITE_NAME = `${APP_NAME} Publish | Make your boards and roadmaps public with one click.`;
+export const SPACE_SITE_TITLE = `${APP_NAME} Publish | Make your boards public with one click`;
+export const SPACE_SITE_DESCRIPTION = `${APP_NAME} Publish is a customer feedback management tool.`;
 export const SPACE_SITE_KEYWORDS =
-  "chamados, feedback de clientes, quadros públicos, roadmap, gestão de projetos, kanban, quality sistemas";
+  "tickets, customer feedback, public boards, roadmap, project management, kanban, quality sistemas";
 export const SPACE_SITE_URL = APP_URL;
 export const SPACE_TWITTER_USER_NAME = APP_NAME;

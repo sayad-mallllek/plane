@@ -26,7 +26,7 @@ export const useRelationOperations = (
   const { updateIssue, removeIssue } = useIssueDetail(issueServiceType);
   const { t } = useTranslation();
   // derived values
-  const entityName = issueServiceType === EIssueServiceType.ISSUES ? "Chamado" : "Épica";
+  const entityName = issueServiceType === EIssueServiceType.ISSUES ? "Ticket" : "Epic";
 
   const issueOperations: TRelationIssueOperations = useMemo(
     () => ({

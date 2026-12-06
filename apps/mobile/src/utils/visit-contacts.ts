@@ -1,16 +1,16 @@
 /**
- * Responsáveis (quem recebeu a equipe) de uma visita técnica — no cadastro eles
- * se chamam Contatos; "responsável" é o papel que exercem na visita.
+ * Contacts (who received the team) of a technical visit — in the registry they
+ * are called Contacts; "visit contact" is the role they play in the visit.
  *
- * O vínculo real são registros do cadastro de Contatos da entidade:
- * a visita envia `contact_ids` e recebe `contact_records`. O campo texto
- * `TechnicalVisit.contacts` continua existindo — é o que veio do SAC, nomes
- * soltos que não dá para reconstituir em pessoas — e por isso estes helpers só
- * o leem: nada aqui reescreve aquela string.
+ * The real link is records of the entity Contacts registry:
+ * the visit sends `contact_ids` and receives `contact_records`. The text field
+ * `TechnicalVisit.contacts` still exists — it is what came from the service desk, loose names
+ * that cannot be reconstituted into people — and that is why these helpers only
+ * read it: nothing here rewrites that string.
  */
 import { EntityContact, EntityContactDraft, TechnicalVisit } from "@/api";
 
-/** Campo em branco é ausência de dado, não string vazia — o servidor guarda nulo. */
+/** A blank field is absence of data, not an empty string — the server stores null. */
 export function normalizeContactDraft(draft: EntityContactDraft): EntityContactDraft {
   return {
     ...draft,
@@ -20,18 +20,18 @@ export function normalizeContactDraft(draft: EntityContactDraft): EntityContactD
   };
 }
 
-/** Quebra o texto histórico do SAC em linhas legíveis. Somente exibição. */
+/** Breaks the service desk history text into readable lines. Display only. */
 export function parseContacts(raw?: string | null): string[] {
   if (!raw) return [];
   return raw.split(",").map((name) => name.trim()).filter(Boolean);
 }
 
-/** Ids já vinculados à visita — base para adicionar ou remover um responsável. */
+/** Ids already linked to the visit — basis to add or remove a contact. */
 export function contactIdsOf(visit?: TechnicalVisit | null): string[] {
   return (visit?.contact_records ?? []).map((c) => c.id);
 }
 
-/** Linha de apoio na lista: tipo, telefone e e-mail, sem separadores órfãos. */
+/** Support line in the list: type, phone and email, without orphan separators. */
 export function contactSubtitle(contact: EntityContact): string {
   return [contact.type_name, contact.phone, contact.email].filter(Boolean).join(" · ");
 }
@@ -41,8 +41,8 @@ function onlyDigits(value: string): string {
 }
 
 /**
- * Busca local sobre a lista já carregada da entidade. Telefone casa por dígitos:
- * quem digita "(67) 99999-0000" precisa achar o registro guardado com DDI.
+ * Local search over the already loaded entity list. Phone matches by digits:
+ * whoever types "(67) 99999-0000" must find the record stored with country code.
  */
 export function matchesContact(contact: EntityContact, query: string): boolean {
   const term = query.trim().toLowerCase();

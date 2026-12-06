@@ -1,9 +1,9 @@
 /**
- * Service da movimentação do chamado: aplica a regra do comentário antes de
- * mudar a etapa (`movimentacao.rules.ts`) a um ou vários chamados. Quem chama
- * passa só os chamados que de fato TROCAM de etapa, e a função efetiva da
- * pessoa no sistema do chamado (já com as exceções por pessoa): é ela que diz se
- * a obrigação vale.
+ * Ticket movement service: applies the comment rule before
+ * changing the stage (`movimentacao.rules.ts`) on one or several tickets. The caller
+ * passes only the tickets that actually CHANGE stage, and the person's effective role
+ * in the ticket's system (already with per-person exceptions): it decides whether
+ * the obligation applies.
  *
  * A recusa sai como erro do campo `state_id`: o tratador global devolve
  * `{ detail, errors: [{ path, message }] }` e a tela mostra junto do seletor.

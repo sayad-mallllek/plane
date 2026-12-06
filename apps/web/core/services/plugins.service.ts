@@ -5,12 +5,12 @@
  */
 
 /**
- * Gestão de plugins em Configurações do espaço de trabalho.
+ * Plugin management in workspace Settings.
  *
- * Backend: apps/api-ts/src/modules/plugin-registry/gestao.ts (exige a ação
- * `plugin.manage`). A configuração chave/valor não passa por aqui: ela é do
- * gateway do SDK (`/api/v1/plugin-sdk/config`), que já sabe ler o `configSchema`
- * do manifesto e esconder os campos secretos. Ver .claude/plugins.md.
+ * Backend: apps/api-ts/src/modules/plugin-registry/gestao.ts (requires the action
+ * `plugin.manage`). The key/value configuration does not go through here: it belongs to the
+ * SDK gateway (`/api/v1/plugin-sdk/config`), which already knows how to read the manifest's `configSchema`
+ * and hide secret fields. See .claude/plugins.md.
  */
 
 import { API_BASE_URL } from "@plane/constants";
@@ -106,7 +106,7 @@ export class PluginsService extends APIService {
       .catch(rethrow);
   }
 
-  // ── Configuração: rota do gateway do SDK, com o plugin no cabeçalho ──────────
+  // ── Configuration: SDK gateway route, with the plugin in the header ──────────
   private async gateway<T>(pluginId: string, caminho: string, init?: RequestInit): Promise<T> {
     const resposta = await fetch(`${API_BASE_URL}/api/v1/plugin-sdk${caminho}`, {
       credentials: "include",
@@ -115,7 +115,7 @@ export class PluginsService extends APIService {
     });
     const texto = await resposta.text();
     const corpo = texto ? JSON.parse(texto) : undefined;
-    if (!resposta.ok) throw corpo ?? { detail: "Não foi possível falar com o plugin." };
+    if (!resposta.ok) throw corpo ?? { detail: "Could not reach the plugin." };
     return corpo as T;
   }
 

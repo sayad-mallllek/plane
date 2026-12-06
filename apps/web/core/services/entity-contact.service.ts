@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
-// Contatos: as pessoas de carne e osso dentro de uma entidade (prefeito,
-// secretário, técnico de T.I., usuário do sistema). Na interface o cadastro se
-// chama "Contatos"; na visita técnica o bloco se chama "Responsáveis", que é
-// quem recebeu o técnico. Contrato em `.claude/CONTRATO_RESPONSAVEIS.md`.
+// Contacts: the flesh-and-blood people inside an entity (mayor,
+// secretary, IT technician, system user). In the interface the record is
+// called "Contacts"; in the technical visit the block is called "Contact persons", which is
+// whoever received the technician. Contract in `.claude/CONTRATO_RESPONSAVEIS.md`.
 
 import { API_BASE_URL } from "@plane/constants";
 import type { TEntityContact, TEntityContactType } from "@plane/types";
@@ -18,15 +18,15 @@ export type { TEntityContact, TEntityContactType };
 export type TEntityContactFilters = {
   entity_id?: string;
   type_id?: string;
-  /** Casa nome, e-mail e telefone (só dígitos). */
+  /** Matches name, email and phone (digits only). */
   search?: string;
   is_active?: boolean;
   has_phone?: boolean;
-  /** Sistema (projeto) de que o contato cuida. */
+  /** System (project) the contact looks after. */
   project_id?: string;
 };
 
-/** Uma página da listagem. `cursor` é opaco: veio do servidor, volta pra ele. */
+/** One page of the listing. `cursor` is opaque: it came from the server and goes back to it. */
 export type TEntityContactPage = {
   results: TEntityContact[];
   total: number;
@@ -36,7 +36,7 @@ export type TEntityContactPage = {
   hasPrev: boolean;
 };
 
-/** Campos que o servidor aceita no POST/PATCH — `phone_digits` é derivado lá. */
+/** Fields the server accepts on POST/PATCH — `phone_digits` is derived there. */
 export type TEntityContactPayload = Partial<
   Pick<
     TEntityContact,
@@ -65,9 +65,9 @@ function toQuery(filters: Record<string, unknown> = {}): string {
 }
 
 /**
- * A listagem devolve array puro sem `per_page`/`cursor` e envelope paginado com
- * eles — mesma forma do módulo de entidades. A tela pede sempre a lista inteira,
- * então aceitamos as duas e normalizamos aqui.
+ * The listing returns a plain array without `per_page`/`cursor` and a paginated envelope with
+ * them — same shape as the entities module. The screen always asks for the whole list,
+ * so we accept both and normalize here.
  */
 function toList(data: unknown): TEntityContact[] {
   if (Array.isArray(data)) return data as TEntityContact[];
@@ -75,7 +75,7 @@ function toList(data: unknown): TEntityContact[] {
   return Array.isArray(results) ? results : [];
 }
 
-/** Contato com o mesmo telefone ou e-mail de quem está sendo cadastrado. */
+/** Contact with the same phone or email as the one being registered. */
 export type TContactDuplicate = {
   id: string;
   name: string;
@@ -99,9 +99,9 @@ export class EntityContactService extends APIService {
   }
 
   /**
-   * Uma página por vez. A base tem 2.433 contatos vindos do SAC: pedir tudo
-   * derruba a tela — não pela rede, mas pelas 2.433 linhas na árvore, que
-   * fazem qualquer abertura de dropdown recalcular a tabela inteira.
+   * One page at a time. The base has 2,433 contacts coming from the service desk: asking for everything
+   * brings the screen down — not because of the network, but because of the 2,433 rows in the tree, which
+   * make every dropdown opening recompute the whole table.
    */
   async listPage(
     workspaceSlug: string,
@@ -127,7 +127,7 @@ export class EntityContactService extends APIService {
       });
   }
 
-  /** Atalho do contrato; mesma forma da listagem. */
+  /** Contract shortcut; same shape as the listing. */
   async findDuplicates(workspaceSlug: string, query: TContactDuplicateQuery): Promise<TContactDuplicate[]> {
     return this.get(`/api/workspaces/${workspaceSlug}/entity-contacts/duplicates/${toQuery(query)}`)
       .then((res) => res?.data ?? [])
@@ -168,7 +168,7 @@ export class EntityContactService extends APIService {
       });
   }
 
-  /** Exclusão lógica no servidor (`deletedAt`). */
+  /** Soft delete on the server (`deletedAt`). */
   async destroy(workspaceSlug: string, contactId: string): Promise<void> {
     return this.delete(`/api/workspaces/${workspaceSlug}/entity-contacts/${contactId}/`)
       .then(() => undefined)

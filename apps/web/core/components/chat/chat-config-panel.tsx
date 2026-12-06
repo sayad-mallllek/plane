@@ -28,8 +28,8 @@ import { useMyWorkspaceActions } from "@/hooks/use-workflow-role";
 
 type Tab = AbaDaConfiguracao;
 
-const ok = (m: string) => setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: m });
-const err = (e: any) => setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: e?.detail || "Falhou." });
+const ok = (m: string) => setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: m });
+const err = (e: any) => setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: e?.detail || "Failed." });
 
 const inputCls =
   "w-full rounded-lg border border-subtle bg-layer-1 px-3 py-2 text-13 text-primary outline-none transition-colors placeholder:text-placeholder focus:border-accent-strong";
@@ -41,7 +41,7 @@ const btnGhost =
 export const ChatConfigPanel = observer(function ChatConfigPanel({ slug, apiUrl }: { slug: string; apiUrl: string }) {
   const [abaEscolhida, setAbaEscolhida] = useState<Tab | null>(null);
   const api = chatApi(apiUrl);
-  // Cada aba pede a sua ação do chat (chat.configurar ou chat.frases_do_espaco).
+  // Each tab asks for its chat action (chat.configurar or chat.frases_do_espaco).
   const { can } = useMyWorkspaceActions(slug);
   const TABS = buildAbasDaConfiguracao(can);
   const tab = TABS.find((t) => t.key === abaEscolhida)?.key ?? TABS[0]?.key;
@@ -96,28 +96,28 @@ type GrupoDeMensagens = { titulo: string; descricao: string; campos: CampoDaMens
 
 const GRUPOS_DE_MENSAGENS: GrupoDeMensagens[] = [
   {
-    titulo: "Boas-vindas",
-    descricao: "O que o robô diz quando a conversa começa.",
+    titulo: "Welcome",
+    descricao: "What the bot says when the conversation starts.",
     campos: [
-      { key: "welcomeMessage", label: "Mensagem inicial" },
-      { key: "menuHeader", label: "Cabeçalho do menu" },
-      { key: "askNameMessage", label: "Pedir nome" },
-      { key: "confirmContactMessage", label: "Confirmar contato", dica: "{name}" },
+      { key: "welcomeMessage", label: "Initial message" },
+      { key: "menuHeader", label: "Menu header" },
+      { key: "askNameMessage", label: "Ask for name" },
+      { key: "confirmContactMessage", label: "Confirm contact", dica: "{name}" },
     ],
   },
   {
-    titulo: "Espera e inatividade",
-    descricao: "Avisos para quem está aguardando ou parou de responder.",
+    titulo: "Waiting and inactivity",
+    descricao: "Notices for those who are waiting or stopped responding.",
     campos: [
-      { key: "noAttendantsMessage", label: "Sem atendentes" },
-      { key: "idlePromptMessage", label: "Inatividade de 10 minutos" },
-      { key: "idleCloseMessage", label: "Encerramento por inatividade", dica: "{protocol}" },
+      { key: "noAttendantsMessage", label: "No agents" },
+      { key: "idlePromptMessage", label: "10-minute inactivity" },
+      { key: "idleCloseMessage", label: "Closing due to inactivity", dica: "{protocol}" },
     ],
   },
   {
-    titulo: "Encerramento",
-    descricao: "Mensagem enviada quando o atendimento termina.",
-    campos: [{ key: "closedMessage", label: "Encerramento", dica: "{protocol}" }],
+    titulo: "Closing",
+    descricao: "Message sent when the service ends.",
+    campos: [{ key: "closedMessage", label: "Closing", dica: "{protocol}" }],
   },
 ];
 
@@ -127,7 +127,7 @@ function MessagesTab({ slug, api }: { slug: string; api: ReturnType<typeof chatA
     api.getBot(slug).then(setCfg).catch(err);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
-  if (!cfg) return <div className="text-sm text-secondary">Carregando…</div>;
+  if (!cfg) return <div className="text-sm text-secondary">Loading…</div>;
   return (
     <div className="flex flex-col gap-5">
       {GRUPOS_DE_MENSAGENS.map((grupo) => (
@@ -146,9 +146,9 @@ function MessagesTab({ slug, api }: { slug: string; api: ReturnType<typeof chatA
           </div>
         </CartaoDoChat>
       ))}
-      <CartaoDoChat titulo="Distribuição" descricao="Peso de cada critério na escolha do atendente.">
+      <CartaoDoChat titulo="Distribution" descricao="Weight of each criterion in choosing the agent.">
         <div className="grid gap-4 md:grid-cols-2">
-          <CampoDoChat rotulo="Peso α, conversas ativas">
+          <CampoDoChat rotulo="Weight α, active conversations">
             <input
               type="number"
               step="0.1"
@@ -157,7 +157,7 @@ function MessagesTab({ slug, api }: { slug: string; api: ReturnType<typeof chatA
               onChange={(e) => setCfg({ ...cfg, routingAlpha: Number(e.target.value) })}
             />
           </CampoDoChat>
-          <CampoDoChat rotulo="Peso β, atendimentos de hoje">
+          <CampoDoChat rotulo="Beta weight, today's services">
             <input
               type="number"
               step="0.1"
@@ -174,11 +174,11 @@ function MessagesTab({ slug, api }: { slug: string; api: ReturnType<typeof chatA
           onClick={() =>
             api
               .saveBot(slug, cfg)
-              .then(() => ok("Mensagens atualizadas."))
+              .then(() => ok("Messages updated."))
               .catch(err)
           }
         >
-          Salvar mensagens
+          Save messages
         </button>
       </div>
     </div>
@@ -213,57 +213,57 @@ function MenuTab({ slug, api }: { slug: string; api: ReturnType<typeof chatApi> 
         message: it.message,
         order: it.order,
       })
-      .then(() => ok("Opção salva."))
+      .then(() => ok("Option saved."))
       .catch(err);
   return (
     <div className="flex max-w-3xl flex-col gap-3">
       {items.map((it, idx) => (
         <div key={it.id} className="flex flex-wrap items-end gap-2 rounded-md border border-subtle p-2">
-          <Field label="Tecla" w="w-16">
+          <Field label="Key" w="w-16">
             <input className={inputCls} value={it.key} onChange={(e) => upd(setItems, idx, { key: e.target.value })} />
           </Field>
-          <Field label="Rótulo" w="flex-1">
+          <Field label="Label" w="flex-1">
             <input
               className={inputCls}
               value={it.label}
               onChange={(e) => upd(setItems, idx, { label: e.target.value })}
             />
           </Field>
-          <Field label="Ação" w="w-32">
+          <Field label="Action" w="w-32">
             <SelectPesquisavel
               value={it.action}
               onChange={(valor) => upd(setItems, idx, { action: valor })}
               opcoes={[
-                { value: "queue", label: "Fila" },
-                { value: "flow", label: "Fluxo" },
-                { value: "message", label: "Mensagem" },
+                { value: "queue", label: "Queue" },
+                { value: "flow", label: "Flow" },
+                { value: "message", label: "Message" },
               ]}
             />
           </Field>
           {it.action === "queue" && (
-            <Field label="Fila" w="w-40">
+            <Field label="Queue" w="w-40">
               <SelectPesquisavel
                 value={it.queueId ?? ""}
                 onChange={(valor) => upd(setItems, idx, { queueId: valor })}
                 opcoes={queues.map((q: any) => ({ value: q.id, label: q.name }))}
                 opcaoVazia={{ value: "", label: "—" }}
-                searchPlaceholder="Buscar fila"
+                searchPlaceholder="Search queue"
               />
             </Field>
           )}
           {it.action === "flow" && (
-            <Field label="Fluxo" w="w-40">
+            <Field label="Flow" w="w-40">
               <SelectPesquisavel
                 value={it.flowId ?? ""}
                 onChange={(valor) => upd(setItems, idx, { flowId: valor })}
                 opcoes={flows.map((f: any) => ({ value: f.id, label: f.name }))}
                 opcaoVazia={{ value: "", label: "—" }}
-                searchPlaceholder="Buscar fluxo"
+                searchPlaceholder="Search flow"
               />
             </Field>
           )}
           {it.action === "message" && (
-            <Field label="Mensagem" w="flex-1">
+            <Field label="Message" w="flex-1">
               <input
                 className={inputCls}
                 value={it.message ?? ""}
@@ -272,10 +272,10 @@ function MenuTab({ slug, api }: { slug: string; api: ReturnType<typeof chatApi> 
             </Field>
           )}
           <button className={btnGhost} onClick={() => save(it)}>
-            Salvar
+            Save
           </button>
           <button className={btnGhost} onClick={() => api.deleteMenu(slug, it.id).then(load).catch(err)}>
-            Excluir
+            Delete
           </button>
         </div>
       ))}
@@ -285,7 +285,7 @@ function MenuTab({ slug, api }: { slug: string; api: ReturnType<typeof chatApi> 
           api
             .createMenu(slug, {
               key: String(items.length + 1),
-              label: "Nova opção",
+              label: "New option",
               action: "queue",
               order: items.length,
             })
@@ -293,7 +293,7 @@ function MenuTab({ slug, api }: { slug: string; api: ReturnType<typeof chatApi> 
             .catch(err)
         }
       >
-        + Adicionar opção
+        + Add option
       </button>
     </div>
   );
@@ -302,13 +302,13 @@ function MenuTab({ slug, api }: { slug: string; api: ReturnType<typeof chatApi> 
 type Membro = { id: string; name: string; email: string };
 
 /**
- * Escolher atendentes numa lista de centenas de pessoas.
+ * Choosing agents from a list of hundreds of people.
  *
- * Antes as duas abas despejavam TODOS os membros como botõezinhos redondos —
- * uma parede de nomes de várias telas de altura, sem busca e sem separar quem
- * já estava escolhido. Pior: o legado tem contas repetidas, então cinco linhas
- * "Amanda Cristina da Silva Carvalho" apareciam idênticas e não dava para saber
- * qual marcar. Daí o e-mail embaixo do nome.
+ * Before, the two tabs dumped ALL members as little round buttons -
+ * a wall of names several screens tall, with no search and no separation of who
+ * had already been chosen. Worse: the legacy has repeated accounts, so five rows
+ * "Amanda Cristina da Silva Carvalho" looked identical and there was no way to tell
+ * which to tick. Hence the e-mail under the name.
  */
 function SeletorDeAtendentes({
   membros,
@@ -322,7 +322,7 @@ function SeletorDeAtendentes({
   const [busca, setBusca] = useState("");
   const termo = busca.trim().toLowerCase();
   const casa = (m: Membro) => !termo || `${m.name} ${m.email}`.toLowerCase().includes(termo);
-  // Escolhidos primeiro: são poucos e é o que se confere ao abrir a tela.
+  // Chosen first: they are few and it is what you check on opening the screen.
   const escolhidos = membros.filter((m) => selecionados.has(m.id));
   const restantes = membros.filter((m) => !selecionados.has(m.id) && casa(m));
 
@@ -333,11 +333,11 @@ function SeletorDeAtendentes({
         <input
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar pessoa por nome ou e-mail"
+          placeholder="Search person by name or e-mail"
           className="w-full bg-transparent text-13 outline-none placeholder:text-secondary"
         />
         <span className="shrink-0 text-11 text-secondary">
-          {escolhidos.length} de {membros.length}
+          {escolhidos.length} of {membros.length}
         </span>
       </div>
 
@@ -347,7 +347,7 @@ function SeletorDeAtendentes({
             <button
               key={m.id}
               onClick={() => onAlternar(m.id)}
-              title={`Remover ${m.name}`}
+              title={`Remove ${m.name}`}
               className="flex items-center gap-1 rounded-full border border-accent-subtle bg-accent-subtle px-2 py-0.5 text-11 text-accent-primary"
             >
               {m.name}
@@ -360,7 +360,7 @@ function SeletorDeAtendentes({
       <div className="max-h-64 overflow-y-auto">
         {restantes.length === 0 ? (
           <p className="px-3 py-4 text-center text-12 text-secondary">
-            {termo ? `Ninguém com "${busca}".` : "Todo mundo já está nesta fila."}
+            {termo ? `Nobody matching "${busca}".` : "Everyone is already in this queue."}
           </p>
         ) : (
           restantes.map((m) => (
@@ -373,7 +373,7 @@ function SeletorDeAtendentes({
                 <span className="block truncate text-13">{m.name}</span>
                 <span className="block truncate text-11 text-secondary">{m.email}</span>
               </span>
-              <span className="shrink-0 text-11 text-accent-primary">adicionar</span>
+              <span className="shrink-0 text-11 text-accent-primary">add</span>
             </button>
           ))
         )}
@@ -397,13 +397,13 @@ function QueuesTab({ slug, api, members }: { slug: string; api: ReturnType<typeo
     api
       .setQueueMembers(slug, q.id, Array.from(current) as string[])
       .then(load)
-      .then(() => ok("Atendentes atualizados."))
+      .then(() => ok("Agents updated."))
       .catch(err);
   };
   return (
     <div className="flex max-w-2xl flex-col gap-4">
       <div className="flex gap-2">
-        <input className={inputCls} placeholder="Nova fila" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className={inputCls} placeholder="New queue" value={name} onChange={(e) => setName(e.target.value)} />
         <button
           className={btn}
           onClick={() =>
@@ -417,7 +417,7 @@ function QueuesTab({ slug, api, members }: { slug: string; api: ReturnType<typeo
               .catch(err)
           }
         >
-          Criar
+          Create
         </button>
       </div>
       {queues.map((q) => (
@@ -425,7 +425,7 @@ function QueuesTab({ slug, api, members }: { slug: string; api: ReturnType<typeo
           <div className="mb-2 flex items-center justify-between">
             <span className="font-medium">{q.name}</span>
             <button className={btnGhost} onClick={() => api.deleteQueue(slug, q.id).then(load).catch(err)}>
-              Excluir
+              Delete
             </button>
           </div>
           <SeletorDeAtendentes
@@ -441,11 +441,11 @@ function QueuesTab({ slug, api, members }: { slug: string; api: ReturnType<typeo
 
 // ── Flows (visual step builder, no JSON) ──────────────────────────────────────
 const STEP_LABELS: Record<string, string> = {
-  message: "Enviar mensagem",
-  ask: "Perguntar e guardar resposta",
-  queue: "Encaminhar para fila",
-  close: "Agradecer e encerrar",
-  action: "Executar ação (ouvidoria, currículo, e-mail)",
+  message: "Send message",
+  ask: "Ask and save the answer",
+  queue: "Forward to queue",
+  close: "Thank and close",
+  action: "Run action (ombudsman, résumé, e-mail)",
 };
 function FlowsTab({ slug, api }: { slug: string; api: ReturnType<typeof chatApi> }) {
   const [flows, setFlows] = useState<any[]>([]);
@@ -468,8 +468,8 @@ function FlowsTab({ slug, api }: { slug: string; api: ReturnType<typeof chatApi>
   return (
     <div className="flex max-w-2xl flex-col gap-4">
       <p className="text-12 text-secondary">
-        Monte o fluxo em etapas — ex.: <b>Reclamação</b> → “Perguntar e guardar resposta” (Descreva sua reclamação) →
-        “Agradecer e encerrar”.
+        Build the flow in steps — e.g.: <b>Complaint</b> → "Ask and save the answer" (Describe your complaint) →
+        "Thank and close".
       </p>
       {flows.map((f, fi) => (
         <div key={f.id} className="rounded-lg border border-subtle p-3">
@@ -478,10 +478,10 @@ function FlowsTab({ slug, api }: { slug: string; api: ReturnType<typeof chatApi>
               className={inputCls}
               value={f.name}
               onChange={(e) => upd(setFlows, fi, { name: e.target.value })}
-              placeholder="Nome do fluxo"
+              placeholder="Flow name"
             />
             <button className={btnGhost} onClick={() => api.deleteFlow(slug, f.id).then(load).catch(err)}>
-              Excluir
+              Delete
             </button>
           </div>
           <div className="flex flex-col gap-2">
@@ -502,7 +502,7 @@ function FlowsTab({ slug, api }: { slug: string; api: ReturnType<typeof chatApi>
                 {(step.type === "message" || step.type === "ask" || step.type === "close") && (
                   <input
                     className={inputCls + " min-w-[12rem] flex-1"}
-                    placeholder={step.type === "close" ? "Mensagem de encerramento (opcional)" : "Texto"}
+                    placeholder={step.type === "close" ? "Closing message (optional)" : "Text"}
                     value={step.text ?? ""}
                     onChange={(e) =>
                       setSteps(
@@ -515,7 +515,7 @@ function FlowsTab({ slug, api }: { slug: string; api: ReturnType<typeof chatApi>
                 {step.type === "ask" && (
                   <input
                     className={inputCls + " w-36"}
-                    placeholder="Salvar como (ex.: texto)"
+                    placeholder="Save as (e.g.: text)"
                     value={step.saveAs ?? ""}
                     onChange={(e) =>
                       setSteps(
@@ -547,14 +547,14 @@ function FlowsTab({ slug, api }: { slug: string; api: ReturnType<typeof chatApi>
                       )
                     }
                     opcoes={queues.map((q: any) => ({ value: q.id, label: q.name }))}
-                    opcaoVazia={{ value: "", label: "Selecione a fila…" }}
-                    searchPlaceholder="Buscar fila"
+                    opcaoVazia={{ value: "", label: "Select the queue…" }}
+                    searchPlaceholder="Search queue"
                     className="w-44"
                   />
                 )}
                 <button
                   className={btnGhost}
-                  title="Remover etapa"
+                  title="Remove step"
                   onClick={() =>
                     setSteps(
                       fi,
@@ -579,27 +579,27 @@ function FlowsTab({ slug, api }: { slug: string; api: ReturnType<typeof chatApi>
               onClick={() =>
                 api
                   .updateFlow(slug, f.id, { name: f.name, steps: f.steps })
-                  .then(() => ok("Fluxo salvo."))
+                  .then(() => ok("Flow saved."))
                   .catch(err)
               }
             >
-              Salvar fluxo
+              Save flow
             </button>
           </div>
         </div>
       ))}
       <button
         className={btn + " self-start"}
-        onClick={() => api.createFlow(slug, { name: "Novo fluxo", steps: [] }).then(load).catch(err)}
+        onClick={() => api.createFlow(slug, { name: "New flow", steps: [] }).then(load).catch(err)}
       >
-        + Novo fluxo
+        + New flow
       </button>
     </div>
   );
 }
 
 // ── Company-wide business hours (not per attendant) ───────────────────────────
-const WD = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function SchedulesTab({ slug, api, apiUrl }: { slug: string; api: ReturnType<typeof chatApi>; apiUrl: string }) {
   const [hours, setHours] = useState<any[]>([]);
   const [breaks, setBreaks] = useState<any[]>([]);
@@ -621,12 +621,12 @@ function SchedulesTab({ slug, api, apiUrl }: { slug: string; api: ReturnType<typ
   return (
     <div className="flex max-w-2xl flex-col gap-4">
       <p className="text-12 text-secondary">
-        Horário de atendimento da empresa (vale para todos os atendentes). Vazio = sempre aberto.
+        Business hours of the company (applies to all agents). Empty = always open.
       </p>
-      <Rows title="Horários de atendimento" list={hours} set={setHours} addRow={addRow} />
-      <Rows title="Pausas (almoço, etc.)" list={breaks} set={setBreaks} addRow={addRow} />
+      <Rows title="Service hours" list={hours} set={setHours} addRow={addRow} />
+      <Rows title="Breaks (lunch, etc.)" list={breaks} set={setBreaks} addRow={addRow} />
       <label className="text-sm">
-        <span className="mb-1 block text-13 text-secondary">Mensagem fora do horário</span>
+        <span className="mb-1 block text-13 text-secondary">Out-of-hours message</span>
         <textarea className={inputCls} rows={2} value={outsideMsg} onChange={(e) => setOutsideMsg(e.target.value)} />
       </label>
       <button
@@ -638,11 +638,11 @@ function SchedulesTab({ slug, api, apiUrl }: { slug: string; api: ReturnType<typ
               businessBreaks: norm(breaks),
               outsideHoursMessage: outsideMsg,
             })
-            .then(() => ok("Horário salvo."))
+            .then(() => ok("Hours saved."))
             .catch(err)
         }
       >
-        Salvar
+        Save
       </button>
       <CalendarioDeFeriados slug={slug} apiUrl={apiUrl} />
     </div>
@@ -708,34 +708,34 @@ function AttendantsTab({ slug, api, members }: { slug: string; api: ReturnType<t
           else s.delete(userId);
           return s;
         });
-        ok(next ? "Atendente invisível." : "Atendente visível.");
+        ok(next ? "Agent invisible." : "Agent visible.");
       })
       .catch(err);
   };
   const [busca, setBusca] = useState("");
   const termo = busca.trim().toLowerCase();
-  // Só quem está invisível + o que a busca pedir: listar as 282 pessoas de uma
-  // vez, todas "Visível", é uma parede que não diz nada.
+  // Only those who are invisible + whatever the search asks for: listing all 282 people
+  // at once, all "Visible", is a wall that says nothing.
   const visiveis = members.filter(
     (m) => invisible.has(m.id) || (termo && `${m.name} ${m.email}`.toLowerCase().includes(termo))
   );
 
   return (
     <div className="flex max-w-xl flex-col gap-2">
-      <p className="text-12 text-secondary">Atendente invisível não recebe novos chats, mesmo conectado.</p>
+      <p className="text-12 text-secondary">An invisible agent does not receive new chats, even when connected.</p>
       <div className="flex items-center gap-2 rounded-md border border-subtle px-3 py-2">
         <Search className="size-3.5 shrink-0 text-secondary" />
         <input
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar pessoa por nome ou e-mail"
+          placeholder="Search person by name or e-mail"
           className="w-full bg-transparent text-13 outline-none placeholder:text-secondary"
         />
-        <span className="shrink-0 text-11 text-secondary">{invisible.size} invisível(is)</span>
+        <span className="shrink-0 text-11 text-secondary">{invisible.size} invisible</span>
       </div>
       {visiveis.length === 0 && (
         <p className="rounded-md border border-dashed border-subtle px-3 py-6 text-center text-12 text-secondary">
-          {termo ? `Ninguém com "${busca}".` : "Ninguém está invisível. Busque por alguém para deixar invisível."}
+          {termo ? `Nobody matching "${busca}".` : "Nobody is invisible. Search for someone to make them invisible."}
         </p>
       )}
       {visiveis.map((m) => (
@@ -748,7 +748,7 @@ function AttendantsTab({ slug, api, members }: { slug: string; api: ReturnType<t
             onClick={() => toggle(m.id)}
             className={`shrink-0 rounded-full border px-3 py-1 text-12 ${invisible.has(m.id) ? "border-danger-strong text-danger-primary" : "border-subtle text-secondary"}`}
           >
-            {invisible.has(m.id) ? "Invisível" : "Visível"}
+            {invisible.has(m.id) ? "Invisible" : "Visible"}
           </button>
         </div>
       ))}
@@ -788,7 +788,7 @@ function ProviderTab({ slug, api }: { slug: string; api: ReturnType<typeof chatA
           className={inputCls}
           value={cfg.token ?? ""}
           onChange={(e) => setCfg({ ...cfg, token: e.target.value })}
-          placeholder={cfg.has_token ? "•••• (mantém se vazio)" : ""}
+          placeholder={cfg.has_token ? "•••• (kept if empty)" : ""}
         />
       </Field>
       <Field label="Client-Token">
@@ -796,16 +796,16 @@ function ProviderTab({ slug, api }: { slug: string; api: ReturnType<typeof chatA
           className={inputCls}
           value={cfg.client_token ?? ""}
           onChange={(e) => setCfg({ ...cfg, client_token: e.target.value })}
-          placeholder={cfg.client_token === true ? "•••• (mantém se vazio)" : ""}
+          placeholder={cfg.client_token === true ? "•••• (kept if empty)" : ""}
         />
       </Field>
-      {/* Opcional: com ele preenchido, o webhook só aceita quem mandar o mesmo valor. */}
-      <Field label="Token do webhook">
+      {/* Optional: when filled in, the webhook only accepts whoever sends the same value. */}
+      <Field label="Webhook token">
         <input
           className={inputCls}
           value={cfg.webhook_token ?? ""}
           onChange={(e) => setCfg({ ...cfg, webhook_token: e.target.value })}
-          placeholder={cfg.has_webhook_token ? "•••• (mantém se vazio)" : "Opcional"}
+          placeholder={cfg.has_webhook_token ? "•••• (kept if empty)" : "Optional"}
         />
       </Field>
       <label className="text-sm flex items-center gap-2">
@@ -814,11 +814,11 @@ function ProviderTab({ slug, api }: { slug: string; api: ReturnType<typeof chatA
           checked={!!cfg.is_active}
           onChange={(e) => setCfg({ ...cfg, is_active: e.target.checked })}
         />{" "}
-        Ativo
+        Active
       </label>
       <p className="text-12 text-secondary">
-        Webhook Z-API: <code>/chat-api/providers/zapi/webhook/{slug}/</code>. Com token, envie no cabeçalho Client-Token
-        ou acrescente <code>?token=</code> ao endereço.
+        Z-API webhook: <code>/chat-api/providers/zapi/webhook/{slug}/</code>. With a token, send it in the Client-Token header
+        or add <code>?token=</code> to the address.
       </p>
       <button
         className={btn + " self-start"}
@@ -833,11 +833,11 @@ function ProviderTab({ slug, api }: { slug: string; api: ReturnType<typeof chatA
               ...(cfg.webhook_token ? { webhook_token: cfg.webhook_token } : {}),
               is_active: cfg.is_active,
             })
-            .then(() => ok("Provider salvo."))
+            .then(() => ok("Provider saved."))
             .catch(err)
         }
       >
-        Salvar
+        Save
       </button>
     </div>
   );

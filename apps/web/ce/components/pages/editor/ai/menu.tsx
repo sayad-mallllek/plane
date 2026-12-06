@@ -46,7 +46,7 @@ const MENU_ITEMS: {
 const TONES_LIST = [
   {
     key: "default",
-    label: "Padrão",
+    label: "Default",
     casual_score: 5,
     formal_score: 5,
   },
@@ -234,7 +234,7 @@ export function EditorAIMenu(props: Props) {
                       >
                         Replace selection
                       </button>
-                      <Tooltip tooltipContent="Adicionar à próxima linha">
+                      <Tooltip tooltipContent="Add to next line">
                         <button
                           type="button"
                           className="grid size-6 flex-shrink-0 place-items-center rounded-sm outline-none hover:bg-layer-1"
@@ -300,7 +300,7 @@ export function EditorAIMenu(props: Props) {
             <TriangleAlert className="size-3" />
           </span>
           <p className="flex-shrink-0 text-11 font-medium">
-            Ao usar este recurso, você concorda em compartilhar a mensagem com um serviço de terceiros.
+            By using this feature, you agree to share the message with a third-party service.
           </p>
         </div>
       )}

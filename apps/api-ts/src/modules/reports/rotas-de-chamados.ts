@@ -1,15 +1,15 @@
 /**
- * Rotas dos relatórios de chamados sobre os marcos por etapa.
- * Finas: checam `report.view`, leem os filtros e chamam o service de cada
- * relatório. Os relatórios antigos continuam em `index.ts`.
+ * Routes of the ticket reports on milestones per stage.
+ * Thin: they check `report.view`, read the filters and call the service of each
+ * report. The older reports remain in `index.ts`.
  *
  * GET /workspaces/:slug/reports/
- *   milestones-by-user/          analítico por usuário com os marcos (totais + amostra)
- *   milestones-by-user/:userId/  os chamados de uma pessoa, paginados
- *   returned/                    chamados devolvidos (Em Teste de volta para Em Desenvolvimento)
- *   weekly-summary/              sintético semanal responsável × sistema × tipo
- *   balance/                     balanço mensal ou anual com saldo acumulado
- *   ticket-log/                  log consolidado (atividades e comentários)
+ *   milestones-by-user/          per-user breakdown with milestones (totals + sample)
+ *   milestones-by-user/:userId/  one person's tickets, paginated
+ *   returned/                    returned tickets (In Testing back to In Development)
+ *   weekly-summary/              weekly summary: assignee × system × type
+ *   balance/                     monthly or yearly balance with running total
+ *   ticket-log/                  consolidated log (activities and comments)
  */
 import { Elysia } from "elysia";
 import { authPlugin } from "@middleware/auth";
@@ -30,7 +30,7 @@ import { findDevolvidos } from "@modules/reports/devolvidos/devolvidos.service";
 import { findLogDeChamados, readLimite } from "@modules/reports/log-chamados/log-chamados.service";
 import { findSinteticoSemanal } from "@modules/reports/sintetico-semanal/sintetico-semanal.service";
 
-/** Os filtros do analítico por usuário, iguais na listagem e na lista paginada de uma pessoa. */
+/** The per-user breakdown filters, same for the listing and for one person's paginated list. */
 const readParamsDoAnalitico = (workspaceId: string, query: Record<string, unknown>) => ({
   workspaceId,
   filtros: parseFilters(query),
@@ -39,7 +39,7 @@ const readParamsDoAnalitico = (workspaceId: string, query: Record<string, unknow
   situacao: readSituacao(query.situacao),
 });
 
-/** Espaço de trabalho + `report.view`: a porta de todo relatório. */
+/** Workspace + `report.view`: the gate for every report. */
 async function requireRelatorio(slug: string, userId: string) {
   const ws = await getWorkspaceOrFail(slug);
   await requireWorkspaceAction(ws.id, userId, EProjectAction.REPORT_VIEW);

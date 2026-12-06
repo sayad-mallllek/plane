@@ -15,7 +15,7 @@ import { FilterOption } from "@/components/issues/issue-layouts/filters";
 const ISSUE_EXTRA_OPTIONS: {
   key: TIssueExtraOptions;
   titleTranslationKey?: string;
-  /** Rótulo fixo em português, para opções que só existem nesta instalação. */
+  /** Fixed label in English, for options that only exist in this installation. */
   title?: string;
 }[] = [
   {
@@ -28,7 +28,7 @@ const ISSUE_EXTRA_OPTIONS: {
   }, // filter on front-end
   {
     key: "unread",
-    title: "Somente não lidos",
+    title: "Unread only",
   }, // filtro no servidor (unread=true)
 ];
 

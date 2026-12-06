@@ -1,16 +1,16 @@
 /**
- * Pedaços de consulta do pós-atendimento, compostos por filtro. Puro (não importa
- * o `@db`): o DAO executa, o teste unitário confere o formato.
+ * Query pieces for the after-service follow-up, composed per filter. Pure (does not import
+ * `@db`): the DAO runs them, the unit test checks the shape.
  *
- * A fila tem duas origens (chamado e visita) com o mesmo conjunto de filtros; cada
- * filtro vira um pedaço por origem e o `AND` final junta o que veio.
+ * The queue has two origins (ticket and visit) with the same set of filters; each
+ * filter becomes one piece per origin and the final `AND` joins what came.
  */
 import type { Prisma } from "@prisma/client";
 import { POS_ORIGEM, POS_SITUACAO, type PosSituacao } from "@modules/pos-atendimento/pos-atendimento.codes";
 import type { FilaFiltros, RelatorioFiltros } from "@modules/pos-atendimento/pos-atendimento.rules";
 import { VISIT_STATUS } from "@modules/technical-visit/visit-status";
 
-/** Quem pergunta: o espaço e os sistemas de que participa (recorte dos chamados). */
+/** Who is asking: the workspace and the systems they take part in (scope of tickets). */
 export type PosEscopo = { workspaceId: string; projectIds: string[] };
 
 type Periodo = { gte?: Date; lte?: Date };
@@ -22,10 +22,10 @@ const buildPeriodo = (filtros: { desde?: Date; ate?: Date }): Periodo | undefine
 
 const compact = <T>(partes: (T | undefined)[]): T[] => partes.filter((p): p is T => p !== undefined);
 
-// ── Chamado ──────────────────────────────────────────────────────────────────
+// ── Ticket ──────────────────────────────────────────────────────────────────
 
-// Pendente = concluído e sem pós. Nas outras abas o pós já existe e vale mesmo
-// que o chamado tenha sido reaberto depois.
+// Pending = completed and without follow-up. In the other tabs the follow-up already exists and counts even
+// if the ticket was reopened afterwards.
 const ISSUE_POR_SITUACAO: Record<PosSituacao, Prisma.IssueWhereInput[]> = {
   [POS_SITUACAO.PENDENTE_POS]: [{ state: { group: "completed" } }, { posAtendimento: { is: null } }],
   [POS_SITUACAO.PENDENTE_VERIFICACAO]: [{ posAtendimento: { is: { verifiedAt: null } } }],
@@ -68,7 +68,7 @@ const VISIT_POR_SITUACAO: Record<PosSituacao, Prisma.TechnicalVisitWhereInput[]>
 const buildVisitPeriodo = (periodo?: Periodo): Prisma.TechnicalVisitWhereInput | undefined =>
   periodo && { OR: [{ finishedAt: periodo }, { finishedAt: null, updatedAt: periodo }] };
 
-/** Visita é do espaço inteiro (quem participa vê todas), por isso não recorta por sistema da pessoa. */
+/** A visit belongs to the whole workspace (participants see them all), so it is not scoped by the person's systems. */
 export function buildVisitWhere(escopo: PosEscopo, filtros: FilaFiltros): Prisma.TechnicalVisitWhereInput {
   return {
     workspaceId: escopo.workspaceId,
@@ -85,7 +85,7 @@ export function buildVisitWhere(escopo: PosEscopo, filtros: FilaFiltros): Prisma
   };
 }
 
-// ── Relatório ────────────────────────────────────────────────────────────────
+// ── Report ────────────────────────────────────────────────────────────────
 
 const POS_POR_ORIGEM: Record<RelatorioFiltros["origem"], Prisma.PosAtendimentoWhereInput | undefined> = {
   all: undefined,
@@ -94,8 +94,8 @@ const POS_POR_ORIGEM: Record<RelatorioFiltros["origem"], Prisma.PosAtendimentoWh
 };
 
 /**
- * Pós-atendimentos do relatório: período é o dia em que o contato foi feito. Chamado
- * apagado ou fora dos sistemas da pessoa não entra; visita apagada também não.
+ * Follow-ups in the report: the period is the day the contact was made. A deleted ticket
+ * or one outside the person's systems is excluded; a deleted visit is too.
  */
 export function buildRelatorioWhere(escopo: PosEscopo, filtros: RelatorioFiltros): Prisma.PosAtendimentoWhereInput {
   const periodo = buildPeriodo(filtros);

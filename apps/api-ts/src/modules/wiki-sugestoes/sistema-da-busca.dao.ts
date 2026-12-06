@@ -1,7 +1,7 @@
 /**
- * O sistema escolhido no modal, só para dar prioridade às páginas dele na
- * wiki da Quality. Não exige vínculo: o Atendimento quase nunca participa de
- * sistema e escolhe qualquer um do espaço.
+ * The system chosen in the modal, only to prioritize its pages in the
+ * Quality wiki. No link required: Service almost never takes part in a
+ * system and picks any one in the workspace.
  */
 import prisma from "@db";
 import type { SistemaDaBusca } from "@modules/wiki-sugestoes/wiki-sugestoes.rules";

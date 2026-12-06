@@ -27,13 +27,13 @@ const OuvidoriaNaoLidas = observer(function OuvidoriaNaoLidas({ slug }: TBadgePr
   return <Contador count={count} />;
 });
 
-// Só aparece onde o item aparece: a barra já escondeu o item de quem não abre nem tria pedidos.
+// Only shows where the item shows: the sidebar already hid the item from whoever neither opens nor triages requests.
 const TriagemResolvidas = observer(function TriagemResolvidas({ slug }: TBadgeProps) {
   const { resolvidasNaoVistas } = useResumoDaTriagem(slug);
   return <Contador count={resolvidasNaoVistas} />;
 });
 
-/** Contador ao lado do item do menu, por chave do item (strategy map). */
+/** Counter next to the menu item, by item key (strategy map). */
 const BADGES: Record<string, ComponentType<TBadgeProps>> = {
   ouvidoria: OuvidoriaNaoLidas,
   "global-intake": TriagemResolvidas,

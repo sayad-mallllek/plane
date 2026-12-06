@@ -1,10 +1,10 @@
 /**
- * Leitura e validação do que chega nas rotas de ligação: o envio do PBX, a
- * conclusão do atendente, o vínculo do chamado e os ramais da configuração.
+ * Reading and validation of what arrives at the call routes: the PBX submission,
+ * the agent's completion, the ticket link and the extensions of the configuration.
  *
- * Cada campo recusado volta como `{ path, message }`, no caminho que o
- * formulário entende (`ramais[1].extension`), para a tela marcar o campo certo.
- * Puro: não lê banco.
+ * Each rejected field comes back as `{ path, message }`, on the path the
+ * form understands (`ramais[1].extension`), so the screen marks the right field.
+ * Pure: does not read the database.
  */
 
 import type { CadastroDoEncerramento } from "@/encerramento";
@@ -34,9 +34,9 @@ export const erro = (path: string, message: string): CampoComErro => ({ path, me
 export const finish = <T>(errors: CampoComErro[], build: () => T): Resultado<T> =>
   errors.length ? { ok: false, errors } : { ok: true, data: build() };
 
-// ── Envio do PBX ──────────────────────────────────────────────────────────────
+// ── PBX submission ────────────────────────────────────────────────────────────
 
-/** Disposição do CDR do FreePBX (ou o nosso próprio vocabulário) → status. */
+/** FreePBX CDR disposition (or our own vocabulary) → status. */
 const STATUS_POR_DISPOSICAO: Record<string, LigacaoStatus> = {
   answered: LIGACAO_STATUS.ANSWERED,
   missed: LIGACAO_STATUS.MISSED,
@@ -49,7 +49,7 @@ const STATUS_POR_DISPOSICAO: Record<string, LigacaoStatus> = {
 const readStatus = (valor: unknown): LigacaoStatus | undefined =>
   isBlank(valor) ? LIGACAO_STATUS.ANSWERED : STATUS_POR_DISPOSICAO[String(valor).trim().toLowerCase()];
 
-/** ISO 8601, "AAAA-MM-DD HH:MM:SS" ou segundos desde 1970 (CDR). */
+/** ISO 8601, "YYYY-MM-DD HH:MM:SS" or seconds since 1970 (CDR). */
 function readDate(valor: unknown): Date | null | undefined {
   if (isBlank(valor)) return null;
   const numero = typeof valor === "number" ? valor : Number.NaN;
@@ -90,12 +90,12 @@ export function parseLigacaoRecebida(body: unknown): Resultado<LigacaoRecebida> 
   const status = readStatus(b.status);
 
   const errors = [
-    callId ? null : erro("call_id", "Informe o identificador da ligação."),
-    startedAt === undefined ? erro("started_at", "Data de início inválida.") : null,
-    endedAt === undefined ? erro("ended_at", "Data de fim inválida.") : null,
-    durationSec === undefined ? erro("duration_sec", "Duração inválida. Use segundos, sem casas decimais.") : null,
-    recordingUrl === undefined ? erro("recording_url", "Link da gravação inválido. Use http ou https.") : null,
-    status ? null : erro("status", "Status inválido. Use answered ou missed."),
+    callId ? null : erro("call_id", "Enter the call identifier."),
+    startedAt === undefined ? erro("started_at", "Invalid start date.") : null,
+    endedAt === undefined ? erro("ended_at", "Invalid end date.") : null,
+    durationSec === undefined ? erro("duration_sec", "Invalid duration. Use seconds, with no decimal places.") : null,
+    recordingUrl === undefined ? erro("recording_url", "Invalid recording link. Use http or https.") : null,
+    status ? null : erro("status", "Invalid status. Use answered or missed."),
   ].filter((e): e is CampoComErro => e !== null);
 
   return finish(errors, () => ({
@@ -110,7 +110,7 @@ export function parseLigacaoRecebida(body: unknown): Resultado<LigacaoRecebida> 
   }));
 }
 
-// ── Conclusão pelo atendente ──────────────────────────────────────────────────
+// ── Completion by the agent ───────────────────────────────────────────────────
 
 export type Conclusao = { projectId: string; descricao: string; contact: CadastroDoEncerramento | null };
 
@@ -131,14 +131,14 @@ export function parseConclusao(body: unknown, contexto: { hasContato: boolean })
 
   const errors = [
     isUuid(b.project_id) ? null : erro("project_id", "Escolha o sistema."),
-    descricao ? null : erro("descricao", "Descreva o que o cliente pediu."),
-    contexto.hasContato || contact ? null : erro("contact", "Escolha ou cadastre quem ligou."),
+    descricao ? null : erro("descricao", "Describe what the customer asked for."),
+    contexto.hasContato || contact ? null : erro("contact", "Choose or register who called."),
   ].filter((e): e is CampoComErro => e !== null);
 
   return finish(errors, () => ({ projectId: b.project_id as string, descricao: descricao!, contact }));
 }
 
-// ── Vínculo do chamado ────────────────────────────────────────────────────────
+// ── Ticket link ───────────────────────────────────────────────────────────────
 
 export const CHAMADO_KIND = { ISSUE: "issue", INTAKE: "intake" } as const;
 export type ChamadoKind = (typeof CHAMADO_KIND)[keyof typeof CHAMADO_KIND];
@@ -149,8 +149,8 @@ export type ChamadoVinculado = { kind: ChamadoKind; issueId: string };
 export function parseChamado(body: unknown): Resultado<ChamadoVinculado> {
   const b = asCorpo(body);
   const errors = [
-    CHAMADO_KINDS.has(String(b.kind)) ? null : erro("kind", "Tipo de chamado inválido."),
-    isUuid(b.issue_id) ? null : erro("issue_id", "Chamado inválido."),
+    CHAMADO_KINDS.has(String(b.kind)) ? null : erro("kind", "Invalid ticket type."),
+    isUuid(b.issue_id) ? null : erro("issue_id", "Invalid ticket."),
   ].filter((e): e is CampoComErro => e !== null);
   return finish(errors, () => ({ kind: b.kind as ChamadoKind, issueId: b.issue_id as string }));
 }
@@ -161,7 +161,7 @@ export type Ramal = { extension: string; userId: string };
 
 export function parseRamais(body: unknown, atendentes: ReadonlySet<string>): Resultado<Ramal[]> {
   const lista = asCorpo(body).ramais;
-  if (!Array.isArray(lista)) return { ok: false, errors: [erro("ramais", "Envie a lista de ramais.")] };
+  if (!Array.isArray(lista)) return { ok: false, errors: [erro("ramais", "Send the list of extensions.")] };
 
   const ramais = lista.map((item) => {
     const r = asCorpo(item);
@@ -174,7 +174,7 @@ export function parseRamais(body: unknown, atendentes: ReadonlySet<string>): Res
     return [
       extension ? null : erro(`ramais[${i}].extension`, "Informe o ramal."),
       extension && repetido ? erro(`ramais[${i}].extension`, "Ramal repetido.") : null,
-      atendentes.has(userId) ? null : erro(`ramais[${i}].user_id`, "Escolha alguém que atende no chat."),
+      atendentes.has(userId) ? null : erro(`ramais[${i}].user_id`, "Choose someone who serves in the chat."),
     ].filter((e): e is CampoComErro => e !== null);
   });
 

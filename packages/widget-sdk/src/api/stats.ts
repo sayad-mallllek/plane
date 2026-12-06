@@ -2,14 +2,14 @@ import { sdkFetch } from "../http";
 import type { StatsOverview, EntityStats, PeriodFilters, PeriodStats } from "../types";
 
 /**
- * Totais e estatísticas do espaço.
+ * Totals and statistics of the space.
  * @permission stats.read
  */
 export const statsApi = {
   /**
-   * Visão geral: chamados abertos e fechados, solicitações e ações.
-   * @param filters Espaço da consulta.
-   * @returns Os totais do espaço.
+   * Overview: open and closed tickets, requests and actions.
+   * @param filters Query space.
+   * @returns The totals of the space.
    * @example
    * const { worker_items_open } = await statsApi.overview();
    */
@@ -18,9 +18,9 @@ export const statsApi = {
   },
 
   /**
-   * Totais de chamados de uma entidade.
-   * @param entityId Id da entidade.
-   * @returns Os totais da entidade.
+   * Ticket totals of an entity.
+   * @param entityId Entity id.
+   * @returns The totals of the entity.
    * @example
    * const { open } = await statsApi.byEntity(entidadeId);
    */
@@ -29,9 +29,9 @@ export const statsApi = {
   },
 
   /**
-   * Chamados criados e concluídos num período. `start_date` e `end_date` são obrigatórios.
-   * @param params Período (AAAA-MM-DD) e, opcionalmente, o espaço.
-   * @returns O movimento do período.
+   * Tickets created and completed in a period. `start_date` and `end_date` are required.
+   * @param params Period (YYYY-MM-DD) and, optionally, the space.
+   * @returns The activity of the period.
    * @example
    * const mes = await statsApi.period({ start_date: "2026-10-01", end_date: "2026-10-31" });
    */

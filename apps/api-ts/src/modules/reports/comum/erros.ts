@@ -1,4 +1,4 @@
-/** Erros tipados dos relatórios: o `errorHandler` da API lê o `status`. */
+/** Typed report errors: the API `errorHandler` reads `status`. */
 export class RelatorioError extends Error {
   constructor(
     message: string,
@@ -15,7 +15,7 @@ export class ParametroDoRelatorioInvalidoError extends RelatorioError {
   }
 }
 
-/** Valida um parâmetro de lista fechada; ausente vale o padrão. */
+/** Validates a closed-list parameter; absent means the default. */
 export function requireOpcao<T extends string>(valor: unknown, opcoes: readonly T[], padrao: T, mensagem: string): T {
   if (valor === undefined || valor === null || valor === "") return padrao;
   if (opcoes.includes(valor as T)) return valor as T;

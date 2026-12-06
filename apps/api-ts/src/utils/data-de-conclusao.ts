@@ -1,24 +1,24 @@
 /**
- * Data de conclusão do chamado (`issues.completed_at`).
+ * Ticket completion date (`issues.completed_at`).
  *
- * Quem GRAVA é o banco: o gatilho `issues_sync_completed_at` (migração
- * 20260923090000_data_de_conclusao) preenche a data quando o chamado entra numa
- * etapa do grupo `completed` e limpa quando sai, em qualquer caminho (PATCH,
- * edição em massa, triagem, solicitação, criação, rascunho, importação). Mesma
- * regra do Plane original (`Issue._sync_completed_at`): cancelado não é
- * conclusão. Data informada na própria gravação (importador do SAC) é mantida.
+ * The database WRITES it: the trigger `issues_sync_completed_at` (migration
+ * 20260923090000_data_de_conclusao) fills the date when the ticket enters a
+ * stage of the `completed` group and clears it when it leaves, by any path (PATCH,
+ * bulk edit, triage, request, creation, draft, import). Same
+ * rule as the original Plane (`Issue._sync_completed_at`): cancelled is not
+ * completion. A date given in the write itself (SAC importer) is kept.
  *
- * Este módulo só expõe o backfill.
+ * This module only exposes the backfill.
  */
 import prisma from "@db";
 
 /**
- * Acerta os chamados gravados antes do gatilho. Idempotente: a segunda chamada
- * devolve 0. Roda na migração e fica disponível em scripts/backfill-completed-at.ts.
+ * Fixes the tickets written before the trigger. Idempotent: the second call
+ * returns 0. Runs in the migration and is available in scripts/backfill-completed-at.ts.
  *
- *  - concluído sem data: a última entrada na etapa atual pelo histórico; sem
- *    histórico (edição em massa antiga não registrava), o `updated_at`;
- *  - fora do grupo concluído com data: limpa (reaberto antes do gatilho).
+ *  - completed without a date: the last entry into the current stage from the history; without
+ *    history (old bulk edits did not record it), the `updated_at`;
+ *  - outside the completed group with a date: cleared (reopened before the trigger).
  */
 export async function backfillDatasDeConclusao(): Promise<number> {
   const [linha] = await prisma.$queryRaw<{ acertados: number }[]>`SELECT backfill_issue_completed_at() AS acertados`;

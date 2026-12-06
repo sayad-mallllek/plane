@@ -12,8 +12,8 @@ const readDoNavegador = () =>
   readLarguraSalva(typeof window === "undefined" ? null : window.localStorage.getItem(CHAVE_DA_LARGURA));
 
 /**
- * Largura da lista de atendimentos e o arraste da alça. A largura é guardada no
- * navegador ao soltar o mouse.
+ * Width of the service list and the handle drag. The width is saved in the
+ * browser when the mouse is released.
  */
 export function useLarguraDaLista() {
   const [largura, setLargura] = useState(readDoNavegador);

@@ -1,10 +1,10 @@
 /**
- * Regras puras da tela do pós-atendimento. Os códigos são os do SAC e os mesmos
+ * Pure rules for the after-service follow-up screen. The codes are the service desk's and the same
  * da API (`pos-atendimento.codes.ts`); a API confere tudo de novo.
  */
 import type { TPosFiltros, TPosForm, TPosOrigem, TPosSituacao } from "@/components/pos-atendimento/types";
 
-/** Ações da matriz que a tela consulta com `can(...)`. */
+/** Matrix actions that the screen queries with `can(...)`. */
 export const POS_ACTIONS = {
   RECORD: "posatendimento.record",
   VERIFY: "posatendimento.verify",
@@ -16,12 +16,12 @@ type TOpcao = { value: string; label: string };
 export const EXPECTATIVA_OPTIONS: TOpcao[] = [
   { value: "4", label: "Sim" },
   { value: "3", label: "Parcialmente" },
-  { value: "2", label: "Não" },
-  { value: "1", label: "Não era o que precisava" },
+  { value: "2", label: "No" },
+  { value: "1", label: "Not what I needed" },
 ];
 
 export const CLASSIFICACAO_OPTIONS: TOpcao[] = [
-  { value: "3", label: "Ótimo" },
+  { value: "3", label: "Excellent" },
   { value: "2", label: "Bom" },
   { value: "1", label: "Ruim" },
 ];
@@ -29,7 +29,7 @@ export const CLASSIFICACAO_OPTIONS: TOpcao[] = [
 export const PROBLEMA_RESOLVIDO_OPTIONS: TOpcao[] = [
   { value: "sim", label: "Sim" },
   { value: "parcial", label: "Parcialmente" },
-  { value: "nao", label: "Não" },
+  { value: "nao", label: "No" },
 ];
 
 const MEIOS_DE_CONTATO: TOpcao[] = [
@@ -41,7 +41,7 @@ const MEIOS_DE_CONTATO: TOpcao[] = [
 
 const COMUNICADOR_INTERNO: TOpcao = { value: "6", label: "Comunicador interno" };
 
-/** No legado só a Qualidade registrava pelo comunicador interno; aqui, quem verifica. */
+/** In the legacy system only Quality recorded it through the internal messenger; here, whoever verifies. */
 export const getMeioContatoOptions = (canVerify: boolean): TOpcao[] =>
   canVerify ? [...MEIOS_DE_CONTATO, COMUNICADOR_INTERNO] : MEIOS_DE_CONTATO;
 
@@ -55,7 +55,7 @@ export const POS_FORM_VAZIO: TPosForm = {
 
 const toCodigo = (valor: string): number | null => (valor ? Number(valor) : null);
 
-/** Só a visita pergunta se o problema foi resolvido. */
+/** Only the visit asks whether the problem was resolved. */
 const EXTRA_POR_ORIGEM: Record<TPosOrigem, (form: TPosForm) => Record<string, unknown>> = {
   issue: () => ({}),
   visit: (form) => ({ problema_resolvido: form.problema_resolvido || null }),
@@ -70,8 +70,8 @@ export const buildPosPayload = (form: TPosForm, origem: TPosOrigem) => ({
 });
 
 export const SITUACAO_TABS: { key: TPosSituacao; label: string }[] = [
-  { key: "pending", label: "Pendentes de pós-atendimento" },
-  { key: "to_verify", label: "Pendentes de verificação" },
+  { key: "pending", label: "Pending follow-up" },
+  { key: "to_verify", label: "Pending verification" },
   { key: "verified", label: "Verificados" },
 ];
 
@@ -106,7 +106,7 @@ const FILTROS_DO_RELATORIO: (keyof TPosFiltros)[] = ["origem", "project_id", "en
 const pickPreenchidos = (filtros: TPosFiltros, chaves: (keyof TPosFiltros)[]): Record<string, string> =>
   Object.fromEntries(chaves.filter((chave) => !!filtros[chave]).map((chave) => [chave, String(filtros[chave])]));
 
-/** Cursor no formato da API (`limite:página:0`). */
+/** Cursor in the API format (`limit:page:0`). */
 export const buildPosFilaParams = (filtros: TPosFiltros, pagina: number, porPagina: number) => ({
   ...pickPreenchidos(filtros, FILTROS_DA_FILA),
   per_page: String(porPagina),
@@ -117,7 +117,7 @@ export const buildSatisfacaoParams = (filtros: TPosFiltros) => pickPreenchidos(f
 
 type TEtapa = { id: string; group: string; sequence: number };
 
-/** Etapa para onde "Concluir" leva: a primeira do grupo concluído (padrão: Concluído). */
+/** Stage that "Complete" leads to: the first of the completed group (default: Completed). */
 export const findCompletedStateId = (estados: TEtapa[]): string | null =>
   estados
     .filter((e) => e.group === "completed")
@@ -134,7 +134,7 @@ export const getAlvoLink = (slug: string, item: { origem: TPosOrigem; id: string
 
 const ENCERRADOS = new Set(["completed", "cancelled"]);
 
-/** O atalho só faz sentido enquanto o chamado ainda não foi encerrado. */
+/** The shortcut only makes sense while the ticket has not yet been closed. */
 export const isConcluirComPosVisivel = ({ stateGroup, canRecord }: { stateGroup?: string; canRecord: boolean }) =>
   canRecord && !!stateGroup && !ENCERRADOS.has(stateGroup);
 

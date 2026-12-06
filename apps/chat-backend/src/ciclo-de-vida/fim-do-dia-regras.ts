@@ -1,9 +1,9 @@
 /**
- * Fim do dia (`zapi/cron.php` do SAC): as conversas de WhatsApp que ficaram
- * abertas são encerradas com um aviso ao cliente.
+ * End of day (`zapi/cron.php` of the SAC): WhatsApp conversations that stayed
+ * open are closed with a notice to the customer.
  *
- * O horário de corte é o configurado; sem ele, o fim do expediente do dia. Tudo
- * no fuso da empresa: o container roda em UTC (ver src/presence.ts).
+ * The cutoff time is the configured one; without it, the end of the day's business hours. All
+ * in the company time zone: the container runs in UTC (see src/presence.ts).
  */
 
 type Janela = { weekday: number | string; start_time: string; end_time: string };
@@ -29,7 +29,7 @@ function readPartes(instante: Date, fuso: string): Partes {
     mes: Number(valor("month")),
     dia: Number(valor("day")),
     weekday: DIAS[valor("weekday")] ?? 0,
-    // "24" aparece à meia-noite em algumas plataformas com hour12:false.
+    // "24" appears at midnight on some platforms with hour12:false.
     hora: Number(valor("hour")) % 24,
     minuto: Number(valor("minute")),
   };
@@ -40,7 +40,7 @@ const toMinutos = (hhmm: string): number => {
   return (h || 0) * 60 + (m || 0);
 };
 
-/** Diferença entre o relógio do fuso e o UTC, naquele instante. */
+/** Difference between the time zone clock and UTC, at that instant. */
 function getDeslocamentoMs(instante: Date, fuso: string): number {
   const p = readPartes(instante, fuso);
   const comoUtc = Date.UTC(p.ano, p.mes - 1, p.dia, p.hora, p.minuto);
@@ -58,8 +58,8 @@ function findFimDoExpediente(expediente: Janela[], weekday: number): string | nu
 export type EntradaDoCorte = { agora: Date; fuso: string; horario: string | null; expediente: Janela[] };
 
 /**
- * O instante do corte de hoje, se ele já passou. Nulo quando ainda não é hora
- * ou quando o dia não tem expediente nem horário configurado.
+ * The instant of today's cutoff, if it has already passed. Null when it is not yet time
+ * or when the day has no business hours nor configured time.
  */
 export function buildCorteDoDia({ agora, fuso, horario, expediente }: EntradaDoCorte): Date | null {
   const local = readPartes(agora, fuso);

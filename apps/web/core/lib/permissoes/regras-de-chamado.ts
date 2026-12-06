@@ -1,24 +1,24 @@
 /**
- * Decisões de tela sobre o chamado que juntam mais de uma ação da matriz
- * (as mesmas chaves que o api-ts confere). Nada de nível fixo de papel aqui:
+ * Screen decisions about the ticket that combine more than one matrix action
+ * (the same keys api-ts checks). No fixed role level here:
  * `can` vem de `useMyWorkspaceActions(slug)`.
  */
 type TCan = (action: string) => boolean;
 
-/** Editar chamados no quadro, na lista, no detalhe: quem edita qualquer um ou os próprios. */
+/** Edit tickets on the board, list, detail: whoever edits any, or their own. */
 export const isIssueEditAllowed = (can: TCan): boolean => can("issue.edit.all") || can("issue.edit.own");
 
-/** Excluir: quem exclui qualquer chamado, ou quem abriu este e exclui os próprios. */
+/** Delete: whoever deletes any ticket, or whoever opened this one and deletes their own. */
 export const isIssueDeleteAllowed = (can: TCan, isCreator: boolean): boolean =>
   can("issue.delete.all") || (isCreator && can("issue.delete.own"));
 
-/** Quem abre pedido de chamado mas não cria chamado (o atalho "novo" vira "nova solicitação"). */
+/** Whoever opens ticket requests but does not create tickets (the "new" shortcut becomes "new request"). */
 export const isIntakeOnlyOperator = (can: TCan): boolean => can("intake.create") && !can("issue.create");
 
 /**
- * Quem só abre pedidos vê o modal de SOLICITAÇÃO em TODO botão ou atalho de
- * criar (barra lateral, triagem do sistema, estados vazios, tecla C), nunca o
- * de chamado. Editar um chamado existente não entra nessa troca.
+ * Whoever only opens requests sees the REQUEST modal on EVERY create
+ * button or shortcut (sidebar, system triage, empty states, C key), never the
+ * ticket one. Editing an existing ticket is not part of this switch.
  */
 export const isSolicitacaoNoLugarDoChamado = (can: TCan, isEdicao: boolean): boolean =>
   !isEdicao && isIntakeOnlyOperator(can);

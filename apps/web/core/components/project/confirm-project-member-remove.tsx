@@ -61,20 +61,20 @@ export const ConfirmProjectMemberRemove = observer(function ConfirmProjectMember
           </div>
           <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
             <h3 className="text-16 leading-6 font-medium text-primary">
-              {isCurrentUser ? "Sair do projeto?" : `Remover ${data?.display_name}?`}
+              {isCurrentUser ? "Leave project?" : `Remove ${data?.display_name}?`}
             </h3>
             <div className="mt-2">
               <p className="text-13 text-secondary">
                 {isCurrentUser ? (
                   <>
-                    Tem certeza de que deseja sair do projeto{" "}
-                    <span className="font-bold">{currentProjectDetails?.name}</span>? Você poderá entrar novamente se for
-                    convidado ou se o projeto for público.
+                    Are you sure you want to leave the project{" "}
+                    <span className="font-bold">{currentProjectDetails?.name}</span>? You can join again if you are
+                    invited or if the project is public.
                   </>
                 ) : (
                   <>
-                    Tem certeza de que deseja remover o membro <span className="font-bold">{data?.display_name}</span>?
-                    Ele não terá mais acesso a este projeto. Esta ação não pode ser desfeita.
+                    Are you sure you want to remove the member <span className="font-bold">{data?.display_name}</span>?
+                    They will no longer have access to this project. This action cannot be undone.
                   </>
                 )}
               </p>
@@ -84,10 +84,10 @@ export const ConfirmProjectMemberRemove = observer(function ConfirmProjectMember
       </div>
       <div className="flex justify-end gap-2 p-4 sm:px-6">
         <Button variant="secondary" size="lg" onClick={handleClose}>
-          Cancelar
+          Cancel
         </Button>
         <Button variant="error-fill" size="lg" tabIndex={1} onClick={handleDeletion} loading={isDeleteLoading}>
-          {isCurrentUser ? (isDeleteLoading ? "Saindo..." : "Sair") : isDeleteLoading ? "Removendo..." : "Remover"}
+          {isCurrentUser ? (isDeleteLoading ? "Leaving..." : "Leave") : isDeleteLoading ? "Removing..." : "Remove"}
         </Button>
       </div>
     </ModalCore>

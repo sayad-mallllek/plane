@@ -1,11 +1,11 @@
 /**
- * O caminho ÚNICO de encerramento de uma conversa: atendente, cliente, robô,
- * inatividade, pausa vencida e fim do dia passam todos por aqui.
+ * The SINGLE closing path for a conversation: agent, customer, bot,
+ * inactivity, expired pause and end of day all go through here.
  *
- * Antes cada um tinha a própria cópia (index.ts, timers.ts, bot/engine.ts) e
- * nenhuma dizia COMO a conversa terminou, então o relatório de abandono não
- * tinha de onde ler. Aqui a causa vira `end_kind` e, quando o cliente foi
- * embora, o tipo de abandono do SAC (`abandon_type`).
+ * Before, each had its own copy (index.ts, timers.ts, bot/engine.ts) and
+ * none said HOW the conversation ended, so the abandonment report had
+ * nowhere to read from. Here the cause becomes `end_kind` and, when the customer
+ * left, the SAC abandonment type (`abandon_type`).
  */
 
 import prisma from "@db";
@@ -21,7 +21,7 @@ export type Encerramento = {
   sessionId: string;
   causa: CausaDoFim;
   closedById?: string | null;
-  /** Texto enviado ao cliente; `{protocol}` é trocado pelo protocolo. Padrão: a mensagem configurada. */
+  /** Text sent to the customer; `{protocol}` is replaced by the protocol. Default: the configured message. */
   mensagem?: string | null;
 };
 
@@ -41,9 +41,9 @@ export async function closeAtendimento({ sessionId, causa, closedById = null, me
     status: antes.status,
     hasAttendantMessage: Boolean(antes.lastAttendantMessageAt),
   });
-  // `updateMany` com o status na condição: dois encerramentos simultâneos (o
-  // timer e o atendente no mesmo minuto) não mandam duas despedidas. E não lança
-  // quando a sessão sumiu no meio do caminho (P2025 derrubava o processo).
+  // `updateMany` with the status in the condition: two simultaneous closings (the
+  // timer and the agent in the same minute) do not send two farewells. And it does not throw
+  // when the session disappeared midway (P2025 used to take down the process).
   const alteradas = await prisma.chatSession.updateMany({
     where: { id: sessionId, status: { not: "closed" } },
     data: {

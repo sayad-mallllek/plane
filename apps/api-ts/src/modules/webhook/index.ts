@@ -24,7 +24,7 @@ export const webhookModule = new Elysia({ prefix: "/workspaces/:slug/webhooks" }
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.INTEGRATION_MANAGE);
     const b = body as any;
-    if (!b.url) { set.status = 400; return { detail: "A URL é obrigatória." }; }
+    if (!b.url) { set.status = 400; return { detail: "URL is required." }; }
 
     const webhook = await prisma.webhook.create({
       data: {

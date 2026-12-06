@@ -44,7 +44,7 @@ export const ArchivedIssueQuickActions = observer(function ArchivedIssueQuickAct
   const {issuesFilter} = useIssues(EIssuesStoreType.ARCHIVED);
   // derived values
   const activeLayout = `${issuesFilter.issueFilters?.displayFilters?.layout} layout`;
-  // auth: restaurar confere issue.edit.* (a rota de arquivo); excluir, issue.delete.* (dono ou todos).
+  // auth: restore checks issue.edit.* (the archive route); delete checks issue.delete.* (owner or all).
   const canInIssueProject = (action: string) => canInProject(action, issue.project_id ?? undefined);
   const isEditingAllowed = isIssueEditAllowed(canInIssueProject) && !readOnly;
   const isRestoringAllowed = handleRestore && isIssueEditAllowed(canInIssueProject);

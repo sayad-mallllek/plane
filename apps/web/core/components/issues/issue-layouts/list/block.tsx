@@ -189,7 +189,7 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
         className={cn(
           "group/list-block relative flex min-h-11 flex-col gap-3 bg-layer-transparent py-3 text-13 transition-colors hover:bg-layer-transparent-hover",
           {
-            // Cliente parado ou devolvido à Qualidade: a linha se destaca, como o card no quadro.
+            // Stalled client or returned to Quality: the row stands out, like the card on the board.
             "rounded-sm border-2 border-priority-urgent": isChamadoEmDestaque(issue),
             "border-accent-strong": getIsIssuePeeked(issue.id) && peekIssue?.nestingLevel === nestingLevel,
             "border-strong-1": isIssueActive,
@@ -204,10 +204,10 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
           if (!isDraggingAllowed) {
             setToast({
               type: TOAST_TYPE.WARNING,
-              title: "Não é possível mover o chamado",
+              title: "Cannot move the ticket",
               message: !canEditIssueProperties
-                ? "Você não tem permissão para mover este chamado"
-                : "Arrastar e soltar está desativado para o agrupamento atual",
+                ? "You do not have permission to move this ticket"
+                : "Drag and drop is disabled for the current grouping",
             });
           }
         }}

@@ -1,16 +1,16 @@
-// Setor do SAC legado → função do modelo novo de permissões.
+// Legacy service desk department → role of the new permissions model.
 //
-// O importador (`scripts/migrate-sac.ts`, fora do git por ser da implantação)
-// usa estas regras; `scripts/fix-papeis-legado.ts` corrige bases já migradas.
-// Mantidas aqui, versionadas e testadas, para que a regra exista num lugar só.
+// The importer (`scripts/migrate-sac.ts`, outside git because it belongs to the deployment)
+// uses these rules; `scripts/fix-papeis-legado.ts` fixes databases already migrated.
+// Kept here, versioned and tested, so the rule exists in one place only.
 //
-// Sem `@db`: recebe o client, como `seedWorkflowRoles`, para rodar em script.
+// No `@db`: it receives the client, like `seedWorkflowRoles`, to run in a script.
 import { DEFAULT_ROLES, type SystemRoleKey } from "@utils/permissions";
 
 /**
- * O importador antigo gravava 10 como "membro" para financeiro, comercial e os
- * vínculos usuário-sistema. Não existe função de nível 10: a pessoa caía na
- * Qualidade (8) pelo arredondamento de `defaultRoleForLevel`.
+ * The old importer stored 10 as "member" for finance, sales and the
+ * user-system links. There is no level-10 role: the person fell into
+ * Quality (8) through the rounding of `defaultRoleForLevel`.
  */
 export const NIVEL_INVALIDO_LEGADO = 10;
 
@@ -24,10 +24,10 @@ const normalize = (setor: string | null | undefined): string =>
     .trim();
 
 /**
- * Setor de campo: representante, consultor e técnico. No legado viam chamados,
- * chat e (técnico) visitas, mas ficavam fora da lista de setores internos e
- * entravam INATIVOS. "Suporte Técnico" não é campo: são os contatos técnicos das
- * prefeituras (205 contas de gmail, hotmail, terra, bol).
+ * Field department: representative, consultant and technician. In the legacy system they saw tickets,
+ * chat and (technician) visits, but stayed out of the list of internal departments and
+ * came in INACTIVE. "Suporte Técnico" is not field: it is the technical contacts of the
+ * city halls (205 accounts from gmail, hotmail, terra, bol).
  */
 export function isSetorDeCampo(setor: string | null | undefined): boolean {
   const s = normalize(setor);
@@ -52,10 +52,10 @@ const SETORES_INTERNOS = [
 ];
 
 /**
- * Quem da migração entra ATIVO. Equipe interna precisa do e-mail corporativo (o
- * rótulo de setor sozinho deixava entrar os contatos das prefeituras). Setor de
- * campo entra com o e-mail que tiver: representante e consultor costumam ter
- * e-mail próprio, e recebem a função mais restrita (ver `resolveNivelDoSetor`).
+ * Who from the migration comes in ACTIVE. Internal staff needs the corporate email (the
+ * department label alone let the city halls' contacts in). Field departments
+ * come in with whatever email they have: representatives and consultants usually have their own
+ * email, and they get the most restricted role (see `resolveNivelDoSetor`).
  */
 export function isContaDaCasa(
   setor: string | null | undefined,
@@ -75,14 +75,14 @@ const has =
   (s: string) =>
     termos.some((t) => s.includes(t));
 
-// A ordem importa: campo antes de TI ("tecnico" não é TI), gestão antes de
-// qualidade ("gestao de qualidade" é Qualidade, "gestao de projetos" é Gestor).
+// Order matters: field before IT ("tecnico" is not IT), management before
+// quality ("gestao de qualidade" is Quality, "gestao de projetos" is Manager).
 const REGRAS: RegraDeSetor[] = [
-  // Técnico faz visita: Atendimento é a função mais restrita que registra
-  // visita, abre pedido e atende o chat.
+  // Technician does visits: Support is the most restricted role that records
+  // visits, opens requests and handles the chat.
   { match: (s) => isSetorDeCampo(s) && s.includes("tecnico"), papel: "atendimento" },
-  // Representante e consultor só acompanham os chamados. PENDENTE: restringir
-  // às entidades de cada um (o legado filtrava por carteira).
+  // Representative and consultant only follow the tickets. PENDING: restrict
+  // to each one's entities (the legacy system filtered by portfolio).
   { match: isSetorDeCampo, papel: "guest" },
   { match: has("gestao de proj", "projetos", "gestor"), papel: "gestor_projeto" },
   { match: has("qualidade", "quality"), papel: "qualidade" },
@@ -92,9 +92,9 @@ const REGRAS: RegraDeSetor[] = [
 ];
 
 /**
- * Nível (função) de uma conta pelo setor do SAC. Setor sem regra (financeiro,
- * comercial, RH…) vira Atendimento: abre pedido, comenta e atende, sem criar
- * nem mover chamado. Era 10, que não existe.
+ * Level (role) of an account by the SAC department. A department with no rule (finance,
+ * sales, HR…) becomes Support: opens requests, comments and handles, without creating
+ * or moving tickets. It was 10, which does not exist.
  */
 export function resolveNivelDoSetor(setor: string | null | undefined): number {
   const s = normalize(setor);
@@ -109,14 +109,14 @@ type Db = {
 };
 
 /**
- * Corrige associações gravadas com o nível 10 (inexistente) numa base já migrada.
+ * Fixes memberships stored with level 10 (nonexistent) in an already migrated database.
  *
- * Espaço: 10 vira Atendimento (era o "membro" do financeiro/comercial).
- * Sistema: o vínculo 10 foi criado pelo passo "usuário x sistema" do importador
- * para QUALQUER setor, então a pessoa recebe o maior nível válido que já tem nos
- * outros sistemas (é assim que um Gestor, limitado a 15 no espaço, recupera o 18);
- * sem nenhum, o nível do espaço. A função (`workflowRoleId`) acompanha o nível.
- * Idempotente: só toca o que ainda está em 10.
+ * Workspace: 10 becomes Support (it was the "member" of finance/sales).
+ * System: the link 10 was created by the importer's "user x system" step
+ * for ANY department, so the person gets the highest valid level they already have in the
+ * other systems (that is how a Manager, limited to 15 in the workspace, recovers 18);
+ * with none, the workspace level. The role (`workflowRoleId`) follows the level.
+ * Idempotent: only touches what is still at 10.
  */
 export async function fixNiveisLegado(
   db: Db,

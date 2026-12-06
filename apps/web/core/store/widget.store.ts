@@ -6,7 +6,7 @@ export class WidgetStore {
   isLoading = false;
   isUploading = false;
   error: string | null = null;
-  /** Aba da tela de administração: os globais ou os privados de usuários. */
+  /** Admin screen tab: the global ones or users' private ones. */
   escopo: TEscopoDaListagem = "global";
 
   constructor() {
@@ -29,7 +29,7 @@ export class WidgetStore {
       });
     } catch (e: any) {
       runInAction(() => {
-        this.error = e?.response?.data?.detail ?? "Não foi possível carregar os widgets.";
+        this.error = e?.response?.data?.detail ?? "Could not load the widgets.";
         this.isLoading = false;
       });
     }
@@ -47,7 +47,7 @@ export class WidgetStore {
       return widget;
     } catch (e: any) {
       runInAction(() => {
-        this.error = e?.response?.data?.detail ?? "Não foi possível enviar o widget.";
+        this.error = e?.response?.data?.detail ?? "Could not upload the widget.";
         this.isUploading = false;
       });
       throw e;
@@ -68,7 +68,7 @@ export class WidgetStore {
     });
   }
 
-  /** O widget de usuário vira global e sai da aba "De usuários". */
+  /** The user widget becomes global and leaves the "De usuários" tab. */
   async makeWidgetGlobal(id: string) {
     await widgetService.makeGlobal(id);
     runInAction(() => {

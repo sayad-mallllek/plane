@@ -1,186 +1,186 @@
-# Widget Marketplace — Plano de Implementação
+# Widget Marketplace — Implementation Plan
 
-> Arquivo sincronizado com o rastreamento interno do assistente.
-> Cada etapa deve ser marcada com `[x]` ao ser concluída.
+> File synchronized with the assistant's internal tracking.
+> Each step must be marked with `[x]` when completed.
 
 ---
 
-## Fase 1 — Backend: Banco de Dados e Módulo Core
+## Phase 1 — Backend: Database and Core Module
 
 ### 1.1 Prisma Schema
 
-- [x] **1.1.1** Adicionar model `Widget` ao `schema.prisma`
-  - Campos: `id`, `name`, `description`, `version`, `author`, `entryFile`, `manifest` (Json), `permissions` (String[]), `status` (enum), `storageKey`, `createdById`, `createdAt`, `updatedAt`, `deletedAt`
+- [x] **1.1.1** Add the `Widget` model to `schema.prisma`
+  - Fields: `id`, `name`, `description`, `version`, `author`, `entryFile`, `manifest` (Json), `permissions` (String[]), `status` (enum), `storageKey`, `createdById`, `createdAt`, `updatedAt`, `deletedAt`
   - Enum `WidgetStatus`: `ACTIVE`, `INACTIVE`, `PENDING_APPROVAL`, `ARCHIVED`
-  - Relação com `User` (createdBy)
-- [x] **1.1.2** Adicionar model `WidgetVersion` ao `schema.prisma`
-  - Campos: `id`, `widgetId`, `version`, `storageKey`, `manifest` (Json), `changelog`, `createdAt`
-  - Relação com `Widget`
-- [x] **1.1.3** Executar `bunx prisma migrate dev` e gerar client
+  - Relation to `User` (createdBy)
+- [x] **1.1.2** Add the `WidgetVersion` model to `schema.prisma`
+  - Fields: `id`, `widgetId`, `version`, `storageKey`, `manifest` (Json), `changelog`, `createdAt`
+  - Relation to `Widget`
+- [x] **1.1.3** Run `bunx prisma migrate dev` and generate the client
 
 ---
 
-### 1.2 Módulo Widget — Armazenamento de Assets
+### 1.2 Widget Module — Asset Storage
 
-- [x] **1.2.1** Criar utilitário `widget-storage.ts` em `apps/api-ts/src/utils/`
-  - Suporte a storage local (disco), MinIO e S3 via variável de ambiente `WIDGET_STORAGE_DRIVER`
-  - Interface comum: `put(key, buffer)`, `get(key)`, `delete(key)`, `getUrl(key)`
-- [x] **1.2.2** Criar utilitário `widget-zip.ts` em `apps/api-ts/src/utils/`
-  - `extractZip(buffer)` → retorna `{ manifest, entryBuffer }`
-  - Validar presença de `manifest.json` e do arquivo entry
-  - Validar tamanho máximo do ZIP (env `WIDGET_MAX_ZIP_SIZE`, padrão 10 MB)
-  - Validar tamanho máximo do bundle JS (env `WIDGET_MAX_BUNDLE_SIZE`, padrão 5 MB)
-- [x] **1.2.3** Criar utilitário `widget-manifest.ts` em `apps/api-ts/src/utils/`
-  - Validar campos obrigatórios: `name`, `version`, `author`, `entry`, `permissions`
-  - Validar formato de versão semver (`major.minor.patch`)
-  - Validar que permissões pertencem à lista branca definida
-
----
-
-### 1.3 Módulo Widget — Endpoints CRUD
-
-- [x] **1.3.1** Criar `apps/api-ts/src/modules/widget/index.ts`
-- [x] **1.3.2** `POST /api/v1/widgets/` — Upload de widget (multipart ZIP)
-  - Autenticação: requer admin da instância
-  - Fluxo: extrair ZIP → validar manifest → armazenar assets → criar `Widget` + `WidgetVersion` no banco
-  - Status inicial: `PENDING_APPROVAL`
-  - Retorno: registro `Widget` serializado
-- [x] **1.3.3** `GET /api/v1/widgets/` — Listagem com filtros
-  - Filtros: `name`, `author`, `status`, `version` (query params)
-  - Paginação cursor-based (padrão da plataforma)
-- [x] **1.3.4** `GET /api/v1/widgets/:id` — Buscar widget por ID
-- [x] **1.3.5** `PUT /api/v1/widgets/:id` — Atualizar metadados (name, description)
-  - Não permite alterar `version`, `entryFile`, `manifest` via este endpoint
-- [x] **1.3.6** `POST /api/v1/widgets/:id/activate` — Alterar status para `ACTIVE`
-- [x] **1.3.7** `POST /api/v1/widgets/:id/deactivate` — Alterar status para `INACTIVE`
-- [x] **1.3.8** `DELETE /api/v1/widgets/:id` — Remoção lógica (soft delete via `deletedAt`)
-- [x] **1.3.9** `GET /api/v1/widgets/:id/assets/*` — Servir arquivos do widget (bundle JS)
-  - Verificar que widget está `ACTIVE`
-  - Fazer proxy / stream do arquivo do storage
-  - Cache headers adequados (`Cache-Control`, `ETag`)
-- [x] **1.3.10** Registrar módulo no `apps/api-ts/src/index.ts`
+- [x] **1.2.1** Create the `widget-storage.ts` utility in `apps/api-ts/src/utils/`
+  - Support for local storage (disk), MinIO and S3 via the `WIDGET_STORAGE_DRIVER` environment variable
+  - Common interface: `put(key, buffer)`, `get(key)`, `delete(key)`, `getUrl(key)`
+- [x] **1.2.2** Create the `widget-zip.ts` utility in `apps/api-ts/src/utils/`
+  - `extractZip(buffer)` → returns `{ manifest, entryBuffer }`
+  - Validate the presence of `manifest.json` and the entry file
+  - Validate the maximum ZIP size (env `WIDGET_MAX_ZIP_SIZE`, default 10 MB)
+  - Validate the maximum JS bundle size (env `WIDGET_MAX_BUNDLE_SIZE`, default 5 MB)
+- [x] **1.2.3** Create the `widget-manifest.ts` utility in `apps/api-ts/src/utils/`
+  - Validate required fields: `name`, `version`, `author`, `entry`, `permissions`
+  - Validate the semver version format (`major.minor.patch`)
+  - Validate that permissions belong to the defined allowlist
 
 ---
 
-## Fase 2 — Backend: Gateway do SDK
+### 1.3 Widget Module — CRUD Endpoints
 
-> Os widgets nunca acessam APIs internas diretamente. Todo tráfego passa pelo gateway `/api/widget-sdk/`.
+- [x] **1.3.1** Create `apps/api-ts/src/modules/widget/index.ts`
+- [x] **1.3.2** `POST /api/v1/widgets/` — Widget upload (multipart ZIP)
+  - Authentication: requires an instance admin
+  - Flow: extract ZIP → validate manifest → store assets → create `Widget` + `WidgetVersion` in the database
+  - Initial status: `PENDING_APPROVAL`
+  - Returns: serialized `Widget` record
+- [x] **1.3.3** `GET /api/v1/widgets/` — Listing with filters
+  - Filters: `name`, `author`, `status`, `version` (query params)
+  - Cursor-based pagination (platform standard)
+- [x] **1.3.4** `GET /api/v1/widgets/:id` — Get widget by ID
+- [x] **1.3.5** `PUT /api/v1/widgets/:id` — Update metadata (name, description)
+  - Does not allow changing `version`, `entryFile`, `manifest` through this endpoint
+- [x] **1.3.6** `POST /api/v1/widgets/:id/activate` — Change status to `ACTIVE`
+- [x] **1.3.7** `POST /api/v1/widgets/:id/deactivate` — Change status to `INACTIVE`
+- [x] **1.3.8** `DELETE /api/v1/widgets/:id` — Logical removal (soft delete via `deletedAt`)
+- [x] **1.3.9** `GET /api/v1/widgets/:id/assets/*` — Serve the widget files (JS bundle)
+  - Check that the widget is `ACTIVE`
+  - Proxy / stream the file from storage
+  - Appropriate cache headers (`Cache-Control`, `ETag`)
+- [x] **1.3.10** Register the module in `apps/api-ts/src/index.ts`
 
-### 2.1 Módulo Gateway
+---
 
-- [x] **2.1.1** Criar `apps/api-ts/src/modules/widget-sdk-gateway/index.ts`
-- [x] **2.1.2** Middleware de autenticação do gateway: valida que requisição vem de um widget ativo (header `X-Widget-Id`)
-- [x] **2.1.3** Middleware de autorização: valida que a permissão solicitada consta no manifest do widget
+## Phase 2 — Backend: SDK Gateway
+
+> Widgets never access internal APIs directly. All traffic goes through the `/api/widget-sdk/` gateway.
+
+### 2.1 Gateway Module
+
+- [x] **2.1.1** Create `apps/api-ts/src/modules/widget-sdk-gateway/index.ts`
+- [x] **2.1.2** Gateway authentication middleware: validates that the request comes from an active widget (header `X-Widget-Id`)
+- [x] **2.1.3** Authorization middleware: validates that the requested permission is in the widget's manifest
 
 ---
 
 ### 2.2 WorkerItems API
 
-- [x] **2.2.1** `GET /api/widget-sdk/worker-items` — Listar (pass-through para módulo work-item com escopo workspace)
+- [x] **2.2.1** `GET /api/widget-sdk/worker-items` — List (pass-through to the work-item module, workspace-scoped)
   - Params: `page`, `limit`, `search`, `entityId`, `status`, `assigneeId`
-  - Retorno: `{ data, page, total, totalPages }`
-- [x] **2.2.2** `GET /api/widget-sdk/worker-items/:id` — Buscar por ID
-- [x] **2.2.3** `GET /api/widget-sdk/worker-items/stats` — Estatísticas agregadas
+  - Returns: `{ data, page, total, totalPages }`
+- [x] **2.2.2** `GET /api/widget-sdk/worker-items/:id` — Get by ID
+- [x] **2.2.3** `GET /api/widget-sdk/worker-items/stats` — Aggregated statistics
 
 ---
 
 ### 2.3 Intakes API
 
-- [x] **2.3.1** `GET /api/widget-sdk/intakes` — Listar (filtros equivalentes ao intake module)
-- [x] **2.3.2** `GET /api/widget-sdk/intakes/:id` — Buscar por ID
-- [x] **2.3.3** `GET /api/widget-sdk/intakes/stats` — Estatísticas
+- [x] **2.3.1** `GET /api/widget-sdk/intakes` — List (filters equivalent to the intake module)
+- [x] **2.3.2** `GET /api/widget-sdk/intakes/:id` — Get by ID
+- [x] **2.3.3** `GET /api/widget-sdk/intakes/stats` — Statistics
 
 ---
 
 ### 2.4 Actions API
 
-- [x] **2.4.1** `GET /api/widget-sdk/actions` — Listar ações
-- [x] **2.4.2** `GET /api/widget-sdk/actions/:id` — Buscar por ID
-- [x] **2.4.3** `GET /api/widget-sdk/actions/stats` — Estatísticas
+- [x] **2.4.1** `GET /api/widget-sdk/actions` — List actions
+- [x] **2.4.2** `GET /api/widget-sdk/actions/:id` — Get by ID
+- [x] **2.4.3** `GET /api/widget-sdk/actions/stats` — Statistics
 
 ---
 
 ### 2.5 Stats API
 
-- [x] **2.5.1** `GET /api/widget-sdk/stats/overview` — Visão geral (`workerItemsTotal`, `workerItemsOpen`, `workerItemsClosed`, `intakesTotal`, `actionsTotal`)
-- [x] **2.5.2** `GET /api/widget-sdk/stats/entity/:entityId` — Estatísticas por entidade
-- [x] **2.5.3** `GET /api/widget-sdk/stats/period` — Estatísticas por período (`startDate`, `endDate`)
+- [x] **2.5.1** `GET /api/widget-sdk/stats/overview` — Overview (`workerItemsTotal`, `workerItemsOpen`, `workerItemsClosed`, `intakesTotal`, `actionsTotal`)
+- [x] **2.5.2** `GET /api/widget-sdk/stats/entity/:entityId` — Statistics per entity
+- [x] **2.5.3** `GET /api/widget-sdk/stats/period` — Statistics per period (`startDate`, `endDate`)
 
 ---
 
 ### 2.6 Users API
 
-- [x] **2.6.1** `GET /api/widget-sdk/users/me` — Usuário atual
-- [x] **2.6.2** `GET /api/widget-sdk/users` — Listar usuários
-- [x] **2.6.3** `GET /api/widget-sdk/users/:id` — Buscar por ID
+- [x] **2.6.1** `GET /api/widget-sdk/users/me` — Current user
+- [x] **2.6.2** `GET /api/widget-sdk/users` — List users
+- [x] **2.6.3** `GET /api/widget-sdk/users/:id` — Get by ID
 
 ---
 
 ### 2.7 Entities API
 
-- [x] **2.7.1** `GET /api/widget-sdk/entities` — Listar entidades
-- [x] **2.7.2** `GET /api/widget-sdk/entities/:id` — Buscar por ID
+- [x] **2.7.1** `GET /api/widget-sdk/entities` — List entities
+- [x] **2.7.2** `GET /api/widget-sdk/entities/:id` — Get by ID
 
 ---
 
 ### 2.8 OpenAPI
 
-- [x] **2.8.1** Configurar Elysia Swagger no módulo gateway
-- [x] **2.8.2** Adicionar schemas/tags a todos os endpoints do gateway
-- [x] **2.8.3** `GET /api/widget-sdk/docs` — Servir documentação OpenAPI interativa
+- [x] **2.8.1** Configure Elysia Swagger in the gateway module
+- [x] **2.8.2** Add schemas/tags to all gateway endpoints
+- [x] **2.8.3** `GET /api/widget-sdk/docs` — Serve the interactive OpenAPI documentation
 
 ---
 
-## Fase 3 — Frontend: Painel de Administração
+## Phase 3 — Frontend: Administration Panel
 
-- [x] **3.1** Criar rota `/settings/widgets/` em `apps/web/app/`
-- [x] **3.2** Criar componente `WidgetListPage` — tabela de widgets com status, ações (ativar, desativar, remover)
-- [x] **3.3** Criar componente `WidgetUploadModal` — drag-and-drop de ZIP com preview do manifest parseado
-- [x] **3.4** Criar componente `WidgetDetailPanel` — exibir detalhes, permissões, versões, histórico
-- [x] **3.5** Criar `WidgetService` em `apps/web/core/services/widget.service.ts`
-  - Métodos: `list`, `getById`, `upload`, `update`, `activate`, `deactivate`, `remove`
-- [x] **3.6** Criar MobX store `widget.store.ts` em `apps/web/core/store/`
-- [x] **3.7** Criar hooks `useWidgets` e `useWidget` em `apps/web/core/hooks/`
+- [x] **3.1** Create the `/settings/widgets/` route in `apps/web/app/`
+- [x] **3.2** Create the `WidgetListPage` component — table of widgets with status and actions (activate, deactivate, remove)
+- [x] **3.3** Create the `WidgetUploadModal` component — ZIP drag-and-drop with a preview of the parsed manifest
+- [x] **3.4** Create the `WidgetDetailPanel` component — show details, permissions, versions, history
+- [x] **3.5** Create `WidgetService` in `apps/web/core/services/widget.service.ts`
+  - Methods: `list`, `getById`, `upload`, `update`, `activate`, `deactivate`, `remove`
+- [x] **3.6** Create the MobX store `widget.store.ts` in `apps/web/core/store/`
+- [x] **3.7** Create the hooks `useWidgets` and `useWidget` in `apps/web/core/hooks/`
 
 ---
 
-## Fase 4 — Frontend: Loader Dinâmico de Widgets
+## Phase 4 — Frontend: Dynamic Widget Loader
 
-- [x] **4.1** Criar `WidgetRegistryService` em `apps/web/core/services/widget-registry.service.ts`
-  - `fetchWidget(id)` — busca metadata e URL do bundle
-  - `resolveAssetUrl(id, path)` — resolve URL de assets
-- [x] **4.2** Criar componente `DynamicWidget` em `apps/web/core/components/widgets/DynamicWidget.tsx`
+- [x] **4.1** Create `WidgetRegistryService` in `apps/web/core/services/widget-registry.service.ts`
+  - `fetchWidget(id)` — fetches metadata and the bundle URL
+  - `resolveAssetUrl(id, path)` — resolves asset URLs
+- [x] **4.2** Create the `DynamicWidget` component in `apps/web/core/components/widgets/DynamicWidget.tsx`
   - Props: `widgetId: string`, `props: Record<string, unknown>`
-  - Baixa bundle via `import(/* @vite-ignore */ url)`
-  - Renderiza componente exportado como `default`
-  - Exibe `<Skeleton />` durante carregamento
-  - Exibe `<WidgetErrorFallback />` em caso de erro
-- [x] **4.3** Criar componente `WidgetErrorFallback` com mensagem de erro amigável
-- [x] **4.4** Injetar `window.WidgetSDK` antes da execução do bundle (chamar `initializeSDK()` do pacote SDK)
+  - Downloads the bundle via `import(/* @vite-ignore */ url)`
+  - Renders the component exported as `default`
+  - Shows `<Skeleton />` while loading
+  - Shows `<WidgetErrorFallback />` on error
+- [x] **4.3** Create the `WidgetErrorFallback` component with a friendly error message
+- [x] **4.4** Inject `window.WidgetSDK` before the bundle runs (call `initializeSDK()` from the SDK package)
 
 ---
 
-## Fase 5 — SDK: Pacote `@empresa/widget-sdk`
+## Phase 5 — SDK: `@empresa/widget-sdk` Package
 
-### 5.1 Estrutura do Pacote
+### 5.1 Package Structure
 
-- [x] **5.1.1** Criar pacote `packages/widget-sdk/` no monorepo
-  - `package.json`, `tsconfig.json`, `vite.config.ts` (library mode, saída `dist/index.js` + `dist/index.d.ts`)
-  - Campos: `name: "@empresa/widget-sdk"`, `main`, `types`, `exports`
-- [x] **5.1.2** Configurar build para emitir tipagens completas (`tsc --emitDeclarationOnly`)
-- [x] **5.1.3** Adicionar à pipeline do turborepo (`turbo.json`)
-
----
-
-### 5.2 Core do SDK
-
-- [x] **5.2.1** Criar `src/sdk.ts` — classe `WidgetSDKClient` que recebe `baseUrl` e `widgetId`
-- [x] **5.2.2** Criar `src/http.ts` — cliente HTTP interno com interceptor de autenticação (envia `X-Widget-Id`)
-- [x] **5.2.3** Criar `src/init.ts` — função `initializeSDK({ baseUrl, widgetId })` que monta `window.WidgetSDK`
+- [x] **5.1.1** Create the `packages/widget-sdk/` package in the monorepo
+  - `package.json`, `tsconfig.json`, `vite.config.ts` (library mode, output `dist/index.js` + `dist/index.d.ts`)
+  - Fields: `name: "@empresa/widget-sdk"`, `main`, `types`, `exports`
+- [x] **5.1.2** Configure the build to emit complete typings (`tsc --emitDeclarationOnly`)
+- [x] **5.1.3** Add to the turborepo pipeline (`turbo.json`)
 
 ---
 
-### 5.3 APIs do SDK
+### 5.2 SDK Core
+
+- [x] **5.2.1** Create `src/sdk.ts` — `WidgetSDKClient` class that receives `baseUrl` and `widgetId`
+- [x] **5.2.2** Create `src/http.ts` — internal HTTP client with an authentication interceptor (sends `X-Widget-Id`)
+- [x] **5.2.3** Create `src/init.ts` — `initializeSDK({ baseUrl, widgetId })` function that builds `window.WidgetSDK`
+
+---
+
+### 5.3 SDK APIs
 
 - [x] **5.3.1** `src/api/worker-items.ts` — `find`, `findById`, `stats`
 - [x] **5.3.2** `src/api/intakes.ts` — `find`, `findById`, `stats`
@@ -188,9 +188,9 @@
 - [x] **5.3.4** `src/api/stats.ts` — `overview`, `byEntity`, `period`
 - [x] **5.3.5** `src/api/users.ts` — `current`, `find`, `findById`
 - [x] **5.3.6** `src/api/entities.ts` — `find`, `findById`
-- [x] **5.3.7** `src/api/storage.ts` — `set`, `get`, `remove` (localStorage com namespace por widgetId)
-- [x] **5.3.8** `src/api/notifications.ts` — `success`, `error`, `warning`, `info` (integra com sistema de toast da plataforma via postMessage ou callback)
-- [x] **5.3.9** `src/api/ui.ts` — `modal`, `drawer`, `confirm`, `typography`, `button` (wrappers de componentes da plataforma via postMessage)
+- [x] **5.3.7** `src/api/storage.ts` — `set`, `get`, `remove` (localStorage namespaced by widgetId)
+- [x] **5.3.8** `src/api/notifications.ts` — `success`, `error`, `warning`, `info` (integrates with the platform's toast system via postMessage or callback)
+- [x] **5.3.9** `src/api/ui.ts` — `modal`, `drawer`, `confirm`, `typography`, `button` (wrappers of platform components via postMessage)
 
 ---
 
@@ -202,7 +202,7 @@
 - [x] **5.4.4** `src/types/stats.ts`
 - [x] **5.4.5** `src/types/user.ts`
 - [x] **5.4.6** `src/types/entity.ts`
-- [x] **5.4.7** `src/types/pagination.ts` — interface `PaginatedResponse<T>`
+- [x] **5.4.7** `src/types/pagination.ts` — `PaginatedResponse<T>` interface
 - [x] **5.4.8** `src/types/index.ts` — barrel export
 
 ---
@@ -223,64 +223,64 @@
 
 ---
 
-### 5.6 Publicação
+### 5.6 Publishing
 
-- [x] **5.6.1** Configurar `.npmrc` para GitLab Package Registry
-- [x] **5.6.2** Adicionar script `publish` no `package.json`
-- [x] **5.6.3** Criar `WIDGET_SDK_USAGE.md` com instruções de instalação e uso básico
-
----
-
-## Fase 6 — Segurança
-
-- [x] **6.1** Lista branca de permissões válidas no backend (arquivo `widget-permissions.ts`)
-- [x] **6.2** Sanitização do manifest antes de persistir no banco
-- [x] **6.3** Rate limiting no endpoint de upload (env `WIDGET_UPLOAD_RATE_LIMIT`)
-- [x] **6.4** Auditoria de uploads: registrar em `AuditLog` (tabela existente) quem fez upload, ativação, desativação
-- [x] **6.5** Headers de segurança nos assets servidos: `Content-Security-Policy`, `X-Content-Type-Options`
-- [x] **6.6** Validação de MIME type do arquivo entry (deve ser `application/javascript`)
+- [x] **5.6.1** Configure `.npmrc` for the GitLab Package Registry
+- [x] **5.6.2** Add a `publish` script to `package.json`
+- [x] **5.6.3** Create `WIDGET_SDK_USAGE.md` with installation and basic usage instructions
 
 ---
 
-## Fase 7 — Testes
+## Phase 6 — Security
 
-- [x] **7.1** Testes unitários para `widget-zip.ts` (extração, validação de estrutura)
-- [x] **7.2** Testes unitários para `widget-manifest.ts` (campos obrigatórios, semver, permissões)
-- [x] **7.3** Testes de integração para endpoints CRUD do módulo Widget
-- [x] **7.4** Testes de integração para endpoints do gateway SDK
-- [x] **7.5** Testes unitários dos hooks do SDK (`useWorkerItems`, `useStats`, etc.)
-- [x] **7.6** Teste E2E: upload de widget ZIP → ativação → carregamento dinâmico no frontend
+- [x] **6.1** Allowlist of valid permissions in the backend (`widget-permissions.ts` file)
+- [x] **6.2** Manifest sanitization before persisting to the database
+- [x] **6.3** Rate limiting on the upload endpoint (env `WIDGET_UPLOAD_RATE_LIMIT`)
+- [x] **6.4** Upload auditing: record in `AuditLog` (existing table) who uploaded, activated, deactivated
+- [x] **6.5** Security headers on the served assets: `Content-Security-Policy`, `X-Content-Type-Options`
+- [x] **6.6** MIME type validation of the entry file (must be `application/javascript`)
 
 ---
 
-## Fase 8 — Documentação e Exemplos
+## Phase 7 — Tests
 
-- [x] **8.1** Criar `docs/widget-development.md` — guia completo para desenvolvedores de widgets
-  - Estrutura do projeto, configuração Vite (library mode), manifest, empacotamento, upload
-- [x] **8.2** Criar `examples/widgets/worker-items-dashboard/` — widget de exemplo
-  - Lista de worker items com filtros, usando `useWorkerItems` hook
+- [x] **7.1** Unit tests for `widget-zip.ts` (extraction, structure validation)
+- [x] **7.2** Unit tests for `widget-manifest.ts` (required fields, semver, permissions)
+- [x] **7.3** Integration tests for the Widget module CRUD endpoints
+- [x] **7.4** Integration tests for the SDK gateway endpoints
+- [x] **7.5** Unit tests for the SDK hooks (`useWorkerItems`, `useStats`, etc.)
+- [x] **7.6** E2E test: widget ZIP upload → activation → dynamic loading in the frontend
+
+---
+
+## Phase 8 — Documentation and Examples
+
+- [x] **8.1** Create `docs/widget-development.md` — complete guide for widget developers
+  - Project structure, Vite configuration (library mode), manifest, packaging, upload
+- [x] **8.2** Create `examples/widgets/worker-items-dashboard/` — example widget
+  - List of worker items with filters, using the `useWorkerItems` hook
   - `src/index.tsx`, `manifest.json`, `vite.config.ts`, `package.json`
-- [x] **8.3** Criar `examples/widgets/stats-overview/` — widget de exemplo
-  - Cards com estatísticas gerais usando `useStats`
-- [x] **8.4** Documentar todos os campos do manifest com exemplos
-- [x] **8.5** Documentar todas as APIs do SDK com exemplos de código
-- [x] **8.6** Documentar processo de publicação no GitLab Package Registry
+- [x] **8.3** Create `examples/widgets/stats-overview/` — example widget
+  - Cards with general statistics using `useStats`
+- [x] **8.4** Document all manifest fields with examples
+- [x] **8.5** Document all SDK APIs with code examples
+- [x] **8.6** Document the publishing process to the GitLab Package Registry
 
 ---
 
-## Critérios de Aceite
+## Acceptance Criteria
 
-| Critério | Status |
+| Criterion | Status |
 |---|---|
-| Upload funcional (ZIP → banco + storage) | [x] |
-| Registro persistido com metadados corretos | [x] |
-| Assets servidos corretamente via `/widgets/:id/assets/*` | [x] |
-| Loader dinâmico funcionando (`DynamicWidget`) | [x] |
-| `window.WidgetSDK` disponível e funcional | [x] |
-| Gateway `/api/widget-sdk/*` operando | [x] |
-| OpenAPI gerado em `/api/widget-sdk/docs` | [x] |
-| Hooks React gerados e tipados | [x] |
-| Tipagens TypeScript completas | [x] |
-| Documentação para desenvolvedores criada | [x] |
-| Exemplo de widget funcional criado | [x] |
-| Testes automatizados implementados | [x] |
+| Working upload (ZIP → database + storage) | [x] |
+| Persisted record with correct metadata | [x] |
+| Assets served correctly via `/widgets/:id/assets/*` | [x] |
+| Dynamic loader working (`DynamicWidget`) | [x] |
+| `window.WidgetSDK` available and working | [x] |
+| `/api/widget-sdk/*` gateway operating | [x] |
+| OpenAPI generated at `/api/widget-sdk/docs` | [x] |
+| React hooks generated and typed | [x] |
+| Complete TypeScript typings | [x] |
+| Developer documentation created | [x] |
+| Working example widget created | [x] |
+| Automated tests implemented | [x] |

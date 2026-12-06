@@ -9,7 +9,7 @@ import { Controller } from "react-hook-form";
 // plane imports
 import { Input } from "@plane/ui";
 
-/** Campos de perfil que vieram da intranet. */
+/** Profile fields that came from the intranet. */
 export type TProfileContactForm = {
   nickname: string;
   phone: string;
@@ -26,14 +26,14 @@ type TFieldConfig = {
 };
 
 const FIELDS: TFieldConfig[] = [
-  { name: "nickname", label: "Apelido", type: "text", placeholder: "Como prefere ser chamado", maxLength: 60 },
-  { name: "birth_date", label: "Aniversário", type: "date" },
-  { name: "phone", label: "Telefone", type: "tel", placeholder: "(67) 3XXX-XXXX", maxLength: 30 },
-  { name: "mobile_phone", label: "Celular", type: "tel", placeholder: "(67) 9XXXX-XXXX", maxLength: 30 },
+  { name: "nickname", label: "Nickname", type: "text", placeholder: "How you prefer to be called", maxLength: 60 },
+  { name: "birth_date", label: "Birthday", type: "date" },
+  { name: "phone", label: "Phone", type: "tel", placeholder: "(67) 3XXX-XXXX", maxLength: 30 },
+  { name: "mobile_phone", label: "Mobile", type: "tel", placeholder: "(67) 9XXXX-XXXX", maxLength: 30 },
 ];
 
 type Props = {
-  // O formulário do perfil tem mais campos; aqui só estes quatro importam.
+  // The profile form has more fields; only these four matter here.
   control: Control<any>;
   errors: FieldErrors<TProfileContactForm>;
 };

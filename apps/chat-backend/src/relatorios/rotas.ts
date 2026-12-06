@@ -1,7 +1,7 @@
 /**
- * Relatórios e painel do atendimento, e a consulta dos registros encerrados.
- * Leitura de gestão: `chat.relatorios` em todas (o painel com os totais e quem
- * está online, as avaliações por atendente, os prazos e os atendimentos).
+ * Service reports and panel, and the query of closed records.
+ * Management reading: `chat.relatorios` on all of them (the panel with the totals and who
+ * is online, the ratings per agent, the due dates and the conversations).
  */
 
 import { Elysia } from "elysia";
@@ -31,7 +31,7 @@ const gerencial =
     return ler(slug, query ?? {});
   };
 
-/** Painel: totais do dia e a atividade de cada atendente (online, invisível, conversas). */
+/** Panel: totals of the day and the activity of each agent (online, invisible, conversations). */
 async function readPainel(slug: string) {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);

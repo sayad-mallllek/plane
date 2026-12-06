@@ -19,12 +19,12 @@ const CAIXA = "rounded-md border bg-surface-1 px-2 py-1.5 text-sm text-primary o
 const borda = (erro?: string) => (erro ? "border-danger-strong" : "border-subtle");
 
 /**
- * Calendário de feriados, dentro da aba Horários: no feriado o atendimento está
- * fora do horário o dia inteiro. "Todo ano" repete no mesmo dia e mês.
+ * Holiday calendar, inside the Hours tab: on a holiday the service is
+ * out of hours all day. "Every year" repeats on the same day and month.
  */
 export function CalendarioDeFeriados({ slug, apiUrl }: { slug: string; apiUrl: string }) {
   const { feriados, api, refetch } = useFeriados(apiUrl, slug);
-  if (!feriados) return <div className="text-sm text-secondary">Carregando feriados…</div>;
+  if (!feriados) return <div className="text-sm text-secondary">Loading holidays…</div>;
   return (
     <ListaDeFeriados
       key={JSON.stringify(feriados)}
@@ -34,7 +34,7 @@ export function CalendarioDeFeriados({ slug, apiUrl }: { slug: string; apiUrl: s
   );
 }
 
-/** Linha em edição: `uid` só para a chave do React, não vai ao servidor. */
+/** Row being edited: `uid` only for the React key, not sent to the server. */
 type Linha = Feriado & { uid: string };
 
 const toLinha = (f: Feriado): Linha => ({ ...f, uid: crypto.randomUUID() });
@@ -60,7 +60,7 @@ function ListaDeFeriados({
       setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Feriados atualizados." });
     } catch (e) {
       setErro(e as ErroDoChat);
-      setToast({ type: TOAST_TYPE.ERROR, title: "Não salvo", message: (e as ErroDoChat)?.detail ?? "Tente de novo." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Not saved", message: (e as ErroDoChat)?.detail ?? "Try again." });
     }
   };
 
@@ -76,7 +76,7 @@ function ListaDeFeriados({
           + Feriado
         </button>
       </div>
-      <p className="text-12 text-secondary">No feriado, o atendimento fica fora do horário o dia inteiro.</p>
+      <p className="text-12 text-secondary">On a holiday, the service is out of hours all day.</p>
       {lista.map((f, i) => {
         const erroDaData = readErroDoCampo(erro, `feriados[${i}].date`);
         const erroDaDescricao = readErroDoCampo(erro, `feriados[${i}].label`);
@@ -92,7 +92,7 @@ function ListaDeFeriados({
               <input
                 value={f.label}
                 onChange={(e) => change(i, { label: e.target.value })}
-                placeholder="Descrição"
+                placeholder="Description"
                 className={`${CAIXA} flex-1 ${borda(erroDaDescricao)}`}
               />
               <label className="flex items-center gap-1 text-12 whitespace-nowrap text-secondary">
@@ -105,7 +105,7 @@ function ListaDeFeriados({
               </label>
               <button
                 type="button"
-                title="Remover"
+                title="Remove"
                 className="rounded p-1.5 text-secondary hover:bg-danger-subtle hover:text-danger-primary"
                 onClick={() => setLista(lista.filter((_, j) => j !== i))}
               >
@@ -125,7 +125,7 @@ function ListaDeFeriados({
         className="self-start rounded-md bg-accent-primary px-3 py-1.5 text-13 text-on-color"
         onClick={() => void save()}
       >
-        Salvar feriados
+        Save holidays
       </button>
     </div>
   );

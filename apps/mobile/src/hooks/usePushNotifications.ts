@@ -72,8 +72,8 @@ export function usePushNotifications() {
           seen.current.add(n.id);
           await Notifications.scheduleNotificationAsync({
             content: {
-              title: n.title || "Chamado urgente",
-              body: n.message ?? "Você recebeu um chamado urgente.",
+              title: n.title || "Urgent ticket",
+              body: n.message ?? "You received an urgent ticket.",
               data: { notificationId: n.id, ...(n.data ?? {}) },
             },
             trigger: null,

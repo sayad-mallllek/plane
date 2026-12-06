@@ -24,7 +24,7 @@ export const PluginUploadModal: React.FC<PluginUploadModalProps> = ({
 
   const handleFile = (file: File) => {
     if (!file.name.endsWith(".zip")) {
-      setError("Apenas arquivos .zip são aceitos.");
+      setError("Only .zip files are accepted.");
       return;
     }
     setError(null);
@@ -45,7 +45,7 @@ export const PluginUploadModal: React.FC<PluginUploadModalProps> = ({
       setSelectedFile(null);
       onClose();
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? "Falha ao enviar o arquivo.");
+      setError(e?.response?.data?.detail ?? "Failed to upload the file.");
     }
   };
 
@@ -53,10 +53,10 @@ export const PluginUploadModal: React.FC<PluginUploadModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-neutral-900">
         <h2 className="mb-1 text-lg font-semibold text-neutral-900 dark:text-white">
-          Enviar plugin
+          Upload plugin
         </h2>
         <p className="mb-4 text-xs text-neutral-500 dark:text-neutral-400">
-          O .zip do plugin precisa conter um <code>manifest.json</code> e o pacote de entrada.
+          The plugin .zip must contain a <code>manifest.json</code> and the entry package.
         </p>
 
         <div
@@ -79,7 +79,7 @@ export const PluginUploadModal: React.FC<PluginUploadModalProps> = ({
           />
           <div className="text-3xl text-neutral-400">🔌</div>
           <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
-            {selectedFile ? selectedFile.name : "Arraste e solte plugin.zip ou clique para procurar"}
+            {selectedFile ? selectedFile.name : "Drag and drop plugin.zip or click to browse"}
           </p>
         </div>
 
@@ -93,14 +93,14 @@ export const PluginUploadModal: React.FC<PluginUploadModalProps> = ({
             className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
             disabled={isUploading}
           >
-            Cancelar
+            Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={!selectedFile || isUploading}
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {isUploading ? "Enviando…" : "Enviar"}
+            {isUploading ? "Uploading…" : "Upload"}
           </button>
         </div>
       </div>

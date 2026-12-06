@@ -13,7 +13,7 @@ import type { ErroDoDisparo } from "@/services/disparo.service";
 
 type Props = { slug: string; apiUrl: string };
 
-/** O que a Z-API ainda não entregou. Fila parada costuma ser o celular da conta desconectado. */
+/** What Z-API has not delivered yet. A stalled queue is usually the account phone disconnected. */
 export function AbaFilaZapi({ slug, apiUrl }: Props) {
   const { data: fila, error, isLoading, isFetching, refetch } = useFilaZapi(apiUrl, slug);
 
@@ -29,20 +29,20 @@ export function AbaFilaZapi({ slug, apiUrl }: Props) {
         </button>
         <span className="text-12 text-tertiary">{fila.length} mensagem(ns) aguardando entrega.</span>
       </div>
-      {isLoading && <p className="text-13 text-tertiary">Carregando…</p>}
+      {isLoading && <p className="text-13 text-tertiary">Loading…</p>}
       {error && (
         <p className="text-13 text-danger-primary">
-          {(error as ErroDoDisparo)?.detail || "Não foi possível ler a fila da Z-API."}
+          {(error as ErroDoDisparo)?.detail || "Could not read the Z-API queue."}
         </p>
       )}
-      {!isLoading && !error && fila.length === 0 && <p className="text-13 text-tertiary">A fila está vazia.</p>}
+      {!isLoading && !error && fila.length === 0 && <p className="text-13 text-tertiary">The queue is empty.</p>}
       {fila.length > 0 && (
         <table className={TABELA}>
           <thead className={CABECALHO}>
             <tr>
-              <th className={CELULA}>Criada em</th>
+              <th className={CELULA}>Created at</th>
               <th className={CELULA}>Telefone</th>
-              <th className={CELULA}>Mensagem</th>
+              <th className={CELULA}>Message</th>
             </tr>
           </thead>
           <tbody>

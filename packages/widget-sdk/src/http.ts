@@ -3,9 +3,9 @@ let _widgetId = "";
 let _workspaceSlug: string | undefined;
 
 /**
- * `workspaceSlug` é o workspace em que o widget está aberto. Ele vai em toda
- * chamada como `workspace_slug` (a não ser que a chamada informe outro): as rotas
- * de dados do gateway exigem esse parâmetro.
+ * `workspaceSlug` is the workspace the widget is open in. It goes in every
+ * call as `workspace_slug` (unless the call specifies another): the gateway
+ * data routes require this parameter.
  */
 export function configureHttp(baseUrl: string, widgetId: string, workspaceSlug?: string) {
   _baseUrl = baseUrl.replace(/\/$/, "");

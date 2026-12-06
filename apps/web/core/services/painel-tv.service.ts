@@ -5,14 +5,14 @@
  */
 
 /**
- * Painéis de TV: os dados que a tela de parede lê e a gestão das chaves.
+ * TV panels: the data the wall screen reads and the key management.
  *
- * São DOIS clientes de propósito:
- *  - os dados do painel vão por `fetch`, porque a página roda SEM login e o
- *    cliente axios do produto manda quem toma 401 para a tela de entrar — numa
- *    TV isso viraria um login piscando na parede;
- *  - a gestão (Configurações) usa o `APIService` de sempre, que já leva a
- *    sessão e trata o 401 como o resto do produto.
+ * There are TWO clients on purpose:
+ *  - the panel data goes through `fetch`, because the page runs WITHOUT login and the
+ *    product's axios client sends whoever gets a 401 to the sign-in screen — on a
+ *    TV that would become a flashing login on the wall;
+ *  - management (Settings) uses the usual `APIService`, which already carries the
+ *    session and handles 401 like the rest of the product.
  *
  * Backend: apps/api-ts/src/modules/painel-tv.
  */
@@ -28,12 +28,12 @@ export type ErroDoPainel = { status: number; detail: string };
 
 const lerErro = async (resposta: Response): Promise<ErroDoPainel> => {
   const corpo = (await resposta.json().catch(() => null)) as { detail?: string } | null;
-  return { status: resposta.status, detail: corpo?.detail ?? "Não foi possível carregar o painel." };
+  return { status: resposta.status, detail: corpo?.detail ?? "Could not load the panel." };
 };
 
 type Consulta = Record<string, string | number | null | undefined>;
 
-/** Uma leitura do painel. A chave vai no cabeçalho; sem chave vale a sessão. */
+/** One panel read. The key goes in the header; without a key the session applies. */
 export async function loadPainel<T>(
   workspaceSlug: string,
   caminho: string,
@@ -52,9 +52,9 @@ export async function loadPainel<T>(
 }
 
 /**
- * Fluxo de eventos do espaço (SSE). É lido por `fetch` — e não por
- * `EventSource` — porque só assim a chave viaja no CABEÇALHO: no `EventSource`
- * ela teria de ir na URL, e URL entra em log de proxy e em histórico.
+ * Workspace event stream (SSE). It is read via `fetch` — not
+ * `EventSource` — because only that way does the key travel in the HEADER: with `EventSource`
+ * it would have to go in the URL, and URLs end up in proxy logs and history.
  */
 export function openStreamDoPainel(workspaceSlug: string, chave: string | null, aoMudar: () => void): () => void {
   const controle = new AbortController();
@@ -72,7 +72,7 @@ export function openStreamDoPainel(workspaceSlug: string, chave: string | null, 
       // eslint-disable-next-line no-await-in-loop
       const { done, value } = await leitor.read();
       if (done) return;
-      // Cada evento é uma linha `data: {...}`; o conteúdo não importa, só o aviso.
+      // Each event is a `data: {...}` line; the content does not matter, only the notice.
       if (decodificador.decode(value, { stream: true }).includes("data:")) aoMudar();
     }
   };
@@ -82,7 +82,7 @@ export function openStreamDoPainel(workspaceSlug: string, chave: string | null, 
     void ouvir()
       .catch(() => undefined)
       .finally(() => {
-        // A TV fica ligada o dia inteiro: queda de rede não pode deixar a tela parada.
+        // The TV stays on all day: a network drop must not leave the screen frozen.
         if (!controle.signal.aborted) setTimeout(reconectar, 5_000);
       });
   };
@@ -92,10 +92,10 @@ export function openStreamDoPainel(workspaceSlug: string, chave: string | null, 
 }
 
 /**
- * O plugin de backup instalado no espaço, se houver. Vai por `fetch` cru de
- * propósito: o cliente axios do produto manda quem toma 401 para a tela de
- * entrar, e o painel também roda sem sessão nenhuma. Sem plugin (ou sem
- * permissão de ler a lista) o atalho simplesmente não aparece.
+ * The backup plugin installed in the workspace, if any. It goes through a raw `fetch` on
+ * purpose: the product's axios client sends whoever gets a 401 to the sign-in
+ * screen, and the panel also runs with no session at all. Without a plugin (or without
+ * permission to read the list) the shortcut simply does not appear.
  */
 export type TPluginDeBackup = { slug: string; name: string };
 

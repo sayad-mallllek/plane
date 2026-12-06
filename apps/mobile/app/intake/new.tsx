@@ -13,11 +13,11 @@ import { displayName } from "@/utils/format";
 
 const PRIORITIES: Priority[] = ["urgent", "high", "medium", "low", "none"];
 const PRIORITY_LABELS: Record<Priority, string> = {
-  urgent: "Urgente",
-  high: "Alta",
-  medium: "Média",
-  low: "Baixa",
-  none: "Nenhuma",
+  urgent: "Urgent",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  none: "None",
 };
 
 function FieldButton({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
@@ -68,7 +68,7 @@ export default function NewIntakeScreen() {
       router.back();
     } catch {
       await enqueue({ kind: "intake", slug, projectId, label: name.trim(), body });
-      Alert.alert("Salvo offline", "O intake será sincronizado quando a conexão voltar.");
+      Alert.alert("Saved offline", "The intake will be synced when the connection returns.");
       router.back();
     } finally {
       setSaving(false);
@@ -85,35 +85,35 @@ export default function NewIntakeScreen() {
     <Screen scroll>
       <Card style={{ backgroundColor: colors.primaryMuted, borderColor: colors.primary }}>
         <Text variant="caption" color={colors.primary}>
-          Itens de intake entram em triagem e precisam ser aprovados antes de virar work item.
+          Intake items enter triage and must be approved before becoming a work item.
         </Text>
       </Card>
 
       <View style={{ gap: spacing.xs }}>
-        <Text variant="caption">Título</Text>
-        <Input value={name} onChangeText={setName} placeholder="Resumo do chamado" />
+        <Text variant="caption">Title</Text>
+        <Input value={name} onChangeText={setName} placeholder="Ticket summary" />
       </View>
 
       <Card style={{ padding: 0, overflow: "hidden" }}>
-        <RichTextEditor value={descriptionHtml} onChange={setDescriptionHtml} placeholder="Descreva o chamado…" minHeight={200} />
+        <RichTextEditor value={descriptionHtml} onChange={setDescriptionHtml} placeholder="Describe the ticket…" minHeight={200} />
       </Card>
 
       <Row gap={spacing.md} style={{ flexWrap: "wrap" }}>
-        <FieldButton label="Prioridade" value={PRIORITY_LABELS[priority]} onPress={() => setSheet("priority")} />
-        <FieldButton label="Entidade" value={selectedEntity?.name ?? "—"} onPress={() => setSheet("entity")} />
+        <FieldButton label="Priority" value={PRIORITY_LABELS[priority]} onPress={() => setSheet("priority")} />
+        <FieldButton label="Entity" value={selectedEntity?.name ?? "—"} onPress={() => setSheet("entity")} />
         <FieldButton
-          label="Responsáveis"
+          label="Assignees"
           value={assigneeNames.length ? assigneeNames.join(", ") : "—"}
           onPress={() => setSheet("assignees")}
         />
       </Row>
 
-      {!online ? <Text variant="tertiary" color={colors.pending}>Offline — será sincronizado depois.</Text> : null}
-      <Button title="Abrir intake" onPress={submit} loading={saving} disabled={!name.trim()} />
+      {!online ? <Text variant="tertiary" color={colors.pending}>Offline — will be synced later.</Text> : null}
+      <Button title="Open intake" onPress={submit} loading={saving} disabled={!name.trim()} />
 
       <OptionSheet
         visible={sheet === "priority"}
-        title="Prioridade"
+        title="Priority"
         selected={priority}
         onSelect={(v) => setPriority(v as Priority)}
         onClose={() => setSheet(null)}
@@ -121,7 +121,7 @@ export default function NewIntakeScreen() {
       />
       <OptionSheet
         visible={sheet === "entity"}
-        title="Entidade"
+        title="Entity"
         selected={entityId}
         onSelect={(v) => setEntityId(String(v))}
         onClose={() => setSheet(null)}
@@ -133,7 +133,7 @@ export default function NewIntakeScreen() {
       />
       <MultiOptionSheet
         visible={sheet === "assignees"}
-        title="Responsáveis"
+        title="Assignees"
         selected={assigneeIds}
         onToggle={(v) => setAssigneeIds((prev) => toggle(prev, String(v)))}
         onClose={() => setSheet(null)}

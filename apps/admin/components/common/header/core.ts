@@ -6,14 +6,14 @@
 
 export const CORE_HEADER_SEGMENT_LABELS: Record<string, string> = {
   general: "Geral",
-  ai: "Inteligência artificial",
+  ai: "Artificial intelligence",
   email: "E-mail",
-  authentication: "Autenticação",
+  authentication: "Authentication",
   image: "Imagens",
   google: "Google",
   github: "GitHub",
   gitlab: "GitLab",
   gitea: "Gitea",
-  workspace: "Espaços de trabalho",
-  create: "Criar",
+  workspace: "Workspaces",
+  create: "Create",
 };

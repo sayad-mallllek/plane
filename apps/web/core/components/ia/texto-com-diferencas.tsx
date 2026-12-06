@@ -1,18 +1,18 @@
 /**
- * Um dos dois lados da comparação "Melhorar com IA", com as diferenças
- * realçadas.
+ * One of the two sides of the "Improve with AI" comparison, with the differences
+ * highlighted.
  *
- * A mesma lista de trechos alimenta as duas colunas: o lado do autor mostra o
- * que é igual e o que **saiu**; o lado da IA, o que é igual e o que **entrou**.
- * Vem da mesma comparação, então as duas colunas contam a mesma história — o
- * que some de um lado é exatamente o que aparece no outro.
+ * The same list of passages feeds both columns: the author's side shows what
+ * is equal and what **was removed**; the AI side, what is equal and what **was added**.
+ * It comes from the same comparison, so the two columns tell the same story — what
+ * disappears on one side is exactly what appears on the other.
  */
 // plane imports
 import { cn } from "@plane/utils";
 // helpers
 import type { TTipoDeTrecho, TTrechoDeDiferenca } from "@/helpers/diferenca-de-texto.helper";
 
-/** O lado do autor mostra o que saiu; o da IA, o que entrou. */
+/** The author's side shows what was removed; the AI side, what was added. */
 type TLado = Exclude<TTipoDeTrecho, "igual">;
 
 const REALCE: Record<TTipoDeTrecho, string> = {
@@ -30,8 +30,8 @@ type TTextoComDiferencasProps = {
 export const TextoComDiferencas = (props: TTextoComDiferencasProps) => {
   const { trechos, lado, className } = props;
 
-  // A posição em que cada trecho começa é a única identidade estável que ele
-  // tem: dois trechos podem repetir tipo e texto, jamais o ponto de partida.
+  // The position where each passage starts is the only stable identity it
+  // has: two passages can repeat type and text, never the starting point.
   let posicao = 0;
   const visiveis = trechos
     .filter((trecho) => trecho.tipo === "igual" || trecho.tipo === lado)
@@ -42,7 +42,7 @@ export const TextoComDiferencas = (props: TTextoComDiferencasProps) => {
     });
 
   if (visiveis.length === 0)
-    return <p className={cn("text-13 italic text-placeholder", className)}>Sem texto deste lado.</p>;
+    return <p className={cn("text-13 italic text-placeholder", className)}>No text on this side.</p>;
 
   return (
     <p className={cn("whitespace-pre-wrap break-words text-13 leading-relaxed text-secondary", className)}>

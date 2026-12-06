@@ -1,24 +1,24 @@
 /**
- * Dados de demonstração do W18 (banco plane_w18): entidades em cidades de MS,
- * chamados nas etapas dos painéis, conversas de chat e uma chave de painel.
- * Só para a conferência no navegador — não vai para o repositório.
+ * Demo data for W18 (plane_w18 database): entities in MS cities,
+ * tickets in the panel stages, chat conversations and a panel key.
+ * Only for checking in the browser — does not go into the repository.
  */
 import prisma from "@db";
 const SLUG = "quality";
 
 const CIDADES: { nome: string; cidade: string; legacyId: number | null }[] = [
-  { nome: "Prefeitura de Campo Grande", cidade: "Campo Grande", legacyId: null },
-  { nome: "Câmara de Campo Grande", cidade: "Campo Grande", legacyId: null },
-  { nome: "Prefeitura de Dourados", cidade: "Dourados", legacyId: null },
-  { nome: "Prefeitura de Três Lagoas", cidade: "Três Lagoas", legacyId: null },
-  { nome: "Prefeitura de Corumbá", cidade: "Corumbá", legacyId: null },
-  { nome: "Prefeitura de Ponta Porã", cidade: "Ponta Porã", legacyId: null },
-  { nome: "Prefeitura de Naviraí", cidade: "Naviraí", legacyId: null },
-  { nome: "Prefeitura de Caracol", cidade: "Caracol", legacyId: 3 },
-  { nome: "Prefeitura de Corguinho", cidade: "Corguinho", legacyId: 4 },
-  { nome: "Prefeitura de Rio Negro", cidade: "Rio Negro", legacyId: 8 },
-  { nome: "Prefeitura de Selvíria", cidade: "Selvíria", legacyId: 137 },
-  { nome: "Consórcio Intermunicipal do Pantanal", cidade: "Cuiabá", legacyId: null },
+  { nome: "City Hall of Campo Grande", cidade: "Campo Grande", legacyId: null },
+  { nome: "City Council of Campo Grande", cidade: "Campo Grande", legacyId: null },
+  { nome: "City Hall of Dourados", cidade: "Dourados", legacyId: null },
+  { nome: "City Hall of Três Lagoas", cidade: "Três Lagoas", legacyId: null },
+  { nome: "City Hall of Corumbá", cidade: "Corumbá", legacyId: null },
+  { nome: "City Hall of Ponta Porã", cidade: "Ponta Porã", legacyId: null },
+  { nome: "City Hall of Naviraí", cidade: "Naviraí", legacyId: null },
+  { nome: "City Hall of Caracol", cidade: "Caracol", legacyId: 3 },
+  { nome: "City Hall of Corguinho", cidade: "Corguinho", legacyId: 4 },
+  { nome: "City Hall of Rio Negro", cidade: "Rio Negro", legacyId: 8 },
+  { nome: "City Hall of Selvíria", cidade: "Selvíria", legacyId: 137 },
+  { nome: "Pantanal Intermunicipal Consortium", cidade: "Cuiabá", legacyId: null },
 ];
 
 const ETAPAS: { nome: string; grupo: string; sequencia: number }[] = [
@@ -33,18 +33,18 @@ const ETAPAS: { nome: string; grupo: string; sequencia: number }[] = [
 ];
 
 const TITULOS = [
-  "Guia de IPTU não emite",
-  "Relatório de arrecadação com valor errado",
-  "Importação do SIAFIC falhou",
-  "Folha de pagamento não fecha",
-  "Nota fiscal eletrônica sem retorno",
-  "Portal da transparência fora do ar",
-  "Empenho não grava a dotação",
-  "Integração do almoxarifado parada",
-  "Cadastro de servidor duplicado",
-  "Balancete não bate com o razão",
-  "Certidão negativa sai em branco",
-  "Login do contribuinte recusado",
+  "Property tax slip does not issue",
+  "Revenue report with wrong amount",
+  "SIAFIC import failed",
+  "Payroll does not close",
+  "Electronic invoice with no response",
+  "Transparency portal is down",
+  "Commitment does not save the appropriation",
+  "Stockroom integration stopped",
+  "Duplicate employee record",
+  "Trial balance does not match the ledger",
+  "Clearance certificate comes out blank",
+  "Taxpayer login refused",
 ];
 
 const PRIORIDADES = ["urgent", "high", "medium", "low", "none"];
@@ -57,7 +57,7 @@ async function main() {
     [
       { name: "SIART", identifier: "SIART", emoji: "127963" },
       { name: "ARH", identifier: "ARH", emoji: "128101" },
-      { name: "Contabilidade", identifier: "CONTAB", emoji: "128202" },
+      { name: "Accounting", identifier: "CONTAB", emoji: "128202" },
     ].map(async (dados) => {
       const existente = await prisma.project.findFirst({ where: { workspaceId: ws.id, identifier: dados.identifier } });
       if (existente) return existente;
@@ -114,7 +114,7 @@ async function main() {
 
   const jaTem = await prisma.issue.count({ where: { workspaceId: ws.id } });
   if (jaTem >= 60) {
-    console.log(`[demo] ${jaTem} chamados já existem; nada a criar.`);
+    console.log(`[demo] ${jaTem} tickets already exist; nothing to create.`);
     return;
   }
 
@@ -141,7 +141,7 @@ async function main() {
           workspaceId: ws.id,
           projectId: projeto.id,
           name: `${TITULOS[indice % TITULOS.length]}`,
-          descriptionStripped: "Chamado de demonstração do painel de TV.",
+          descriptionStripped: "Demo ticket for the TV panel.",
           priority: prioridade,
           stateId: etapasPorProjeto.get(projeto.id)!.get(linha.etapa)!,
           entityId: entidade.id,
@@ -150,8 +150,8 @@ async function main() {
           completedAt: linha.etapa === "Concluído" ? new Date(Date.now() - (indice % 5) * 86_400_000) : null,
         },
       });
-      // Metade dos chamados de "A Fazer"/"Pendências" com responsável, para o
-      // painel do TI ter as duas colunas preenchidas.
+      // Half of the "A Fazer"/"Pendências" tickets with an assignee, so the
+      // IT panel has both columns filled.
       if (indice % 2 === 0) {
         await prisma.issueAssignee.create({
           data: { issueId: chamado.id, assigneeId: dono.id, projectId: projeto.id, workspaceId: ws.id },
@@ -160,7 +160,7 @@ async function main() {
     }
   }
 
-  console.log(`[demo] ${indice} chamados criados em ${projetos.length} sistemas e ${entidades.length} entidades.`);
+  console.log(`[demo] ${indice} tickets created in ${projetos.length} systems and ${entidades.length} entities.`);
 }
 
 main()

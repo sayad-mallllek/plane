@@ -14,7 +14,7 @@ import { useMelhoriaDeTexto } from "@/hooks/use-melhoria-de-texto";
 import type { TAlvoDaMelhoria, TContextoDaMelhoria } from "@/services/ai.service";
 import { propostaIdentica, semProposta } from "@/services/ai.service";
 
-/** O contexto que a tela manda junto; o servidor completa pelo banco. */
+/** The context the screen sends along; the server completes it from the database. */
 export type AiContext = TContextoDaMelhoria;
 
 type Props = {
@@ -24,23 +24,23 @@ type Props = {
   className?: string;
   /** Optional context to send to the AI for better results */
   context?: AiContext;
-  /** Onde o botão está: dá ao servidor o contexto do banco e a permissão. */
+  /** Where the button is: gives the server the database context and the permission. */
   alvo?: TAlvoDaMelhoria;
 };
 
-/** O que o editor guarda quando não há nada escrito. */
+/** What the editor holds when nothing is written. */
 const VAZIOS = new Set(["", "<p></p>"]);
 
 /**
- * "Melhorar com IA" — pede a proposta e **abre a comparação**; não escreve nada.
+ * "Improve with AI": requests the proposal and **opens the comparison**; it writes nothing.
  *
- * O botão substituía o texto sozinho e avisava "Texto melhorado — o conteúdo foi
- * atualizado pela IA". Em produção fez isso com a proposta idêntica ao original:
- * anunciou sucesso sem ter mudado nada, o que é pior que erro, porque mente.
+ * The button used to replace the text by itself and announce "Text improved: the content was
+ * updated by the AI". In production it did this with a proposal identical to the original:
+ * it announced success without changing anything, which is worse than an error, because it lies.
  *
- * Agora há dois caminhos e os dois são do autor: "Manter o meu" não encosta no
- * editor, "Usar o da IA" é o único que escreve. Quando a IA não produz proposta,
- * o recado diz exatamente isso (Parte 3 do contrato em
+ * Now there are two paths and both belong to the author: "Keep mine" does not touch the
+ * editor, "Use the AI one" is the only one that writes. When the AI produces no proposal,
+ * the message says exactly that (Part 3 of the contract in
  * `.claude/CONTRATO_IA_REQUISITOS.md`).
  */
 export function AiImproveButton({ editorRef, workspaceSlug: propSlug, disabled, className, context, alvo }: Props) {
@@ -58,27 +58,27 @@ export function AiImproveButton({ editorRef, workspaceSlug: propSlug, disabled, 
     if (!editor || melhorando || disabled) return;
     const html = editor.getDocument().html ?? "";
     if (VAZIOS.has(html.trim())) {
-      setToast({ type: TOAST_TYPE.INFO, title: "Sem texto", message: "Escreva algo antes de melhorar." });
+      setToast({ type: TOAST_TYPE.INFO, title: "No text", message: "Write something before improving." });
       return;
     }
     descartar();
     try {
       const proposta = await pedir(html);
-      // O servidor sabe se a IA calou ou se devolveu o texto igual; quando ele
-      // explica, a explicação dele vale mais que a nossa frase de reserva.
+      // The server knows whether the AI stayed silent or returned the same text; when it
+      // explains, its explanation is worth more than our fallback sentence.
       if (!proposta || semProposta(proposta)) {
         setToast({
           type: TOAST_TYPE.INFO,
-          title: "Sem proposta",
-          message: proposta?.motivo ?? "A IA não conseguiu melhorar este texto. Seu texto continua como está.",
+          title: "No proposal",
+          message: proposta?.motivo ?? "The AI could not improve this text. Your text stays as it is.",
         });
         return;
       }
       if (propostaIdentica(proposta)) {
         setToast({
           type: TOAST_TYPE.INFO,
-          title: "Nada mudou",
-          message: "A IA devolveu o mesmo texto que você escreveu.",
+          title: "Nothing changed",
+          message: "The AI returned the same text you wrote.",
         });
         return;
       }
@@ -87,9 +87,9 @@ export function AiImproveButton({ editorRef, workspaceSlug: propSlug, disabled, 
       const detalhe = (err as { detail?: string } | undefined)?.detail;
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro na IA",
+        title: "AI error",
         message:
-          detalhe ?? "Não foi possível conectar ao provedor de IA. Configure em Configurações → Provedores de IA.",
+          detalhe ?? "Could not connect to the AI provider. Configure it in Settings → AI providers.",
       });
     }
   };
@@ -101,8 +101,8 @@ export function AiImproveButton({ editorRef, workspaceSlug: propSlug, disabled, 
     setComparando(false);
     setToast({
       type: TOAST_TYPE.SUCCESS,
-      title: "Proposta aplicada",
-      message: "O texto da IA substituiu o seu no editor.",
+      title: "Proposal applied",
+      message: "The AI text replaced yours in the editor.",
     });
   };
 
@@ -112,7 +112,7 @@ export function AiImproveButton({ editorRef, workspaceSlug: propSlug, disabled, 
         type="button"
         onClick={handleImprove}
         disabled={melhorando || disabled}
-        title="Melhorar com IA (compara o seu texto com a proposta antes de trocar)"
+        title="Improve with AI (compares your text with the proposal before replacing)"
         className={cn(
           "inline-flex items-center gap-1.5 rounded px-2 py-1 text-12 font-medium transition-colors",
           "hover:border-accent-primary border border-subtle text-secondary hover:text-accent-primary",
@@ -121,7 +121,7 @@ export function AiImproveButton({ editorRef, workspaceSlug: propSlug, disabled, 
         )}
       >
         <Sparkles className={cn("h-3.5 w-3.5", melhorando && "animate-pulse")} />
-        {melhorando ? "Melhorando..." : "Melhorar com IA"}
+        {melhorando ? "Improving..." : "Improve with AI"}
       </button>
       <ComparacaoDeMelhoria aberta={comparando} melhoria={melhoria} aoManter={manterOMeu} aoAplicar={usarODaIa} />
     </>

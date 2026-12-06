@@ -1,15 +1,15 @@
 /**
- * Aviso na área de trabalho quando um chamado seu se mexe.
+ * Desktop notice when one of your tickets moves.
  *
- * Precisa ficar montado o TEMPO TODO. A primeira versão vivia dentro do item
- * "Notificações" da barra lateral: com o menu recolhido o componente nem era
- * renderizado, o código nunca rodava e o aviso simplesmente não aparecia — a
- * notificação era gravada no banco e ninguém via.
+ * It must stay mounted ALL THE TIME. The first version lived inside the sidebar
+ * "Notifications" item: with the menu collapsed the component was not even
+ * rendered, the code never ran and the notice simply did not show up — the
+ * notification was saved in the database and nobody saw it.
  *
- * O conteúdo NÃO viaja no evento. O barramento de tempo real é do espaço de
- * trabalho inteiro, então o título do chamado chegaria ao navegador de quem
- * nem participa do projeto. Ao ser avisado, o navegador busca a própria
- * notificação — o servidor já filtra por destinatário.
+ * The content does NOT travel in the event. The realtime bus covers the whole
+ * workspace, so the ticket title would reach the browser of someone who
+ * does not even take part in the project. When notified, the browser fetches its own
+ * notification — the server already filters by recipient.
  */
 import { useEffect, useRef } from "react";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
@@ -28,7 +28,7 @@ const TIPO_DO_TOAST: Record<AvisoNaTela["tipo"], TOAST_TYPE> = {
   informacao: TOAST_TYPE.INFO,
 };
 
-/** Na tela sempre: o aviso do sistema operacional depende de permissão e HTTPS. */
+/** On screen always: the operating system notice depends on permission and HTTPS. */
 const showNaTela = (aviso: AvisoNaTela) =>
   setToast({ type: TIPO_DO_TOAST[aviso.tipo], title: aviso.titulo, message: aviso.mensagem });
 
@@ -50,8 +50,8 @@ export function useAvisoDeChamado(workspaceSlug: string | undefined) {
   const { getUnreadNotificationsCount } = useWorkspaceNotifications();
   const ultimaAvisada = useRef<string | null>(null);
 
-  // Pede a permissão uma vez. Fora de HTTPS o navegador recusa de saída — não
-  // há o que fazer no código, só servir por HTTPS.
+  // Asks for permission once. Outside HTTPS the browser refuses outright — there
+  // is nothing to do in code, only serve over HTTPS.
   useEffect(() => {
     try {
       if (typeof Notification !== "undefined" && Notification.permission === "default") {
@@ -81,7 +81,7 @@ export function useAvisoDeChamado(workspaceSlug: string | undefined) {
           showNaTela(aviso);
           showNoSistema(nova, aviso);
         } catch {
-          // aviso é conveniência: falhar aqui não pode atrapalhar a tela
+          // the notice is a convenience: failing here must not get in the way of the screen
         }
       })();
     }

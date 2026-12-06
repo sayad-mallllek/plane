@@ -25,9 +25,9 @@ import { WorkspaceMembersListItem } from "./members-list-item";
 
 export const WorkspaceMembersList = observer(function WorkspaceMembersList(props: {
   searchQuery: string;
-  /** `workspace.members`: vê e reativa os membros congelados. */
+  /** `workspace.members`: sees and reactivates the frozen members. */
   canManageMembers: boolean;
-  /** `workspace.invite`: vê os convites pendentes. */
+  /** `workspace.invite`: sees the pending invitations. */
   canInvite: boolean;
 }) {
   const { searchQuery, canManageMembers, canInvite } = props;

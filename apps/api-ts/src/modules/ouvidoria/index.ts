@@ -1,7 +1,7 @@
 /**
- * Rotas da ouvidoria (tela interna). Finas: resolvem o espaço, exigem
- * `ouvidoria.read` e delegam ao service. O registro nasce pelo robô, na rota
- * interna de `@modules/interno-chat`. Ver .claude/ouvidoria-denuncia-curriculos.md.
+ * Ombudsman routes (internal screen). Thin: resolve the workspace, require
+ * `ouvidoria.read` and delegate to the service. The record is created by the bot, on the
+ * internal route of `@modules/interno-chat`. See .claude/ouvidoria-denuncia-curriculos.md.
  */
 import { Elysia } from "elysia";
 import { authPlugin } from "@middleware/auth";
@@ -38,7 +38,7 @@ export const ouvidoriaModule = new Elysia({ prefix: "/workspaces/:slug/ouvidoria
     return ouvidoriaService.countUnread(ws.id);
   })
 
-  // Cria a solicitação a partir da ouvidoria, No atendimento, atribuída ao atendente escolhido.
+  // Creates the request from the ombudsman record, In service, assigned to the chosen agent.
   .post("/:ouvidoria_id/solicitacao/", async ({ params: { slug, ouvidoria_id }, body, user, headers, set }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.OUVIDORIA_CRIAR_SOLICITACAO);

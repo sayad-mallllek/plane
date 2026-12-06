@@ -1,6 +1,6 @@
 /**
- * DAO da visita técnica: só acesso a dados. Regra (quem pode, trava de
- * encerramento, número) vive em `visit.service.ts` e nos módulos puros ao lado.
+ * DAO of the technical visit: data access only. Rules (who can, closing lock,
+ * number) live in `visit.service.ts` and in the pure modules next to it.
  */
 import prisma from "@db";
 import { Prisma } from "@prisma/client";
@@ -10,8 +10,8 @@ type Tx = Prisma.TransactionClient;
 
 const SELECT_TECNICO = { id: true, displayName: true, firstName: true, lastName: true } as const;
 
-// Include de toda leitura de visita: `contact_records`, técnicos e chamados
-// vinculados fazem parte do contrato e somem da resposta se a consulta não os traz.
+// Include for every visit read: `contact_records`, technicians and linked tickets
+// are part of the contract and disappear from the response if the query does not bring them.
 export const INCLUDE_VISITA = {
   entity: { select: { id: true, name: true, city: true } },
   technician: { select: SELECT_TECNICO },
@@ -44,7 +44,7 @@ export const INCLUDE_VISITA = {
   },
 } as const;
 
-/** Anexos da visita: os enviados pela tela e os que o importador trouxe do SAC. */
+/** Visit attachments: those sent from the screen and those the importer brought from the SAC. */
 const whereAnexosDaVisita = (visitId: string) => ({
   entityId: visitId,
   isDeleted: false,
@@ -69,7 +69,7 @@ export const countVisitas = (where: object) => prisma.technicalVisit.count({ whe
 export const findVisitaNaTransacao = (tx: Tx, visitId: string) =>
   tx.technicalVisit.findUniqueOrThrow({ where: { id: visitId }, include: INCLUDE_VISITA });
 
-/** Sistemas, funcionalidades e anexos: só o detalhe precisa, a lista não. */
+/** Systems, features and attachments: only the detail needs them, the list does not. */
 export async function findDetalhesDaVisita(visita: { id: string; projectIds: unknown; moduleIds: unknown }) {
   const projectIds = readIds(visita.projectIds);
   const moduleIds = readIds(visita.moduleIds);
@@ -92,7 +92,7 @@ export async function findDetalhesDaVisita(visita: { id: string; projectIds: unk
 export const readIds = (valor: unknown): string[] =>
   Array.isArray(valor) ? valor.filter((id): id is string => typeof id === "string") : [];
 
-// ── Referências usadas na validação ────────────────────────────────────────────
+// ── References used in validation ────────────────────────────────────────────
 
 export const findMembrosAtivos = async (workspaceId: string, userIds: string[]) => {
   const membros = await prisma.workspaceMember.findMany({
@@ -126,7 +126,7 @@ export const findModulosDoEspaco = (workspaceId: string, moduleIds: string[]) =>
     select: { id: true, projectId: true },
   });
 
-// ── Número N-AAAA ──────────────────────────────────────────────────────────────
+// ── Number N-YYYY ──────────────────────────────────────────────────────────────
 
 const findMaiorNumeroGravado = async (tx: Tx, workspaceId: string, ano: number) => {
   const visitas = await tx.technicalVisit.findMany({
@@ -140,13 +140,13 @@ const findMaiorNumeroGravado = async (tx: Tx, workspaceId: string, ano: number) 
 };
 
 /**
- * Próximo número do ano no espaço. O contador nasce do maior número já gravado
- * (inclusive os do SAC) e depois só incrementa.
+ * Next number of the year in the workspace. The counter starts from the highest number already stored
+ * (including the SAC ones) and then only increments.
  *
- * `INSERT ... ON CONFLICT DO UPDATE` escrito à mão de propósito: o `upsert` do
- * Prisma só vira ON CONFLICT em alguns formatos de chave e, fora deles, lê e
- * depois grava. Duas visitas criadas no mesmo instante levariam o mesmo número
- * (ou um erro de chave duplicada). Aqui a segunda espera a primeira e incrementa.
+ * `INSERT ... ON CONFLICT DO UPDATE` written by hand on purpose: Prisma's `upsert`
+ * only becomes ON CONFLICT for some key shapes and, outside them, reads and
+ * then writes. Two visits created at the same instant would get the same number
+ * (or a duplicate key error). Here the second waits for the first and increments.
  */
 export async function nextVisitNumber(tx: Tx, workspaceId: string, agora: Date): Promise<string> {
   const ano = getAnoDaVisita(agora);
@@ -190,8 +190,8 @@ export const createAnexo = (dados: {
     data: {
       id: dados.id,
       workspaceId: dados.workspaceId,
-      // Mesma forma que o importador do SAC grava (`migrate-sac-files.ts`): entidade
-      // "espaço", `entityId` = visita e `category: "visita"`. As duas origens aparecem juntas.
+      // Same shape the SAC importer writes (`migrate-sac-files.ts`): entity
+      // "espaço", `entityId` = visit and `category: "visita"`. Both origins appear together.
       entityType: 0,
       entityId: dados.visitId,
       asset: dados.asset,

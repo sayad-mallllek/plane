@@ -1,9 +1,9 @@
 /**
- * Quem registra horas na atividade do chamado.
+ * Who logs hours in the ticket activity.
  *
- * Registrar horas é trabalho sobre o chamado: quem edita qualquer chamado
- * (`issue.edit.all`) registra em todos; quem edita os próprios registra nos
- * chamados em que está atribuído. A tela não decide por nível de papel.
+ * Logging hours is work on the ticket: whoever edits any ticket
+ * (`issue.edit.all`) logs on all of them; whoever edits their own logs on the
+ * tickets they are assigned to. The screen does not decide by role level.
  */
 import { isIssueEditAllowed } from "@/lib/permissoes/regras-de-chamado";
 

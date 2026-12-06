@@ -31,7 +31,7 @@ function FeaturesViewsSettingsPage({ params }: Route.ComponentProps) {
   const { t } = useTranslation();
   // derived values
   const pageTitle = currentProjectDetails?.name
-    ? `${currentProjectDetails?.name} configurações - ${t("project_settings.features.views.short_title")}`
+    ? `${currentProjectDetails?.name} settings - ${t("project_settings.features.views.short_title")}`
     : undefined;
   const canPerformProjectAdminActions = canInProject("project.settings", projectId);
 

@@ -19,26 +19,26 @@ const CAIXA = "w-full rounded-md border bg-surface-1 px-2 py-1.5 text-sm text-pr
 const BOTAO = "rounded-md bg-accent-primary px-3 py-1.5 text-13 text-on-color disabled:opacity-50";
 const BOTAO_LEVE = "rounded-md border border-subtle px-3 py-1.5 text-13";
 
-const mensagemDoErro = (e: unknown) => (e as ErroDoChat | null)?.detail ?? "Tente de novo.";
+const mensagemDoErro = (e: unknown) => (e as ErroDoChat | null)?.detail ?? "Try again.";
 
 type EditorProps = {
   slug: string;
   apiUrl: string;
-  /** Grupo editado: as do espaço (configuração) ou as próprias (compositor). */
+  /** Group being edited: the workspace ones (settings) or the personal ones (composer). */
   escopo: EscopoDaFrase;
   frases: FrasePronta[];
   isLoading: boolean;
-  /** Recarrega a lista depois de gravar. */
+  /** Reloads the list after saving. */
   onMudou: () => Promise<unknown>;
   descricao: string;
-  /** O que aparece quando o grupo está vazio. */
+  /** What shows when the group is empty. */
   vazio: ReactNode;
 };
 
 /**
- * Inclui, altera e exclui as frases de um grupo. A mesma tela serve às frases do
- * espaço (aba Frases da configuração) e às de cada atendente (compositor): só
- * muda o `escopo`, que escolhe a rota.
+ * Adds, changes and deletes the phrases of a group. The same screen serves the workspace
+ * phrases (Phrases tab of the settings) and those of each agent (composer): only
+ * the `escopo` changes, which picks the route.
  */
 export function EditorDeFrases({ slug, apiUrl, escopo, frases, isLoading, onMudou, descricao, vazio }: EditorProps) {
   const api = useAtendenteApi(apiUrl);
@@ -53,7 +53,7 @@ export function EditorDeFrases({ slug, apiUrl, escopo, frases, isLoading, onMudo
       setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: sucesso });
     } catch (e) {
       setErro(e as ErroDoChat);
-      setToast({ type: TOAST_TYPE.ERROR, title: "Não salvo", message: mensagemDoErro(e) });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Not saved", message: mensagemDoErro(e) });
     }
   };
 
@@ -61,9 +61,9 @@ export function EditorDeFrases({ slug, apiUrl, escopo, frases, isLoading, onMudo
     run(async () => {
       await api.createFrase(slug, escopo, { texto: nova, ordem: frases.length });
       setNova("");
-    }, "Frase incluída.");
+    }, "Phrase added.");
 
-  if (isLoading) return <div className="text-sm text-secondary">Carregando…</div>;
+  if (isLoading) return <div className="text-sm text-secondary">Loading…</div>;
 
   const erroDoTexto = readErroDoCampo(erro, "texto");
 
@@ -78,11 +78,11 @@ export function EditorDeFrases({ slug, apiUrl, escopo, frases, isLoading, onMudo
           onSalvar={(texto) =>
             void run(() => api.updateFrase(slug, escopo, frase.id, { texto, ordem: i }), "Frase alterada.")
           }
-          onExcluir={() => void run(() => api.deleteFrase(slug, escopo, frase.id), "Frase excluída.")}
+          onExcluir={() => void run(() => api.deleteFrase(slug, escopo, frase.id), "Phrase deleted.")}
         />
       ))}
       <div className="flex flex-col gap-1">
-        <span className="text-13 font-medium">Nova frase</span>
+        <span className="text-13 font-medium">New phrase</span>
         <textarea
           rows={2}
           value={nova}
@@ -99,12 +99,12 @@ export function EditorDeFrases({ slug, apiUrl, escopo, frases, isLoading, onMudo
 }
 
 /**
- * Aba "Frases" da configuração do chat (`chat.frases_do_espaco`): as frases do
- * espaço, que todo atendente vê no compositor.
+ * "Phrases" tab of the chat settings (`chat.frases_do_espaco`): the workspace
+ * phrases, which every agent sees in the composer.
  */
 export function AbaDeFrases({ slug, apiUrl }: { slug: string; apiUrl: string }) {
   const { frases, isLoading, api, refetch: refetchDoEspaco } = useFrasesDoEspaco(apiUrl, slug);
-  // O compositor lê outra lista (as do espaço e as próprias): recarrega junto.
+  // The composer reads another list (workspace and personal): reload together.
   const { refetch: refetchDoCompositor } = useFrasesProntas(apiUrl, slug);
   const refetch = () => Promise.all([refetchDoEspaco(), refetchDoCompositor()]);
 
@@ -112,9 +112,9 @@ export function AbaDeFrases({ slug, apiUrl }: { slug: string; apiUrl: string }) 
     try {
       await api.seedFrasesPadrao(slug);
       await refetch();
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Frases padrão incluídas." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Default phrases added." });
     } catch (e) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Não salvo", message: mensagemDoErro(e) });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Not saved", message: mensagemDoErro(e) });
     }
   };
 
@@ -126,12 +126,12 @@ export function AbaDeFrases({ slug, apiUrl }: { slug: string; apiUrl: string }) 
       frases={frases}
       isLoading={isLoading}
       onMudou={refetch}
-      descricao="Frases do espaço: todo atendente vê no botão de frases, ao lado da mensagem."
+      descricao="Workspace phrases: every agent sees them in the phrases button, next to the message."
       vazio={
         <div className="flex items-center gap-3 rounded-md border border-dashed border-subtle p-3 text-13 text-secondary">
-          Nenhuma frase cadastrada.
+          No phrases registered.
           <button type="button" className={BOTAO_LEVE} onClick={() => void seedPadrao()}>
-            Usar as frases padrão
+            Use the default phrases
           </button>
         </div>
       }
@@ -160,13 +160,13 @@ function LinhaDaFrase({
       />
       <div className="flex flex-col gap-1">
         <button type="button" className={BOTAO} disabled={!alterada} onClick={() => onSalvar(texto)}>
-          Salvar
+          Save
         </button>
         <button
           type="button"
           className="rounded p-1.5 text-secondary hover:bg-danger-subtle hover:text-danger-primary"
           onClick={onExcluir}
-          title="Excluir frase"
+          title="Delete phrase"
         >
           <Trash2 className="h-4 w-4" />
         </button>

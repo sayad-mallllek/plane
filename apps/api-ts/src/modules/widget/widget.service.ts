@@ -1,7 +1,7 @@
 /**
- * Service do registro de widgets: envio (global ou "meu"), listagens por
- * escopo, visibilidade do widget privado e a passagem para global. As rotas só
- * leem a requisição e chamam daqui. Dependências injetadas para o teste.
+ * Service of the widget registry: upload (global or "mine"), listings by
+ * scope, visibility of the private widget and the move to global. The routes only
+ * read the request and call from here. Dependencies injected for tests.
  */
 import type { WidgetDao } from "@modules/widget/widget.dao";
 import {
@@ -29,9 +29,9 @@ type TFiltrosDaListagem = { name?: string; author?: string; status?: string; ver
 
 const failWith = (status: number, message: string) => Object.assign(new Error(message), { status });
 
-const NAO_ENCONTRADO = "Widget não encontrado.";
+const NAO_ENCONTRADO = "Widget not found.";
 
-/** Filtros opcionais da listagem: cada um só entra quando veio na query. */
+/** Optional listing filters: each one only applies when it came in the query. */
 const FILTROS: Record<keyof Omit<TFiltrosDaListagem, "cursor">, (valor: string) => Record<string, unknown>> = {
   name: (valor) => ({ name: { contains: valor, mode: "insensitive" } }),
   author: (valor) => ({ author: { contains: valor, mode: "insensitive" } }),
@@ -48,14 +48,14 @@ const buildWhereDosFiltros = (query: TFiltrosDaListagem): Record<string, unknown
   );
 
 export const createWidgetService = ({ dao, storage, isUploader }: TDeps) => {
-  /** Admin de instância/superusuário sempre; o resto, pela regra do uploader (TI, plugin.manage). */
+  /** Instance admin/superuser always; the rest, by the uploader rule (IT, plugin.manage). */
   const canAdministrar = (user: MaybeAdminUser) => isUploader(user);
 
   const requireAdministrar = async (user: MaybeAdminUser) => {
-    if (!(await canAdministrar(user))) throw failWith(403, "Somente quem administra os widgets pode fazer isso.");
+    if (!(await canAdministrar(user))) throw failWith(403, "Only those who administer widgets can do this.");
   };
 
-  /** O widget vivo, se a pessoa pode vê-lo. O privado de outra pessoa responde como inexistente. */
+  /** The live widget, if the person can see it. Another person's private one answers as nonexistent. */
   const findVisivel = async (id: string, user: MaybeAdminUser) => {
     const widget = await dao.findVivo(id);
     if (!widget) throw failWith(404, NAO_ENCONTRADO);
@@ -67,7 +67,7 @@ export const createWidgetService = ({ dao, storage, isUploader }: TDeps) => {
 
   const requireVersaoNova = async (alvo: { name: string; version: string; ownerUserId: string | null }) => {
     if (await dao.findMesmaVersao(alvo)) {
-      throw failWith(409, `O widget "${alvo.name}" na versão ${alvo.version} já existe.`);
+      throw failWith(409, `The widget "${alvo.name}" in version ${alvo.version} already exists.`);
     }
   };
 
@@ -83,8 +83,8 @@ export const createWidgetService = ({ dao, storage, isUploader }: TDeps) => {
     findVisivel,
 
     /**
-     * Envio do pacote. `ownerUserId` nulo publica para todos; com dono, o
-     * widget fica só na home da pessoa. Validação e limites são os mesmos.
+     * Package upload. A null `ownerUserId` publishes for everyone; with an owner, the
+     * widget stays only on the person's home. Validation and limits are the same.
      */
     async upload(zip: Buffer, user: MaybeAdminUser, ownerUserId: string | null) {
       const { manifest: rawManifest, entryBuffer, entryFilename } = extractWidgetZip(zip);
@@ -109,14 +109,14 @@ export const createWidgetService = ({ dao, storage, isUploader }: TDeps) => {
       return serializeWidget(widget);
     },
 
-    /** Só quem participa de algum espaço ativo tem widgets próprios. */
+    /** Only those who take part in some active workspace have their own widgets. */
     async requireMembroAtivo(user: MaybeAdminUser) {
       if (!(await dao.isMembroAtivo(user.id))) {
-        throw failWith(403, "Para enviar um widget, você precisa participar de um espaço ativo.");
+        throw failWith(403, "To upload a widget, you must be part of an active workspace.");
       }
     },
 
-    /** Listagem por `?scope=`: home (globais + os meus), `global` ou `users` (só quem administra). */
+    /** Listing by `?scope=`: home (global + mine), `global` or `users` (admins only). */
     async listByEscopo(query: TFiltrosDaListagem & { scope?: string }, user: MaybeAdminUser) {
       const escopo = readEscopoDaListagem(query.scope);
       if (isEscopoSoDeAdmin(escopo)) await requireAdministrar(user);
@@ -128,31 +128,31 @@ export const createWidgetService = ({ dao, storage, isUploader }: TDeps) => {
       return list({ deletedAt: null, ...buildWhereDoEscopo(EscopoDaListagem.MINE, user.id) }, cursor);
     },
 
-    /** A própria pessoa remove o próprio widget. O de outra pessoa responde como inexistente. */
+    /** The person removes their own widget. Another person's answers as nonexistent. */
     async removeMine(id: string, user: MaybeAdminUser) {
       const widget = await dao.findVivo(id);
       if (widget?.ownerUserId !== user.id) throw failWith(404, NAO_ENCONTRADO);
       await dao.softDelete(id);
     },
 
-    /** Widget de usuário passa a valer para todos. Mesmo nome e versão já globais recusa. */
+    /** A user widget becomes valid for everyone. The same name and version already global is refused. */
     async makeGlobal(id: string, user: MaybeAdminUser) {
       await requireAdministrar(user);
       const widget = await findVisivel(id, user);
-      if (widget.ownerUserId === null) throw failWith(400, "O widget já aparece para todos.");
+      if (widget.ownerUserId === null) throw failWith(400, "The widget already appears for everyone.");
       await requireVersaoNova({ name: widget.name, version: widget.version, ownerUserId: null });
       return serializeWidget(await dao.setDono(id, null));
     },
 
     /**
-     * Remoção pela tela de administração. O global segue exigindo admin da
-     * instância; o de usuário também pode ser removido por quem administra os widgets.
+     * Removal via the admin screen. The global one still requires instance
+     * admin; a user one can also be removed by those who administer widgets.
      */
     async removeComoAdmin(id: string, user: MaybeAdminUser) {
       const widget = await findVisivel(id, user);
       const isAdminDaInstancia = user.isInstanceAdmin || user.isSuperuser;
       const podeRemover = isAdminDaInstancia || (widget.ownerUserId !== null && (await canAdministrar(user)));
-      if (!podeRemover) throw failWith(403, "Apenas administradores da instância podem gerenciar widgets.");
+      if (!podeRemover) throw failWith(403, "Only instance administrators can manage widgets.");
       await dao.softDelete(id);
       return widget;
     },

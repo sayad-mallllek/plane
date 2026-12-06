@@ -46,7 +46,7 @@ type Props = {
 export const InboxIssueContentProperties = observer(function InboxIssueContentProperties(props: Props) {
   const { workspaceSlug, projectId, issue, issueOperations, isEditable, duplicateIssueDetails, isIntakeAccepted } =
     props;
-  // Prioridade é permissão própria (Gestor e admin; demais por concessão na tela de Funções).
+  // Priority is its own permission (Manager and admin; others by grant on the Roles screen).
   const { canChangePriority } = useProjectRolePermissions(projectId);
 
   const router = useAppRouter();
@@ -71,14 +71,14 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
   return (
     <div className="flex w-full flex-col divide-y-2 divide-subtle-1">
       <div className="w-full overflow-y-auto">
-        <h5 className="mb-2 text-body-sm-medium">Propriedades</h5>
+        <h5 className="mb-2 text-body-sm-medium">Properties</h5>
         <div className={`divide-y-2 divide-subtle-1 ${!isEditable ? "opacity-60" : ""}`}>
           <div className="flex flex-col gap-3">
             {/* Intake State */}
             <div className="flex h-8 items-center gap-2">
               <div className="flex w-2/5 flex-shrink-0 items-center gap-1 text-13 text-tertiary">
                 <StatePropertyIcon className="h-4 w-4 flex-shrink-0" />
-                <span>Estado</span>
+                <span>State</span>
               </div>
               {issue?.state_id && (
                 <DropdownComponent
@@ -99,7 +99,7 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
             <div className="flex h-8 items-center gap-2">
               <div className="flex w-2/5 flex-shrink-0 items-center gap-1 text-13 text-tertiary">
                 <MembersPropertyIcon className="h-4 w-4 flex-shrink-0" />
-                <span>Responsáveis</span>
+                <span>Assignees</span>
               </div>
               <MemberDropdown
                 value={issue?.assignee_ids ?? []}
@@ -108,7 +108,7 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
                 }
                 disabled={!isEditable}
                 projectId={projectId?.toString() ?? ""}
-                placeholder="Adicionar responsáveis"
+                placeholder="Add assignees"
                 multiple
                 buttonVariant={
                   (issue?.assignee_ids || [])?.length > 0 ? "transparent-without-text" : "transparent-with-text"
@@ -123,11 +123,11 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
                 dropdownArrowClassName="h-3.5 w-3.5 hidden group-hover:inline"
               />
             </div>
-            {/* Entidade: de quem é o pedido (testes da nova intranet, item 3) */}
+            {/* Entity: whose request it is (new intranet tests, item 3) */}
             <div className="flex h-8 items-center gap-2">
               <div className="flex w-2/5 flex-shrink-0 items-center gap-1 text-13 text-tertiary">
                 <UserCirclePropertyIcon className="h-4 w-4 flex-shrink-0" />
-                <span>Entidade</span>
+                <span>Entity</span>
               </div>
               <div className="w-3/5 flex-grow">
                 <SelectPesquisavel
@@ -137,8 +137,8 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
                     issueOperations.update(workspaceSlug, projectId, issue.id, { entity_id } as Partial<TIssue>)
                   }
                   opcoes={(entities ?? []).map((e) => ({ value: e.id, label: e.name }))}
-                  placeholder="Sem entidade"
-                  searchPlaceholder="Buscar entidade"
+                  placeholder="No entity"
+                  searchPlaceholder="Search entity"
                   disabled={!isEditable}
                 />
               </div>
@@ -147,7 +147,7 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
             <div className="flex h-8 items-center gap-2">
               <div className="flex w-2/5 flex-shrink-0 items-center gap-1 text-13 text-tertiary">
                 <PriorityPropertyIcon className="h-4 w-4 flex-shrink-0" />
-                <span>Prioridade</span>
+                <span>Priority</span>
               </div>
               <PriorityDropdown
                 value={issue?.priority}
@@ -169,10 +169,10 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
             <div className="flex h-8 items-center gap-2">
               <div className="flex w-2/5 flex-shrink-0 items-center gap-1 text-13 text-tertiary">
                 <DueDatePropertyIcon className="h-4 w-4 flex-shrink-0" />
-                <span>Data de vencimento</span>
+                <span>Due date</span>
               </div>
               <DateDropdown
-                placeholder="Adicionar data de vencimento"
+                placeholder="Add due date"
                 value={issue.target_date || null}
                 onChange={(val) =>
                   issue?.id &&
@@ -195,7 +195,7 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
             <div className="flex min-h-8 items-center gap-2">
               <div className="flex w-2/5 flex-shrink-0 items-center gap-1 text-13 text-tertiary">
                 <LabelPropertyIcon className="h-4 w-4 flex-shrink-0" />
-                <span>Etiquetas</span>
+                <span>Labels</span>
               </div>
               <div className="h-full min-h-8 w-3/5 flex-grow pt-1">
                 {issue?.id && (
@@ -218,7 +218,7 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
               <div className="flex min-h-8 gap-2">
                 <div className="flex w-2/5 flex-shrink-0 gap-1 pt-2 text-13 text-tertiary">
                   <DuplicatePropertyIcon className="h-4 w-4 flex-shrink-0" />
-                  <span>Duplicata de</span>
+                  <span>Duplicate of</span>
                 </div>
 
                 <ControlLink

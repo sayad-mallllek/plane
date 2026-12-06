@@ -1,8 +1,8 @@
 /**
- * Regras de tela da visita técnica. Puras, testadas em `visit-rules.test.ts`.
+ * Screen rules of the technical visit. Pure, tested in `visit-rules.test.ts`.
  *
- * `getVisitEditMode` só decide o que MOSTRAR habilitado. Quem decide de verdade é
- * a API (`visit-access.ts`), pela matriz de ações e pelo técnico da visita.
+ * `getVisitEditMode` only decides what to SHOW enabled. Who really decides is
+ * the API (`visit-access.ts`), by the action matrix and the visit's technician.
  */
 import type { TTechnicalVisit, TVisitApiError, TVisitAttachment, TVisitListFilters } from "./types";
 
@@ -19,7 +19,7 @@ const ENCERRADAS: ReadonlySet<number> = new Set([VISIT_STATUS.CONCLUIDA, VISIT_S
 
 export const isVisitaEncerrada = (status: number): boolean => ENCERRADAS.has(status);
 
-/** Cada `errors[i]` da API no campo de mesmo nome. A primeira mensagem do campo vence. */
+/** Each API `errors[i]` on the field of the same name. The first message of the field wins. */
 export function mapVisitErrors(payload: unknown): Record<string, string> {
   const porCampo: Record<string, string> = {};
   for (const erro of (payload as TVisitApiError | undefined)?.errors ?? []) porCampo[erro.path] ??= erro.message;
@@ -27,16 +27,16 @@ export function mapVisitErrors(payload: unknown): Record<string, string> {
 }
 
 export type TTrainingSheet = {
-  /** `null` quando a visita não tem sistema marcado. */
+  /** `null` when the visit has no system selected. */
   sistema: string | null;
   funcionalidades: string[];
-  /** Nomes de quem recebeu o técnico, completados com linhas em branco. */
+  /** Names of who received the technician, padded with blank lines. */
   participantes: string[];
 };
 
 type TSheetSource = { contact_records?: { name: string }[] } & Pick<Partial<TTechnicalVisit>, "projects" | "modules">;
 
-/** Lista de presença do treinamento: uma folha por sistema da visita. */
+/** Training attendance list: one sheet per system of the visit. */
 export function buildTrainingSheets(visita: TSheetSource, linhasMinimas = 12): TTrainingSheet[] {
   const nomes = (visita.contact_records ?? []).map((c) => c.name);
   const participantes = [...nomes, ...Array<string>(Math.max(0, linhasMinimas - nomes.length)).fill("")];
@@ -49,7 +49,7 @@ export function buildTrainingSheets(visita: TSheetSource, linhasMinimas = 12): T
   }));
 }
 
-/** Filtros da lista no formato da API. Página conta a partir de zero. */
+/** List filters in the API format. Page counts from zero. */
 export function buildVisitListParams(filtros: TVisitListFilters, pagina: number, porPagina: number) {
   const params: Record<string, string> = {
     status: filtros.status === null || filtros.status === undefined ? "" : String(filtros.status),
@@ -63,7 +63,7 @@ export function buildVisitListParams(filtros: TVisitListFilters, pagina: number,
   return { ...preenchidos, cursor: `${porPagina}:${pagina}:0` };
 }
 
-/** `tudo`: agenda e relatório. `relatorio`: só o relatório. `leitura`: nada. */
+/** `tudo`: schedule and report. `relatorio`: only the report. `leitura`: nothing. */
 export type TVisitEditMode = "tudo" | "relatorio" | "leitura";
 
 type TPermissoes = { canRegister: boolean; canManageAll: boolean };
@@ -80,13 +80,13 @@ export function getVisitEditMode(
 }
 
 export const buildTechnicianNames = (visita: Pick<TTechnicalVisit, "technician" | "technician2">): string =>
-  [visita.technician?.display_name, visita.technician2?.display_name].filter(Boolean).join(" e ");
+  [visita.technician?.display_name, visita.technician2?.display_name].filter(Boolean).join(" and ");
 
 const EXTENSAO_DE_IMAGEM = /\.(jpe?g|png|gif|webp|bmp)$/i;
 
 const isImagem = (anexo: TVisitAttachment) =>
   anexo.mime_type ? anexo.mime_type.startsWith("image/") : EXTENSAO_DE_IMAGEM.test(anexo.name);
 
-/** Anexos que vão para o relatório impresso como foto. */
+/** Attachments that go to the printed report as a photo. */
 export const findFotosDaVisita = (anexos: TVisitAttachment[] | undefined): TVisitAttachment[] =>
   (anexos ?? []).filter(isImagem);

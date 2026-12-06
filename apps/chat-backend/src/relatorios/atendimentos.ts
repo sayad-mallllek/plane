@@ -1,13 +1,13 @@
 /**
- * Relatórios de atendimento do chat e a consulta dos registros encerrados.
+ * Chat service reports and the query of closed records.
  *
- * Substitui os relatórios do SAC: semanal por atendente (`chatSemanal*`),
- * finalizados x abandonados e tipo de abandono (`relatorioChatAbandSiste`), por
- * sistema, por dia da semana e por motivo (`relatorioMotivoEncerramento`,
+ * Replaces the service desk reports: weekly per agent (`chatSemanal*`),
+ * finished x abandoned and abandonment type (`relatorioChatAbandSiste`), by
+ * system, by day of the week and by reason (`relatorioMotivoEncerramento`,
  * `relatorioChatAtendimento`).
  *
- * A agregação é uma passada em memória sobre as sessões do período (`groupBy`
- * não cruza as seis dimensões de uma vez) e é pura: `aggregateAtendimentos`.
+ * The aggregation is one in-memory pass over the period sessions (`groupBy`
+ * does not cross the six dimensions at once) and is pure: `aggregateAtendimentos`.
  */
 
 import prisma from "@db";
@@ -25,13 +25,13 @@ export type LinhaDoRelatorio = {
 };
 
 const DIAS_DA_SEMANA = [
-  "Domingo",
-  "Segunda-feira",
-  "Terça-feira",
-  "Quarta-feira",
-  "Quinta-feira",
-  "Sexta-feira",
-  "Sábado",
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
 ];
 const WEEKDAY: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
@@ -82,7 +82,7 @@ export function aggregateAtendimentos(
     countLinha(atendente, abandonada);
     if (!abandonada && s.closedAt) atendente.duracaoTotal += s.closedAt.getTime() - s.createdAt.getTime();
 
-    countLinha(getOrCreate(porSistema, s.projectName ?? "Sem sistema", createContagem), abandonada);
+    countLinha(getOrCreate(porSistema, s.projectName ?? "No system", createContagem), abandonada);
     porDia[readWeekday(s.createdAt, opcoes.fuso)] += 1;
     if (abandonada) porAbandono.set(s.abandonType, (porAbandono.get(s.abandonType) ?? 0) + 1);
     if (!abandonada && s.closeReason) porMotivo.set(s.closeReason, (porMotivo.get(s.closeReason) ?? 0) + 1);
@@ -93,7 +93,7 @@ export function aggregateAtendimentos(
     por_atendente: [...porAtendente.entries()]
       .map(([userId, a]) => ({
         user_id: userId,
-        name: userId ? (opcoes.nomes.get(userId) ?? "Atendente") : "Sem atendente",
+        name: userId ? (opcoes.nomes.get(userId) ?? "Agent") : "No agent",
         total: a.total,
         finalizados: a.finalizados,
         abandonados: a.abandonados,
@@ -125,7 +125,7 @@ const parseData = (valor: unknown): number | null => {
   return Number.isNaN(ms) ? null : ms;
 };
 
-/** `from`/`to` em AAAA-MM-DD; o dia final entra inteiro. Padrão: últimos 7 dias. */
+/** `from`/`to` in YYYY-MM-DD; the end day is included whole. Default: last 7 days. */
 export function readPeriodo(query: { from?: unknown; to?: unknown }, agora: Date): Periodo {
   const ate = parseData(query.to);
   const fim = ate === null ? agora.getTime() : ate + UM_DIA_MS;
@@ -144,7 +144,7 @@ export type FiltroDosRegistros = {
   attendant_id?: unknown;
 };
 
-/** Cada filtro vira uma chave do `where`; o que veio vazio ou inválido some. */
+/** Each filter becomes a `where` key; whatever came empty or invalid disappears. */
 const FILTROS: Array<[campo: string, ler: (q: FiltroDosRegistros) => string | null]> = [
   ["entityId", (q) => readUuid(q.entity_id)],
   ["projectId", (q) => readUuid(q.project_id)],
@@ -170,7 +170,7 @@ async function readNomes(ids: Array<string | null>): Promise<Map<string, string>
   return new Map(pares);
 }
 
-/** Relatório agregado do período, com os filtros dos registros. */
+/** Aggregated report for the period, with the record filters. */
 export async function readRelatorioDeAtendimentos(
   slug: string,
   query: FiltroDosRegistros & { from?: unknown; to?: unknown },
@@ -193,7 +193,7 @@ export async function readRelatorioDeAtendimentos(
   return { de: periodo.de, ate: periodo.ate, ...aggregateAtendimentos(sessoes, { fuso, nomes }) };
 }
 
-/** O registro de atendimento: a sessão encerrada, consultável por entidade, sistema e motivo. */
+/** The service record: the closed session, queryable by entity, system and reason. */
 export async function listRegistros(slug: string, query: FiltroDosRegistros & { from?: unknown; to?: unknown }) {
   const periodo = readPeriodo(query, new Date());
   const sessoes = await prisma.chatSession.findMany({

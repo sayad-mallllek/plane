@@ -23,7 +23,7 @@ import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useReport } from "@/hooks/use-report";
 
 const readMensagemDeErro = (error: unknown) =>
-  (error as { detail?: string } | undefined)?.detail ?? "Não foi possível carregar o relatório.";
+  (error as { detail?: string } | undefined)?.detail ?? "Could not load the report.";
 
 function ReportDetailPage() {
   const { workspaceSlug, reportId } = useParams() as { workspaceSlug: string; reportId: string };
@@ -39,17 +39,17 @@ function ReportDetailPage() {
   const params = useMemo(() => (meta ? buildReportParams(estado, meta.filters) : {}), [estado, meta]);
   const { data, error, isLoading, isFetching, refetch } = useReport(workspaceSlug, meta?.id, params);
 
-  const pageTitle = meta ? `${currentWorkspace?.name ?? ""} - ${meta.title}` : "Relatório";
+  const pageTitle = meta ? `${currentWorkspace?.name ?? ""} - ${meta.title}` : "Report";
 
   if (!meta) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-secondary">
-        <p className="text-sm">Relatório não encontrado.</p>
+        <p className="text-sm">Report not found.</p>
         <button
           onClick={() => router.push(`/${workspaceSlug}/reports`)}
           className="text-sm text-accent-primary hover:underline"
         >
-          Voltar aos relatórios
+          Back to reports
         </button>
       </div>
     );
@@ -64,13 +64,13 @@ function ReportDetailPage() {
     <div className="flex h-full w-full flex-col overflow-hidden">
       <PageHead title={pageTitle} />
 
-      {/* Header / ações (não imprime) */}
+      {/* Header / actions (not printed) */}
       <div data-print-hide className="flex items-center justify-between gap-3 border-b border-subtle px-6 py-4">
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.push(`/${workspaceSlug}/reports`)}
             className="flex h-7 w-7 items-center justify-center rounded hover:bg-surface-2"
-            title="Voltar"
+            title="Back"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -85,9 +85,9 @@ function ReportDetailPage() {
             className="inline-flex items-center gap-1.5 rounded border border-subtle px-3 py-2 text-13 text-secondary hover:text-primary"
           >
             <RotateCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
-            Atualizar
+            Refresh
           </button>
-          {/* LGPD: relatórios agregam dados de pessoas — a impressão vai para a trilha. */}
+          {/* LGPD: reports aggregate people's data — printing goes to the audit trail. */}
           <PrintButton
             mode="area"
             appearance="label"
@@ -99,7 +99,7 @@ function ReportDetailPage() {
         </div>
       </div>
 
-      {/* Filtros (não imprime) */}
+      {/* Filters (not printed) */}
       {meta.filters.length > 0 && (
         <div data-print-hide className="flex flex-wrap items-end gap-4 border-b border-subtle px-6 py-3">
           <ReportFiltersBar
@@ -114,21 +114,21 @@ function ReportDetailPage() {
               onClick={() => setEstado(ESTADO_INICIAL_DOS_FILTROS)}
               className="text-12 text-accent-primary hover:underline"
             >
-              Limpar filtros
+              Clear filters
             </button>
           )}
         </div>
       )}
 
-      {/* Conteúdo / área de impressão */}
+      {/* Content / print area */}
       <div className="flex-1 overflow-y-auto px-6 py-6">
         <div data-print-area>
-          {/* Cabeçalho de impressão (visível apenas no PDF/impressão) */}
+          {/* Print header (visible only in the PDF/printout) */}
           <div data-print-only>
             <PrintHeader title={meta.title} subtitle={meta.description} meta={printMeta} />
           </div>
 
-          {isLoading && <p className="py-10 text-center text-13 text-secondary">Carregando relatório...</p>}
+          {isLoading && <p className="py-10 text-center text-13 text-secondary">Loading report...</p>}
           {!isLoading && error && (
             <p className="py-10 text-center text-13 text-tertiary">{readMensagemDeErro(error)}</p>
           )}

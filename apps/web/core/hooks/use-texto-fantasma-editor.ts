@@ -1,24 +1,24 @@
 /**
- * Ponte entre o SWR (React) e a extensão de texto fantasma (ProseMirror).
+ * Bridge between SWR (React) and the ghost text extension (ProseMirror).
  *
- * O editor do `@plane/editor` monta as extensões uma única vez — trocar o array
- * depois não recria nada. Por isso a extensão não recebe a sugestão como valor:
- * recebe uma *fonte* estável, dona do próprio estado, que avisa o ProseMirror
- * sempre que a sugestão muda.
+ * The `@plane/editor` editor mounts the extensions only once — swapping the array
+ * afterwards recreates nothing. That is why the extension does not receive the suggestion as a value:
+ * it receives a stable *source*, owner of its own state, which notifies ProseMirror
+ * whenever the suggestion changes.
  */
 import { useEffect, useMemo } from "react";
 import { createGhostTextExtension } from "@plane/editor";
 import type { TGhostTextSource } from "@plane/editor";
 
 type TFonteControlavel = TGhostTextSource & {
-  /** Publica a sugestão vinda da IA, respeitando o que já foi recusado. */
+  /** Publishes the suggestion coming from the AI, respecting what was already refused. */
   publicar: (sugestao: string) => void;
 };
 
 const criarFonte = (): TFonteControlavel => {
   const ouvintes = new Set<() => void>();
   let texto = "";
-  // sugestão recusada com Esc: não voltar a mostrar exatamente a mesma
+  // suggestion refused with Esc: do not show exactly the same one again
   let descartada = "";
 
   const avisar = () => ouvintes.forEach((ouvinte) => ouvinte());
@@ -40,7 +40,7 @@ const criarFonte = (): TFonteControlavel => {
     onAccept: () => {
       texto = "";
       descartada = "";
-      // fora da tecla que disparou: despachar dentro do comando quebra o editor
+      // outside the key that fired: dispatching inside the command breaks the editor
       queueMicrotask(avisar);
     },
     onDismiss: (recusada) => {
@@ -59,7 +59,7 @@ export const useTextoFantasmaEditor = (sugestao: string) => {
     fonte.publicar(sugestao);
   }, [fonte, sugestao]);
 
-  /** Estável de propósito: o editor lê o array só na criação. */
+  /** Stable on purpose: the editor reads the array only on creation. */
   const extensoes = useMemo(() => [createGhostTextExtension(fonte)], [fonte]);
 
   return { extensoes };

@@ -11,7 +11,7 @@ import { PERIODOS_DO_PAINEL } from "./painel-rules";
 
 type Props = { valor: TPeriodoDoPainel; onChange: (periodo: TPeriodoDoPainel) => void; rotulo: string };
 
-/** Semana, Mês e Trimestre num controle segmentado, com a semântica de grupo de opções. */
+/** Week, Month and Quarter in a segmented control, with option-group semantics. */
 export function SeletorDePeriodo({ valor, onChange, rotulo }: Props) {
   return (
     <div

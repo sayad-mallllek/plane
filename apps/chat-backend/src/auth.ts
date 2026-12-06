@@ -20,7 +20,7 @@ async function readPlaneClaims(rawToken: string): Promise<JWTPayload | null> {
   }
 }
 
-/** Token íntegro E sessão ainda válida no Plane (ver `sessao.ts`). */
+/** Token is intact AND the session is still valid in Plane (see `sessao.ts`). */
 export async function verifyPlaneJwt(rawToken: string | null | undefined): Promise<PlaneUser | null> {
   if (!rawToken) return null;
   const payload = await readPlaneClaims(rawToken);

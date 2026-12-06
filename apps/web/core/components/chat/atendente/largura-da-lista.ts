@@ -4,11 +4,11 @@
  * See the LICENSE file for details.
  */
 
-// Largura da lista de atendimentos, que o atendente arrasta. Puro.
+// Width of the service list, which the agent drags. Pure.
 
 export const LARGURA_DA_LISTA = { min: 240, max: 560, padrao: 288 } as const;
 
-/** Chave no localStorage: a largura escolhida vale para as próximas visitas. */
+/** localStorage key: the chosen width applies to later visits. */
 export const CHAVE_DA_LARGURA = "chat:largura-da-lista";
 
 const clamp = (valor: number) => Math.min(Math.max(valor, LARGURA_DA_LISTA.min), LARGURA_DA_LISTA.max);

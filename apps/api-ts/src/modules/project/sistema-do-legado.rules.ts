@@ -1,7 +1,7 @@
 /**
- * Como um sistema do legado (`quality_site.sistemas`) vira sistema no Plane.
- * Regras puras: quem aplica é `scripts/migrate-sac.ts` (importação) e
- * `scripts/ajustar-sistemas-do-legado.ts` (acerto do que já foi importado).
+ * How a legacy system (`quality_site.sistemas`) becomes a system in Plane.
+ * Pure rules: applied by `scripts/migrate-sac.ts` (import) and
+ * `scripts/ajustar-sistemas-do-legado.ts` (fixing what was already imported).
  */
 
 export type SistemaDoLegado = {
@@ -11,17 +11,17 @@ export type SistemaDoLegado = {
   categoria: number | null;
 };
 
-/** Categoria 3 = sistema web. A intranet mostra "(WEB)"; aqui vai no nome. */
+/** Category 3 = web system. The intranet shows "(WEB)"; here it goes in the name. */
 const CATEGORIA_WEB = 3;
 const TAMANHO_DO_NOME = 255;
 const DIZ_WEB = /\bweb\b/i;
-/** Observação final entre parênteses: "GED (descontinuado)". */
+/** Trailing note in parentheses: "GED (descontinuado)". */
 const OBSERVACAO_FINAL = /^(.*?)\s*(\([^()]*\))$/;
 
 /**
- * Sistemas que a intranet esconde no seletor de sistema (lista fixa em
- * funcoesAjaxTickets.php e funcoesAjaxChatCliente.php). No legado todos estão
- * com status 1; estes são os que não atendem mais. No Plane são arquivados.
+ * Systems the intranet hides in the system selector (fixed list in
+ * funcoesAjaxTickets.php and funcoesAjaxChatCliente.php). In the legacy system all are
+ * status 1; these are the ones no longer served. In Plane they are archived.
  */
 const SISTEMAS_INATIVOS_NO_LEGADO: ReadonlySet<number> = new Set([65, 12, 70, 55, 21, 22, 24, 103, 104, 105]);
 
@@ -43,13 +43,13 @@ export const buildNomeDoSistema = (sistema: SistemaDoLegado): string => {
 type SistemaNoPlane = { name: string; archivedAt: Date | null };
 export type AjusteDoSistema = { name?: string; archivedAt?: Date };
 
-/** O nome que a importação antiga gravava (sem o indicador web). */
+/** The name the old import used to write (without the web indicator). */
 const readNomeImportado = (sistema: SistemaDoLegado): string => buildNomeDoSistema({ ...sistema, categoria: null });
 
 /**
- * O que muda num sistema já importado. Só renomeia quem ainda tem o nome da
- * importação: nome trocado à mão no Plane fica. Só arquiva, nunca desarquiva:
- * reativar um sistema é decisão de quem administra.
+ * What changes in an already imported system. Only renames those that still have the
+ * imported name: a name changed by hand in Plane stays. Only archives, never unarchives:
+ * reactivating a system is up to whoever administers.
  */
 export const buildAjusteDoSistema = (
   projeto: SistemaNoPlane,
@@ -57,7 +57,7 @@ export const buildAjusteDoSistema = (
   agora: Date
 ): AjusteDoSistema => {
   const nome = buildNomeDoSistema(sistema);
-  // A importação antiga não tirava o espaço do fim ("Licitação ").
+  // The old import did not trim the trailing space ("Licitação ").
   const renomear = projeto.name !== nome && projeto.name.trim() === readNomeImportado(sistema);
   const arquivar = projeto.archivedAt === null && isSistemaInativoNoLegado(sistema.sistemas_id);
   return {

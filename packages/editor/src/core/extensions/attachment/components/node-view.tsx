@@ -1,7 +1,7 @@
 /**
- * Cartão do anexo. Com arquivo: o nome em link para o arquivo, o tamanho e o
- * botão de baixar; vídeo que o navegador toca aparece no player acima. Sem
- * arquivo (recém-inserido): o botão de envio, para quem pode editar.
+ * Attachment card. With a file: the name as a link to the file, the size and the
+ * download button; a video the browser can play appears in the player above. Without a
+ * file (just inserted): the upload button, for whoever can edit.
  */
 import { NodeViewWrapper } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/react";
@@ -20,7 +20,7 @@ export type AttachmentNodeViewProps = Omit<NodeViewProps, "extension" | "updateA
   updateAttributes: (attrs: Partial<TAttachmentAttributes>) => void;
 };
 
-/** O endereço do arquivo depende de onde ele mora (espaço ou sistema). */
+/** The file address depends on where it lives (workspace or system). */
 function useAssetUrl(src: string | null, getUrl: (path: string) => Promise<string>) {
   const [url, setUrl] = useState<string | undefined>(undefined);
   useEffect(() => {
@@ -68,7 +68,7 @@ export function AttachmentNodeView(props: AttachmentNodeViewProps) {
       if (!upload || !id) return;
       const limite = getFileSizeLimit(file, extension.storage.maxFileSize);
       if (limite && file.size > limite) {
-        setErro(`O arquivo passa do limite de ${Math.round(limite / BYTES_POR_MB)} MB.`);
+        setErro(`The file exceeds the ${Math.round(limite / BYTES_POR_MB)} MB limit.`);
         return;
       }
       setEnviando(true);
@@ -77,7 +77,7 @@ export function AttachmentNodeView(props: AttachmentNodeViewProps) {
         const assetId = await upload(id, file);
         updateAttributes({ src: assetId, name: file.name, size: file.size, mimetype: file.type || null });
       } catch {
-        setErro("Não foi possível enviar o arquivo. Tente de novo.");
+        setErro("Could not upload the file. Try again.");
       } finally {
         setEnviando(false);
       }
@@ -85,8 +85,8 @@ export function AttachmentNodeView(props: AttachmentNodeViewProps) {
     [extension, id, updateAttributes]
   );
 
-  // Arquivo solto no editor: envia assim que o bloco aparece. Inserido pelo
-  // menu "/": abre o seletor uma vez, só na aba de quem inseriu.
+  // File dropped into the editor: uploads as soon as the block appears. Inserted by the
+  // "/" menu: opens the picker once, only in the tab of whoever inserted it.
   useEffect(() => {
     if (src || !id) return;
     const pendente = extension.storage.pendingFiles.get(id);
@@ -153,7 +153,7 @@ export function AttachmentNodeView(props: AttachmentNodeViewProps) {
         ) : (
           <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
             <p className={cn("truncate text-13", erro ? "text-danger-primary" : "text-tertiary")}>
-              {erro ?? (enviando ? "Enviando arquivo..." : "Anexo sem arquivo.")}
+              {erro ?? (enviando ? "Uploading file..." : "Attachment without a file.")}
             </p>
             {podeEnviar && !enviando && (
               <button

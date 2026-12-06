@@ -1,37 +1,37 @@
 /**
- * Catálogo dos endereços que a equipe passa para cliente, candidato e TV.
+ * Catalog of the addresses the team shares with clients, candidates and the TV.
  *
- * Só CAMINHO relativo, nunca endereço completo: a tela monta o link com a
- * origem de onde ela está aberta. Guardar o endereço aqui faria a equipe copiar
- * "localhost" e mandar para o cliente um link que não abre.
+ * Relative PATH only, never a full address: the screen builds the link with the
+ * origin it is open from. Storing the address here would make the team copy
+ * "localhost" and send the client a link that does not open.
  *
- * Um assunto = uma strategy. Assunto novo é uma entrada a mais em `GRUPOS`.
- * Puro: quem descobre a configuração é `links-uteis.service.ts`.
+ * One subject = one strategy. A new subject is one more entry in `GRUPOS`.
+ * Pure: `links-uteis.service.ts` discovers the configuration.
  */
 import { PAINEIS_DA_CHAVE, TITULO_DO_PAINEL } from "@modules/painel-tv/chaves/chave";
 
-/** Trecho que a pessoa preenche (ou escolhe) antes de copiar o link. */
+/** A piece the person fills in (or picks) before copying the link. */
 export type TCampoDoLink = {
   rotulo: string;
   exemplo: string;
-  /** O link é `prefixo + valor + sufixo`; a tela cuida de escapar o valor. */
+  /** The link is `prefix + value + suffix`; the screen takes care of escaping the value. */
   prefixo: string;
   sufixo: string;
-  /** Vazio = campo livre. */
+  /** Empty = free field. */
   opcoes: { valor: string; rotulo: string }[];
 };
 
 export type TCartaoDeLink = {
   chave: string;
   titulo: string;
-  /** Para que serve, em uma linha. */
+  /** What it is for, in one line. */
   descricao: string;
-  /** Quem pode usar o endereço. */
+  /** Who can use the address. */
   quemUsa: string;
-  /** Link pronto. Vazio quando o cartão pede um campo ou traz aviso. */
+  /** Ready link. Empty when the card asks for a field or carries a warning. */
   caminho: string;
   campo: TCampoDoLink | null;
-  /** Configuração que falta. Com aviso não há link, para ninguém copiar algo morto. */
+  /** Missing configuration. With a warning there is no link, so nobody copies something dead. */
   aviso: string | null;
 };
 
@@ -57,7 +57,7 @@ type GrupoStrategy = {
 
 const TODOS = () => true;
 
-/** Cartão pronto, com link. */
+/** Ready card, with link. */
 const cartaoComLink = (base: Omit<TCartaoDeLink, "caminho" | "campo" | "aviso">, caminho: string): TCartaoDeLink => ({
   ...base,
   caminho,
@@ -65,13 +65,13 @@ const cartaoComLink = (base: Omit<TCartaoDeLink, "caminho" | "campo" | "aviso">,
   aviso: null,
 });
 
-/** Cartão que só vira link depois que a pessoa escolhe um valor. */
+/** Card that only becomes a link after the person picks a value. */
 const cartaoComCampo = (
   base: Omit<TCartaoDeLink, "caminho" | "campo" | "aviso">,
   campo: TCampoDoLink
 ): TCartaoDeLink => ({ ...base, caminho: "", campo, aviso: null });
 
-/** Cartão sem link: falta configuração, e dizer isso vale mais que um link morto. */
+/** Card without link: configuration is missing, and saying so is worth more than a dead link. */
 const cartaoComAviso = (base: Omit<TCartaoDeLink, "caminho" | "campo" | "aviso">, aviso: string): TCartaoDeLink => ({
   ...base,
   caminho: "",
@@ -79,33 +79,33 @@ const cartaoComAviso = (base: Omit<TCartaoDeLink, "caminho" | "campo" | "aviso">
   aviso,
 });
 
-// ── Para o cliente ──────────────────────────────────────────────────────────
+// ── For the client ──────────────────────────────────────────────────────────
 
 const PORTAL = {
   chave: "portal",
-  titulo: "Portal do cliente",
-  descricao: "Onde o cliente abre a solicitação e acompanha as que já abriu.",
-  quemUsa: "Cliente com conta do portal.",
+  titulo: "Client portal",
+  descricao: "Where the client opens a request and tracks the ones already opened.",
+  quemUsa: "Client with a portal account.",
 };
 
 const buildPortal = (contexto: Contexto) => cartaoComLink(PORTAL, `/portal?workspace=${contexto.slug}`);
 
 const CHAT_DO_CLIENTE = {
   chave: "chat-do-cliente",
-  titulo: "Chat do cliente",
-  descricao: "Janela de atendimento para abrir no navegador ou embutir no sistema do cliente.",
-  quemUsa: "Qualquer pessoa do cliente, sem senha.",
+  titulo: "Client chat",
+  descricao: "Support window to open in the browser or embed in the client system.",
+  quemUsa: "Anyone at the client, without a password.",
 };
 
-/** O primeiro impedimento encontrado vira o aviso do cartão do chat. */
+/** The first blocker found becomes the chat card warning. */
 const IMPEDIMENTOS_DO_CHAT: { when: (contexto: Contexto) => boolean; aviso: string }[] = [
   {
     when: (contexto) => !contexto.isChatLigado,
-    aviso: "O atendimento por chat está desligado. Ligue em Configurações, Atendimento (Chat).",
+    aviso: "Chat support is turned off. Turn it on in Settings, Support (Chat).",
   },
   {
     when: (contexto) => contexto.sistemas.length === 0,
-    aviso: "Cadastre um sistema no espaço para gerar o link do chat.",
+    aviso: "Register a system in the workspace to generate the chat link.",
   },
 ];
 
@@ -116,7 +116,7 @@ function buildChatDoCliente(contexto: Contexto): TCartaoDeLink {
   const aviso = readImpedimentoDoChat(contexto);
   if (aviso) return cartaoComAviso(CHAT_DO_CLIENTE, aviso);
   return cartaoComCampo(CHAT_DO_CLIENTE, {
-    rotulo: "Sistema",
+    rotulo: "System",
     exemplo: contexto.sistemas[0]!.identifier,
     prefixo: `/chat-api/client?workspace=${contexto.slug}&system=`,
     sufixo: "",
@@ -128,24 +128,24 @@ function buildChatDoCliente(contexto: Contexto): TCartaoDeLink {
 
 const TRABALHE_CONOSCO = {
   chave: "trabalhe-conosco",
-  titulo: "Trabalhe conosco",
-  descricao: "Página pública onde o candidato envia o currículo.",
-  quemUsa: "Candidato, sem cadastro.",
+  titulo: "Work with us",
+  descricao: "Public page where the candidate submits the résumé.",
+  quemUsa: "Candidate, without registration.",
 };
 
-const AVISO_INSCRICAO_FECHADA = "As inscrições estão desligadas. Para receber currículos, ligue na tela de Currículos.";
+const AVISO_INSCRICAO_FECHADA = "Applications are turned off. To receive résumés, turn them on in the Résumés screen.";
 
 const buildTrabalheConosco = (contexto: Contexto): TCartaoDeLink =>
   contexto.isInscricaoAberta
     ? cartaoComLink(TRABALHE_CONOSCO, `/trabalhe-conosco?workspace=${contexto.slug}`)
     : cartaoComAviso(TRABALHE_CONOSCO, AVISO_INSCRICAO_FECHADA);
 
-// ── Painéis de TV ───────────────────────────────────────────────────────────
+// ── TV panels ───────────────────────────────────────────────────────────
 
 /**
- * Um cartão por setor que o painel realmente atende. A lista vem do catálogo do
- * painel, então setor novo aparece aqui sozinho e setor que não existe nunca
- * vira link.
+ * One card per department the panel actually serves. The list comes from the panel
+ * catalog, so a new department shows up here on its own and a department that does not exist never
+ * becomes a link.
  */
 const buildPaineis = (contexto: Contexto): TCartaoDeLink[] =>
   PAINEIS_DA_CHAVE.map((painel) =>
@@ -153,22 +153,22 @@ const buildPaineis = (contexto: Contexto): TCartaoDeLink[] =>
       {
         chave: `painel-${painel}`,
         titulo: TITULO_DO_PAINEL[painel],
-        descricao: "Para deixar aberto na TV da sala. Abre com a sua conta, ou com a chave de painel.",
-        quemUsa: "Qualquer pessoa do espaço, com login, ou a TV com a chave de painel.",
+        descricao: "To leave open on the room TV. Opens with your account, or with the panel key.",
+        quemUsa: "Anyone in the workspace, with login, or the TV with the panel key.",
       },
       `/${contexto.slug}/painel/${painel}`
     )
   );
 
-// ── Integrações ─────────────────────────────────────────────────────────────
+// ── Integrations ─────────────────────────────────────────────────────────
 
 const buildZapiWebhook = (contexto: Contexto) =>
   cartaoComLink(
     {
       chave: "zapi-webhook",
-      titulo: "Webhook da Z-API",
-      descricao: "Endereço que a Z-API chama a cada mensagem do WhatsApp.",
-      quemUsa: "Quem administra o chat. Cole no painel da Z-API, junto com o token do provedor.",
+      titulo: "Z-API webhook",
+      descricao: "Address that Z-API calls on each WhatsApp message.",
+      quemUsa: "Whoever administers the chat. Paste in the Z-API panel, along with the provider token.",
     },
     `/chat-api/providers/zapi/webhook/${contexto.slug}/`
   );
@@ -177,25 +177,25 @@ const buildFreePbxLigacoes = (contexto: Contexto) =>
   cartaoComLink(
     {
       chave: "freepbx-ligacoes",
-      titulo: "Ligações do FreePBX",
-      descricao: "Endereço que o FreePBX chama a cada ligação recebida.",
-      quemUsa: "Quem administra o chat. Cole na central, junto com o token de serviço.",
+      titulo: "FreePBX calls",
+      descricao: "Address that FreePBX calls on each incoming call.",
+      quemUsa: "Whoever administers the chat. Paste in the PBX, along with the service token.",
     },
     `/chat-api/workspaces/${contexto.slug}/telefonia/ligacoes/`
   );
 
-// ── Internos úteis ──────────────────────────────────────────────────────────
+// ── Useful internals ──────────────────────────────────────────────────────
 
 const buildTranscricao = (contexto: Contexto) =>
   cartaoComCampo(
     {
       chave: "transcricao",
-      titulo: "Transcrição de um atendimento",
-      descricao: "Conversa inteira de um atendimento, pelo número do protocolo.",
-      quemUsa: "Equipe do espaço, com login.",
+      titulo: "Transcript of a conversation",
+      descricao: "Entire conversation, by protocol number.",
+      quemUsa: "Workspace team, with login.",
     },
     {
-      rotulo: "Protocolo",
+      rotulo: "Protocol",
       exemplo: "20260922-0007",
       prefixo: `/${contexto.slug}/chat-view/`,
       sufixo: "",
@@ -208,48 +208,48 @@ const buildGodMode = () =>
     {
       chave: "god-mode",
       titulo: "God mode",
-      descricao: "Administração da instância, fora do espaço de trabalho.",
-      quemUsa: "Administrador da instância.",
+      descricao: "Instance administration, outside the workspace.",
+      quemUsa: "Instance administrator.",
     },
     "/god-mode/"
   );
 
-// ── O catálogo ──────────────────────────────────────────────────────────────
+// ── The catalog ──────────────────────────────────────────────────────────
 
 const GRUPOS: GrupoStrategy[] = [
   {
     chave: "cliente",
-    titulo: "Para o cliente",
+    titulo: "For the client",
     isVisivel: TODOS,
     buildCartoes: (contexto) => [buildPortal(contexto), buildChatDoCliente(contexto)],
   },
   {
     chave: "candidato",
-    titulo: "Para candidato",
+    titulo: "For candidates",
     isVisivel: TODOS,
     buildCartoes: (contexto) => [buildTrabalheConosco(contexto)],
   },
   {
     chave: "paineis",
-    titulo: "Painéis de TV",
+    titulo: "TV panels",
     isVisivel: TODOS,
     buildCartoes: buildPaineis,
   },
   {
     chave: "integracoes",
-    titulo: "Integrações",
+    titulo: "Integrations",
     isVisivel: (contexto) => contexto.canConfigurarChat,
     buildCartoes: (contexto) => [buildZapiWebhook(contexto), buildFreePbxLigacoes(contexto)],
   },
   {
     chave: "internos",
-    titulo: "Internos úteis",
+    titulo: "Useful internals",
     isVisivel: TODOS,
     buildCartoes: (contexto) => [buildTranscricao(contexto), ...(contexto.isAdminDaInstancia ? [buildGodMode()] : [])],
   },
 ];
 
-/** Grupos que esta pessoa vê, já com os cartões montados. Grupo vazio não volta. */
+/** Groups this person sees, already with the cards built. An empty group does not come back. */
 export function buildLinksUteis(contexto: TContextoDosLinks): TGrupoDeLinks[] {
   return GRUPOS.filter((grupo) => grupo.isVisivel(contexto))
     .map((grupo) => ({ chave: grupo.chave, titulo: grupo.titulo, cartoes: grupo.buildCartoes(contexto) }))

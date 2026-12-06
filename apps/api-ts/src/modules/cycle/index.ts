@@ -8,20 +8,20 @@ import { applyIssueFilters, normalizeFilters, restringirAoGrupo } from "@utils/f
 import { resolverOrdenacao } from "@utils/issue-order";
 import { dateOnly, isoDate, ISSUE_INCLUDE, serializeIssue } from "@utils/serialize";
 
-// ── Helpers de contagem / distribuição ────────────────────────────────────────
+// ── Count / distribution helpers ──────────────────────────────────────────────
 
 const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled"] as const;
 type TStateGroup = (typeof STATE_GROUPS)[number];
 
-/** Chamado sem etapa cai em "backlog" — mesma convenção do módulo de módulos. */
+/** A ticket without a stage falls into "backlog" — same convention as the modules module. */
 const normalizarGrupo = (grupo?: string | null): TStateGroup =>
   STATE_GROUPS.includes(grupo as TStateGroup) ? (grupo as TStateGroup) : "backlog";
 
 /**
- * Vínculos "vivos" do ciclo. Além do vínculo não estar na lixeira, o chamado
- * precisa estar fora da lixeira, não arquivado e não ser rascunho: é a mesma
- * regra do `issue_objects` do legado. Sem isso os números do progresso não
- * batem com o que o quadro do ciclo mostra.
+ * "Live" cycle links. Besides the link not being in the trash, the ticket
+ * must be out of the trash, not archived and not a draft: it is the same
+ * rule as the legacy `issue_objects`. Without it the progress numbers do not
+ * match what the cycle board shows.
  */
 const vinculosVivosWhere = (cycleIds: string[]) => ({
   cycleId: { in: cycleIds },
@@ -41,9 +41,9 @@ const contadoresZerados = (): TContagemPorEtapa => ({
 });
 
 /**
- * `EstimatePoint.value` é texto livre: uma escala numérica guarda "2", mas uma
- * escala de categorias guarda "Alto". Só o que converte para número entra na
- * soma — o resto vale zero, como no legado.
+ * `EstimatePoint.value` is free text: a numeric scale stores "2", but a
+ * category scale stores "High". Only what converts to a number enters the
+ * sum — the rest counts as zero, as in the legacy system.
  */
 export function valorDoPonto(valor?: string | null): number {
   const texto = (valor ?? "").trim();
@@ -53,9 +53,9 @@ export function valorDoPonto(valor?: string | null): number {
 }
 
 /**
- * Tudo que a listagem de ciclos precisa saber sobre os chamados vinculados:
- * quantos há por etapa, quantos pontos de estimativa somam por etapa e quem são
- * os responsáveis (para os avatares do card).
+ * Everything the cycle list needs to know about the linked tickets:
+ * how many there are per stage, how many estimate points they add up to per stage and who the
+ * assignees are (for the card avatars).
  */
 type TResumoCiclo = {
   chamados: TContagemPorEtapa;
@@ -70,8 +70,8 @@ const resumoZerado = (): TResumoCiclo => ({
 });
 
 /**
- * Resume os chamados de vários ciclos de uma vez. Recebe uma lista para que a
- * listagem não caia em N+1 (uma consulta por ciclo).
+ * Summarizes the tickets of several cycles at once. Takes a list so that the
+ * listing does not fall into N+1 (one query per cycle).
  */
 async function resumirCiclos(cycleIds: string[]): Promise<Map<string, TResumoCiclo>> {
   const mapa = new Map<string, TResumoCiclo>(cycleIds.map((id) => [id, resumoZerado()]));
@@ -116,7 +116,7 @@ async function resumirCiclos(cycleIds: string[]): Promise<Map<string, TResumoCic
   return mapa;
 }
 
-/** Ids dos ciclos que este usuário marcou como favoritos. */
+/** Ids of the cycles this user marked as favorites. */
 async function favoritosDoUsuario(workspaceId: string, userId: string, cycleIds: string[]): Promise<Set<string>> {
   if (!cycleIds.length) return new Set();
   const favoritos = await prisma.userFavorite.findMany({
@@ -129,9 +129,9 @@ async function favoritosDoUsuario(workspaceId: string, userId: string, cycleIds:
 type TTipoAnalise = "issues" | "points";
 
 /**
- * Cada tipo de análise nomeia os mesmos três números de um jeito: contagem de
- * chamados fala em `*_issues`, pontos de estimativa em `*_estimates`. O mapa
- * evita duplicar o acumulador só para trocar as chaves.
+ * Each type of analysis names the same three numbers differently: ticket count
+ * speaks in `*_issues`, estimate points in `*_estimates`. The map
+ * avoids duplicating the accumulator just to swap the keys.
  */
 const CHAVES_DISTRIBUICAO: Record<TTipoAnalise, { total: string; pendente: string; concluido: string }> = {
   issues: { total: "total_issues", pendente: "pending_issues", concluido: "completed_issues" },
@@ -139,10 +139,10 @@ const CHAVES_DISTRIBUICAO: Record<TTipoAnalise, { total: string; pendente: strin
 };
 
 /**
- * Acumulador de distribuição. Responsável, etiqueta e etapa somam exatamente a
- * mesma coisa mudando só a chave e os metadados — a fábrica evita três laços
- * praticamente idênticos. `peso` é 1 na análise por chamado e o valor do ponto
- * de estimativa na análise por pontos.
+ * Distribution accumulator. Assignee, label and stage add up exactly the
+ * same thing changing only the key and the metadata — the factory avoids three nearly
+ * identical loops. `peso` is 1 in the per-ticket analysis and the estimate
+ * point value in the per-points analysis.
  */
 function criarDistribuicao<TMeta extends object>(tipo: TTipoAnalise) {
   const chaves = CHAVES_DISTRIBUICAO[tipo];
@@ -165,22 +165,22 @@ function criarDistribuicao<TMeta extends object>(tipo: TTipoAnalise) {
   };
 }
 
-/** Lista com um item nulo quando vazia — é o balde "Nenhum" da distribuição. */
+/** List with a null item when empty — it is the "None" bucket of the distribution. */
 const ouNenhum = <T>(itens: T[]): (T | null)[] => (itens.length ? itens : [null]);
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
-/** Chave diária do gráfico ("2026-08-10"), sempre em UTC. */
+/** Daily chart key ("2026-08-10"), always in UTC. */
 const diaChave = (data: Date): string => data.toISOString().split("T")[0]!;
 
 type TConclusao = { data: Date; peso: number };
 
 /**
- * Burndown: para cada dia do ciclo, quanto ainda restava (chamados ou pontos).
- * Dias futuros ficam `null` para o gráfico parar a linha em hoje.
+ * Burndown: for each day of the cycle, how much was still left (tickets or points).
+ * Future days are `null` so the chart stops the line at today.
  *
- * Ciclo sem datas devolve gráfico vazio em vez de erro (o legado respondia 400):
- * ciclos em rascunho não têm datas e a tela de analytics não pode quebrar.
+ * A cycle without dates returns an empty chart instead of an error (the legacy system answered 400):
+ * draft cycles have no dates and the analytics screen must not break.
  */
 function montarGraficoConclusao(
   inicio: Date | null,
@@ -190,8 +190,8 @@ function montarGraficoConclusao(
 ): Record<string, number | null> {
   if (!inicio || !fim) return {};
 
-  // Ordenado para varrer com um ponteiro só; inclui conclusões anteriores ao
-  // início do ciclo, que já entram descontadas no primeiro dia.
+  // Sorted to sweep with a single pointer; includes completions before the
+  // cycle start, which already enter discounted on the first day.
   const concluidos = conclusoes
     .map((c) => ({ dia: diaChave(c.data), peso: c.peso }))
     .sort((a, b) => (a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0));
@@ -211,16 +211,16 @@ function montarGraficoConclusao(
   return grafico;
 }
 
-// ── Serialização (contrato `ICycle` do frontend) ──────────────────────────────
+// ── Serialization (frontend `ICycle` contract) ────────────────────────────────
 
 type TStatusCiclo = "draft" | "upcoming" | "current" | "completed";
 
 /**
- * O quadro de ciclos separa atual/próximo/encerrado pelo `status`, mas a coluna
- * do banco só guarda "draft" — quem manda são as datas. Sem derivar aqui, nenhum
- * ciclo aparece como "current" e a aba do ciclo ativo fica sempre vazia. A
- * ordem dos testes reproduz a tabela do legado, inclusive os casos com só uma
- * das datas preenchidas (que continuam sendo rascunho).
+ * The cycle board separates current/upcoming/completed by `status`, but the database
+ * column only stores "draft" — the dates rule. Without deriving it here, no
+ * cycle shows up as "current" and the active cycle tab is always empty. The
+ * order of the tests reproduces the legacy table, including the cases with only one
+ * of the dates filled in (which remain drafts).
  */
 function derivarStatus(inicio: Date | null, fim: Date | null): TStatusCiclo {
   const agora = Date.now();
@@ -230,7 +230,7 @@ function derivarStatus(inicio: Date | null, fim: Date | null): TStatusCiclo {
   return "draft";
 }
 
-/** Números de progresso — o `TProgressSnapshot` do frontend. */
+/** Progress numbers — the frontend `TProgressSnapshot`. */
 function instantaneoDeProgresso(resumo: TResumoCiclo): Record<string, number> {
   return {
     total_issues: resumo.chamados.total,
@@ -250,9 +250,9 @@ function instantaneoDeProgresso(resumo: TResumoCiclo): Record<string, number> {
 }
 
 /**
- * Converte o ciclo do Prisma (camelCase) para o contrato `ICycle` do frontend
- * (snake_case). TODA rota de ciclo passa por aqui — o frontend tipa a resposta
- * como `ICycle` e quebra com o objeto cru do Prisma.
+ * Converts the Prisma cycle (camelCase) to the frontend `ICycle` contract
+ * (snake_case). EVERY cycle route goes through here — the frontend types the response
+ * as `ICycle` and breaks with the raw Prisma object.
  */
 function serializeCycle(cycle: any, resumo?: TResumoCiclo, favorito = false): Record<string, unknown> {
   const r = resumo ?? resumoZerado();
@@ -269,7 +269,7 @@ function serializeCycle(cycle: any, resumo?: TResumoCiclo, favorito = false): Re
     owned_by_id: cycle.ownedById,
     project_id: cycle.projectId,
     workspace_id: cycle.workspaceId,
-    // A listagem do workspace já traz o projeto junto; a do projeto não precisa.
+    // The workspace listing already brings the project along; the project listing does not need it.
     project_detail: cycle.project
       ? { id: cycle.project.id, name: cycle.project.name, identifier: cycle.project.identifier }
       : { id: cycle.projectId },
@@ -292,9 +292,9 @@ function serializeCycle(cycle: any, resumo?: TResumoCiclo, favorito = false): Re
 }
 
 /**
- * Serializa uma leva de ciclos resolvendo resumo e favoritos em bloco.
- * Exportada porque a listagem de ciclos do workspace (módulo de workspace)
- * responde o mesmo `ICycle[]` e não pode divergir deste contrato.
+ * Serializes a batch of cycles resolving summary and favorites in bulk.
+ * Exported because the workspace cycle listing (workspace module)
+ * answers the same `ICycle[]` and must not diverge from this contract.
  */
 export async function serializarCiclos(cycles: any[], workspaceId: string, userId: string) {
   const ids = cycles.map((c) => c.id);
@@ -315,15 +315,15 @@ const serializeUserProperties = (props: any, cycleId: string, userId: string) =>
   rich_filters: props?.richFilters ?? {},
 });
 
-// ── Chamados do ciclo (handlers compartilhados) ───────────────────────────────
+// ── Cycle tickets (shared handlers) ───────────────────────────────────────────
 //
-// O frontend chama `cycle-issues/` (nome do legado) e a API já expunha
-// `issues/`. Os dois caminhos apontam para estes handlers — nada é duplicado.
+// The frontend calls `cycle-issues/` (legacy name) and the API already exposed
+// `issues/`. Both paths point to these handlers — nothing is duplicated.
 
 /**
- * Agrupamentos aceitos pelo quadro do ciclo. Cada estratégia sabe listar os
- * valores possíveis e recortar o `where` para um deles. Agrupamento que não
- * estiver aqui cai na resposta plana — melhor que devolver grupos inventados.
+ * Groupings accepted by the cycle board. Each strategy knows how to list the
+ * possible values and narrow the `where` to one of them. A grouping that is not
+ * here falls back to the flat response — better than returning made-up groups.
  */
 type TAgrupamento = {
   valores: (projectId: string) => Promise<(string | null)[]>;
@@ -373,8 +373,8 @@ async function listarChamadosDoCiclo({ params, user, query }: any) {
   const ws = await getWorkspaceOrFail(slug);
   await getProjectOrFail(ws.id, project_id, user.id);
 
-  // Mesmo recorte da listagem de chamados do projeto: arquivado e rascunho têm
-  // telas próprias e não entram no quadro do ciclo.
+  // Same cut as the project ticket listing: archived and draft have
+  // their own screens and do not enter the cycle board.
   const where: any = {
     projectId: project_id,
     deletedAt: null,
@@ -436,7 +436,7 @@ async function adicionarChamadosAoCiclo({ params, body, user, set }: any) {
   const issueIds: string[] = (body as any)?.issues ?? [];
   if (!issueIds.length) {
     set.status = 400;
-    return { detail: "Informe ao menos um chamado." };
+    return { detail: "Provide at least one ticket." };
   }
 
   const vinculos = await prisma.cycleIssue.findMany({
@@ -444,8 +444,8 @@ async function adicionarChamadosAoCiclo({ params, body, user, set }: any) {
     select: { id: true, issueId: true, cycleId: true },
   });
 
-  // Um chamado pertence a um ciclo só — o frontend guarda `cycle_id` singular.
-  // Vínculos com outros ciclos saem quando o chamado é movido para este.
+  // A ticket belongs to a single cycle — the frontend keeps a singular `cycle_id`.
+  // Links to other cycles are removed when the ticket is moved to this one.
   const deOutrosCiclos = vinculos.filter((v) => v.cycleId !== cycle_id);
   const jaNoCiclo = new Set(vinculos.filter((v) => v.cycleId === cycle_id).map((v) => v.issueId));
   const aCriar = issueIds.filter((id) => !jaNoCiclo.has(id));
@@ -479,11 +479,11 @@ async function removerChamadoDoCiclo({ params, user, set }: any) {
   return null;
 }
 
-// ── Progresso (handler compartilhado) ─────────────────────────────────────────
+// ── Progress (shared handler) ─────────────────────────────────────────────────
 //
-// `progress/` e `cycle-progress/` devolvem o mesmo `TProgressSnapshot`: o
-// frontend tipa as duas chamadas igual (workspaceActiveCyclesProgress e
-// ...ProgressPro), só muda o caminho que a versão do produto escolhe.
+// `progress/` and `cycle-progress/` return the same `TProgressSnapshot`: the
+// frontend types both calls the same (workspaceActiveCyclesProgress and
+// ...ProgressPro), only the path chosen by the product version changes.
 
 async function progressoDoCiclo({ params, user, set }: any) {
   const { slug, project_id, cycle_id } = params;
@@ -496,7 +496,7 @@ async function progressoDoCiclo({ params, user, set }: any) {
   });
   if (!cycle) {
     set.status = 404;
-    return { detail: "Ciclo não encontrado." };
+    return { detail: "Cycle not found." };
   }
 
   return instantaneoDeProgresso((await resumirCiclos([cycle_id])).get(cycle_id) ?? resumoZerado());
@@ -505,7 +505,7 @@ async function progressoDoCiclo({ params, user, set }: any) {
 export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:project_id" })
   .use(authPlugin)
 
-  // ── Checagem de datas (antes das rotas dinâmicas de ciclo) ──────────────────
+  // ── Date check (before the dynamic cycle routes) ────────────────────────────
 
   .post("/cycles/date-check/", async ({ params: { slug, project_id }, body, user, set }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -514,15 +514,15 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const b = body as any;
     if (!b.start_date || !b.end_date) {
       set.status = 400;
-      return { detail: "As datas de início e término são obrigatórias." };
+      return { detail: "Start and end dates are required." };
     }
 
     const inicio = new Date(b.start_date);
     const fim = new Date(b.end_date);
 
-    // Dois intervalos se sobrepõem quando cada um começa antes do fim do outro.
-    // Uma condição só cobre os três casos (encavalado à esquerda, à direita e
-    // contido) que o legado escrevia separados.
+    // Two intervals overlap when each one starts before the end of the other.
+    // A single condition covers the three cases (overlapping on the left, on the right and
+    // contained) that the legacy system wrote separately.
     const sobreposto = await prisma.cycle.findFirst({
       where: {
         projectId: project_id,
@@ -535,14 +535,14 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     });
 
     if (!sobreposto) return { status: true };
-    return { status: false, error: `Já existe um ciclo ("${sobreposto.name}") neste intervalo de datas.` };
+    return { status: false, error: `A cycle ("${sobreposto.name}") already exists in this date range.` };
   })
 
-  // ── Favoritos de ciclo ──────────────────────────────────────────────────────
+  // ── Cycle favorites ─────────────────────────────────────────────────────────
   //
-  // O frontend chama `user-favorite-cycles/` (CycleService.addCycleToFavorites /
-  // removeCycleFromFavorites). É a mesma tabela do `/favorites/` do workspace,
-  // com o tipo fixo em "cycle".
+  // The frontend calls `user-favorite-cycles/` (CycleService.addCycleToFavorites /
+  // removeCycleFromFavorites). It is the same table as the workspace `/favorites/`,
+  // with the type fixed to "cycle".
 
   .get("/user-favorite-cycles/", async ({ params: { slug, project_id }, user }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -583,10 +583,10 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
       : null;
     if (!cycle) {
       set.status = 400;
-      return { detail: "Ciclo não encontrado." };
+      return { detail: "Cycle not found." };
     }
 
-    // Favoritar duas vezes não pode criar duas linhas: a estrela é um booleano.
+    // Favoriting twice must not create two rows: the star is a boolean.
     const existente = await prisma.userFavorite.findFirst({
       where: { workspaceId: ws.id, userId: user.id, entityType: "cycle", entityId: cycle.id, deletedAt: null },
     });
@@ -609,7 +609,7 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
   .delete("/user-favorite-cycles/:cycle_id/", async ({ params: { slug, project_id, cycle_id }, user, set }) => {
     const ws = await getWorkspaceOrFail(slug);
     await getProjectOrFail(ws.id, project_id, user.id);
-    // Idempotente: desfavoritar o que já não é favorito não é erro para a tela.
+    // Idempotent: unfavoriting what is not a favorite is not an error for the screen.
     await prisma.userFavorite.updateMany({
       where: { workspaceId: ws.id, userId: user.id, entityType: "cycle", entityId: cycle_id, deletedAt: null },
       data: { deletedAt: new Date() },
@@ -618,7 +618,7 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     return null;
   })
 
-  // ── Ciclos arquivados ───────────────────────────────────────────────────────
+  // ── Archived cycles ─────────────────────────────────────────────────────────
 
   .get("/archived-cycles/", async ({ params: { slug, project_id }, user }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -640,7 +640,7 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     });
     if (!cycle) {
       set.status = 404;
-      return { detail: "Ciclo arquivado não encontrado." };
+      return { detail: "Archived cycle not found." };
     }
     return serializarCiclo(cycle, ws.id, user.id);
   })
@@ -650,11 +650,11 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
   .get("/cycles/", async ({ params: { slug, project_id }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await getProjectOrFail(ws.id, project_id, user.id);
-    // Arquivados saem da listagem principal e só aparecem em /archived-cycles/.
+    // Archived cycles leave the main listing and only appear in /archived-cycles/.
     const where: any = { projectId: project_id, deletedAt: null, archivedAt: null };
 
-    // `cycle_view=current` é o que a aba do ciclo ativo pede (getCyclesWithParams
-    // com "current"): devolve só o ciclo em andamento.
+    // `cycle_view=current` is what the active cycle tab asks for (getCyclesWithParams
+    // with "current"): returns only the cycle in progress.
     if (query.cycle_view === "current") {
       const agora = new Date();
       where.startDate = { lte: agora };
@@ -662,8 +662,8 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     }
 
     const cycles = await prisma.cycle.findMany({ where, orderBy: { createdAt: "desc" } });
-    // Array puro, sem envelope: o store do frontend faz `response.forEach(...)`
-    // direto em cima do corpo (cycle.store.ts, fetchAllCycles/fetchActiveCycle).
+    // Plain array, no envelope: the frontend store does `response.forEach(...)`
+    // directly on the body (cycle.store.ts, fetchAllCycles/fetchActiveCycle).
     return serializarCiclos(cycles, ws.id, user.id);
   })
 
@@ -675,7 +675,7 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const b = body as any;
     if (!b.name) {
       set.status = 400;
-      return { detail: "O nome é obrigatório." };
+      return { detail: "Name is required." };
     }
 
     const cycle = await prisma.cycle.create({
@@ -705,7 +705,7 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     });
     if (!cycle) {
       set.status = 404;
-      return { detail: "Ciclo não encontrado." };
+      return { detail: "Cycle not found." };
     }
     return serializarCiclo(cycle, ws.id, user.id);
   })
@@ -721,7 +721,7 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     });
     if (!cycle) {
       set.status = 404;
-      return { detail: "Ciclo não encontrado." };
+      return { detail: "Cycle not found." };
     }
 
     const b = body as any;
@@ -745,7 +745,7 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     return null;
   })
 
-  // ── Arquivar / desarquivar ──────────────────────────────────────────────────
+  // ── Archive / unarchive ─────────────────────────────────────────────────────
 
   .post("/cycles/:cycle_id/archive/", async ({ params: { slug, project_id, cycle_id }, user, set }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -756,7 +756,7 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     });
     if (!cycle) {
       set.status = 404;
-      return { detail: "Ciclo não encontrado." };
+      return { detail: "Cycle not found." };
     }
 
     const arquivado = await prisma.cycle.update({ where: { id: cycle_id }, data: { archivedAt: new Date() } });
@@ -772,19 +772,19 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     });
     if (!cycle) {
       set.status = 404;
-      return { detail: "Ciclo não encontrado." };
+      return { detail: "Cycle not found." };
     }
 
     const restaurado = await prisma.cycle.update({ where: { id: cycle_id }, data: { archivedAt: null } });
     return serializarCiclo(restaurado, ws.id, user.id);
   })
 
-  // ── Progresso ───────────────────────────────────────────────────────────────
+  // ── Progress ────────────────────────────────────────────────────────────────
 
   .get("/cycles/:cycle_id/progress/", (ctx) => progressoDoCiclo(ctx))
   .get("/cycles/:cycle_id/cycle-progress/", (ctx) => progressoDoCiclo(ctx))
 
-  // ── Analytics (distribuição por responsável, etiqueta e etapa) ──────────────
+  // ── Analytics (distribution by assignee, label and stage) ───────────────────
 
   .get("/cycles/:cycle_id/analytics/", async ({ params: { slug, project_id, cycle_id }, user, query, set }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -796,12 +796,12 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     });
     if (!cycle) {
       set.status = 404;
-      return { detail: "Ciclo não encontrado." };
+      return { detail: "Cycle not found." };
     }
 
-    // `type=points` pesa cada chamado pelo ponto de estimativa; qualquer outro
-    // valor conta um por chamado. O frontend guarda a resposta em
-    // `estimate_distribution` ou `distribution` conforme o parâmetro.
+    // `type=points` weighs each ticket by its estimate point; any other
+    // value counts one per ticket. The frontend stores the response in
+    // `estimate_distribution` or `distribution` depending on the parameter.
     const tipo: TTipoAnalise = query.type === "points" ? "points" : "issues";
 
     const vinculos = await prisma.cycleIssue.findMany({
@@ -872,8 +872,8 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
         peso,
       );
 
-      // Um chamado com dois responsáveis conta em ambos: a distribuição é por
-      // pessoa, não uma partição dos chamados.
+      // A ticket with two assignees counts in both: the distribution is per
+      // person, not a partition of the tickets.
       for (const pessoa of ouNenhum(issue.assignees.map((a) => a.assignee))) {
         responsaveis.adicionar(
           pessoa?.id ?? "sem-responsavel",
@@ -911,7 +911,7 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     };
   })
 
-  // ── Preferências de exibição por usuário ────────────────────────────────────
+  // ── Per-user display preferences ────────────────────────────────────────────
 
   .get("/cycles/:cycle_id/user-properties/", async ({ params: { slug, project_id, cycle_id }, user }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -948,27 +948,27 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     return serializeUserProperties(props, cycle_id, user.id);
   })
 
-  // ── Transferência de chamados entre ciclos ──────────────────────────────────
+  // ── Transferring tickets between cycles ─────────────────────────────────────
 
   .post("/cycles/:cycle_id/transfer-issues/", async ({ params: { slug, project_id, cycle_id }, body, user, set }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireProjectAction(ws.id, project_id, user.id, EProjectAction.CYCLE_MANAGE);
 
     const novoCicloId = (body as any)?.new_cycle_id;
-    if (!novoCicloId) { set.status = 400; return { detail: "O ciclo de destino é obrigatório." }; }
-    if (novoCicloId === cycle_id) { set.status = 400; return { detail: "O ciclo de destino deve ser diferente da origem." }; }
+    if (!novoCicloId) { set.status = 400; return { detail: "The destination cycle is required." }; }
+    if (novoCicloId === cycle_id) { set.status = 400; return { detail: "The destination cycle must be different from the source." }; }
 
     const destino = await prisma.cycle.findFirst({
       where: { id: novoCicloId, projectId: project_id, deletedAt: null, archivedAt: null },
       select: { id: true, endDate: true },
     });
-    if (!destino) { set.status = 400; return { detail: "Ciclo de destino não encontrado." }; }
+    if (!destino) { set.status = 400; return { detail: "Destination cycle not found." }; }
 
-    // O legado recusa transferir para um ciclo já encerrado: os chamados
-    // sumiriam do quadro ativo sem ninguém trabalhar neles.
+    // The legacy system refuses to transfer to an already completed cycle: the tickets
+    // would vanish from the active board with nobody working on them.
     if (destino.endDate && destino.endDate < new Date()) {
       set.status = 400;
-      return { detail: "O ciclo de destino já foi encerrado." };
+      return { detail: "The destination cycle has already ended." };
     }
 
     const vinculos = await prisma.cycleIssue.findMany({
@@ -979,7 +979,7 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const GRUPOS_ENCERRADOS: TStateGroup[] = ["completed", "cancelled"];
     const pendentes = vinculos.filter((v) => !GRUPOS_ENCERRADOS.includes(normalizarGrupo(v.issue.state?.group)));
 
-    if (!pendentes.length) return { message: "Nenhum chamado pendente para transferir." };
+    if (!pendentes.length) return { message: "No pending tickets to transfer." };
 
     const jaNoDestino = await prisma.cycleIssue.findMany({
       where: { cycleId: novoCicloId, issueId: { in: pendentes.map((v) => v.issueId) }, deletedAt: null },
@@ -988,8 +988,8 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const existentes = new Set(jaNoDestino.map((v) => v.issueId));
     const aCriar = pendentes.filter((v) => !existentes.has(v.issueId));
 
-    // Uma transação só: se a criação no destino falhar, o vínculo antigo não
-    // pode ficar apagado — os chamados sumiriam dos dois ciclos.
+    // A single transaction: if creation in the destination fails, the old link must not
+    // stay deleted — the tickets would vanish from both cycles.
     await prisma.$transaction(async (tx) => {
       await tx.cycleIssue.updateMany({
         where: { id: { in: pendentes.map((v) => v.id) } },
@@ -1008,11 +1008,11 @@ export const cycleModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     return { message: `${pendentes.length} chamados transferidos.` };
   })
 
-  // ── Chamados do ciclo ───────────────────────────────────────────────────────
+  // ── Cycle tickets ───────────────────────────────────────────────────────────
   //
-  // `issues/` é o caminho histórico da API TS; `cycle-issues/` é o que o
-  // frontend chama (CycleService.getCycleIssues, IssueService.addIssueToCycle,
-  // removeIssueFromCycle). Mesmos handlers nos dois.
+  // `issues/` is the historical path of the TS API; `cycle-issues/` is what the
+  // frontend calls (CycleService.getCycleIssues, IssueService.addIssueToCycle,
+  // removeIssueFromCycle). Same handlers in both.
 
   .get("/cycles/:cycle_id/issues/", (ctx) => listarChamadosDoCiclo(ctx))
   .get("/cycles/:cycle_id/cycle-issues/", (ctx) => listarChamadosDoCiclo(ctx))

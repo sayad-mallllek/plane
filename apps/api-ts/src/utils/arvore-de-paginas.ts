@@ -1,21 +1,21 @@
 /**
- * Regras da hierarquia de páginas (`pages.parent_id`), usadas pelas páginas de
- * sistema e pela wiki do espaço. Só dados e regra: quem decide o escopo (qual
- * wiki, qual sistema) é o módulo de páginas, que passa o filtro pronto.
+ * Rules of the page hierarchy (`pages.parent_id`), used by the system
+ * pages and by the workspace wiki. Only data and rule: who decides the scope (which
+ * wiki, which system) is the pages module, which passes the filter ready.
  *
- * O que vive aqui:
- *  - a subárvore de uma página (ela e todas as descendentes vivas);
- *  - a validação do pai: precisa existir no MESMO escopo e não pode ser a
- *    própria página nem uma descendente dela (um ciclo some com a subárvore
- *    inteira da tela, porque nenhuma delas chega a ser raiz);
- *  - a posição de uma página nova, depois das irmãs;
- *  - arquivar e restaurar levando a subárvore junto, como o Django fazia
+ * What lives here:
+ *  - the subtree of a page (it and all its live descendants);
+ *  - parent validation: it must exist in the SAME scope and cannot be the
+ *    page itself nor a descendant of it (a cycle makes the whole subtree vanish
+ *    from the screen, because none of them ever becomes a root);
+ *  - the position of a new page, after its siblings;
+ *  - archiving and restoring taking the subtree along, as Django did
  *    (`unarchive_archive_page_and_descendants`);
- *  - soltar as filhas de uma página excluída.
+ *  - detaching the children of a deleted page.
  */
 import prisma from "@db";
 
-/** Erro de regra da árvore. O `errorHandler` do app responde com este status. */
+/** Tree rule error. The app's `errorHandler` responds with this status. */
 export class ArvoreDePaginasError extends Error {
   constructor(
     message: string,
@@ -26,13 +26,13 @@ export class ArvoreDePaginasError extends Error {
   }
 }
 
-/** Distância entre irmãs novas: sobra espaço para reordenar entre duas sem renumerar. */
+/** Gap between new siblings: leaves room to reorder between two without renumbering. */
 export const SORT_ORDER_STEP = 10_000;
 
-/** Filtro Prisma de "páginas deste escopo" (wiki do espaço ou um sistema). */
+/** Prisma filter for "pages in this scope" (workspace wiki or a system). */
 export type EscopoDaArvore = Record<string, unknown>;
 
-/** Ids da página e de toda a descendência viva, a própria página primeiro. */
+/** Ids of the page and all its live descendants, the page itself first. */
 export async function findSubarvore(pageId: string): Promise<string[]> {
   const linhas = await prisma.$queryRaw<{ id: string }[]>`
     WITH RECURSIVE descendentes AS (
@@ -46,8 +46,8 @@ export async function findSubarvore(pageId: string): Promise<string[]> {
 }
 
 /**
- * Confere o pai pedido para a página. `parentId` nulo ou ausente é "raiz" e
- * sempre vale. `pageId` ausente é criação: não há subárvore a conferir.
+ * Checks the requested parent for the page. A null or missing `parentId` is "root" and
+ * always holds. A missing `pageId` is creation: there is no subtree to check.
  */
 export async function requireParentValido(params: {
   escopo: EscopoDaArvore;
@@ -58,16 +58,16 @@ export async function requireParentValido(params: {
   if (!parentId) return;
 
   const pai = await prisma.page.findFirst({ where: { ...escopo, id: parentId }, select: { id: true } });
-  if (!pai) throw new ArvoreDePaginasError("A página mãe não foi encontrada neste espaço.");
+  if (!pai) throw new ArvoreDePaginasError("The parent page was not found in this workspace.");
   if (!pageId) return;
 
   const descendentes = await findSubarvore(pageId);
   if (descendentes.includes(parentId)) {
-    throw new ArvoreDePaginasError("Uma página não pode ficar dentro dela mesma.");
+    throw new ArvoreDePaginasError("A page cannot be placed inside itself.");
   }
 }
 
-/** Posição para uma página nova: depois da última irmã do mesmo pai. */
+/** Position for a new page: after the last sibling of the same parent. */
 export async function getNextSortOrder(workspaceId: string, parentId: string | null): Promise<number> {
   const ultima = await prisma.page.aggregate({
     where: { workspaceId, parentId, deletedAt: null },
@@ -76,15 +76,15 @@ export async function getNextSortOrder(workspaceId: string, parentId: string | n
   return (ultima._max.sortOrder ?? 0) + SORT_ORDER_STEP;
 }
 
-/** Arquiva a página e a descendência inteira (ou restaura, com `null`). */
+/** Archives the page and the whole descendant tree (or restores, with `null`). */
 export async function setArchivedSubarvore(pageId: string, archivedAt: Date | null): Promise<void> {
   const ids = await findSubarvore(pageId);
   await prisma.page.updateMany({ where: { id: { in: ids } }, data: { archivedAt } });
 }
 
 /**
- * Restaurar a filha de um pai que continua arquivado a solta do pai: presa a
- * ele, ela voltaria para uma árvore em que nenhum ancestral aparece.
+ * Restoring the child of a parent that is still archived detaches it from the parent: stuck to
+ * it, it would return to a tree where no ancestor appears.
  */
 export async function detachFromParentArquivado(page: { id: string; parentId: string | null }): Promise<void> {
   if (!page.parentId) return;
@@ -93,7 +93,7 @@ export async function detachFromParentArquivado(page: { id: string; parentId: st
   await prisma.page.update({ where: { id: page.id }, data: { parentId: null } });
 }
 
-/** Excluir não leva as filhas: elas sobem para a raiz, como no Django. */
+/** Deleting does not take the children: they go up to the root, as in Django. */
 export function detachFilhas(pageId: string) {
   return prisma.page.updateMany({ where: { parentId: pageId, deletedAt: null }, data: { parentId: null } });
 }

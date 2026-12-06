@@ -1,9 +1,9 @@
 /**
- * Quem mexe numa linha da lista de membros do sistema.
+ * Who can act on a row of the system member list.
  *
- * Trocar a função e remover outra pessoa é o que PATCH e DELETE
- * /projects/:id/members/:pk/ conferem (`member.manage`). Sair do sistema pela
- * própria linha vale para todo membro (POST /members/leave/).
+ * Changing the role and removing another person is what PATCH and DELETE
+ * /projects/:id/members/:pk/ check (`member.manage`). Leaving the system from
+ * one's own row applies to every member (POST /members/leave/).
  */
 type TMemberRow = {
   canManageMembers: boolean;
@@ -11,7 +11,7 @@ type TMemberRow = {
 };
 
 type TRoleRow = TMemberRow & {
-  /** O admin do espaço tem nível de admin em todo sistema: a função dele no sistema não muda. */
+  /** The workspace admin has admin level in every system: their role in the system does not change. */
   isRowWorkspaceAdmin: boolean;
 };
 

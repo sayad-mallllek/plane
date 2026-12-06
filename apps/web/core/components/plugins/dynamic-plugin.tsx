@@ -27,7 +27,7 @@ type State =
 export const DynamicPlugin: React.FC<DynamicPluginProps> = ({ pluginId, page, props = {} }) => {
   const [state, setState] = useState<State>({ phase: "loading" });
   const loadedKey = useRef<string | null>(null);
-  // O SDK manda o workspace aberto em toda chamada: o gateway exige workspace_slug.
+  // The SDK sends the open workspace on every call: the gateway requires workspace_slug.
   const workspaceSlug = useParams().workspaceSlug?.toString();
 
   // Bridge plugin SDK notifications to the host toast system.
@@ -59,7 +59,7 @@ export const DynamicPlugin: React.FC<DynamicPluginProps> = ({ pluginId, page, pr
         const plugin: IPlugin = await pluginRegistry.fetchPlugin(pluginId);
 
         if (plugin.status !== "ACTIVE") {
-          throw new Error(`O plugin "${plugin.name}" não está ativo (status: ${plugin.status}).`);
+          throw new Error(`The plugin "${plugin.name}" is not active (status: ${plugin.status}).`);
         }
 
         // Resolve the requested page (or the first declared page).
@@ -72,14 +72,14 @@ export const DynamicPlugin: React.FC<DynamicPluginProps> = ({ pluginId, page, pr
         initializeSDK({ baseUrl: window.location.origin, pluginId, workspaceSlug });
 
         const url = pluginRegistry.resolveAssetUrl(plugin);
-        // Carrega o bundle compartilhando o React do host (hooks funcionam).
+        // Loads the bundle sharing the host React (hooks work).
         const mod = (await loadPluginModule(url)) as PluginModule;
 
         if (cancelled) return;
 
         const candidate = (mod[exportName] ?? mod.default) as unknown;
         if (typeof candidate !== "function") {
-          throw new Error(`O pacote do plugin precisa exportar "${exportName}" como um componente React.`);
+          throw new Error(`The plugin package must export "${exportName}" as a React component.`);
         }
 
         setState({
@@ -89,7 +89,7 @@ export const DynamicPlugin: React.FC<DynamicPluginProps> = ({ pluginId, page, pr
           slug: plugin.slug,
         });
       } catch (e: any) {
-        if (!cancelled) setState({ phase: "error", message: e?.message ?? "Falha ao carregar o plugin." });
+        if (!cancelled) setState({ phase: "error", message: e?.message ?? "Failed to load the plugin." });
       }
     })();
 
@@ -113,7 +113,7 @@ export const DynamicPlugin: React.FC<DynamicPluginProps> = ({ pluginId, page, pr
   );
 };
 
-// O carregamento do bundle (com compartilhamento do React do host) vive em
+// Loading the bundle (sharing the host's React) lives in
 // @/lib/plugin-module-runtime → loadPluginModule.
 
 // ── Sub-components ────────────────────────────────────────────────────────────
@@ -124,7 +124,7 @@ const PluginSkeleton: React.FC = () => (
 
 const PluginErrorFallback: React.FC<{ message: string; pluginId: string }> = ({ message, pluginId }) => (
   <div className="border-red-500/20 bg-red-500/5 flex flex-col items-center justify-center rounded-xl border p-6 text-center">
-    <p className="text-sm text-red-500 font-medium">Falha ao carregar o plugin</p>
+    <p className="text-sm text-red-500 font-medium">Failed to load the plugin</p>
     <p className="text-xs text-red-400 mt-1">{message}</p>
     <p className="font-mono text-xs text-custom-text-400 mt-2">id: {pluginId}</p>
   </div>

@@ -25,7 +25,7 @@ export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
-  // Lista compartilhada: uma busca para a tabela inteira, não uma por linha.
+  // Shared list: one search for the whole table, not one per row.
   const { entities = [], isLoading: loading } = useEntities(workspaceSlug?.toString());
 
   const entityId = (issue as any).entity_id as string | null | undefined;
@@ -90,7 +90,7 @@ export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn
             )}
           </>
         ) : (
-          <span className="text-placeholder">Entidade</span>
+          <span className="text-placeholder">Entity</span>
         )}
       </button>
 
@@ -102,14 +102,14 @@ export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn
               autoFocus
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar..."
+              placeholder="Search..."
               className="w-full bg-transparent text-caption-sm-regular outline-none placeholder:text-secondary"
             />
           </div>
           <div className="max-h-48 overflow-y-auto py-1">
-            {loading && <p className="px-3 py-2 text-caption-sm-regular text-secondary">Carregando...</p>}
+            {loading && <p className="px-3 py-2 text-caption-sm-regular text-secondary">Loading...</p>}
             {!loading && filtered.length === 0 && (
-              <p className="px-3 py-2 text-caption-sm-regular text-secondary">Nenhuma encontrada.</p>
+              <p className="px-3 py-2 text-caption-sm-regular text-secondary">None found.</p>
             )}
             {!loading && entityId && (
               <button
@@ -117,7 +117,7 @@ export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn
                 onClick={() => handleSelect(null)}
                 className="flex w-full items-center gap-2 px-3 py-1.5 text-caption-sm-regular text-secondary hover:bg-layer-1"
               >
-                <X className="h-3 w-3" /> Remover
+                <X className="h-3 w-3" /> Remove
               </button>
             )}
             {!loading &&

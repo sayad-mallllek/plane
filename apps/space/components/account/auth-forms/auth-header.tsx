@@ -22,12 +22,12 @@ type TAuthHeaderDetails = {
 
 const Titles: TAuthHeaderDetails = {
   [EAuthModes.SIGN_IN]: {
-    header: "Entre para votar ou comentar",
-    subHeader: "Ajude a impulsionar os recursos que você quer ver construídos.",
+    header: "Sign in to vote or comment",
+    subHeader: "Help drive the features you want to see built.",
   },
   [EAuthModes.SIGN_UP]: {
-    header: "Visualize, comente e faça mais",
-    subHeader: "Cadastre-se ou entre para trabalhar com chamados e páginas do Avião.",
+    header: "View, comment and do more",
+    subHeader: "Sign up or sign in to work with Avião tickets and pages.",
   },
 };
 
@@ -40,8 +40,8 @@ export function AuthHeader(props: TAuthHeader) {
     }
 
     return {
-      header: "Comente ou reaja aos chamados",
-      subHeader: "Use o Avião para contribuir com ideias para os recursos.",
+      header: "Comment or react to tickets",
+      subHeader: "Use Avião to contribute ideas for features.",
     };
   };
 

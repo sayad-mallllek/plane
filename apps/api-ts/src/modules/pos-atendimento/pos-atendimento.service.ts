@@ -1,10 +1,10 @@
 /**
- * Service do pós-atendimento: fila (chamados e visitas concluídos), registro,
- * verificação da Qualidade, painel do detalhe e relatório de satisfação.
+ * After-service follow-up service: queue (completed tickets and visits), recording,
+ * Quality verification, detail panel and satisfaction report.
  *
- * A permissão (`posatendimento.record`, `.verify`, `report.view`) é checada na rota;
- * aqui chegam só `canVerify` e os sistemas da pessoa. Dependências injetadas para o
- * teste unitário.
+ * The permission (`posatendimento.record`, `.verify`, `report.view`) is checked in the route;
+ * only `canVerify` and the person's systems arrive here. Dependencies are injected for the
+ * unit test.
  */
 import { POS_ORIGEM, type PosOrigem } from "@modules/pos-atendimento/pos-atendimento.codes";
 import type {
@@ -61,7 +61,7 @@ export type PosContext = { workspaceId: string; userId: string; canVerify: boole
 
 type Body = Record<string, unknown>;
 
-/** Um item da fila antes de virar contrato: a linha do chamado ou da visita e o pós, se houver. */
+/** A queue item before becoming a contract: the ticket or visit row and the follow-up, if any. */
 type Candidato =
   | { origem: typeof POS_ORIGEM.CHAMADO; concluidoEm: Date; row: IssueItemRow; pos: PosRow | null }
   | { origem: typeof POS_ORIGEM.VISITA; concluidoEm: Date; row: VisitItemRow; pos: PosRow | null };
@@ -104,7 +104,7 @@ const toVisitCandidato = ({ posAtendimento, ...row }: VisitComPosRow): Candidato
   pos: posAtendimento,
 });
 
-/** O CHECK da tabela garante: sem chamado, há visita. */
+/** The table CHECK guarantees: with no ticket, there is a visit. */
 const toCandidatoDoRelatorio = ({ issue, visit, ...pos }: PosComAlvoRow): Candidato => {
   if (issue) return { origem: POS_ORIGEM.CHAMADO, concluidoEm: getConcluidoEm(issue), row: issue, pos };
   const row = visit as VisitItemRow;
@@ -128,9 +128,9 @@ export function createPosAtendimentoService({ dao, now }: PosDeps) {
         return issue && { isConcluido: issue.state?.group === "completed", pos: issue.posAtendimento };
       },
       link: (id) => ({ issueId: id }),
-      notFound: "Chamado não encontrado.",
-      notConcluded: "Conclua o chamado antes de fazer o pós-atendimento.",
-      duplicated: "Este chamado já tem pós-atendimento.",
+      notFound: "Ticket not found.",
+      notConcluded: "Complete the ticket before doing the after-service follow-up.",
+      duplicated: "This ticket already has an after-service follow-up.",
     },
     [POS_ORIGEM.VISITA]: {
       find: async (ctx, id) => {
@@ -138,9 +138,9 @@ export function createPosAtendimentoService({ dao, now }: PosDeps) {
         return visit && { isConcluido: visit.status === VISIT_STATUS.CONCLUIDA, pos: visit.posAtendimento };
       },
       link: (id) => ({ visitId: id }),
-      notFound: "Visita não encontrada.",
-      notConcluded: "Conclua a visita antes de fazer o pós-atendimento.",
-      duplicated: "Esta visita já tem pós-atendimento.",
+      notFound: "Visit not found.",
+      notConcluded: "Complete the visit before doing the after-service follow-up.",
+      duplicated: "This visit already has an after-service follow-up.",
     },
   };
 
@@ -171,7 +171,7 @@ export function createPosAtendimentoService({ dao, now }: PosDeps) {
     return new Map(projetos.map((p) => [p.id, p]));
   };
 
-  /** Nomes de quem registrou/verificou e dos sistemas das visitas: uma consulta de cada para a página toda. */
+  /** Names of who recorded/verified and of the visit systems: one query of each for the whole page. */
   const hydrate = async (candidatos: Candidato[]): Promise<PosFilaItemDto[]> => {
     const [pessoas, sistemas] = await Promise.all([
       findPessoas(candidatos.flatMap((c) => [c.pos?.recordedById ?? null, c.pos?.verifiedById ?? null])),
@@ -194,7 +194,7 @@ export function createPosAtendimentoService({ dao, now }: PosDeps) {
     return alvo;
   };
 
-  /** Pós de chamado fora dos sistemas da pessoa não existe para ela. */
+  /** A ticket follow-up outside the person's systems does not exist for them. */
   const requirePosVisivel = async (ctx: PosContext, id: string): Promise<PosRow> => {
     const encontrado = isUuid(id) ? await dao.findPos(ctx.workspaceId, id) : null;
     const isVisivel = !!encontrado && (!encontrado.issue || ctx.projectIds.includes(encontrado.issue.projectId));
@@ -203,8 +203,8 @@ export function createPosAtendimentoService({ dao, now }: PosDeps) {
     return pos;
   };
 
-  // Quem verifica (a Qualidade) e registra já deixa verificado: no legado,
-  // `concluiVisitaPos.php` fazia isso para o setor Qualidade.
+  // Whoever verifies (Quality) and records leaves it already verified: in the legacy system,
+  // `concluiVisitaPos.php` did this for the Quality department.
   const buildVerificacaoAutomatica = (ctx: PosContext) =>
     ctx.canVerify ? { verifiedAt: now(), verifiedById: ctx.userId } : {};
 
@@ -250,7 +250,7 @@ export function createPosAtendimentoService({ dao, now }: PosDeps) {
 
     async verify(ctx: PosContext, id: string, body: Body): Promise<PosDto> {
       const pos = await requirePosVisivel(ctx, id);
-      if (pos.verifiedAt) throw new PosConflictError("Este pós-atendimento já foi verificado.");
+      if (pos.verifiedAt) throw new PosConflictError("This after-service follow-up has already been verified.");
       const { comment } = validateVerifyInput(body ?? {});
       const atualizado = await dao.updatePos(pos.id, {
         verifiedAt: now(),
@@ -282,7 +282,7 @@ export function createPosAtendimentoService({ dao, now }: PosDeps) {
       );
     },
 
-    /** Lista do relatório (por nota), do contato mais recente para o mais antigo. */
+    /** Report list (by rating), from the most recent contact to the oldest. */
     async reportItems(ctx: PosContext, query: Body) {
       const where = buildRelatorioWhere(toEscopo(ctx), parseRelatorioFiltros(query));
       return paginate({

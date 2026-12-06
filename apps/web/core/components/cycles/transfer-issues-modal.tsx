@@ -41,16 +41,16 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
       .then(async () => {
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Sucesso!",
-          message: "Chamados transferidos com sucesso",
+          title: "Success!",
+          message: "Tickets transferred successfully",
         });
         await getCycleDetails(payload.new_cycle_id);
       })
       .catch(() => {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: "Não foi possível transferir os chamados. Tente novamente.",
+          title: "Error!",
+          message: "Could not transfer the tickets. Please try again.",
         });
       });
   };
@@ -64,7 +64,7 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
     await Promise.all(cyclesFetch).catch((error) => {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
+        title: "Error",
         message: error.error || "Unable to fetch cycle details",
       });
     });
@@ -82,7 +82,7 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
         <div className="flex items-center justify-between px-5">
           <div className="flex items-center gap-1">
             <TransferIcon className="w-5 fill-primary" />
-            <h4 className="text-18 font-medium text-primary">Transferir chamados</h4>
+            <h4 className="text-18 font-medium text-primary">Transfer tickets</h4>
           </div>
           <button onClick={handleClose}>
             <CloseIcon className="h-4 w-4" />
@@ -92,7 +92,7 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
           <SearchIcon className="h-4 w-4 text-secondary" />
           <input
             className="text-13 outline-none"
-            placeholder="Buscar um ciclo..."
+            placeholder="Search for a cycle..."
             onChange={(e) => setQuery(e.target.value)}
             value={query}
           />
@@ -132,12 +132,12 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
               <div className="flex w-full items-center justify-center gap-4 p-5 text-13">
                 <AlertCircle className="h-3.5 w-3.5 text-secondary" />
                 <span className="text-center text-secondary">
-                  Você não possui um ciclo atual. Crie um para transferir os chamados.
+                  You do not have a current cycle. Create one to transfer the tickets.
                 </span>
               </div>
             )
           ) : (
-            <p className="text-center text-secondary">Carregando...</p>
+            <p className="text-center text-secondary">Loading...</p>
           )}
         </div>
       </div>

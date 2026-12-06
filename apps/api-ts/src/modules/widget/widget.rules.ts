@@ -1,13 +1,13 @@
 /**
- * Regras puras do escopo de um widget. `owner_user_id` nulo = global (aparece
- * para todos); preenchido = widget da pessoa que enviou (só na home dela).
+ * Pure rules for a widget's scope. `owner_user_id` null = global (appears
+ * for everyone); set = widget of the person who uploaded it (only on their home).
  */
 
-/** Listagens de widget: a da home (globais + os meus), as duas abas do admin e a da própria pessoa. */
+/** Widget listings: the home one (globals + mine), the two admin tabs and the person's own. */
 export const EscopoDaListagem = { HOME: "home", GLOBAL: "global", USERS: "users", MINE: "mine" } as const;
 export type EscopoDaListagem = (typeof EscopoDaListagem)[keyof typeof EscopoDaListagem];
 
-/** Envios de pacote por minuto por pessoa, global e "meu" somados. */
+/** Package uploads per minute per person, global and "mine" combined. */
 export const ENVIOS_POR_MINUTO = 5;
 
 type TWhereDoDono = Record<string, unknown>;
@@ -21,7 +21,7 @@ const WHERE_DO_ESCOPO: Record<EscopoDaListagem, (userId: string) => TWhereDoDono
 
 const ESCOPOS_PELA_QUERY = new Set<string>([EscopoDaListagem.GLOBAL, EscopoDaListagem.USERS]);
 
-/** `?scope=` da listagem: `global`, `users` ou, sem valor conhecido, a da home. */
+/** `?scope=` of the listing: `global`, `users` or, with no known value, the home one. */
 export function readEscopoDaListagem(valor: unknown): EscopoDaListagem {
   if (typeof valor !== "string" || !ESCOPOS_PELA_QUERY.has(valor)) return EscopoDaListagem.HOME;
   return valor as EscopoDaListagem;
@@ -30,10 +30,10 @@ export function readEscopoDaListagem(valor: unknown): EscopoDaListagem {
 export const buildWhereDoEscopo = (escopo: EscopoDaListagem, userId: string): TWhereDoDono =>
   WHERE_DO_ESCOPO[escopo](userId);
 
-/** A aba "De usuários" mostra os widgets privados de todo mundo: só quem administra. */
+/** The "From users" tab shows everyone's private widgets: administrators only. */
 export const isEscopoSoDeAdmin = (escopo: EscopoDaListagem): boolean => escopo === EscopoDaListagem.USERS;
 
-/** Global é de todos; o privado, de quem enviou e de quem administra. */
+/** Global belongs to everyone; private, to whoever uploaded it and to administrators. */
 export function isWidgetVisivel(widget: { ownerUserId: string | null }, userId: string, podeAdministrar: boolean) {
   if (widget.ownerUserId === null) return true;
   return widget.ownerUserId === userId || podeAdministrar;
@@ -42,8 +42,8 @@ export function isWidgetVisivel(widget: { ownerUserId: string | null }, userId: 
 const toSlug = (nome: string) => nome.toLowerCase().replace(/\s+/g, "-");
 
 /**
- * Onde o bundle fica no storage. O de usuário vai para a pasta da pessoa: duas
- * pessoas podem enviar o mesmo nome e versão sem uma sobrescrever a outra.
+ * Where the bundle lives in storage. A user's goes to that person's folder: two
+ * people can upload the same name and version without one overwriting the other.
  */
 export function buildStorageKey(
   manifest: { name: string; version: string },
@@ -68,7 +68,7 @@ const serializeDono = (dono: TDono | null | undefined) =>
       }
     : null;
 
-/** Contrato snake_case do widget, com o escopo e o dono (quando é de usuário). */
+/** Snake_case contract of the widget, with the scope and the owner (when it belongs to a user). */
 export function serializeWidget(w: any) {
   const ownerUserId: string | null = w.ownerUserId ?? null;
   return {

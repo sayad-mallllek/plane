@@ -1,45 +1,45 @@
 /**
  * `GET /workspaces/:slug/sistemas-para-solicitacao/`
  *
- * Os sistemas para os quais quem tem `intake.create` pode abrir solicitação:
- * TODOS os do espaço, sem filtro por vínculo. O Atendimento abre pedido para
- * qualquer sistema (a triagem é de quem recebe o pedido), e a maioria das
- * pessoas do Atendimento não participa de sistema nenhum, então a listagem de
- * `GET /projects/` (que filtra por vínculo) deixaria o modal vazio.
+ * The systems for which whoever has `intake.create` can open a request:
+ * ALL of the workspace's, with no filter by link. Service opens requests for
+ * any system (triage belongs to whoever receives the request), and most
+ * Service people do not take part in any system, so the listing from
+ * `GET /projects/` (which filters by link) would leave the modal empty.
  *
- * Devolve só id, nome e identificador: é a lista de um seletor.
+ * Returns only id, name and identifier: it is a selector list.
  *
  * `POST /workspaces/:slug/projects/:project_id/inbox-issues/:issue_id/nao-atendido/`
  *
- * O atendimento diz que o cliente NÃO foi atendido depois que a Qualidade
- * concluiu: exige o motivo (`motivo_html` do editor, ou `motivo` em texto puro)
- * e devolve o chamado para a triagem. Regras em ./atendimento-da-solicitacao.rules,
- * efeitos em ./retorno-a-triagem.service.
+ * Service says the customer was NOT served after Quality
+ * completed: requires the reason (`motivo_html` from the editor, or plain-text `motivo`)
+ * and sends the ticket back to triage. Rules in ./atendimento-da-solicitacao.rules,
+ * effects in ./retorno-a-triagem.service.
  *
  * `POST /workspaces/:slug/projects/:project_id/inbox-issues/:issue_id/reabrir/`
  *
- * A solicitação RECUSADA volta para a triagem porque o cliente não aceitou a
- * recusa: mesmo corte de quem pode e mesmo motivo obrigatório do Não atendido.
- * Regras em ./reabertura-da-solicitacao.rules.
+ * A REFUSED request goes back to triage because the customer did not accept the
+ * refusal: same cut of who can, and same mandatory reason as Not served.
+ * Rules in ./reabertura-da-solicitacao.rules.
  *
  * `POST .../inbox-issues/:issue_id/encaminhar/` e `.../encerrar-no-atendimento/`
  *
- * A solicitação no atendimento (status -3, portal e ouvidoria): encaminhar
- * leva para a triagem da Qualidade; encerrar exige `resposta_html`, que vai
- * para quem pediu. Regras em ./no-atendimento.rules.
+ * A request in service (status -3, portal and ombudsman): forwarding
+ * takes it to Quality triage; closing requires `resposta_html`, which goes
+ * to whoever asked. Rules in ./no-atendimento.rules.
  *
  * `GET /workspaces/:slug/atendentes/`
  *
- * Quem pode receber uma solicitação (ação `intake.create`, o Atendimento): é a
- * lista do seletor de atendente da ouvidoria, pela mesma regra que o servidor
- * confere ao criar.
+ * Who can receive a request (action `intake.create`, Service): it is the
+ * list for the ombudsman's agent selector, by the same rule the server
+ * checks on create.
  *
- * `GET /workspaces/:slug/global-intake-issues/resumo/` e
+ * `GET /workspaces/:slug/global-intake-issues/resumo/` and
  * `POST /workspaces/:slug/global-intake-issues/:issue_id/visto/`
  *
- * O número ao lado do item Solicitação/Triagem do menu (resolvidas que quem
- * abriu ainda não viu) e o visto de quem abriu, que devolve o número novo para
- * o menu atualizar na hora. Regras em ./visto-da-solicitacao.service.
+ * The number next to the Request/Triage menu item (resolved ones that whoever
+ * opened has not seen yet) and the seen mark of whoever opened, which returns the new number so
+ * the menu updates right away. Rules in ./visto-da-solicitacao.service.
  */
 
 import { Elysia } from "elysia";
@@ -75,7 +75,7 @@ type DecisaoNoAtendimento =
   | { erro: { status: number; detail: string } }
   | { decisao: { workspaceId: string; projectId: string; issueId: string; autor: { id: string } } };
 
-/** A solicitação que está no atendimento, já conferindo quem decide; `erro` diz o que a rota responde. */
+/** The request that is in service, already checking who decides; `erro` says what the route responds. */
 const findDecisaoNoAtendimento = async (
   { slug, project_id, issue_id }: { slug: string; project_id: string; issue_id: string },
   user: { id: string }
@@ -86,7 +86,7 @@ const findDecisaoNoAtendimento = async (
     where: { issueId: issue_id, projectId: project_id, deletedAt: null },
     select: { status: true },
   });
-  if (!solicitacao) return { erro: { status: 404, detail: "Solicitação não encontrada." } };
+  if (!solicitacao) return { erro: { status: 404, detail: "Request not found." } };
   if (!isQuemDecideNoAtendimento(await resolveMemberRole(ws.id, member as any)))
     return { erro: { status: 403, detail: SEM_PERMISSAO_NO_ATENDIMENTO } };
   if (solicitacao.status !== STATUS_NO_ATENDIMENTO)
@@ -102,8 +102,8 @@ type SolicitacaoDeQuemConfirma =
     };
 
 /**
- * A solicitação, já conferindo quem diz se ela foi atendida (quem abriu, o
- * Atendimento ou quem tria): é o mesmo corte do Não atendido e do Reabrir.
+ * The request, already checking who says whether it was served (whoever opened it,
+ * Service or whoever triages): the same cut as Not served and Reopen.
  */
 const findSolicitacaoDeQuemConfirma = async (
   { slug, project_id, issue_id }: { slug: string; project_id: string; issue_id: string },
@@ -120,7 +120,7 @@ const findSolicitacaoDeQuemConfirma = async (
       issue: { select: { createdById: true, state: { select: { group: true } } } },
     },
   });
-  if (!solicitacao) return { erro: { status: 404, detail: "Solicitação não encontrada." } };
+  if (!solicitacao) return { erro: { status: 404, detail: "Request not found." } };
   const quemAbriu = solicitacao.createdById ?? solicitacao.issue?.createdById ?? null;
   const role = await resolveMemberRole(ws.id, member as any);
   if (!isQuemConfirmaAtendimento({ isQuemAbriu: quemAbriu === user.id, role }))

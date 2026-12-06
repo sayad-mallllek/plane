@@ -1,26 +1,26 @@
 /**
- * Importa para a WIKI do espaço o que a intranet legada guardava fora dos chamados:
+ * Imports into the workspace WIKI what the legacy intranet kept outside tickets:
  *
- *   1. Disco virtual: os arquivos de DISCO_DIR viram a página "Processos", com
- *      um bloco de anexo por arquivo. O título de cada anexo vem do cadastro
- *      `arquivos` do MySQL (quando o nome casa); sem MySQL, do nome do arquivo.
- *   2. FAQ do SAC (`faq_categorias` > `faq_subcategorias` > `faq_questoes`):
- *      uma página por categoria, filha da página "FAQ". Categoria sem pergunta
- *      não vira página.
+ *   1. Virtual disk: the files in DISCO_DIR become the "Processes" page, with
+ *      one attachment block per file. The title of each attachment comes from the
+ *      MySQL `arquivos` registry (when the name matches); without MySQL, from the file name.
+ *   2. Service desk FAQ (`faq_categorias` > `faq_subcategorias` > `faq_questoes`):
+ *      one page per category, child of the "FAQ" page. A category with no question
+ *      does not become a page.
  *
- * Idempotente: páginas são achadas por (external_source, external_id) e
- * reescritas; anexos, por `attributes.legacy_path` dentro da página. Rodar de
- * novo atualiza o conteúdo sem duplicar nada.
+ * Idempotent: pages are found by (external_source, external_id) and
+ * rewritten; attachments, by `attributes.legacy_path` inside the page. Running
+ * again updates the content without duplicating anything.
  *
- * Uso:
+ * Usage:
  *   DATABASE_URL=postgresql://... WORKSPACE_SLUG=quality \
  *   bun run scripts/import-wiki-legado.ts
  *
- * Opções (env):
- *   DISCO_DIR=/caminho/arquivos_disco   pasta dos arquivos do disco virtual
- *   IMPORT_OWNER_EMAIL=...              dona das páginas (padrão: o admin mais antigo do espaço)
- *   MYSQL_HOST / MYSQL_PORT / MYSQL_USER / MYSQL_PASS / MYSQL_DB (como os demais scripts do SAC)
- *   DRY_RUN=true        só relata
+ * Options (env):
+ *   DISCO_DIR=/path/arquivos_disco      folder with the virtual disk files
+ *   IMPORT_OWNER_EMAIL=...              owner of the pages (default: the oldest admin of the workspace)
+ *   MYSQL_HOST / MYSQL_PORT / MYSQL_USER / MYSQL_PASS / MYSQL_DB (like the other service desk scripts)
+ *   DRY_RUN=true        only reports
  *   SKIP_DISCO=true / SKIP_FAQ=true
  */
 import { readdir, stat } from "fs/promises";
@@ -51,9 +51,9 @@ const DRY_RUN = process.env.DRY_RUN === "true";
 const SKIP_DISCO = process.env.SKIP_DISCO === "true";
 const SKIP_FAQ = process.env.SKIP_FAQ === "true";
 
-/** Marca das páginas criadas por este script (dedupe em nova execução). */
+/** Mark of the pages created by this script (dedupe on a new run). */
 const EXTERNAL_SOURCE = "intranet_legado";
-/** `file_assets.entity_type` de conteúdo de página (o mesmo do upload do editor). */
+/** `file_assets.entity_type` of page content (the same as the editor upload). */
 const ENTITY_TYPE_PAGE = 3;
 
 type MySqlConn = { query: (sql: string) => Promise<[unknown, unknown]>; end: () => Promise<void> };
@@ -64,10 +64,10 @@ const log = (mensagem: string) => console.log(`[wiki-legado] ${mensagem}`);
 async function connectMysql(): Promise<MySqlConn | null> {
   try {
     const mysql2 = await import("mysql2/promise");
-    // `as any`: os overloads de ConnectionOptions do mysql2 não aceitam `ssl: false`.
+    // `as any`: the mysql2 ConnectionOptions overloads do not accept `ssl: false`.
     return (await mysql2.createConnection({ ...MYSQL_CONFIG } as any)) as unknown as MySqlConn;
   } catch (erro) {
-    log(`MySQL indisponível (${(erro as Error).message}); o FAQ fica de fora e os títulos saem do nome do arquivo.`);
+    log(`MySQL unavailable (${(erro as Error).message}); the FAQ is left out and the titles come from the file name.`);
     return null;
   }
 }
@@ -78,8 +78,8 @@ async function queryRows<T>(mysql: MySqlConn, sql: string): Promise<T[]> {
 }
 
 /**
- * Cria ou reescreve a página. O binário Yjs é zerado de propósito: o `live`
- * remonta o documento a partir do HTML na próxima abertura.
+ * Creates or rewrites the page. The Yjs binary is zeroed on purpose: `live`
+ * rebuilds the document from the HTML on the next open.
  */
 async function upsertPagina(
   ctx: Contexto,
@@ -122,7 +122,7 @@ async function upsertPagina(
   return criada.id;
 }
 
-/** Nome cadastrado de cada arquivo do disco virtual, pela chave normalizada do caminho. */
+/** Registered name of each virtual disk file, by the normalized path key. */
 async function readCatalogoDoDisco(mysql: MySqlConn | null): Promise<Map<string, string>> {
   if (!mysql) return new Map();
   const linhas = await queryRows<{ arquivo_nome: string; caminho: string }>(
@@ -132,7 +132,7 @@ async function readCatalogoDoDisco(mysql: MySqlConn | null): Promise<Map<string,
   return new Map(linhas.map((l) => [normalizeNomeDeArquivo(l.caminho), l.arquivo_nome.trim()]));
 }
 
-/** Anexo do arquivo na página: reaproveita o que já foi importado, senão grava. */
+/** Attachment of the file in the page: reuses what was already imported, else saves. */
 async function saveAnexo(
   ctx: Contexto,
   pageId: string,
@@ -174,7 +174,7 @@ async function saveAnexo(
       },
     },
   });
-  // A chave no armazenamento é o id do asset (ver `serveAsset`).
+  // The key in storage is the asset id (see `serveAsset`).
   await saveAsset(asset.id, blob);
   return { assetId: asset.id, tamanho, mimeType };
 }
@@ -182,12 +182,12 @@ async function saveAnexo(
 async function importDisco(ctx: Contexto): Promise<void> {
   const entradas = await readdir(DISCO_DIR, { withFileTypes: true });
   const arquivos = entradas.filter((e) => e.isFile()).map((e) => e.name);
-  log(`Disco virtual: ${arquivos.length} arquivo(s) em ${DISCO_DIR}`);
+  log(`Virtual disk: ${arquivos.length} file(s) in ${DISCO_DIR}`);
   const catalogo = await readCatalogoDoDisco(ctx.mysql);
 
   const pageId = await upsertPagina(ctx, {
     externalId: "processos",
-    name: "Processos",
+    name: "Processes",
     html: "<p></p>",
     parentId: null,
     sortOrder: 10_000,
@@ -196,16 +196,16 @@ async function importDisco(ctx: Contexto): Promise<void> {
   for (const arquivo of arquivos) {
     const salvo = await saveAnexo(ctx, pageId, arquivo);
     anexos.push({ titulo: findTituloDoArquivo(catalogo, arquivo), nome: arquivo, ...salvo });
-    log(`  anexo: ${arquivo}`);
+    log(`  attachment: ${arquivo}`);
   }
   await upsertPagina(ctx, {
     externalId: "processos",
-    name: "Processos",
+    name: "Processes",
     html: buildProcessosHtml(anexos),
     parentId: null,
     sortOrder: 10_000,
   });
-  log(`  página "Processos" com ${anexos.length} anexo(s)`);
+  log(`  page "Processes" with ${anexos.length} attachment(s)`);
 }
 
 type LinhaDoFaq = {
@@ -219,7 +219,7 @@ type LinhaDoFaq = {
   sistema: string | null;
 };
 
-/** Agrupa as linhas do FAQ em categoria > subcategoria > perguntas. */
+/** Groups the FAQ rows into category > subcategory > questions. */
 function groupFaq(linhas: LinhaDoFaq[]) {
   const categorias = new Map<number, { nome: string; subcategorias: Map<number, SubcategoriaDoFaq> }>();
   for (const l of linhas) {
@@ -250,13 +250,13 @@ async function importFaq(ctx: Contexto): Promise<void> {
   );
   const categorias = [...groupFaq(linhas).entries()];
   const comPerguntas = categorias.filter(([, c]) => [...c.subcategorias.values()].some((s) => s.perguntas.length));
-  log(`FAQ: ${categorias.length} categoria(s), ${comPerguntas.length} com pergunta(s)`);
+  log(`FAQ: ${categorias.length} category(ies), ${comPerguntas.length} with question(s)`);
   if (!comPerguntas.length) return;
 
   const faqId = await upsertPagina(ctx, {
     externalId: "faq",
     name: "FAQ",
-    html: "<p>Perguntas frequentes trazidas do SAC, uma página por categoria.</p>",
+    html: "<p>Frequently asked questions brought from the service desk, one page per category.</p>",
     parentId: null,
     sortOrder: 20_000,
   });
@@ -269,16 +269,16 @@ async function importFaq(ctx: Contexto): Promise<void> {
       parentId: faqId,
       sortOrder: (ordem + 1) * 10_000,
     });
-    log(`  página "${categoria.nome}"`);
+    log(`  page "${categoria.nome}"`);
   }
 }
 
-/** Dona das páginas importadas: a pessoa informada ou o admin mais antigo do espaço. */
+/** Owner of the imported pages: the person given or the oldest admin of the workspace. */
 async function findDonoDaImportacao(workspaceId: string): Promise<string> {
   const email = process.env.IMPORT_OWNER_EMAIL;
   if (email) {
     const usuario = await prisma.user.findFirst({ where: { email }, select: { id: true } });
-    if (!usuario) throw new Error(`Usuário ${email} não encontrado.`);
+    if (!usuario) throw new Error(`User ${email} not found.`);
     return usuario.id;
   }
   const admin = await prisma.workspaceMember.findFirst({
@@ -286,14 +286,14 @@ async function findDonoDaImportacao(workspaceId: string): Promise<string> {
     orderBy: { createdAt: "asc" },
     select: { memberId: true },
   });
-  if (!admin) throw new Error("O espaço não tem administrador; informe IMPORT_OWNER_EMAIL.");
+  if (!admin) throw new Error("The workspace has no administrator; provide IMPORT_OWNER_EMAIL.");
   return admin.memberId;
 }
 
 async function main() {
-  log(`Início${DRY_RUN ? " (DRY RUN)" : ""}: espaço "${WORKSPACE_SLUG}"`);
+  log(`Start${DRY_RUN ? " (DRY RUN)" : ""}: workspace "${WORKSPACE_SLUG}"`);
   const ws = await prisma.workspace.findFirst({ where: { slug: WORKSPACE_SLUG, deletedAt: null } });
-  if (!ws) throw new Error(`Espaço "${WORKSPACE_SLUG}" não encontrado.`);
+  if (!ws) throw new Error(`Workspace "${WORKSPACE_SLUG}" not found.`);
   const ctx: Contexto = { workspaceId: ws.id, ownerId: await findDonoDaImportacao(ws.id), mysql: await connectMysql() };
   try {
     if (!SKIP_DISCO) await importDisco(ctx);
@@ -302,7 +302,7 @@ async function main() {
     await ctx.mysql?.end();
     await prisma.$disconnect();
   }
-  log("Concluído.");
+  log("Done.");
 }
 
 await main();

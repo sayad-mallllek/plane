@@ -1,4 +1,4 @@
-/** Recado no contrato snake_case que a tela consome (`TMuralRecado` no web). */
+/** Message in the snake_case contract the screen consumes (`TMuralRecado` in the web). */
 import type { MuralPessoa, MuralRecadoRow } from "@modules/mural/mural.dao";
 
 type Anexo = { id: string; size: number; mimeType: string | null; attributes: unknown; asset: string };
@@ -29,7 +29,7 @@ const serializeAnexo = (a: Anexo, slug: string) => ({
   name: nomeDoAnexo(a),
   size: a.size,
   mime_type: a.mimeType,
-  // Mesma rota de download dos anexos do espaço: ela já audita o acesso (LGPD).
+  // Same download route as the workspace attachments: it already audits access (LGPD).
   url: `/api/assets/v2/workspaces/${slug}/${a.id}/`,
 });
 

@@ -1,25 +1,25 @@
 /**
- * A diferença entre o texto do autor e a proposta da IA, palavra a palavra.
+ * The difference between the author's text and the AI proposal, word by word.
  *
- * Serve à comparação lado a lado do "Melhorar com IA" (Parte 3 do contrato em
- * `.claude/CONTRATO_IA_REQUISITOS.md`): quem escreveu precisa **ver** o que sai
- * e o que entra antes de decidir, e não existe decisão informada olhando dois
- * blocos de texto corrido.
+ * Serves the side-by-side comparison of "Improve with AI" (Part 3 of the contract in
+ * `.claude/CONTRATO_IA_REQUISITOS.md`): the writer needs to **see** what goes out
+ * and what comes in before deciding, and there is no informed decision looking at two
+ * blocks of running text.
  *
- * Três escolhas moram aqui:
+ * Three choices live here:
  *
- * 1. **Compara o texto legível, não a marcação.** O conteúdo é HTML de editor;
- *    diferenciar `<p>` de `<div>` encheria a tela de ruído que não interessa a
- *    ninguém. As tags viram quebras de linha e somem.
- * 2. **A unidade é a palavra.** Caractere a caractere pinta metade de cada
- *    palavra e cansa de ler; linha a linha esconde a troca de uma palavra no
- *    meio de um parágrafo, que é justamente o que a IA costuma fazer.
- * 3. **Sem biblioteca.** Um LCS com poda de prefixo e sufixo resolve texto de
- *    chamado de sobra, e o monorepo não tem nenhuma biblioteca de diff — não
- *    vale uma dependência nova.
+ * 1. **Compares readable text, not markup.** The content is editor HTML;
+ *    diffing `<p>` against `<div>` would fill the screen with noise nobody
+ *    cares about. Tags become line breaks and disappear.
+ * 2. **The unit is the word.** Character by character paints half of each
+ *    word and is tiring to read; line by line hides the swap of a single word in the
+ *    middle of a paragraph, which is exactly what the AI tends to do.
+ * 3. **No library.** An LCS with prefix and suffix trimming handles ticket text
+ *    with room to spare, and the monorepo has no diff library — it is not
+ *    worth a new dependency.
  */
 
-/** `saiu` só existe no texto do autor; `entrou` só na proposta da IA. */
+/** `saiu` only exists in the author's text; `entrou` only in the AI proposal. */
 export type TTipoDeTrecho = "igual" | "saiu" | "entrou";
 
 export type TTrechoDeDiferenca = {
@@ -28,13 +28,13 @@ export type TTrechoDeDiferenca = {
 };
 
 /**
- * Acima disto a tabela do LCS passa de alguns milhões de células e a conta pesa
- * mais do que a informação vale. Descrição de chamado dificilmente chega perto;
- * quando chegar, o trecho diferente vira um bloco só — continua legível.
+ * Above this the LCS table goes past a few million cells and the computation costs
+ * more than the information is worth. A ticket description rarely gets close;
+ * when it does, the differing stretch becomes a single block — still readable.
  */
 const LIMITE_DE_PALAVRAS = 1200;
 
-/** Fecho de bloco e `<br>` valem uma quebra de linha; o resto some. */
+/** A block close and `<br>` count as one line break; the rest disappears. */
 const FIM_DE_BLOCO = /<\/(?:p|div|li|h[1-6]|blockquote|pre|tr|figcaption)>|<br\s*\/?>/gi;
 
 const ENTIDADES: Record<string, string> = {
@@ -49,7 +49,7 @@ const ENTIDADES: Record<string, string> = {
 
 const ENTIDADE = /&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;|&apos;/gi;
 
-/** HTML do editor no texto que uma pessoa leria em voz alta. */
+/** Editor HTML as the text a person would read aloud. */
 export const textoLegivel = (html: string): string =>
   html
     .replace(FIM_DE_BLOCO, "\n")
@@ -61,7 +61,7 @@ export const textoLegivel = (html: string): string =>
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
-/** Cada palavra é um token; cada quebra de linha também, para não se perder. */
+/** Each word is a token; so is each line break, so it is not lost. */
 const emTokens = (texto: string): string[] => texto.match(/\n|\S+/g) ?? [];
 
 type TCorrida = {
@@ -69,7 +69,7 @@ type TCorrida = {
   tokens: string[];
 };
 
-/** Junta a corrida de volta em texto: espaço entre palavras, nada ao redor da quebra. */
+/** Joins the run back into text: space between words, nothing around the line break. */
 const juntar = (tokens: string[]): string =>
   tokens.reduce((texto, token) => {
     if (texto === "") return token;
@@ -80,7 +80,7 @@ const juntar = (tokens: string[]): string =>
 const acrescentar = (corridas: TCorrida[], tipo: TTipoDeTrecho, tokens: string[]): TCorrida[] => {
   if (tokens.length === 0) return corridas;
   const ultima = corridas[corridas.length - 1];
-  // `push(...tokens)` estoura a pilha em texto muito longo; o laço não estoura.
+  // `push(...tokens)` overflows the stack on very long text; the loop does not.
   if (ultima?.tipo === tipo) {
     tokens.forEach((token) => ultima.tokens.push(token));
     return corridas;
@@ -89,7 +89,7 @@ const acrescentar = (corridas: TCorrida[], tipo: TTipoDeTrecho, tokens: string[]
   return corridas;
 };
 
-/** Quantos tokens iniciais as duas listas têm em comum. */
+/** How many leading tokens the two lists have in common. */
 const prefixoComum = (antes: string[], depois: string[]): number => {
   const teto = Math.min(antes.length, depois.length);
   let total = 0;
@@ -97,7 +97,7 @@ const prefixoComum = (antes: string[], depois: string[]): number => {
   return total;
 };
 
-/** Idem pelo fim, sem invadir o prefixo já contado. */
+/** Same from the end, without overrunning the prefix already counted. */
 const sufixoComum = (antes: string[], depois: string[], prefixo: number): number => {
   const teto = Math.min(antes.length, depois.length) - prefixo;
   let total = 0;
@@ -106,11 +106,11 @@ const sufixoComum = (antes: string[], depois: string[], prefixo: number): number
 };
 
 /**
- * O miolo diferente, resolvido pela maior subsequência comum.
+ * The differing middle, solved by the longest common subsequence.
  *
- * A tabela é preenchida de trás para a frente para que a volta seja um
- * caminhamento simples de `i`/`j` crescentes — assim a ordem de leitura sai
- * pronta, sem inverter listas no fim.
+ * The table is filled from back to front so that the walk back is a
+ * walk of increasing `i`/`j` — so the reading order comes out
+ * ready-made, with no list reversal at the end.
  */
 const compararMiolo = (antes: string[], depois: string[]): TCorrida[] => {
   const n = antes.length;
@@ -151,17 +151,17 @@ const compararMiolo = (antes: string[], depois: string[]): TCorrida[] => {
 };
 
 /**
- * O espaço que separa duas corridas fica na corrida **anterior**, nunca na
- * seguinte. Duas razões, nesta ordem:
+ * The space that separates two runs stays in the **previous** run, never in the
+ * following one. Two reasons, in this order:
  *
- * - o realce de uma palavra removida não carrega um espaço pintado na frente;
- * - cada lado continua legível depois de esconder o que não é dele. Se o espaço
- *   morasse no trecho seguinte, filtrar o `entrou` do meio grudaria as palavras
- *   vizinhas do lado do autor.
+ * - highlighting a removed word does not carry a painted space in front of it;
+ * - each side stays readable after hiding what is not its own. If the space
+ *   lived in the following stretch, filtering out the middle `entrou` would glue the neighboring
+ *   words on the author's side together.
  *
- * Por isso o espaço entra mesmo quando o trecho seguinte começa em quebra de
- * linha: essa quebra pode ser justamente a que o outro lado não tem, e um espaço
- * sobrando antes de um fim de linha ninguém vê.
+ * That is why the space is added even when the following stretch starts with a line
+ * break: that break may be exactly the one the other side lacks, and a space
+ * left before a line end is invisible.
  */
 const emTrechos = (corridas: TCorrida[]): TTrechoDeDiferenca[] => {
   const trechos: TTrechoDeDiferenca[] = [];
@@ -175,7 +175,7 @@ const emTrechos = (corridas: TCorrida[]): TTrechoDeDiferenca[] => {
   return trechos;
 };
 
-/** A comparação entre dois textos puros, na ordem em que se lê. */
+/** The comparison between two plain texts, in reading order. */
 export const diferencaEmPalavras = (antes: string, depois: string): TTrechoDeDiferenca[] => {
   const tokensAntes = emTokens(antes);
   const tokensDepois = emTokens(depois);
@@ -197,10 +197,10 @@ export const diferencaEmPalavras = (antes: string, depois: string): TTrechoDeDif
   return emTrechos(corridas);
 };
 
-/** A mesma comparação partindo do HTML que o editor guarda. */
+/** The same comparison starting from the HTML the editor stores. */
 export const diferencaEntreHtml = (antesHtml: string, depoisHtml: string): TTrechoDeDiferenca[] =>
   diferencaEmPalavras(textoLegivel(antesHtml), textoLegivel(depoisHtml));
 
-/** `false` quando a IA mexeu só na marcação: as palavras são as mesmas. */
+/** `false` when the AI only touched the markup: the words are the same. */
 export const temDiferenca = (trechos: TTrechoDeDiferenca[]): boolean =>
   trechos.some((trecho) => trecho.tipo !== "igual");

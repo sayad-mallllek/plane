@@ -24,7 +24,7 @@ export type TDocumentEditorAdditionalExtensionsRegistry = {
   getExtension: (props: TDocumentEditorAdditionalExtensionsProps) => AnyExtension;
 };
 
-/** Anexo de arquivo: só no editor de documentos (páginas e wiki). */
+/** File attachment: only in the document editor (pages and wiki). */
 const isAttachmentEnabled = (disabledExtensions: TExtensions[]) => !disabledExtensions.includes("attachment");
 
 const extensionRegistry: TDocumentEditorAdditionalExtensionsRegistry[] = [

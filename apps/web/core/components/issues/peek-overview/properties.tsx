@@ -65,7 +65,7 @@ interface IPeekOverviewProperties {
 
 export const PeekOverviewProperties = observer(function PeekOverviewProperties(props: IPeekOverviewProperties) {
   const { workspaceSlug, projectId, issueId, issueOperations, disabled } = props;
-  // Prioridade é permissão própria (Gestor e admin; demais por concessão na tela de Funções).
+  // Priority is its own permission (Manager and admin; others by grant on the Roles screen).
   const { canChangePriority } = useProjectRolePermissions(projectId);
   const { t } = useTranslation();
   // store hooks
@@ -197,7 +197,7 @@ export const PeekOverviewProperties = observer(function PeekOverviewProperties(p
               className="group w-full grow"
               buttonContainerClassName="w-full text-left h-7.5"
               buttonClassName={`text-body-xs-medium ${issue?.estimate_point !== undefined ? "" : "text-placeholder"}`}
-              placeholder="Nenhum"
+              placeholder="None"
               hideIcon
               dropdownArrow
               dropdownArrowClassName="h-3.5 w-3.5 hidden group-hover:inline"
@@ -260,7 +260,7 @@ export const PeekOverviewProperties = observer(function PeekOverviewProperties(p
           <IssueLabel workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} disabled={disabled} />
         </SidebarPropertyListItem>
 
-        {/* Etapa por último, logo acima da atividade: quem comenta lembra de mover. */}
+        {/* Stage last, right above the activity: whoever comments remembers to move it. */}
         <SidebarPropertyListItem icon={StatePropertyIcon} label={t("common.state")}>
           <IssueStateField
             workspaceSlug={workspaceSlug}

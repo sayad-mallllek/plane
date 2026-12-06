@@ -1,23 +1,23 @@
 /**
- * Banco anexado no texto, sem banco de dados: o número do backup (o `envio` do
- * plugin de backups) e a marca que o bloco deixa no HTML do chamado ou do
- * comentário (`<banco-anexo data-envio="…">`, ver packages/editor).
+ * Database attached in the text, without a database table: the backup number (the `envio` of the
+ * backup plugin) and the marker the block leaves in the ticket or comment HTML
+ * (`<banco-anexo data-envio="…">`, see packages/editor).
  */
 import { createFieldError } from "@utils/field-error";
 
-/** O plugin que guarda os backups dos clientes. */
+/** The plugin that stores the clients' backups. */
 export const SLUG_DO_PLUGIN_DE_BACKUPS = "backup-manager";
 
 /**
- * O Plane pede o link em nome de quem vê o chamado (decisão de 19/11/2026):
- * a permissão vai junto, porque a pessoa não precisa ter a do plugin.
+ * Plane requests the link on behalf of whoever views the ticket (decision of 11/19/2026):
+ * the permission comes along, because the person does not need to have the plugin's own.
  */
 export const PERMISSOES_DO_DOWNLOAD = ["backup-manager.view", "backup-manager.download"];
 
-export const MENSAGEM_NAO_ANEXADO = "Este banco não está anexado neste sistema.";
-export const MENSAGEM_SEM_PLUGIN = "O gerenciador de backups não está ativo. Avise o administrador.";
+export const MENSAGEM_NAO_ANEXADO = "This database is not attached to this system.";
+export const MENSAGEM_SEM_PLUGIN = "The backup manager is not active. Notify the administrator.";
 
-/** Os níveis da busca do seletor de banco, na ordem das pastas do servidor: mês › sistema › entidade › arquivos. */
+/** The levels of the database picker search, in server folder order: month › system › entity › files. */
 export const NIVEIS_DA_BUSCA: Record<string, { caminho: string; parametros: readonly string[] }> = {
   meses: { caminho: "/v1/bancos/meses", parametros: [] },
   sistemas: { caminho: "/v1/bancos/sistemas", parametros: ["mes"] },
@@ -25,13 +25,13 @@ export const NIVEIS_DA_BUSCA: Record<string, { caminho: string; parametros: read
   arquivos: { caminho: "/v1/bancos", parametros: ["entity_code", "system_id", "mes", "search", "page", "limit"] },
 };
 
-/** Só os parâmetros que o nível conhece seguem para o plugin. */
+/** Only the parameters the level knows are passed on to the plugin. */
 export const pickParametros = (nivel: { parametros: readonly string[] }, query: Record<string, unknown>) =>
   Object.fromEntries(nivel.parametros.filter((p) => query[p] != null && query[p] !== "").map((p) => [p, query[p]]));
 
 /**
- * Só os bancos recentes (pedido de 19/11/2026): o mês atual e o anterior, no
- * mesmo ano. Em janeiro, só janeiro. Ninguém precisa anexar o histórico todo.
+ * Only recent databases (request of 11/19/2026): the current and previous month, in the
+ * same year. In January, only January. Nobody needs to attach the whole history.
  */
 const FUSO = process.env.TZ_PADRAO ?? "America/Campo_Grande";
 
@@ -52,7 +52,7 @@ export const readMesesPermitidos = (hoje: Date): string[] => {
 
 export const isMesPermitido = (mes: string, hoje: Date): boolean => readMesesPermitidos(hoje).includes(mes);
 
-export const MENSAGEM_MES_ANTIGO = "Só dá para anexar bancos deste mês e do anterior.";
+export const MENSAGEM_MES_ANTIGO = "You can only attach databases from this month and the previous one.";
 
 export const filterMesesRecentes = <T extends { mes?: unknown }>(corpo: { data?: T[] }, hoje: Date) => ({
   ...corpo,
@@ -61,7 +61,7 @@ export const filterMesesRecentes = <T extends { mes?: unknown }>(corpo: { data?:
 
 type CorpoDasEntidades = { data?: Array<{ entity_code?: string | number | null } & Record<string, unknown>> };
 
-/** O plugin só sabe o código do SAC; o nome que a tela mostra é o do cadastro do Plane. */
+/** The plugin only knows the service desk code; the name the screen shows comes from Plane's record. */
 export const addNomesDasEntidades = (corpo: CorpoDasEntidades, nomes: Map<string, string>): CorpoDasEntidades => ({
   ...corpo,
   data: (corpo.data ?? []).map((linha) => ({ ...linha, entity_name: nomes.get(String(linha.entity_code)) ?? null })),
@@ -69,8 +69,8 @@ export const addNomesDasEntidades = (corpo: CorpoDasEntidades, nomes: Map<string
 
 export const readEnvio = (valor: string): string => {
   if (/^\d{1,12}$/.test(valor)) return valor;
-  throw createFieldError("envio", "Banco inválido.");
+  throw createFieldError("envio", "Invalid database.");
 };
 
-/** O pedaço do HTML que prova que o banco foi anexado. */
+/** The HTML fragment that proves the database was attached. */
 export const buildMarcaDoEnvio = (envio: string): string => `data-envio="${envio}"`;

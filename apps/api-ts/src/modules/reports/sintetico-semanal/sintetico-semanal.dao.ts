@@ -1,4 +1,4 @@
-/** DAO do sintético semanal: interações (comentários) por pessoa e sistema no período. */
+/** Weekly summary DAO: interactions (comments) per person and system in the period. */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
 import type { Periodo } from "@modules/reports/comum/periodo";

@@ -1,28 +1,28 @@
 /**
- * Importa o pós-atendimento do SAC para `pos_atendimentos`. Idempotente pelo
- * `legacy_id` (= `posatendimento_id`): rodar de novo não duplica.
+ * Imports the service desk after-service follow-up into `pos_atendimentos`. Idempotent by
+ * `legacy_id` (= `posatendimento_id`): running again does not duplicate.
  *
- * Duas fontes:
+ * Two sources:
  *
- * 1. **MySQL legado** (com `MYSQL_HOST`): relê a tabela `posatendimento` inteira.
- *    Chamado de visita cujo pós foi feito pela visita (`visita_posatendimento = 1`)
- *    vai para a VISITA; o resto vai para o chamado. Atualiza o que já foi importado
- *    (inclusive o que veio dos comentários, que perdeu a expectativa).
- * 2. **Sem MySQL**: converte os comentários `pos-N` que o importador antigo
- *    (`migrate-sac.ts` §12) gravou nos chamados. A expectativa fica NULA: ali ela
- *    virou booleano. Nunca sobrescreve um registro que já existe.
+ * 1. **Legacy MySQL** (with `MYSQL_HOST`): rereads the whole `posatendimento` table.
+ *    A visit ticket whose follow-up was done through the visit (`visita_posatendimento = 1`)
+ *    goes to the VISIT; the rest goes to the ticket. Updates what was already imported
+ *    (including what came from the comments, which lost the expectation).
+ * 2. **Without MySQL**: converts the `pos-N` comments that the old importer
+ *    (`migrate-sac.ts` §12) saved on the tickets. The expectation stays NULL: there it
+ *    became a boolean. Never overwrites a record that already exists.
  *
- * Chamado com mais de um pós no legado: fica o mais recente. Destino que já tem um
- * pós feito no Plane (sem `legacy_id`) não é tocado. Os comentários `pos-N`
- * continuam no chamado (histórico); nada é apagado.
+ * Ticket with more than one follow-up in the legacy: the most recent stays. A destination that already has a
+ * follow-up made in Plane (no `legacy_id`) is not touched. The `pos-N` comments
+ * stay on the ticket (history); nothing is deleted.
  *
- * Uso:
+ * Usage:
  *   DATABASE_URL=postgresql://... bun run scripts/import-pos-atendimento.ts
  *
- * Variáveis:
- *   WORKSPACE_SLUG=quality   espaço de destino
- *   DRY_RUN=true             só relata, não grava
- *   MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASS, MYSQL_DB  (como o migrate-sac)
+ * Variables:
+ *   WORKSPACE_SLUG=quality   destination workspace
+ *   DRY_RUN=true             only reports, does not write
+ *   MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASS, MYSQL_DB  (like migrate-sac)
  */
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Prisma } from "@prisma/client";
@@ -50,7 +50,7 @@ type Resumo = { lidos: number; gravados: number; semDestino: number; repetidos: 
 
 const chaveDoAlvo = (alvo: Alvo) => ("issueId" in alvo ? `issue:${alvo.issueId}` : `visit:${alvo.visitId}`);
 
-/** O CHECK da tabela exige exatamente um: o outro vai nulo explicitamente (mudar de chamado para visita). */
+/** The table CHECK requires exactly one: the other goes explicitly null (changing from ticket to visit). */
 const toColunasDoAlvo = (alvo: Alvo) => ({
   issueId: "issueId" in alvo ? alvo.issueId : null,
   visitId: "visitId" in alvo ? alvo.visitId : null,
@@ -64,7 +64,7 @@ async function findInChunks<T, R>(valores: T[], buscar: (lote: T[]) => Promise<R
   return partes.flat();
 }
 
-/** Quem já ocupa cada destino, para não sobrescrever pós feito no Plane nem outro legado. */
+/** Who already occupies each destination, so as not to overwrite a follow-up made in Plane or another legacy one. */
 async function findOcupantes(workspaceId: string, alvos: Alvo[]): Promise<Map<string, number | null>> {
   const issueIds = alvos.flatMap((a) => ("issueId" in a ? [a.issueId] : []));
   const visitIds = alvos.flatMap((a) => ("visitId" in a ? [a.visitId] : []));
@@ -90,11 +90,11 @@ async function findOcupantes(workspaceId: string, alvos: Alvo[]): Promise<Map<st
 const isOcupadoPorOutro = (ocupantes: Map<string, number | null>, alvo: Alvo, legacyId: number) =>
   ocupantes.has(chaveDoAlvo(alvo)) && ocupantes.get(chaveDoAlvo(alvo)) !== legacyId;
 
-// ── Fonte 1: MySQL ───────────────────────────────────────────────────────────
+// ── Source 1: MySQL ───────────────────────────────────────────────────────────
 
 /**
- * Reimportar atualiza o registro legado, mas não desfaz uma verificação feita no
- * Plane depois: linha não verificada no SAC deixa os campos de verificação como estão.
+ * Reimporting updates the legacy record, but does not undo a verification done in
+ * Plane afterwards: a row not verified in the service desk leaves the verification fields as they are.
  */
 const buildUpdate = (data: Prisma.PosAtendimentoUncheckedCreateInput): Prisma.PosAtendimentoUncheckedUpdateInput =>
   data.verifiedAt ? data : { ...data, verifiedAt: undefined, verifiedById: undefined, verificationComment: undefined };
@@ -111,7 +111,7 @@ async function connectMysql() {
       database: process.env.MYSQL_DB,
     })
     .catch((erro: Error) => {
-      log(`MySQL indisponível (${erro.message}); usando os comentários pos-N.`);
+      log(`MySQL unavailable (${erro.message}); using the pos-N comments.`);
       return null;
     });
 }
@@ -169,7 +169,7 @@ async function importFromMysql(workspaceId: string, conn: ConexaoMysql): Promise
   );
   const livres = mantidos.filter((m) => !isOcupadoPorOutro(ocupantes, m.destino, m.legacyId));
 
-  // Lote a lote, em sequência: 11 mil upserts de uma vez esgotariam o pool.
+  // Batch by batch, in sequence: 11 thousand upserts at once would exhaust the pool.
   for (const lote of chunk(DRY_RUN ? [] : livres, 200)) {
     // oxlint-disable-next-line no-await-in-loop
     await prisma.$transaction(
@@ -198,7 +198,7 @@ async function importFromMysql(workspaceId: string, conn: ConexaoMysql): Promise
   };
 }
 
-// ── Fonte 2: comentários pos-N ───────────────────────────────────────────────
+// ── Source 2: pos-N comments ───────────────────────────────────────────────
 
 async function importFromComentarios(workspaceId: string): Promise<Resumo> {
   const comentarios = await prisma.issueComment.findMany({
@@ -256,15 +256,15 @@ async function importFromComentarios(workspaceId: string): Promise<Resumo> {
 
 async function main() {
   const ws = await prisma.workspace.findFirst({ where: { slug: WORKSPACE_SLUG, deletedAt: null } });
-  if (!ws) throw new Error(`Espaço '${WORKSPACE_SLUG}' não encontrado.`);
+  if (!ws) throw new Error(`Workspace '${WORKSPACE_SLUG}' not found.`);
   const conn = await connectMysql();
-  log(`espaço ${ws.slug}, fonte: ${conn ? "MySQL" : "comentários pos-N"}${DRY_RUN ? " (DRY_RUN)" : ""}`);
+  log(`workspace ${ws.slug}, source: ${conn ? "MySQL" : "pos-N comments"}${DRY_RUN ? " (DRY_RUN)" : ""}`);
   const resumo = conn ? await importFromMysql(ws.id, conn) : await importFromComentarios(ws.id);
   await conn?.end();
-  log(`lidos ${resumo.lidos}, gravados ${resumo.gravados}${DRY_RUN ? " (simulado)" : ""}`);
-  log(`sem chamado/visita migrado: ${resumo.semDestino}`);
-  log(`repetidos no mesmo destino (ficou o mais recente): ${resumo.repetidos}`);
-  log(`destino já com outro pós (não tocado): ${resumo.ocupados}`);
+  log(`read ${resumo.lidos}, saved ${resumo.gravados}${DRY_RUN ? " (simulated)" : ""}`);
+  log(`without a migrated ticket/visit: ${resumo.semDestino}`);
+  log(`repeated in the same destination (the most recent stayed): ${resumo.repetidos}`);
+  log(`destination already with another follow-up (not touched): ${resumo.ocupados}`);
 }
 
 main()

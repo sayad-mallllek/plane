@@ -27,11 +27,11 @@ export const ProjectViewEmptyState = observer(function ProjectViewEmptyState() {
     // TODO: Add translation
     <EmptyStateDetailed
       assetKey="work-item"
-      title="Os chamados da visualização aparecerão aqui"
-      description="Os chamados ajudam você a acompanhar partes individuais do trabalho. Com eles, acompanhe o que está acontecendo, quem está trabalhando e o que já foi concluído."
+      title="The view's tickets will appear here"
+      description="Tickets help you track individual pieces of work. With them, follow what is happening, who is working, and what has been completed."
       actions={[
         {
-          label: "Novo chamado",
+          label: "New ticket",
           onClick: () => {
             toggleCreateIssueModal(true, EIssuesStoreType.PROJECT_VIEW);
           },

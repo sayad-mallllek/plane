@@ -29,7 +29,7 @@ export interface RowData extends Pick<TProjectMembership, "original_role"> {
 type NameProps = {
   rowData: RowData;
   workspaceSlug: string;
-  /** `member.manage` no sistema: remover outra pessoa. */
+  /** `member.manage` in the system: remove another person. */
   canManageMembers: boolean;
   currentUser: IUser | undefined;
   setRemoveMemberModal: (rowData: RowData) => void;
@@ -117,18 +117,18 @@ export const AccountTypeColumn = observer(function AccountTypeColumn(props: Acco
   const isRoleEditable = isProjectRoleEditable({
     canManageMembers: canInProject("member.manage", projectId),
     isCurrentUser: currentUser?.id === rowData.member.id,
-    // permissao-estrutural: nível de quem está NA LINHA (dado); admin do espaço tem nível de admin em todo sistema.
+    // permissao-estrutural: level of who is IN THE ROW (data); workspace admin has admin level in every system.
     isRowWorkspaceAdmin: Number(getWorkspaceMemberDetails(rowData.member.id)?.role) === EUserPermissions.ADMIN,
   });
   const checkCurrentOptionWorkspaceRole = (value: string) => {
     const currentMemberWorkspaceRole = getWorkspaceMemberDetails(value)?.role as EUserPermissions | undefined;
     if (!value || !currentMemberWorkspaceRole) return ROLE;
 
-    // permissao-estrutural: nível de quem está NA LINHA (dado); convidado do espaço só é convidado no sistema.
+    // permissao-estrutural: level of who is IN THE ROW (data); a workspace guest is only a guest in the system.
     const isGuest = currentMemberWorkspaceRole === EUserPermissions.GUEST;
 
     return Object.fromEntries(
-      // permissao-estrutural: as opções são o nível a gravar (dado), limitadas pelo nível do membro da linha.
+      // permissao-estrutural: the options are the level to save (data), limited by the level of the row member.
       Object.entries(ROLE).filter(([key]) => !isGuest || parseInt(key) === EUserPermissions.GUEST)
     );
   };
@@ -139,7 +139,7 @@ export const AccountTypeColumn = observer(function AccountTypeColumn(props: Acco
         <Controller
           name="role"
           control={control}
-          rules={{ required: "O cargo é obrigatório." }}
+          rules={{ required: "Role is required." }}
           render={() => (
             <CustomSelect
               value={rowData.original_role}
@@ -153,8 +153,8 @@ export const AccountTypeColumn = observer(function AccountTypeColumn(props: Acco
 
                     setToast({
                       type: TOAST_TYPE.ERROR,
-                      title: "Você ainda não pode alterar este cargo.",
-                      message: errorString ?? "Ocorreu um erro ao atualizar a função do membro. Tente novamente.",
+                      title: "You cannot change this role yet.",
+                      message: errorString ?? "An error occurred while updating the member role. Please try again.",
                     });
                   }
                 );

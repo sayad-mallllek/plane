@@ -118,7 +118,7 @@ export class UserStore implements IUserStore {
         this.isAuthenticated = false;
         this.error = {
           status: "user-fetch-error",
-          message: "Falha ao buscar o usuário atual",
+          message: "Failed to fetch the current user",
         };
         if (error instanceof AxiosError && error.status === 401) {
           this.data = undefined;
@@ -154,7 +154,7 @@ export class UserStore implements IUserStore {
       runInAction(() => {
         this.error = {
           status: "user-update-error",
-          message: "Falha ao atualizar o usuário atual",
+          message: "Failed to update the current user",
         };
       });
       throw error;

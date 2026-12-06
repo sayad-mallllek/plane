@@ -58,7 +58,7 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
   // derived values
   const moduleDetails = getModuleById(moduleId);
   const isEditingAllowed = canInProject("module.manage", projectId?.toString());
-  // Favoritar é preferência pessoal: basta participar do sistema.
+  // Favoriting is a personal preference: being in the system is enough.
   const isFavoriteAllowed = canDoInProject(undefined, workspaceSlug?.toString(), projectId?.toString());
   const isDisabled = !isEditingAllowed || !!moduleDetails?.archived_at;
   const renderIcon = Boolean(moduleDetails?.start_date) || Boolean(moduleDetails?.target_date);
@@ -78,12 +78,12 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
     setPromiseToast(addToFavoritePromise, {
       loading: "Adding module to favorites...",
       success: {
-        title: "Sucesso!",
+        title: "Success!",
         message: () => "Module added to favorites.",
       },
       error: {
-        title: "Erro!",
-        message: () => "Não foi possível adicionar o módulo aos favoritos. Tente novamente.",
+        title: "Error!",
+        message: () => "Could not add the module to favorites. Try again.",
       },
     });
   };
@@ -102,12 +102,12 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
     setPromiseToast(removeFromFavoritePromise, {
       loading: "Removing module from favorites...",
       success: {
-        title: "Sucesso!",
+        title: "Success!",
         message: () => "Module removed from favorites.",
       },
       error: {
-        title: "Erro!",
-        message: () => "Não foi possível remover o módulo dos favoritos. Tente novamente.",
+        title: "Error!",
+        message: () => "Could not remove the module from favorites. Try again.",
       },
     });
   };
@@ -124,15 +124,15 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
       .then(() => {
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Sucesso!",
-          message: "Módulo atualizado com sucesso.",
+          title: "Success!",
+          message: "Module updated successfully.",
         });
       })
       .catch((err) => {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: err?.detail ?? "Não foi possível atualizar o módulo. Tente novamente.",
+          title: "Error!",
+          message: err?.detail ?? "Could not update the module. Try again.",
         });
       });
   };
@@ -208,7 +208,7 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-secondary">
                 <WorkItemsIcon className="h-4 w-4 text-tertiary" />
-                <span className="text-11 text-tertiary">{issueCount ?? "0 chamado"}</span>
+                <span className="text-11 text-tertiary">{issueCount ?? "0 tickets"}</span>
               </div>
               {moduleLeadDetails ? (
                 <span className="cursor-default">

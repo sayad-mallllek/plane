@@ -1,17 +1,17 @@
 /**
- * Lista analítica por usuário com os marcos (`chamados_porusuario*.php`,
- * `andamento_atual_ti.php` e a parte de homologação de `pendencias_qualidade.php`).
+ * Analytical list by user with the milestones (`chamados_porusuario*.php`,
+ * `andamento_atual_ti.php` and the approval part of `pendencias_qualidade.php`).
  *
- *  - perfil "responsavel": chamados de cada responsável atual. Com período, entra o
- *    chamado em aberto (sempre, como no legado) e o que teve algum marco no período;
- *  - perfil "homologacao": chamados homologados no período, agrupados por quem homologou.
+ *  - "responsavel" profile: tickets of each current assignee. With a period, the open
+ *    ticket enters (always, as in the legacy system) along with any that had a milestone in the period;
+ *  - "homologacao" profile: tickets approved in the period, grouped by who approved them.
  *
- * `situacao` recorta em abertos, encerrados ou todos.
+ * `situacao` narrows to open, closed or all.
  *
- * A LISTAGEM devolve, por pessoa, os totais e só uma amostra dos chamados mais
- * recentes (`por_usuario`, padrão 25 e no máximo 200): em produção são 46 mil
- * chamados, e mandar todos num JSON só travava a tela por segundos. A lista
- * inteira de uma pessoa sai paginada em `findChamadosDoUsuario`.
+ * The LISTING returns, per person, the totals and only a sample of the most recent
+ * tickets (`por_usuario`, default 25 and at most 200): in production there are 46 thousand
+ * tickets, and sending them all in one JSON froze the screen for seconds. A person's full
+ * list comes out paginated in `findChamadosDoUsuario`.
  */
 import type { Prisma } from "@prisma/client";
 import { STATE } from "@utils/permissions";
@@ -51,7 +51,7 @@ const isEncerrado = (c: ChamadoComMarcos) => GRUPOS_ENCERRADOS.includes(c.chamad
 
 type PerfilStrategy = {
   where: (p: Params, periodo: Periodo | null) => Prisma.IssueWhereInput;
-  /** Para quem o chamado conta. */
+  /** Whom the ticket counts for. */
   donos: (c: ChamadoComMarcos, p: Params) => string[];
   isNoRecorte: (c: ChamadoComMarcos, periodo: Periodo | null) => boolean;
 };
@@ -104,9 +104,9 @@ const SITUACOES: Record<SituacaoDoAnalitico, (c: ChamadoComMarcos) => boolean> =
 };
 
 export const readPerfil = (valor: unknown) =>
-  requireOpcao(valor, PERFIS_DO_ANALITICO, "responsavel", "Perfil do relatório inválido.");
+  requireOpcao(valor, PERFIS_DO_ANALITICO, "responsavel", "Invalid report profile.");
 export const readSituacao = (valor: unknown) =>
-  requireOpcao(valor, SITUACOES_DO_ANALITICO, "todos", "Situação do relatório inválida.");
+  requireOpcao(valor, SITUACOES_DO_ANALITICO, "todos", "Invalid report status.");
 
 const POR_USUARIO_PADRAO = 25;
 const POR_USUARIO_MAXIMO = 200;
@@ -116,7 +116,7 @@ const POR_PAGINA_MAXIMO = 200;
 const clamp = (valor: unknown, padrao: number, maximo: number) =>
   Math.min(Math.max(Math.trunc(Number(valor)) || padrao, 1), maximo);
 
-/** Quantos chamados de cada pessoa a listagem devolve como amostra. */
+/** How many tickets of each person the listing returns as a sample. */
 export const readPorUsuario = (valor: unknown) => clamp(valor, POR_USUARIO_PADRAO, POR_USUARIO_MAXIMO);
 export const readPagina = (valor: unknown) => Math.max(Math.trunc(Number(valor)) || 1, 1);
 export const readPorPagina = (valor: unknown) => clamp(valor, POR_PAGINA_PADRAO, POR_PAGINA_MAXIMO);
@@ -133,7 +133,7 @@ type UsuarioDoAnalitico = {
   total: number;
   abertos: number;
   encerrados: number;
-  /** Todos os chamados da pessoa, do mais recente para o mais antigo. */
+  /** All the person's tickets, from newest to oldest. */
   chamados: ReturnType<typeof serializeChamadoDoAnalitico>[];
 };
 
@@ -173,15 +173,15 @@ async function buildAnaliticoCompleto(p: Params): Promise<AnaliticoCompleto> {
         chamados: lista.toSorted(byMaisRecente).map((c) => serializeChamadoDoAnalitico(c, usuarioId, nomes)),
       };
     })
-    .toSorted((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    .toSorted((a, b) => a.name.localeCompare(b.name, "en-US"));
 
   return { perfil: p.perfil, situacao: p.situacao, total: chamados.length, usuarios };
 }
 
 /**
- * Mesmo filtro, por 60 s: a tela pede a listagem e logo em seguida uma página de
- * alguém, e recalcular os marcos de dezenas de milhares de chamados a cada pedido
- * levava segundos. Ver `cache-em-memoria.ts`.
+ * Same filter, for 60 s: the screen asks for the listing and right after a page of
+ * someone, and recalculating the milestones of tens of thousands of tickets on every request
+ * took seconds. See `cache-em-memoria.ts`.
  */
 const TEMPO_DO_CACHE_MS = 60_000;
 const cacheDoAnalitico = createCacheEmMemoria<AnaliticoCompleto>(TEMPO_DO_CACHE_MS);
@@ -200,7 +200,7 @@ const readChaveDoCache = (p: Params) =>
 
 const findAnaliticoCompleto = (p: Params) => cacheDoAnalitico(readChaveDoCache(p), () => buildAnaliticoCompleto(p));
 
-/** Listagem: totais por pessoa e a amostra dos chamados mais recentes. */
+/** Listing: totals per person and the sample of the most recent tickets. */
 export async function findAnaliticoPorUsuario(p: Params, porUsuario: number = POR_USUARIO_PADRAO) {
   const completo = await findAnaliticoCompleto(p);
   return {
@@ -220,7 +220,7 @@ export async function findAnaliticoPorUsuario(p: Params, porUsuario: number = PO
   };
 }
 
-/** Os chamados de uma pessoa, paginados, com os mesmos filtros da listagem. */
+/** A person's tickets, paginated, with the same filters as the listing. */
 export async function findChamadosDoUsuario(p: Params, usuarioId: string, pagina: number, porPagina: number) {
   const completo = await findAnaliticoCompleto({ ...p, usuarioId });
   const usuario = completo.usuarios.find((u) => u.user_id === usuarioId);

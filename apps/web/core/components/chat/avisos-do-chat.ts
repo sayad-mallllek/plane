@@ -5,14 +5,14 @@
  */
 
 /**
- * Som e aviso do navegador do chat.
+ * Sound and browser notice of the chat.
  *
- * Nasceram dentro da tela do atendente. Agora o atendimento também chega a quem
- * está em outra tela do sistema, e o alerta precisa ser o MESMO nos dois lugares:
- * dois bipes diferentes para o mesmo fato confundem mais do que avisam.
+ * They were born inside the agent screen. Now a service also reaches whoever
+ * is on another screen of the system, and the alert must be the SAME in both places:
+ * two different beeps for the same event confuse more than they warn.
  */
 
-/** Bipe curto de atendimento chegando. Falhou o áudio, o aviso visual resolve. */
+/** Short beep of an incoming service. If the audio failed, the visual notice does the job. */
 export function playAlert() {
   try {
     const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
@@ -34,14 +34,14 @@ export function playAlert() {
 }
 
 /**
- * Aviso do sistema operacional, só quando a permissão JÁ foi concedida.
+ * System operating-system notice, only when permission was ALREADY granted.
  *
- * Quem nunca respondeu não é perguntado aqui: a pergunta do navegador aparecendo
- * na abertura do sistema, sem contexto, é recusada e depois não dá para pedir de
- * novo. A tela do chat é o lugar de pedir.
+ * Whoever never answered is not asked here: the browser prompt appearing
+ * on opening the system, without context, gets refused and then cannot be requested
+ * again. The chat screen is the place to ask.
  *
- * Fora de HTTPS o navegador já marca a permissão como negada, e não há o que
- * fazer no código.
+ * Outside HTTPS the browser already marks the permission as denied, and there is
+ * nothing to do in code.
  */
 export function notifyDesktop(title: string, body: string, tag = "plane-chat") {
   try {

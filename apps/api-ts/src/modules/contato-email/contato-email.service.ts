@@ -1,6 +1,6 @@
 /**
- * Service da lista de e-mails dos responsáveis para disparo. A permissão
- * (`contato.export`) e a auditoria da exportação ficam na rota.
+ * Service for the contacts email list used for bulk messaging. The permission
+ * (`contato.export`) and the export audit entry live in the route.
  */
 import type { ContatoEmailDao } from "@modules/contato-email/contato-email.dao";
 import {

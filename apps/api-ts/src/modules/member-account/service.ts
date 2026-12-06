@@ -1,6 +1,6 @@
-// Admin cria a conta de alguém direto, com senha, papel e sistemas, sem passar
-// pelo convite. Mesmo resultado de aceitar um convite e depois ajustar papel e
-// sistemas, só que numa operação.
+// Admin creates someone's account directly, with password, role and systems, without going
+// through the invitation. Same result as accepting an invitation and then adjusting role and
+// systems, just in a single operation.
 
 import prisma from "@db";
 import { MIN_PASSWORD_LENGTH } from "@modules/auth/password-reset";
@@ -30,15 +30,15 @@ function readText(value: unknown): string {
 
 function readEmail(value: unknown): string {
   const email = readText(value).toLowerCase();
-  if (!EMAIL_RE.test(email)) throw createFieldError("email", "Informe um e-mail válido.");
+  if (!EMAIL_RE.test(email)) throw createFieldError("email", "Enter a valid email.");
   return email;
 }
 
-/** Sem nome de usuário informado, sai da parte antes do @ do e-mail. */
+/** With no username given, it comes from the part before the @ of the email. */
 function readUsername(value: unknown, email: string): string {
   const username = readText(value) || email.split("@")[0].replace(/[^a-zA-Z0-9_.-]/g, "_");
   if (!USERNAME_RE.test(username)) {
-    throw createFieldError("username", "Use de 3 a 60 letras, números, ponto, hífen ou sublinhado.");
+    throw createFieldError("username", "Use 3 to 60 letters, numbers, dots, hyphens or underscores.");
   }
   return username;
 }
@@ -46,7 +46,7 @@ function readUsername(value: unknown, email: string): string {
 function readPassword(value: unknown): string {
   const password = typeof value === "string" ? value : "";
   if (password.length < MIN_PASSWORD_LENGTH) {
-    throw createFieldError("password", `A senha precisa ter ao menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+    throw createFieldError("password", `The password must have at least ${MIN_PASSWORD_LENGTH} characters.`);
   }
   return password;
 }
@@ -54,7 +54,7 @@ function readPassword(value: unknown): string {
 export function readNewMemberInput(body: any): NewMemberInput {
   const email = readEmail(body?.email);
   const firstName = readText(body?.first_name);
-  if (!firstName) throw createFieldError("first_name", "Informe o nome.");
+  if (!firstName) throw createFieldError("first_name", "Enter the first name.");
   const lastName = readText(body?.last_name);
   return {
     email,
@@ -68,11 +68,11 @@ export function readNewMemberInput(body: any): NewMemberInput {
   };
 }
 
-/** Papel aceito: o de uma função padrão ou de uma função criada neste espaço. */
+/** Accepted role: that of a default role or of a role created in this workspace. */
 async function findRoleForLevel(workspaceId: string, level: number) {
   const gravada = await prisma.workflowRole.findFirst({ where: { workspaceId, level, deletedAt: null } });
   const padrao = DEFAULT_ROLES.some((r) => r.level === level);
-  if (!gravada && !padrao) throw createFieldError("role", "Escolha um papel existente.");
+  if (!gravada && !padrao) throw createFieldError("role", "Choose an existing role.");
   return gravada;
 }
 
@@ -82,7 +82,7 @@ async function requireProjects(workspaceId: string, projectIds: string[]) {
   const found = invalid
     ? 0
     : await prisma.project.count({ where: { id: { in: projectIds }, workspaceId, deletedAt: null } });
-  if (found !== projectIds.length) throw createFieldError("project_ids", "Sistema inválido.");
+  if (found !== projectIds.length) throw createFieldError("project_ids", "Invalid system.");
 }
 
 async function requireUniqueAccount(email: string, username: string) {
@@ -92,7 +92,7 @@ async function requireUniqueAccount(email: string, username: string) {
   });
   if (!existing) return;
   const path = existing.email === email ? "email" : "username";
-  const message = path === "email" ? "Já existe um usuário com este e-mail." : "Este nome de usuário já está em uso.";
+  const message = path === "email" ? "A user with this email already exists." : "This username is already in use.";
   throw { ...createFieldError(path, message), status: 409 };
 }
 
@@ -112,11 +112,11 @@ export async function createMemberAccount(workspaceId: string, input: NewMemberI
         lastName: input.lastName,
         displayName: input.displayName,
         password,
-        // `isPasswordAutoset=false` impede que o seeder sobrescreva a senha definida aqui.
+        // `isPasswordAutoset=false` prevents the seeder from overwriting the password set here.
         isPasswordAutoset: false,
         isActive: true,
         isEmailVerified: true,
-        language: "pt-BR",
+        language: "en",
       },
     });
     await tx.workspaceMember.create({
@@ -141,7 +141,7 @@ export async function createMemberAccount(workspaceId: string, input: NewMemberI
       project_ids: input.projectIds,
     };
   });
-  // Os sistemas marcados entram com o resto: todo membro participa de todo sistema.
+  // The selected systems join with the rest: every member participates in every system.
   await syncParticipacaoEmTodoSistema(workspaceId);
   return criado;
 }

@@ -1,8 +1,8 @@
 /**
- * Guarda das rotas REST pela matriz de ações (src/permissoes.ts): quem é a
- * pessoa e se ela tem a ação de chat NESTE espaço. Devolve o id ou a resposta
- * de erro pronta, para a rota sair cedo sem `throw` (os módulos do Elysia não
- * herdam o `onError` do app quando testados sozinhos).
+ * REST route guard based on the action matrix (src/permissoes.ts): who the
+ * person is and whether they have the chat action IN THIS space. Returns the id or the
+ * ready-made error response, so the route can exit early without `throw` (Elysia modules do not
+ * inherit the app's `onError` when tested in isolation).
  */
 
 import { resolveAttendant } from "@/auth";
@@ -10,8 +10,8 @@ import { type ChatAction, hasChatAction } from "@/permissoes";
 
 export type Negado = { status: 401 | 403 | 404; body: { detail: string } };
 
-const NAO_AUTENTICADO: Negado = { status: 401, body: { detail: "Não autenticado." } };
-const SEM_PERMISSAO: Negado = { status: 403, body: { detail: "Você não tem permissão para esta ação no chat." } };
+const NAO_AUTENTICADO: Negado = { status: 401, body: { detail: "Not authenticated." } };
+const SEM_PERMISSAO: Negado = { status: 403, body: { detail: "You do not have permission for this action in the chat." } };
 
 export async function authorizeChat(
   slug: string,

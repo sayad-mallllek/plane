@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-// Disparo em massa: chamadas ao chat-backend (`/workspaces/:slug/disparo/...`).
-// Todas exigem `chat.disparo`. Contrato em .claude/chat-disparo.md.
+// Bulk messaging: calls to the chat-backend (`/workspaces/:slug/disparo/...`).
+// All require `chat.disparo`. Contract in .claude/chat-disparo.md.
 
 import { chatRequest } from "@/services/chat.service";
 
@@ -23,12 +23,12 @@ export type MensagemDeDisparo = {
   ultimo_envio: UltimoEnvio | null;
 };
 
-/** O que vai à API: só o filtro escolhido. */
+/** What goes to the API: only the chosen filter. */
 export type FiltrosDoEnvio = {
   entity_type?: number;
   entity_id?: string;
   project_id?: string;
-  /** Tipos de responsável que recebem; ausente = todos. */
+  /** Types of contact who receive; absent = all. */
   contact_type_ids?: string[];
 };
 
@@ -96,7 +96,7 @@ const jsonInit = (method: string, data?: unknown): RequestInit => ({
 
 const base = (slug: string) => `/workspaces/${slug}/disparo`;
 
-/** DELETE responde 204 sem corpo: não dá para ler JSON. */
+/** DELETE responds 204 with no body: JSON cannot be read. */
 async function deleteWithoutCorpo(apiUrl: string, path: string): Promise<void> {
   const res = await fetch(apiUrl.replace(/\/$/, "") + path, { method: "DELETE", credentials: "include" });
   if (!res.ok) throw await res.json().catch(() => ({ detail: res.statusText }));

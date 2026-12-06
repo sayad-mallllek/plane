@@ -25,9 +25,9 @@ type Config = {
 };
 
 /**
- * Configuração do ciclo de vida da conversa: o catálogo de tipos de motivo do
- * encerramento, a pergunta de inatividade em atendimento e o encerramento
- * automático do WhatsApp no fim do dia.
+ * Conversation lifecycle settings: the catalog of closing reason types, the
+ * inactivity question during service, and the automatic closing of WhatsApp
+ * conversations at the end of the day.
  */
 export function AbaDeEncerramento({ slug, apiUrl }: { slug: string; apiUrl: string }) {
   const api = chatApi(apiUrl);
@@ -36,7 +36,7 @@ export function AbaDeEncerramento({ slug, apiUrl }: { slug: string; apiUrl: stri
   });
   const [rascunho, setRascunho] = useState<Config | null>(null);
   const cfg = rascunho ?? data;
-  if (!cfg) return <div className="text-sm text-secondary">Carregando…</div>;
+  if (!cfg) return <div className="text-sm text-secondary">Loading…</div>;
 
   const change = (patch: Partial<Config>) => setRascunho({ ...cfg, ...patch });
   const changeMotivo = (indice: number, label: string) =>
@@ -56,24 +56,24 @@ export function AbaDeEncerramento({ slug, apiUrl }: { slug: string; apiUrl: stri
       });
       setRascunho(null);
       await mutate();
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Configuração de encerramento atualizada." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Closing settings updated." });
     } catch (e: any) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Não salvo", message: e?.detail ?? "Tente de novo." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Not saved", message: e?.detail ?? "Try again." });
     }
   };
 
   return (
     <div className="flex max-w-2xl flex-col gap-5">
       <section className="flex flex-col gap-2">
-        <h3 className="text-13 font-semibold">Motivos do encerramento</h3>
-        <p className="text-12 text-secondary">O atendente escolhe um destes ao encerrar.</p>
+        <h3 className="text-13 font-semibold">Closing reasons</h3>
+        <p className="text-12 text-secondary">The agent picks one of these when closing.</p>
         {cfg.closeReasons.map((m, i) => (
           <div key={m.key} className="flex items-center gap-2">
             <input className={CAIXA} value={m.label} onChange={(e) => changeMotivo(i, e.target.value)} />
             <button
               onClick={() => removeMotivo(i)}
               className="rounded p-1.5 text-secondary hover:bg-layer-1"
-              title="Remover"
+              title="Remove"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -84,13 +84,13 @@ export function AbaDeEncerramento({ slug, apiUrl }: { slug: string; apiUrl: stri
           className="flex items-center gap-1 self-start text-12 text-accent-primary hover:underline"
         >
           <Plus className="h-3.5 w-3.5" />
-          Adicionar motivo
+          Add reason
         </button>
       </section>
 
       <label className="text-sm">
         <span className="mb-1 block text-13 text-secondary">
-          Pergunta ao cliente parado há 10 minutos (1 continua, 99 encerra)
+          Question to a customer idle for 10 minutes (1 continues, 99 closes)
         </span>
         <textarea
           className={CAIXA}
@@ -101,17 +101,17 @@ export function AbaDeEncerramento({ slug, apiUrl }: { slug: string; apiUrl: stri
       </label>
 
       <section className="flex flex-col gap-2">
-        <h3 className="text-13 font-semibold">Fim do dia (WhatsApp)</h3>
+        <h3 className="text-13 font-semibold">End of day (WhatsApp)</h3>
         <label className="text-sm flex items-center gap-2">
           <input
             type="checkbox"
             checked={cfg.endOfDayEnabled}
             onChange={(e) => change({ endOfDayEnabled: e.target.checked })}
           />
-          Encerrar as conversas abertas no fim do dia
+          Close open conversations at the end of the day
         </label>
         <label className="text-sm">
-          <span className="mb-1 block text-12 text-secondary">Horário (vazio: fim do expediente do dia)</span>
+          <span className="mb-1 block text-12 text-secondary">Time (empty: end of the business day)</span>
           <input
             type="time"
             className={`${CAIXA} w-32`}
@@ -120,7 +120,7 @@ export function AbaDeEncerramento({ slug, apiUrl }: { slug: string; apiUrl: stri
           />
         </label>
         <label className="text-sm">
-          <span className="mb-1 block text-12 text-secondary">Mensagem ao cliente</span>
+          <span className="mb-1 block text-12 text-secondary">Message to the customer</span>
           <textarea
             className={CAIXA}
             rows={2}
@@ -134,7 +134,7 @@ export function AbaDeEncerramento({ slug, apiUrl }: { slug: string; apiUrl: stri
         onClick={() => void save()}
         className="self-start rounded-md bg-accent-primary px-3 py-1.5 text-13 text-on-color"
       >
-        Salvar
+        Save
       </button>
     </div>
   );

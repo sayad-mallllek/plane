@@ -1,7 +1,7 @@
 /**
- * "Concluir e fazer pós-atendimento" no detalhe do chamado: move o chamado para a
- * etapa de conclusão do sistema e abre o formulário em seguida. A transição passa
- * pela matriz de etapas da API; se ela recusar, o formulário não abre.
+ * "Complete and do after-service follow-up" in the ticket detail: moves the ticket to the
+ * system's completion stage and then opens the form. The transition goes through
+ * the API's stage matrix; if it refuses, the form does not open.
  */
 import { useState } from "react";
 import { observer } from "mobx-react";
@@ -25,7 +25,7 @@ type Props = {
   titulo: string;
 };
 
-const ROTULO = "Concluir e fazer pós-atendimento";
+const ROTULO = "Complete and do after-service follow-up";
 
 export const ConcluirComPosButton = observer(function ConcluirComPosButton(props: Props) {
   const { workspaceSlug, projectId, issueId, titulo } = props;
@@ -46,7 +46,7 @@ export const ConcluirComPosButton = observer(function ConcluirComPosButton(props
   const onConcluir = async () => {
     const stateId = findCompletedStateId(getProjectStates(projectId) ?? []);
     if (!stateId) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Este sistema não tem etapa de conclusão." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "This system has no completion stage." });
       return;
     }
     setSaving(true);
@@ -56,7 +56,7 @@ export const ConcluirComPosButton = observer(function ConcluirComPosButton(props
     } catch (erro) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Não foi possível concluir o chamado.",
+        title: "Could not complete the ticket.",
         message: (erro as TPosApiError)?.detail,
       });
     } finally {

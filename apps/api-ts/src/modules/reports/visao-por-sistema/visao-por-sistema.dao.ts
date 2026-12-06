@@ -1,4 +1,4 @@
-/** DAO da visão por sistema: sistema, etapa e etiquetas de cada chamado do filtro. */
+/** DAO for the view by system: system, stage and labels of each ticket in the filter. */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
 import { readTipo } from "@modules/reports/comum/chamado-do-relatorio";

@@ -68,7 +68,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     });
     if (!issue) {
       set.status = 404;
-      return { detail: "Chamado não encontrado." };
+      return { detail: "Ticket not found." };
     }
     return { project_identifier: issue.project?.identifier ?? "", sequence_id: String(issue.sequenceId) };
   })
@@ -77,8 +77,8 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const ws = await getWorkspaceOrFail(slug);
     const { member } = await getProjectOrFail(ws.id, project_id, user.id);
 
-    // Chamado arquivado sai da listagem normal — ele tem tela própria em
-    // /archives/issues. Sem este recorte, arquivar não muda nada na prática.
+    // An archived ticket leaves the normal list — it has its own screen at
+    // /archives/issues. Without this cut, archiving would change nothing in practice.
     const where: any = { projectId: project_id, deletedAt: null, isDraft: false, archivedAt: null };
 
     // Non-filter scalar params that are not part of the filter map.
@@ -91,13 +91,13 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const filters = normalizeFilters(query as Record<string, unknown>);
     await applyIssueFilters(where, filters, { projectId: project_id });
 
-    // Quem participa do projeto enxerga TODOS os chamados, em qualquer etapa.
-    // O recorte por setor virou filtro (templates prontos na UI), não regra de
-    // visibilidade — antes o TI simplesmente não via o que estava em Triagem.
+    // Whoever takes part in the project sees ALL tickets, at any stage.
+    // The department cut became a filter (ready-made templates in the UI), not a visibility
+    // rule — before, IT simply did not see what was in Triage.
 
-    // Ordenação — mapa compartilhado (@utils/issue-order), o mesmo usado pelas
-    // listagens de espaço de trabalho, para que `estimate_point__key` e amigos
-    // funcionem em todas elas.
+    // Ordering — shared map (@utils/issue-order), the same one used by the
+    // workspace listings, so that `estimate_point__key` and friends
+    // work in all of them.
     const orderBy = resolverOrdenacao(query.order_by, { createdAt: "desc" });
 
     const perPage = Number(query.per_page ?? 30);
@@ -202,22 +202,22 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const b = body as any;
     if (!b.name) {
       set.status = 400;
-      return { detail: "O nome é obrigatório." };
+      return { detail: "Name is required." };
     }
 
     const defaultState = await prisma.state.findFirst({
       where: { projectId: project_id, default: true, deletedAt: null },
     });
 
-    // Ponto de estimativa: o front manda o id em `estimate_point`. Só vale um
-    // ponto de estimativa DESTE projeto — id estrangeiro é erro do cliente.
+    // Estimate point: the front sends the id in `estimate_point`. Only an
+    // estimate point of THIS project is valid — a foreign id is a client error.
     const pontoPedido = b.estimate_point !== undefined ? b.estimate_point : b.estimate_point_id;
     let ponto: PontoDeEstimativa | null = null;
     if (pontoPedido) {
       ponto = await pontoDoProjeto(project_id, String(pontoPedido));
       if (!ponto) {
         set.status = 400;
-        return { detail: "O ponto de estimativa não pertence a uma estimativa deste projeto." };
+        return { detail: "The estimate point does not belong to an estimate of this project." };
       }
     }
 
@@ -240,8 +240,8 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
           // null instead of being sent to Postgres as an invalid uuid.
           stateId: b.state || b.state_id || defaultState?.id || null,
           priority: b.priority ?? "none",
-          // Datas puras ganham a borda do dia que corresponde ao seu sentido —
-          // início começa de manhã, vencimento vale até o fim do dia. Ver @utils/prazo.
+          // Plain dates get the day edge that matches their meaning —
+          // start begins in the morning, due date is valid until the end of the day. See @utils/prazo.
           startDate: inicioRecebido(b.start_date),
           targetDate: vencimentoRecebido(b.target_date),
           isDraft: b.is_draft ?? false,
@@ -287,7 +287,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
         : []),
     ]);
 
-    // Atribuído por outra pessoa: o responsável ainda não viu.
+    // Assigned by someone else: the responsible person has not seen it yet.
     await markChamadoNaoLido({ issueId: issue.id, actorId: user.id });
 
     publishRealtime(ws.id, {
@@ -299,7 +299,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
       actor: user.id,
     });
 
-    // LGPD: abertura de chamado é tratamento de dado pessoal do solicitante.
+    // LGPD: opening a ticket is processing of the requester's personal data.
     recordAudit({
       workspaceId: ws.id,
       entity: AUDIT_ENTITIES.ISSUE,
@@ -321,7 +321,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
       where: { id: issue_id, projectId: project_id, deletedAt: null },
       include: ISSUE_BY_ID_INCLUDE,
     });
-    // LGPD: acesso a dado também é tratamento — quem abriu qual chamado, quando e de onde.
+    // LGPD: data access is also processing — who opened which ticket, when and from where.
     recordAudit({
       workspaceId: ws.id,
       entity: AUDIT_ENTITIES.ISSUE,
@@ -335,9 +335,9 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     return serializeIssue(comMarca);
   })
 
-  // Abrir o detalhe (página ou espiada) apaga a marca de não lido de quem abriu.
-  // É uma chamada explícita da tela, e não um efeito do GET acima: o GET também
-  // é usado para recarregar chamados que ninguém abriu.
+  // Opening the detail (page or peek) clears the unread mark for whoever opened it.
+  // It is an explicit call from the screen, not an effect of the GET above: the GET is also
+  // used to reload tickets that nobody opened.
   .post("/:issue_id/read/", async ({ params: { slug, project_id, issue_id }, user, set }) => {
     const ws = await getWorkspaceOrFail(slug);
     await getProjectOrFail(ws.id, project_id, user.id);
@@ -382,9 +382,9 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
       data.descriptionHtml = b.description_html;
       data.descriptionStripped = b.description_html.replace(/<[^>]+>/g, "");
     }
-    // O JSON do editor acompanha o HTML. Sem gravá-lo, o "estado anterior" de
-    // toda versão guardaria para sempre o JSON da criação. `description` é o
-    // nome legado do campo, aceito na criação e aqui também.
+    // The editor JSON follows the HTML. Without writing it, the "previous state" of
+    // every version would forever hold the creation JSON. `description` is the
+    // legacy name of the field, accepted on creation and here too.
     const descricaoJson = b.description_json !== undefined ? b.description_json : b.description;
     if (descricaoJson !== undefined) data.descriptionJson = descricaoJson;
     // Accept both `state` (Django legacy) and `state_id` (frontend ISSUE_FILTER_DEFAULT_DATA)
@@ -404,11 +404,11 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
         );
         if (!allowed) {
           set.status = 403;
-          return { detail: "Sua função não permite esta transição de estado." };
+          return { detail: "Your role does not allow this state transition." };
         }
       }
-      // Trocar de etapa pede um comentário da pessoa depois da última troca,
-      // se a função dela tem a obrigação. Ver @modules/issue/movimentacao.rules.
+      // Changing stage asks for a comment from the person after the last change,
+      // if their role has the obligation. See @modules/issue/movimentacao.rules.
       if (before && before.stateId !== newStateId) {
         await movimentacaoService.requireComentarioAntesDeMover({
           issueIds: [issue_id],
@@ -426,8 +426,8 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     if (entityIdValue !== undefined) {
       data.entityId = entityIdValue || null;
     }
-    // Ponto de estimativa: id vazio/nulo limpa o campo; id preenchido precisa
-    // ser de uma estimativa deste projeto.
+    // Estimate point: an empty/null id clears the field; a filled id must
+    // belong to an estimate of this project.
     const pontoPedido = b.estimate_point !== undefined ? b.estimate_point : b.estimate_point_id;
     let pontoNovo: PontoDeEstimativa | null = null;
     if (pontoPedido !== undefined) {
@@ -435,7 +435,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
         pontoNovo = await pontoDoProjeto(project_id, String(pontoPedido));
         if (!pontoNovo) {
           set.status = 400;
-          return { detail: "O ponto de estimativa não pertence a uma estimativa deste projeto." };
+          return { detail: "The estimate point does not belong to an estimate of this project." };
         }
       }
       data.estimatePointId = pontoNovo?.id ?? null;
@@ -447,8 +447,8 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     if (b.parent_id !== undefined) data.parentId = b.parent_id;
     if (b.completed_at !== undefined) data.completedAt = b.completed_at ? new Date(b.completed_at) : null;
 
-    // Todos podem reescrever o corpo do chamado; o que era antes fica gravado.
-    // Ver @utils/versoes-da-descricao.
+    // Anyone can rewrite the ticket body; what was there before stays recorded.
+    // See @utils/versoes-da-descricao.
     const abriuVersao = await registrarVersaoDaDescricao({ antes: before, corpo: b, autorId: user.id });
 
     await prisma.issue.update({ where: { id: issue_id }, data });
@@ -457,18 +457,18 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const newAssignees: string[] | undefined = b.assignee_ids ?? b.assignees;
     const newLabels: string[] | undefined = b.label_ids ?? b.labels;
 
-    // Sincronização idempotente: reaproveita a linha existente em vez de
-    // apagar tudo e recriar — ver @utils/vinculos-do-chamado.
+    // Idempotent sync: reuses the existing row instead of
+    // deleting everything and recreating — see @utils/vinculos-do-chamado.
     const escopoDoVinculo = { issueId: issue_id, workspaceId: ws.id, projectId: project_id };
     if (newAssignees !== undefined) await sincronizarResponsaveis(escopoDoVinculo, newAssignees);
     if (newLabels !== undefined) await sincronizarEtiquetas(escopoDoVinculo, newLabels);
 
-    // Quem move o chamado de etapa vira responsável (ver addResponsavel).
+    // Whoever moves the ticket to another stage becomes responsible (see addResponsavel).
     if (newStateId !== undefined && before && before.stateId !== newStateId) {
       await addResponsavel(escopoDoVinculo, user.id);
     }
 
-    // Etapa ou responsáveis mudaram: acende a marca de não lido de quem não fez a mudança.
+    // Stage or responsible people changed: lights the unread mark for whoever did not make the change.
     const mudouEtapa = newStateId !== undefined && before?.stateId !== newStateId;
     if (mudouEtapa || newAssignees !== undefined) await markChamadoNaoLido({ issueId: issue_id, actorId: user.id });
 
@@ -503,17 +503,17 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
         const c = diffChange("name", before.name, b.name, "updated the name");
         if (c) changes.push(c);
       }
-      // O corpo alterado entra na trilha uma vez por sessão de edição — mesmo
-      // agrupamento da versão, senão cada autosave viraria uma linha. O texto
-      // antigo e o novo ficam na versão, que é onde se lê o que mudou.
+      // The changed body enters the trail once per editing session — same
+      // grouping as the version, otherwise each autosave would become a row. The old
+      // and the new text stay in the version, which is where you read what changed.
       if (abriuVersao) changes.push({ field: "description", comment: "updated the description" });
       if (b.priority !== undefined) {
         const c = diffChange("priority", before.priority, b.priority, "updated the priority");
         if (c) changes.push(c);
       }
       if (b.target_date !== undefined) {
-        // Instante inteiro, não só o dia: antecipar o prazo de 18h para 14h no
-        // mesmo dia é uma mudança real e não aparecia na trilha.
+        // Whole instant, not just the day: moving the due date from 6pm to 2pm on the
+        // same day is a real change and did not show in the trail.
         const oldTd = before.targetDate ? before.targetDate.toISOString() : null;
         const newTd = vencimentoRecebido(b.target_date)?.toISOString() ?? null;
         const c = diffChange("target_date", oldTd, newTd, "updated the due date");
@@ -530,7 +530,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
         if (c) changes.push(c);
       }
       if (pontoPedido !== undefined && before.estimatePointId !== (pontoNovo?.id ?? null)) {
-        // O histórico mostra o rótulo do ponto ("5", "M"), não o uuid.
+        // The history shows the point label ("5", "M"), not the uuid.
         const tipo = pontoNovo?.tipo ?? before.estimatePoint?.estimate?.type;
         changes.push({
           verb: pontoNovo ? "updated" : "removed",
@@ -552,9 +552,9 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
         await replicateToLinkedIntakes(issue_id, targetState.group as "completed" | "cancelled");
       }
 
-      // A solicitação que originou o chamado fecha junto com ele — e reabre se
-      // o chamado voltar —, e o atendimento do chat que o abriu é encerrado.
-      // Ver @utils/etapa-do-chamado.
+      // The request that originated the ticket closes along with it — and reopens if
+      // the ticket comes back —, and the chat service that opened it is closed.
+      // See @utils/etapa-do-chamado.
       if (targetState) {
         await onEtapaDoChamadoAlterada({
           issueId: issue_id,
@@ -565,8 +565,8 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
         }).catch((e) => console.error("[onEtapaDoChamadoAlterada]", e));
       }
 
-      // Andou de etapa: avisa quem tem de agir agora. Falhar aqui não pode
-      // desfazer a movimentação — o chamado já mudou de lugar.
+      // Moved stage: notifies whoever has to act now. Failing here must not
+      // undo the move — the ticket has already changed place.
       if (targetState && before.state?.name && before.state.name !== targetState.name) {
         await notifyStateChange({
           workspaceId: ws.id,
@@ -589,8 +589,8 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
       actor: user.id,
     });
 
-    // LGPD: mudança de estado para concluído/cancelado é "encerrou o chamado";
-    // as demais alterações entram como update com o diff dos campos tocados.
+    // LGPD: a state change to completed/cancelled is "closed the ticket";
+    // the other changes enter as an update with the diff of the touched fields.
     const closing = targetState && (targetState.group === "completed" || targetState.group === "cancelled");
     recordAudit({
       workspaceId: ws.id,
@@ -626,7 +626,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     });
     if (!target) {
       set.status = 404;
-      return { detail: "Chamado não encontrado." };
+      return { detail: "Ticket not found." };
     }
     await requireOwnOrAll(
       ws.id,
@@ -637,7 +637,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
       EProjectAction.ISSUE_DELETE_ALL
     );
     await prisma.issue.update({ where: { id: issue_id }, data: { deletedAt: new Date() } });
-    // A solicitação de origem vai junto: sem o chamado não há o que atender.
+    // The origin request goes along: without the ticket there is nothing to serve.
     await prisma.intakeIssue.updateMany({
       where: { issueId: issue_id, deletedAt: null },
       data: { deletedAt: new Date() },
@@ -663,10 +663,10 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     return null;
   })
 
-  // ── Alterar sistema ───────────────────────────────────────────────────────
-  // O antigo vai para Cancelados e um novo nasce no destino com tudo dele
-  // (@modules/issue/alterar-sistema.service). Ação própria no sistema atual e
-  // participação no destino, onde abrir chamado é o que acontece.
+  // ── Change system ─────────────────────────────────────────────────────────
+  // The old one goes to Cancelled and a new one is born at the destination with everything from it
+  // (@modules/issue/alterar-sistema.service). Own action in the current system and
+  // participation in the destination, where opening a ticket is what happens.
   .post("/:issue_id/alterar-sistema/", async ({ params: { slug, project_id, issue_id }, body, user, set, headers }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireProjectAction(ws.id, project_id, user.id, EProjectAction.ISSUE_CHANGE_SYSTEM);
@@ -692,18 +692,18 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
 
   // Comments ─────────────────────────────────────────────────────────────────
 
-  // ── Arquivo ───────────────────────────────────────────────────────────────
-  // A interface já oferecia "Arquivar" e a tela de arquivados, mas não existia
-  // backend nenhum: a tela quebrava com NOT_FOUND e o botão não fazia efeito.
+  // ── Archive ───────────────────────────────────────────────────────────────
+  // The interface already offered "Archive" and the archived screen, but there was no
+  // backend at all: the screen broke with NOT_FOUND and the button had no effect.
 
   .post("/:issue_id/archive/", async ({ params: { slug, project_id, issue_id }, user, set, headers }) => {
     const ws = await getWorkspaceOrFail(slug);
     const issue = await prisma.issue.findFirst({ where: { id: issue_id, projectId: project_id, deletedAt: null } });
     if (!issue) {
       set.status = 404;
-      return { detail: "Chamado não encontrado." };
+      return { detail: "Ticket not found." };
     }
-    // Arquivar tira o chamado da listagem: exige o mesmo poder de editar.
+    // Archiving takes the ticket out of the list: it requires the same power as editing.
     await requireOwnOrAll(
       ws.id,
       project_id,
@@ -732,7 +732,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const issue = await prisma.issue.findFirst({ where: { id: issue_id, projectId: project_id, deletedAt: null } });
     if (!issue) {
       set.status = 404;
-      return { detail: "Chamado não encontrado." };
+      return { detail: "Ticket not found." };
     }
     await requireOwnOrAll(
       ws.id,
@@ -766,7 +766,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     });
     if (!issue) {
       set.status = 404;
-      return { detail: "Chamado arquivado não encontrado." };
+      return { detail: "Archived ticket not found." };
     }
     return serializeIssue(issue);
   })
@@ -797,7 +797,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const b = body as any;
     if (!b.comment_html && !b.comment) {
       set.status = 400;
-      return { detail: "O conteúdo do comentário é obrigatório." };
+      return { detail: "Comment content is required." };
     }
 
     const comment = await prisma.issueComment.create({
@@ -824,7 +824,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
       id: comment.id,
       actor: user.id,
     });
-    // LGPD: interação do usuário no chamado.
+    // LGPD: user interaction on the ticket.
     recordAudit({
       workspaceId: ws.id,
       entity: AUDIT_ENTITIES.COMMENT,
@@ -847,12 +847,12 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
       });
       if (!comment) {
         set.status = 404;
-        return { detail: "Comentário não encontrado." };
+        return { detail: "Comment not found." };
       }
       // Only the author may rewrite a comment (no role grants "edit anyone's comment").
       if (comment.actorId !== user.id) {
         set.status = 403;
-        return { detail: "Somente o autor pode editar o comentário." };
+        return { detail: "Only the author can edit the comment." };
       }
       await requireProjectAction(ws.id, project_id, user.id, EProjectAction.COMMENT_EDIT_OWN);
 
@@ -920,7 +920,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
       });
       if (!comment) {
         set.status = 404;
-        return { detail: "Comentário não encontrado." };
+        return { detail: "Comment not found." };
       }
       await requireOwnOrAll(
         ws.id,
@@ -998,7 +998,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const b = body as any;
     if (!b.url) {
       set.status = 400;
-      return { detail: "A URL é obrigatória." };
+      return { detail: "URL is required." };
     }
     const link = await prisma.issueLink.create({
       data: {
@@ -1022,7 +1022,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     });
     if (!link) {
       set.status = 404;
-      return { detail: "Link não encontrado." };
+      return { detail: "Link not found." };
     }
     await prisma.issueLink.update({ where: { id: link_id }, data: { deletedAt: new Date() } });
     set.status = 204;
@@ -1054,11 +1054,11 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const b = body as any;
     if (!b.related_issue) {
       set.status = 400;
-      return { detail: "related_issue é obrigatório." };
+      return { detail: "related_issue is required." };
     }
     if (!b.relation_type) {
       set.status = 400;
-      return { detail: "relation_type é obrigatório." };
+      return { detail: "relation_type is required." };
     }
     const relation = await prisma.issueRelation.create({
       data: {
@@ -1081,15 +1081,15 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     });
     if (!relation) {
       set.status = 404;
-      return { detail: "Relação não encontrada." };
+      return { detail: "Relation not found." };
     }
     await prisma.issueRelation.update({ where: { id: relation_id }, data: { deletedAt: new Date() } });
     set.status = 204;
     return null;
   })
 
-  // ── Description versions (IssueVersion — histórico de edições da descrição) ──
-  // Envelope paginado: o seletor de versões lê `results` (TDescriptionVersionsListResponse).
+  // ── Description versions (IssueVersion — edit history of the description) ──
+  // Paginated envelope: the version picker reads `results` (TDescriptionVersionsListResponse).
   .get("/:issue_id/description-versions/", async ({ params: { slug, project_id, issue_id }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await getProjectOrFail(ws.id, project_id, user.id);
@@ -1111,7 +1111,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
       const v = await prisma.issueVersion.findFirst({ where: { id: version_id, issueId: issue_id } });
       if (!v) {
         set.status = 404;
-        return { detail: "Não encontrado." };
+        return { detail: "Not found." };
       }
       return serializarVersao(v, { issueId: issue_id, workspaceId: ws.id, projectId: project_id });
     }
@@ -1238,7 +1238,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const ids: string[] = b.issues ?? (b.related_issue ? [b.related_issue] : []);
     if (!relationType || !ids.length) {
       set.status = 400;
-      return { detail: "relation_type e issues são obrigatórios." };
+      return { detail: "relation_type and issues are required." };
     }
     const created: any[] = [];
     for (const rid of ids) {
@@ -1268,7 +1268,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const related: string = b.related_issue;
     if (!relationType || !related) {
       set.status = 400;
-      return { detail: "relation_type e related_issue são obrigatórios." };
+      return { detail: "relation_type and related_issue are required." };
     }
     const rev = RELATION_REVERSE[relationType] ?? relationType;
     await prisma.issueRelation.updateMany({
@@ -1293,7 +1293,7 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
       });
       if (!relation) {
         set.status = 404;
-        return { detail: "Relação não encontrada." };
+        return { detail: "Relation not found." };
       }
       await prisma.issueRelation.update({ where: { id: relation_id }, data: { deletedAt: new Date() } });
       set.status = 204;
@@ -1302,10 +1302,10 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
   );
 
 /**
- * Listagem de chamados arquivados.
+ * Listing of archived tickets.
  *
- * Prefixo próprio porque a rota é `/projects/:id/archived-issues/`, fora do
- * `/issues` do módulo acima. Sem ela a tela "Arquivados" quebrava com NOT_FOUND.
+ * Own prefix because the route is `/projects/:id/archived-issues/`, outside the
+ * `/issues` of the module above. Without it the "Archived" screen broke with NOT_FOUND.
  */
 export const archivedIssuesModule = new Elysia({ prefix: "/workspaces/:slug/projects/:project_id/archived-issues" })
   .use(authPlugin)

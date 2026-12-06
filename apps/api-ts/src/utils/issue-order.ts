@@ -1,20 +1,20 @@
 /**
- * Ordenação das listagens de chamados.
+ * Ordering of the ticket listings.
  *
- * O front manda `order_by` no vocabulário do Django (`-created_at`,
- * `estimate_point__key`, …) e cada listagem traduzia isso com um mapa próprio,
- * cada um cobrindo um punhado diferente de campos. Resultado: `estimate_point__key`
- * — que os tipos compartilhados já declaravam — não ordenava em lugar nenhum.
+ * The front sends `order_by` in the Django vocabulary (`-created_at`,
+ * `estimate_point__key`, …) and each listing translated that with its own map,
+ * each covering a different handful of fields. Result: `estimate_point__key`
+ * — which the shared types already declared — did not sort anywhere.
  *
- * Mapa único de estratégias: acrescentar uma ordenação é acrescentar uma linha.
- * O que não estiver no mapa cai no padrão de quem chamou, em vez de virar um
- * campo inexistente e derrubar a consulta.
+ * Single map of strategies: adding an ordering is adding a line.
+ * Whatever is not in the map falls back to the caller's default, instead of becoming a
+ * nonexistent field and breaking the query.
  */
 
 type Direcao = "asc" | "desc";
 type Ordenacao = Record<string, unknown>;
 
-/** Cada chave (sem o "-") sabe montar seu `orderBy` a partir da direção. */
+/** Each key (without the "-") knows how to build its `orderBy` from the direction. */
 const ORDENACOES: Record<string, (dir: Direcao) => Ordenacao> = {
   created_at: (dir) => ({createdAt: dir}),
   updated_at: (dir) => ({updatedAt: dir}),
@@ -26,14 +26,14 @@ const ORDENACOES: Record<string, (dir: Direcao) => Ordenacao> = {
   sort_order: (dir) => ({sortOrder: dir}),
   sequence_id: (dir) => ({sequenceId: dir}),
   state__name: (dir) => ({state: {name: dir}}),
-  // A escala é ordinal: quem ordena por estimativa quer a ordem dos pontos
-  // (`key`), não a ordem alfabética do rótulo ("G" antes de "M" antes de "P").
+  // The scale is ordinal: whoever sorts by estimate wants the order of the points
+  // (`key`), not the alphabetical order of the label ("G" before "M" before "P").
   estimate_point__key: (dir) => ({estimatePoint: {key: dir}}),
 };
 
 /**
- * Traduz `order_by` para o `orderBy` do Prisma. `padrao` é usado quando o
- * parâmetro vem vazio ou com um campo que não sabemos ordenar.
+ * Translates `order_by` to the Prisma `orderBy`. `padrao` is used when the
+ * parameter comes empty or with a field we do not know how to sort.
  */
 export function resolverOrdenacao(orderBy: unknown, padrao: Ordenacao): Ordenacao {
   const bruto = typeof orderBy === "string" ? orderBy.trim() : "";

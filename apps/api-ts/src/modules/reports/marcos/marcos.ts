@@ -1,18 +1,18 @@
 /**
- * Motor de marcos por etapa: lê o histórico de mudança de etapa de um chamado
- * (`issue_activities` com field=state, que guarda o NOME da etapa de origem e de
- * destino) e devolve as datas que os relatórios do SAC usavam.
+ * Per-stage milestone engine: reads a ticket's stage change history
+ * (`issue_activities` with field=state, which stores the NAME of the source and
+ * destination stage) and returns the dates the SAC reports used.
  *
- *  - atribuído: primeira atribuição de responsável;
- *  - início do TI: primeira entrada em "Em Desenvolvimento";
- *  - finalizado TI: ÚLTIMA saída de "Em Desenvolvimento" que não seja cancelamento
- *    (o legado também lia o último "finalizado");
- *  - homologado: última saída de "Em Teste" para uma etapa do grupo concluído;
- *  - encerrado: última entrada numa etapa encerrada, só enquanto o chamado CONTINUA
- *    encerrado. Sem histórico (chamado migrado), vale o `completed_at`;
- *  - devoluções: cada volta de "Em Teste" para "Em Desenvolvimento".
+ *  - assigned: first assignment of a responsible person;
+ *  - IT start: first entry into "Em Desenvolvimento";
+ *  - IT finished: LAST exit from "Em Desenvolvimento" that is not a cancellation
+ *    (the legacy also read the last "finished");
+ *  - approved: last exit from "Em Teste" to a stage of the completed group;
+ *  - closed: last entry into a closed stage, only while the ticket REMAINS
+ *    closed. Without history (migrated ticket), `completed_at` applies;
+ *  - returns: each return from "Em Teste" to "Em Desenvolvimento".
  *
- * Puro: quem busca os dados é `marcos.dao.ts`.
+ * Pure: `marcos.dao.ts` fetches the data.
  */
 import { STATE } from "@utils/permissions";
 
@@ -42,7 +42,7 @@ export type Marcos = {
   devolucoes: Devolucao[];
 };
 
-/** Grupo (triage, backlog, unstarted, started, completed, cancelled) de uma etapa pelo nome. */
+/** Group (triage, backlog, unstarted, started, completed, cancelled) of a stage by name. */
 export type GrupoDaEtapa = (nome: string | null) => string | null;
 
 export const GRUPOS_ENCERRADOS: readonly string[] = ["completed", "cancelled"];
@@ -63,7 +63,7 @@ const isHomologacao = (grupoDaEtapa: GrupoDaEtapa) => (tr: TransicaoDeEtapa) =>
 
 const isDevolucao = (tr: TransicaoDeEtapa) => tr.de === STATE.EM_TESTE && tr.para === STATE.EM_DESENVOLVIMENTO;
 
-/** Encerramento: a última entrada numa etapa encerrada, ou o completed_at quando não há histórico. */
+/** Closing: the last entry into a closed stage, or completed_at when there is no history. */
 function readEncerramento(chamado: ChamadoParaMarcos, ordenadas: TransicaoDeEtapa[], grupoDaEtapa: GrupoDaEtapa) {
   if (!isEtapaEncerrada(grupoDaEtapa, chamado.etapaAtual)) return { em: null, por: null };
   const ultima = ordenadas.findLast((tr) => isEtapaEncerrada(grupoDaEtapa, tr.para));

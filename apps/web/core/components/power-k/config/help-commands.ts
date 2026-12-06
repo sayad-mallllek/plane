@@ -51,7 +51,7 @@ export const usePowerKHelpCommands = (): TPowerKCommandConfig[] => {
       i18n_title: "power_k.help_actions.report_bug",
       icon: Bug,
       action: () => {
-        window.open(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Avião — relato de problema")}`, "_blank");
+        window.open(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Avião — problem report")}`, "_blank");
       },
       isEnabled: () => true,
       isVisible: () => true,

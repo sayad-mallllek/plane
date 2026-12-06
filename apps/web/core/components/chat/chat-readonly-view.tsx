@@ -32,7 +32,7 @@ export function ChatReadOnlyView({ protocol, workspaceSlug }: { protocol: string
         setSession(data.session);
         setMessages(data.results ?? []);
       } catch {
-        setError("Chat não encontrado.");
+        setError("Chat not found.");
       }
     })();
   }, [protocol]);
@@ -41,21 +41,21 @@ export function ChatReadOnlyView({ protocol, workspaceSlug }: { protocol: string
     key ? (key.startsWith("ext:") ? key.slice(4) : `/chat-api/media/${key}${mime ? `?mime=${encodeURIComponent(mime)}` : ""}`) : null;
 
   if (error) return <div className="p-6 text-sm text-danger-primary">{error}</div>;
-  if (!session) return <div className="p-6 text-sm text-secondary">Carregando…</div>;
+  if (!session) return <div className="p-6 text-sm text-secondary">Loading…</div>;
 
   return (
     <div className="mx-auto flex h-full max-w-2xl flex-col">
-      {/* LGPD: a transcrição contém dados do cliente — a impressão vai para a trilha. */}
+      {/* LGPD: the transcript contains customer data — printing goes to the audit trail. */}
       <ChatTranscriptPrintDocument session={session} messages={messages} canVerAvaliacao={canVerAvaliacao} />
       <header className="flex items-start justify-between gap-3 border-b border-subtle p-4">
         <div>
-          <h1 className="text-base font-semibold">{session.client_name || session.client_phone || "Atendimento"}</h1>
+          <h1 className="text-base font-semibold">{session.client_name || session.client_phone || "Service"}</h1>
           <p className="text-12 text-secondary">
             Protocolo #{session.protocol} · {session.channel === "whatsapp" ? "WhatsApp" : "Chat"} · {session.status}
           </p>
         </div>
         <PrintButton
-          documentTitle={`Atendimento #${session.protocol}`}
+          documentTitle={`Service #${session.protocol}`}
           auditEntity="chat_session"
           auditEntityId={session.id}
           auditMetadata={{ protocolo: session.protocol }}

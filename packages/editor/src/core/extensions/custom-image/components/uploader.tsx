@@ -184,7 +184,7 @@ export function CustomImageUploader(props: CustomImageUploaderProps) {
   const getDisplayMessage = useCallback(() => {
     const isUploading = isImageBeingUploaded;
     if (isErrorState) {
-      return "Erro ao carregar a imagem";
+      return "Error uploading the image";
     }
 
     if (isUploading) {
@@ -192,10 +192,10 @@ export function CustomImageUploader(props: CustomImageUploaderProps) {
     }
 
     if (draggedInside && editor.isEditable) {
-      return "Solte a imagem aqui";
+      return "Drop the image here";
     }
 
-    return "Adicionar uma imagem";
+    return "Add an image";
   }, [draggedInside, editor.isEditable, isErrorState, isImageBeingUploaded]);
 
   const handleRetryClick = useCallback(
@@ -247,7 +247,7 @@ export function CustomImageUploader(props: CustomImageUploaderProps) {
               "hover:bg-danger-subtle-hover": selected,
             }
           )}
-          title="Tentar duplicar novamente"
+          title="Try duplicating again"
         >
           <RotateCcw className="size-3" />
           <span className="text-11">Retry</span>

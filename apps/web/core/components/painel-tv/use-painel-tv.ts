@@ -1,10 +1,10 @@
 /**
- * Ganchos dos painéis de TV: os dados (SWR + fluxo de eventos + recarga de
- * segurança), o relógio, a rotação das abas, a rolagem automática das listas
- * longas e o alerta sonoro de cliente parado.
+ * TV panel hooks: the data (SWR + event stream + safety
+ * reload), the clock, tab rotation, automatic scrolling of lists
+ * long and the sound alert for a stalled client.
  *
- * A TV fica ligada o dia inteiro e ninguém a recarrega: tudo aqui presume que
- * a página não será tocada por horas.
+ * The TV stays on all day and nobody reloads it: everything here assumes
+ * the page will not be touched for hours.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
@@ -12,9 +12,9 @@ import { loadPainel, openStreamDoPainel, type ErroDoPainel } from "@/services/pa
 import { proximaAba } from "./painel-helpers";
 import { createAudioContext, playAlertaUrgente, readAlertasNovos } from "./alerta-sonoro";
 
-/** Rede de segurança: se o fluxo de eventos cair, a tela ainda se atualiza. */
+/** Safety net: if the event stream drops, the screen still updates. */
 const RECARGA_DE_SEGURANCA_MS = 60_000;
-/** O SAC repetia o alerta a cada 5 minutos enquanto houvesse cliente parado. */
+/** The service desk repeated the alert every 5 minutes while there was a stalled client. */
 const REPETICAO_DO_ALERTA_MS = 5 * 60_000;
 
 type Consulta = Record<string, string | number | null | undefined>;
@@ -34,7 +34,7 @@ export function usePainelDados<T>(
 
   const recarregar = useCallback(() => void mutate(), [mutate]);
 
-  // O fluxo de eventos avisa "mudou alguma coisa"; a tela decide quando pedir.
+  // // The event stream warns "something changed"; the screen decides when to ask.
   useEffect(() => {
     let agendado: ReturnType<typeof setTimeout> | null = null;
     const fechar = openStreamDoPainel(workspaceSlug, opcoes.chave, () => {
@@ -54,8 +54,8 @@ export function usePainelDados<T>(
 }
 
 /**
- * Quem é este painel: nome do espaço e por onde ele entrou (chave ou sessão).
- * Não muda enquanto a TV estiver ligada, então é lido uma vez.
+ *  * Who this panel is: workspace name and how it got in (key or session).
+ * Does not change while the TV is on, so it is read once.
  */
 export function useEspacoDoPainel(workspaceSlug: string, chave: string | null) {
   const { data } = useSWR<{ workspace: { slug: string; name: string }; via: string; chave: string | null }>(
@@ -66,7 +66,7 @@ export function useEspacoDoPainel(workspaceSlug: string, chave: string | null) {
   return data ?? null;
 }
 
-/** Hora do relógio do cabeçalho, atualizada a cada 10 s. */
+/** Header clock time, updated every 10 s. */
 export function useRelogio(): Date {
   const [agora, setAgora] = useState(() => new Date());
   useEffect(() => {
@@ -76,7 +76,7 @@ export function useRelogio(): Date {
   return agora;
 }
 
-/** Quanto tempo faz que os dados chegaram, em segundos. */
+/** How long ago the data arrived, in seconds. */
 export function useIdadeDosDados(geradoEm: string | undefined, agora: Date): number | null {
   return useMemo(() => {
     if (!geradoEm) return null;
@@ -86,8 +86,8 @@ export function useIdadeDosDados(geradoEm: string | undefined, agora: Date): num
 }
 
 /**
- * Rotação automática das abas, com a barra de progresso da troca. `progresso`
- * vai de 0 a 1 dentro de cada volta.
+ * Automatic tab rotation, with the switch progress bar. `progresso`
+ * goes from 0 to 1 within each lap.
  */
 export function useRotacao(total: number, intervaloSeg: number) {
   const [indice, setIndice] = useState(0);
@@ -110,7 +110,7 @@ export function useRotacao(total: number, intervaloSeg: number) {
     return () => clearInterval(pulso);
   }, [total, intervaloSeg, pausada]);
 
-  // Lista que encolheu (aba some) não pode deixar o índice fora do intervalo.
+  // A list that shrank (tab disappears) must not leave the index out of range.
   useEffect(() => {
     setIndice((atual) => (total > 0 && atual >= total ? 0 : atual));
   }, [total]);
@@ -131,8 +131,8 @@ const VELOCIDADE_DA_ROLAGEM_PX = 1;
 const PAUSA_NA_PONTA_MS = 2_500;
 
 /**
- * Rolagem automática de lista longa: desce devagar até o fim, espera e volta ao
- * topo. Só roda quando o conteúdo não cabe — lista curta fica parada.
+ * Automatic scrolling of a long list: scrolls down slowly to the end, waits and returns to the
+ * top. Only runs when the content does not fit - a short list stays still.
  */
 export function useRolagemAutomatica<T extends HTMLElement>(dependencia: unknown) {
   const referencia = useRef<T | null>(null);
@@ -164,7 +164,7 @@ export function useRolagemAutomatica<T extends HTMLElement>(dependencia: unknown
   return referencia;
 }
 
-/** Som do alerta de urgente: toca no que é novo e repete enquanto houver algum. */
+/** Urgent alert sound: plays on what is new and repeats while there is any. */
 export function useAlertaSonoro(alertaIds: string[], comecarLigado: boolean) {
   const [somAtivo, setSomAtivo] = useState(false);
   const contexto = useRef<AudioContext | null>(null);
@@ -195,8 +195,8 @@ export function useAlertaSonoro(alertaIds: string[], comecarLigado: boolean) {
     return () => clearInterval(repeticao);
   }, [somAtivo, chave, tocar]);
 
-  // `?som=1` na URL só vale como intenção: o navegador ainda exige um clique,
-  // e o botão fica aceso esperando por ele.
+  // `?som=1` in the URL only counts as intent: the browser still requires a click,
+  // and the button stays lit waiting for it.
   const querSom = comecarLigado && !somAtivo;
 
   return { somAtivo, querSom, ativarSom, desativarSom: () => setSomAtivo(false) };

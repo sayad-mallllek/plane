@@ -1,10 +1,10 @@
 /**
- * Em que situação a ligação entra na caixa, conforme o PBX a reportou.
+ * In which state the call enters the inbox, according to what the PBX reported.
  *
- * Não atendida já nasce encerrada: não há conversa para acompanhar, só o
- * registro de que alguém ligou (e para quem, quando o ramal é conhecido).
- * Atendida fica com quem atendeu o ramal; sem ramal conhecido, espera alguém
- * assumir.
+ * An unanswered call is born closed: there is no conversation to follow, only the
+ * record that someone called (and for whom, when the extension is known).
+ * An answered one stays with whoever answered the extension; with no known extension, it waits for someone
+ * to take over.
  */
 
 import type { LigacaoStatus } from "@/ligacoes/payload";

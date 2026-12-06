@@ -1,83 +1,83 @@
-# URLs do ambiente
+# Environment URLs
 
-Homologação: `https://plane.qualitysistemas.inf.br` (mesma coisa em `http://10.1.2.12`).
-Espaço de trabalho: `quality`. Onde aparece `<slug>`, use `quality`.
+Staging: `https://plane.qualitysistemas.inf.br` (same thing at `http://10.1.2.12`).
+Workspace: `quality`. Wherever `<slug>` appears, use `quality`.
 
-Este arquivo é escrito à mão: ao criar tela nova, acrescente a linha aqui.
-Tudo abaixo está no ar no 10.1.2.12.
+This file is written by hand: when you create a new screen, add its line here.
+Everything below is live at 10.1.2.12.
 
-## Sem login (cliente, candidato, TV)
+## No login (client, candidate, TV)
 
-| O que é | URL | Como entra |
+| What it is | URL | How to get in |
 |---|---|---|
-| Portal do cliente | `/portal?workspace=<slug>` | conta do portal (e-mail e senha), com "esqueci a senha" |
-| Chat do cliente (widget embutível) | `/chat-api/client?system=<sistema>&name=<nome>` | nenhum; aceita metadados do computador do cliente por query |
-| WebSocket do chat | `/chat-ws` | usado pelo widget e pela tela do atendente |
-| Transcrição de um atendimento | `/<slug>/chat-view/<protocolo>` | link compartilhado pela equipe |
-| Cadastro de currículo pelo site | `/trabalhe-conosco?workspace=<slug>` | nenhum (ligado/desligado na tela de Currículos) |
-| Painel de TV: TI | `/<slug>/painel/ti?key=<chave>` | chave de painel |
-| Painel de TV: Qualidade | `/<slug>/painel/qualidade?key=<chave>` | chave de painel |
-| Painel de TV: Atendimento | `/<slug>/painel/atendimento?key=<chave>` | chave de painel; abas trocam sozinhas |
-| Painel de TV: Mapa | `/<slug>/painel/mapa?key=<chave>` | chave de painel |
-| Painel de TV: Backups | `/<slug>/painel/backups?key=<chave>&uf=<UF>&dias=<1 a 30>` | chave de painel |
-| Painel de Backups interativo | `/<slug>/painel/backups?interativo=1&entidade=<busca>&sistema=<1,3,4,8>&situacao=<em-dia,atrasado,nunca>&ordem=<atraso,entidade,problema>&dias=<1 a 30>` | login do Plane (ou chave de painel com `?interativo=1`) |
+| Client portal | `/portal?workspace=<slug>` | portal account (e-mail and password), with "forgot password" |
+| Client chat (embeddable widget) | `/chat-api/client?system=<sistema>&name=<nome>` | none; accepts metadata about the client's computer via query |
+| Chat WebSocket | `/chat-ws` | used by the widget and the agent screen |
+| Transcript of a conversation | `/<slug>/chat-view/<protocolo>` | link shared by the team |
+| Résumé submission through the website | `/trabalhe-conosco?workspace=<slug>` | none (switched on/off on the Résumés screen) |
+| TV panel: IT | `/<slug>/painel/ti?key=<chave>` | panel key |
+| TV panel: Quality | `/<slug>/painel/qualidade?key=<chave>` | panel key |
+| TV panel: Service | `/<slug>/painel/atendimento?key=<chave>` | panel key; tabs rotate on their own |
+| TV panel: Map | `/<slug>/painel/mapa?key=<chave>` | panel key |
+| TV panel: Backups | `/<slug>/painel/backups?key=<chave>&uf=<UF>&dias=<1 a 30>` | panel key |
+| Interactive Backups panel | `/<slug>/painel/backups?interativo=1&entidade=<busca>&sistema=<1,3,4,8>&situacao=<em-dia,atrasado,nunca>&ordem=<atraso,entidade,problema>&dias=<1 a 30>` | Plane login (or panel key with `?interativo=1`) |
 
-As chaves de painel são criadas em *Configurações → Painéis de TV*. Há a chave GERAL,
-que abre todos os painéis, e chaves restritas a painéis escolhidos; a chave aparece uma
-vez, na criação. Quem já está logado no Plane abre o painel sem chave nenhuma.
+Panel keys are created in *Settings → TV panels*. There is the GENERAL key,
+which opens every panel, and keys restricted to chosen panels; the key is shown once,
+at creation. Anyone already signed in to Plane opens the panel without any key.
 
-## Dentro do Plane (com login)
+## Inside Plane (with login)
 
-| Tela | URL |
+| Screen | URL |
 |---|---|
-| Página inicial (painel pessoal com o mural) | `/<slug>/` |
-| Chamados do espaço | `/<slug>/workspace-views/all-issues` |
-| Solicitações globais (triagem) | `/<slug>/global-intake` |
-| Visitas técnicas | `/<slug>/visits` |
-| Atendimento (chat) | `/<slug>/chat` |
-| Disparo em massa | `/<slug>/chat/disparo` |
-| Contatos (responsáveis) | `/<slug>/contatos` |
-| Lista de e-mails para disparo | `/<slug>/contatos/emails` |
-| Mural | `/<slug>/mural` |
+| Home page (personal dashboard with the message board) | `/<slug>/` |
+| Workspace tickets | `/<slug>/workspace-views/all-issues` |
+| Global requests (triage) | `/<slug>/global-intake` |
+| Technical visits | `/<slug>/visits` |
+| Service (chat) | `/<slug>/chat` |
+| Bulk messaging | `/<slug>/chat/disparo` |
+| Contacts (responsible people) | `/<slug>/contatos` |
+| E-mail list for bulk messaging | `/<slug>/contatos/emails` |
+| Message board | `/<slug>/mural` |
 | Wiki | `/<slug>/wiki` |
-| Ouvidoria | `/<slug>/ouvidoria` |
-| Denúncia | `/<slug>/denuncias` |
-| Currículos | `/<slug>/curriculos` |
-| Pós-atendimento | `/<slug>/pos-atendimento` |
-| Satisfação (relatório do pós) | `/<slug>/pos-atendimento/satisfacao` |
-| Relatórios | `/<slug>/reports` |
-| Links úteis (os endereços desta lista, prontos para copiar) | `/<slug>/links-uteis` |
-| Plugins instalados | `/<slug>/plugins/<slug-do-plugin>` |
-| Gerenciar plugins (enviar, ligar, permissões e configuração) | `/<slug>/settings/plugins` |
+| Ombudsman | `/<slug>/ouvidoria` |
+| Anonymous report | `/<slug>/denuncias` |
+| Résumés | `/<slug>/curriculos` |
+| After-service follow-up | `/<slug>/pos-atendimento` |
+| Satisfaction (follow-up report) | `/<slug>/pos-atendimento/satisfacao` |
+| Reports | `/<slug>/reports` |
+| Useful links (the addresses in this list, ready to copy) | `/<slug>/links-uteis` |
+| Installed plugins | `/<slug>/plugins/<slug-do-plugin>` |
+| Manage plugins (upload, enable, permissions and configuration) | `/<slug>/settings/plugins` |
 
-### Configurações do espaço
+### Workspace settings
 
-`/<slug>/settings/...`: `members`, `roles` (funções e permissões), `email` (SMTP),
-`chat`, `portal` (contas do cliente), `storage`, `auditoria`, `sla`, `plugins`,
+`/<slug>/settings/...`: `members`, `roles` (roles and permissions), `email` (SMTP),
+`chat`, `portal` (client accounts), `storage`, `auditoria`, `sla`, `plugins`,
 `ia-requisitos`, `print`.
 
-## Administração e serviços
+## Administration and services
 
-| O que é | URL |
+| What it is | URL |
 |---|---|
-| God mode (admin da instância) | `/god-mode/` |
+| God mode (instance admin) | `/god-mode/` |
 | API | `/api/v1/...` (health: `/api/v1/health/`) |
-| Autenticação | `/auth/...` |
+| Authentication | `/auth/...` |
 | Chat (API) | `/chat-api/` (health: `/chat-api/health/`) |
-| Edição colaborativa | `/live/` (health: `/live/health/`; WebSocket em `/live/collaboration`) |
-| Tempo real (SSE) | `/api/v1/workspaces/<slug>/realtime/stream/` |
+| Collaborative editing | `/live/` (health: `/live/health/`; WebSocket at `/live/collaboration`) |
+| Real time (SSE) | `/api/v1/workspaces/<slug>/realtime/stream/` |
 
-## Integrações que recebem chamada de fora
+## Integrations that receive external calls
 
-| Quem chama | URL | Autenticação |
+| Caller | URL | Authentication |
 |---|---|---|
-| Z-API (WhatsApp) | `/chat-api/providers/zapi/webhook/<slug>/` | token do provedor, quando configurado |
-| FreePBX (ligações) | `/chat-api/workspaces/<slug>/telefonia/ligacoes/` | token de serviço (`X-Api-Token`) |
-| Robô do chat → API | `/api/internal/chat/workspaces/<slug>/...` | `X-Service-Token` (`CHAT_SERVICE_TOKEN`) |
-| Backend de plugin | `/api/v1/plugin-sdk/backend/*` | sessão do usuário + assinatura da ponte |
+| Z-API (WhatsApp) | `/chat-api/providers/zapi/webhook/<slug>/` | provider token, when configured |
+| FreePBX (phone calls) | `/chat-api/workspaces/<slug>/telefonia/ligacoes/` | service token (`X-Api-Token`) |
+| Chat bot → API | `/api/internal/chat/workspaces/<slug>/...` | `X-Service-Token` (`CHAT_SERVICE_TOKEN`) |
+| Plugin backend | `/api/v1/plugin-sdk/backend/*` | user session + bridge signature |
 
-## Observações
+## Notes
 
-- **Loja de plugins:** removida. Era vitrine, com catálogo fixo no código e um "instalar"
-  que não instalava. Instalar é em *Configurações → Plugins*, enviando o `.zip`.
-- **Telefones** (`/<slug>/telefones`): em remoção, porque Contatos já cobre.
+- **Plugin store:** removed. It was a showcase, with a catalog hard-coded in the source and an "install"
+  button that did not install. Installing is done in *Settings → Plugins*, by uploading the `.zip`.
+- **Phones** (`/<slug>/telefones`): being removed, because Contacts already covers it.

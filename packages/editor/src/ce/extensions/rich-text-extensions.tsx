@@ -28,7 +28,7 @@ export type TRichTextEditorAdditionalExtensionsRegistry = {
   getExtension: (props: TRichTextEditorAdditionalExtensionsProps) => AnyExtension | undefined;
 };
 
-/** Anexo: qualquer arquivo vira link para ele; vídeo abre no player. */
+/** Attachment: any file becomes a link to it; video opens in the player. */
 const isAttachmentEnabled = (disabledExtensions: TExtensions[]) => !disabledExtensions.includes("attachment");
 
 const extensionRegistry: TRichTextEditorAdditionalExtensionsRegistry[] = [

@@ -4,12 +4,12 @@
  * See the LICENSE file for details.
  */
 
-/** Campo da etapa no contrato de erro da API (`errors: [{ path, message }]`). */
+/** Stage field in the API error contract (`errors: [{ path, message }]`). */
 export const STATE_FIELD = "state_id";
 
 /**
- * Repassa ao seletor de etapa só a recusa do campo dele. A API exige um
- * comentário antes de mudar a etapa e devolve o motivo neste campo.
+ * Passes to the stage selector only the refusal for its own field. The API requires a
+ * comment before changing the stage and returns the reason in this field.
  */
 export const buildStateFieldErrorHandler =
   (setMensagem: (mensagem: string) => void) =>

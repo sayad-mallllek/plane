@@ -1,7 +1,7 @@
 /**
- * Estado dos filtros da tela de relatórios e a tradução para os parâmetros da
- * API. Cada relatório declara no catálogo quais filtros usa; só esses vão na
- * requisição e aparecem na barra.
+ * State of the filters of the reports screen and the translation to the
+ * API parameters. Each report declares in the catalog which filters it uses; only those go in the
+ * request and appear in the bar.
  */
 import type { ReportFilters } from "@/services/reports.service";
 
@@ -48,28 +48,28 @@ export const ESTADO_INICIAL_DOS_FILTROS: TEstadoDosFiltros = {
 };
 
 export const OPCOES_DE_PERFIL = [
-  { value: "responsavel", label: "Por responsável" },
-  { value: "homologacao", label: "Por quem homologou" },
+  { value: "responsavel", label: "By assignee" },
+  { value: "homologacao", label: "By who approved" },
 ];
 
 export const OPCOES_DE_SITUACAO = [
-  { value: "todos", label: "Todos" },
-  { value: "abertos", label: "Em aberto" },
-  { value: "encerrados", label: "Encerrados" },
+  { value: "todos", label: "All" },
+  { value: "abertos", label: "Open" },
+  { value: "encerrados", label: "Closed" },
 ];
 
 export const OPCOES_DE_GRANULARIDADE = [
-  { value: "mes", label: "Mensal" },
-  { value: "ano", label: "Anual" },
+  { value: "mes", label: "Monthly" },
+  { value: "ano", label: "Yearly" },
 ];
 
-/** Início do dia no fuso do navegador: `new Date("2026-09-01")` seria meia-noite UTC. */
+/** Start of the day in the browser time zone: `new Date("2026-09-01")` would be midnight UTC. */
 const inicioDoDia = (data: string) => new Date(`${data}T00:00:00`).toISOString();
 const fimDoDia = (data: string) => new Date(`${data}T23:59:59.999`).toISOString();
 
 type TParametros = Partial<Record<keyof ReportFilters, string>>;
 
-/** O que cada filtro manda para a API (strategy por filtro). */
+/** What each filter sends to the API (strategy per filter). */
 const PARAMETROS_DO_FILTRO: Record<TFiltroDoRelatorio, (e: TEstadoDosFiltros) => TParametros> = {
   period: (e) => ({
     date_from: e.dateFrom ? inicioDoDia(e.dateFrom) : undefined,
@@ -101,20 +101,20 @@ const formatData = (data: string) => data.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "
 
 const readPeriodo = (e: TEstadoDosFiltros) =>
   e.dateFrom || e.dateTo
-    ? `${e.dateFrom ? formatData(e.dateFrom) : "início"} a ${e.dateTo ? formatData(e.dateTo) : "hoje"}`
-    : "Todo o período";
+    ? `${e.dateFrom ? formatData(e.dateFrom) : "start"} to ${e.dateTo ? formatData(e.dateTo) : "today"}`
+    : "Entire period";
 
 export type TNomesDosFiltros = { sistemas: string[]; usuario?: string | null; entidade?: string | null };
 
-/** Resumo dos filtros para o cabeçalho da impressão. Filtro vazio não aparece. */
+/** Summary of the filters for the print header. An empty filter does not appear. */
 export function buildPrintMeta(estado: TEstadoDosFiltros, nomes: TNomesDosFiltros) {
   const local = [estado.city.trim(), estado.uf.trim().toUpperCase()].filter(Boolean).join(" / ");
   return [
-    { label: "Período", value: readPeriodo(estado) },
-    { label: "Sistemas", value: nomes.sistemas.length ? nomes.sistemas.join(", ") : "Todos" },
-    { label: "Entidade", value: nomes.entidade ?? "" },
-    { label: "Pessoa", value: nomes.usuario ?? "" },
-    { label: "Local", value: local },
-    { label: "Etapa", value: estado.etapa },
+    { label: "Period", value: readPeriodo(estado) },
+    { label: "Systems", value: nomes.sistemas.length ? nomes.sistemas.join(", ") : "All" },
+    { label: "Entity", value: nomes.entidade ?? "" },
+    { label: "Person", value: nomes.usuario ?? "" },
+    { label: "Location", value: local },
+    { label: "Stage", value: estado.etapa },
   ].filter((item) => !!item.value);
 }

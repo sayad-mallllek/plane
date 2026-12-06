@@ -1,18 +1,18 @@
 /**
- * Responsáveis — as pessoas de carne e osso dentro do cliente (prefeitura,
- * câmara). É o cadastro oficial, em `entity_contacts`, e é por ele que o chat
- * sabe com quem está falando no WhatsApp.
+ * Responsáveis (contacts) — the real people inside the client (city hall,
+ * council). This is the official registry, in `entity_contacts`, and it is how the chat
+ * knows who it is talking to on WhatsApp.
  *
- * A tabela pertence à API principal (api-ts): dela são o schema e a migração.
- * Aqui o acesso é por SQL puro — exatamente como o chat já faz com `projects`,
- * `users` e `workspace_members`. Declarar o model no schema Prisma do chat
- * criaria uma SEGUNDA definição da mesma tabela: na primeira coluna que o
- * api-ts mudasse, o chat quebraria em execução sem nada aqui ter sido tocado,
- * e um `prisma migrate diff` do chat passaria a propor mexer numa tabela que
- * não é dele.
+ * The table belongs to the main API (api-ts): the schema and migration are there.
+ * Access here is raw SQL — exactly as the chat already does with `projects`,
+ * `users` and `workspace_members`. Declaring the model in the chat Prisma schema
+ * would create a SECOND definition of the same table: on the first column that
+ * api-ts changed, the chat would break at runtime with nothing touched here,
+ * and a chat `prisma migrate diff` would start proposing changes to a table that
+ * is not its own.
  *
- * Lembrete que vale para o arquivo inteiro: o `workspaceId` do chat é o SLUG do
- * workspace; `entity_contacts.workspace_id` é o UUID. Todo caminho passa por
+ * Reminder that applies to the whole file: the chat `workspaceId` is the workspace
+ * SLUG; `entity_contacts.workspace_id` is the UUID. Every path goes through
  * `workspaceIdDoSlug`.
  */
 
@@ -28,12 +28,12 @@ export type Responsavel = {
   entityId: string | null;
   entityName: string | null;
   typeId: string | null;
-  /** Foto de perfil (cópia do WhatsApp feita pelo chat; ver src/atendente/foto.ts). */
+  /** Profile photo (copy of the WhatsApp one made by the chat; see src/atendente/foto.ts). */
   photo: string | null;
 };
 
 export type DadosDoResponsavel = {
-  /** Quando informado, atualiza este cadastro em vez de procurar/criar. */
+  /** When given, updates this record instead of searching/creating. */
   id?: string | null;
   name?: string | null;
   email?: string | null;
@@ -52,7 +52,7 @@ const CAMPOS = `ec.id::text AS id,
                 ec.type_id::text AS "typeId",
                 ec.photo AS photo`;
 
-/** Marca a origem do cadastro nascido no encerramento do atendimento. */
+/** Marks the origin of the record created when the conversation closed. */
 const ORIGEM_CHAT = "chat";
 
 export function onlyDigitos(valor?: string | null): string {
@@ -60,8 +60,8 @@ export function onlyDigitos(valor?: string | null): string {
 }
 
 /**
- * Mesma regra do contrato de Responsáveis: só dígitos, com DDI 55 quando o
- * número vem no formato brasileiro sem ele (10 ou 11 dígitos).
+ * Same rule as the Responsáveis contract: digits only, with country code 55 when the
+ * number comes in the Brazilian format without it (10 or 11 digits).
  */
 export function telefoneWithDdi(valor?: string | null): string {
   const digitos = onlyDigitos(valor);
@@ -70,10 +70,10 @@ export function telefoneWithDdi(valor?: string | null): string {
 }
 
 /**
- * O nono dígito é a maior fonte de "não encontrado": o WhatsApp entrega
- * 55 DD 9XXXXXXXX e o cadastro herdado do SAC muitas vezes guardou
- * 55 DD XXXXXXXX — ou o contrário. Procuramos por todas as formas plausíveis
- * do MESMO número, com e sem DDI.
+ * The ninth digit is the biggest source of "not found": WhatsApp delivers
+ * 55 DD 9XXXXXXXX and the registry inherited from the service desk often stored
+ * 55 DD XXXXXXXX — or the other way around. We search all plausible forms
+ * of the SAME number, with and without country code.
  */
 export function variantesDeTelefone(valor?: string | null): string[] {
   const comDdi = telefoneWithDdi(valor);
@@ -93,7 +93,7 @@ export function variantesDeTelefone(valor?: string | null): string[] {
   return [...variantes];
 }
 
-/** UUID do workspace a partir do slug (o identificador que o chat usa). */
+/** Workspace UUID from the slug (the identifier the chat uses). */
 export async function workspaceIdDoSlug(slug: string): Promise<string | null> {
   const linhas = (await prisma.$queryRaw`
     SELECT id::text AS id FROM workspaces WHERE slug = ${slug} AND deleted_at IS NULL LIMIT 1
@@ -123,18 +123,18 @@ export async function findResponsavelPorId(slug: string, id: string): Promise<Re
     if (!workspaceId) return null;
     return await findOne(workspaceId, "ec.id = $2::uuid", id);
   } catch (e) {
-    console.error("[responsaveis] busca por id", e);
+    console.error("[responsaveis] lookup by id", e);
     return null;
   }
 }
 
 /**
- * Quem é o dono deste número de WhatsApp. Só cadastros ativos: um responsável
- * desligado do órgão não deve ser tratado pelo nome como se ainda respondesse
- * por ele.
+ * Who owns this WhatsApp number. Active records only: a contact
+ * who left the agency must not be addressed by name as if they still spoke
+ * for it.
  *
- * Nunca lança: uma falha aqui não pode impedir a saudação do bot — o
- * atendimento continua, apenas sem o nome.
+ * Never throws: a failure here must not block the bot greeting — the
+ * conversation continues, just without the name.
  */
 export async function findResponsavelPorTelefone(slug: string, telefone?: string | null): Promise<Responsavel | null> {
   const variantes = variantesDeTelefone(telefone);
@@ -145,7 +145,7 @@ export async function findResponsavelPorTelefone(slug: string, telefone?: string
     const marcadores = variantes.map((_, i) => `$${i + 2}`).join(", ");
     return await findOne(workspaceId, `ec.is_active = true AND ec.phone_digits IN (${marcadores})`, ...variantes);
   } catch (e) {
-    console.error("[responsaveis] busca por telefone", e);
+    console.error("[responsaveis] lookup by phone", e);
     return null;
   }
 }
@@ -181,7 +181,7 @@ async function createResponsavel(
   return findOne(workspaceId, "ec.id = $2::uuid", id);
 }
 
-/** Colunas que aceitam atualização direta, no formato `[coluna, cast]`. */
+/** Columns that accept a direct update, as `[column, cast]`. */
 const ATUALIZAVEIS: Array<[keyof DadosDoResponsavel, string, string]> = [
   ["name", "name", ""],
   ["email", "email", ""],
@@ -226,12 +226,12 @@ export async function updateResponsavel(
 }
 
 /**
- * Grava o responsável do atendimento: atualiza o cadastro apontado, senão o do
- * mesmo telefone, e só cria quando de fato não existe ninguém.
+ * Saves the conversation contact: updates the referenced record, else the one with the
+ * same phone, and only creates when nobody actually exists.
  *
- * É essa ordem que cumpre a regra do produto — "se o cliente não tem cadastro,
- * vai para esse cadastro" — sem encher `entity_contacts` de gêmeos a cada
- * atendimento do mesmo número.
+ * This order enforces the product rule — "if the client has no record,
+ * it goes to that record" — without filling `entity_contacts` with twins on every
+ * conversation from the same number.
  */
 export async function saveResponsavel(
   slug: string,
@@ -245,7 +245,7 @@ export async function saveResponsavel(
     if (existente) return await updateResponsavel(slug, existente.id, dados);
     return await createResponsavel(slug, dados, criadoPorId);
   } catch (e) {
-    console.error("[responsaveis] gravação", e);
+    console.error("[responsaveis] write", e);
     return null;
   }
 }

@@ -72,7 +72,7 @@ export const commandGroups: TCommandGroups = {
     ),
     path: (view: IWorkspaceDefaultSearchResult) =>
       `/${view?.workspace__slug}/projects/${view?.project_id}/views/${view?.id}`,
-    title: "Visualizações",
+    title: "Views",
   },
   module: {
     icon: <ModuleIcon className="h-3 w-3" />,
@@ -83,7 +83,7 @@ export const commandGroups: TCommandGroups = {
     ),
     path: (module: IWorkspaceDefaultSearchResult) =>
       `/${module?.workspace__slug}/projects/${module?.project_id}/modules/${module?.id}`,
-    title: "Módulos",
+    title: "Modules",
   },
   page: {
     icon: <PageIcon className="h-3 w-3" />,
@@ -99,7 +99,7 @@ export const commandGroups: TCommandGroups = {
         projectIds: page?.project_ids,
         currentProjectId: projectId,
       }),
-    title: "Páginas",
+    title: "Pages",
   },
   project: {
     icon: <ProjectIcon className="h-3 w-3" />,
@@ -111,6 +111,6 @@ export const commandGroups: TCommandGroups = {
     icon: <LayoutGrid className="h-3 w-3" />,
     itemName: (workspace: IWorkspaceSearchResult) => workspace?.name,
     path: (workspace: IWorkspaceSearchResult) => `/${workspace?.slug}/`,
-    title: "Espaços de trabalho",
+    title: "Workspaces",
   },
 };

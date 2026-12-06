@@ -38,7 +38,7 @@ export const ModuleEmptyState = observer(function ModuleEmptyState() {
   // derived values
   const moduleWorkItemFilter = useWorkItemFilterInstance(EIssuesStoreType.MODULE, moduleId);
   const canCreateIssue = canInProject("issue.create", projectId);
-  // Pôr chamados existentes no módulo: a rota de chamados do módulo confere module.manage.
+  // Put existing tickets in the module: the module tickets route checks module.manage.
   const canManageModule = canInProject("module.manage", projectId);
 
   const handleAddIssuesToModule = async (data: ISearchIssueResponse[]) => {
@@ -50,15 +50,15 @@ export const ModuleEmptyState = observer(function ModuleEmptyState() {
       .then(() =>
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Sucesso!",
-          message: "Chamados adicionados ao módulo com sucesso.",
+          title: "Success!",
+          message: "Tickets added to the module successfully.",
         })
       )
       .catch(() =>
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: "Não foi possível adicionar os itens selecionados ao módulo. Tente novamente.",
+          title: "Error!",
+          message: "Could not add the selected items to the module. Try again.",
         })
       );
   };
@@ -81,7 +81,7 @@ export const ModuleEmptyState = observer(function ModuleEmptyState() {
             description={t("common_empty_state.search.description")}
             actions={[
               {
-                label: "Limpar filtros",
+                label: "Clear filters",
                 onClick: moduleWorkItemFilter?.clearFilters,
                 disabled: !moduleWorkItemFilter,
                 variant: "secondary",

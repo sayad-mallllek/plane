@@ -1,7 +1,7 @@
 /**
- * Contrato da visita técnica como a API devolve (`apps/api-ts/src/modules/
- * technical-visit/visit-serializer.ts`). Fonte única do tipo no frontend: tela,
- * serviço e documentos de impressão usam este.
+ * Technical visit contract as the API returns it (`apps/api-ts/src/modules/
+ * technical-visit/visit-serializer.ts`). Single source of the type in the frontend: screen,
+ * service and print documents use this one.
  */
 import type { TEntityContact } from "@plane/types";
 
@@ -48,7 +48,7 @@ export type TTechnicalVisit = {
   technician2: TVisitTechnician | null;
   entity_id: string | null;
   entity: { id: string; name: string; city: string | null } | null;
-  /** Texto solto herdado do SAC: convive com `contact_records`. */
+  /** Free text inherited from the service desk: coexists with `contact_records`. */
   contacts: string | null;
   contact_records: TEntityContact[];
   city: string | null;
@@ -72,13 +72,13 @@ export type TTechnicalVisit = {
   created_by: string | null;
   created_at: string | null;
   updated_at: string | null;
-  /** Só no detalhe e nas respostas de escrita. */
+  /** Only in the detail and in write responses. */
   projects?: TVisitProject[];
   modules?: TVisitModule[];
   attachments?: TVisitAttachment[];
 };
 
-/** Qual documento da visita vai para a impressora. */
+/** Which visit document goes to the printer. */
 export type TVisitPrintTarget = "relatorio" | "presenca";
 
 export type TVisitListFilters = {
@@ -97,5 +97,5 @@ export type TPaginatedVisits = {
   prev_page_results: boolean;
 };
 
-/** Erro de escrita da API: `errors[i].path` é o nome do campo. */
+/** API write error: `errors[i].path` is the field name. */
 export type TVisitApiError = { detail?: string; errors?: { path: string; message: string }[] };

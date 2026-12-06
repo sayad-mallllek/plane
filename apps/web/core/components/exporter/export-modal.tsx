@@ -43,7 +43,7 @@ export const Exporter = observer(function Exporter(props: Props) {
   const { workspaceProjectIds, joinedProjectIds, getProjectById } = useProject();
   const { t } = useTranslation();
 
-  // Exporta dos sistemas em que a pessoa participa; quem exporta é decidido por `issue.export`.
+  // Exports from the systems the user takes part in; who may export is decided by `issue.export`.
   const wsProjectIdsWithCreatePermisisons = intersection(workspaceProjectIds, joinedProjectIds);
 
   const options = wsProjectIdsWithCreatePermisisons?.map((projectId) => {
@@ -133,7 +133,7 @@ export const Exporter = observer(function Exporter(props: Props) {
                       return projectDetails?.identifier;
                     })
                     .join(", ")
-                : "Todos os sistemas"
+                : "All systems"
             }
             onOpen={() => setIsSelectOpen(true)}
             onClose={() => setIsSelectOpen(false)}

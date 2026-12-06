@@ -31,7 +31,7 @@ export const ProjectsBaseHeader = observer(function ProjectsBaseHeader() {
   const { canDo } = useUserPermissions();
 
   const pathname = usePathname();
-  // Criar sistema: a mesma ação que a rota de criação confere.
+  // Create system: the same action the create route checks.
   const isAuthorizedUser = canDo("project.create");
   const isArchived = pathname.includes("/archives");
 

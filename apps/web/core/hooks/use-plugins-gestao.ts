@@ -1,6 +1,6 @@
 /**
- * Plugins instalados, grade de permissões e configuração (Configurações do
- * espaço). SWR, como o resto das telas de configuração.
+ * Installed plugins, permission grid and configuration (workspace
+ * Settings). SWR, like the rest of the settings screens.
  */
 import useSWR from "swr";
 import pluginsService, {

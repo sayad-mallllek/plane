@@ -62,7 +62,7 @@ export const BaseSpreadsheetRoot = observer(function BaseSpreadsheetRoot(props: 
   } = useIssuesActions(storeType);
   // derived values
   const { enableInlineEditing, enableQuickAdd, enableIssueCreation } = issues?.viewFlags || {};
-  // Editar na planilha: issue.edit.all ou issue.edit.own, participando do sistema aberto.
+  // Edit in the spreadsheet: issue.edit.all or issue.edit.own, being in the open system.
   const isEditingAllowed = isIssueEditAllowed((action) => canInProject(action, projectId?.toString()));
   const isCreatingAllowed = canInProject("issue.create", projectId?.toString());
 

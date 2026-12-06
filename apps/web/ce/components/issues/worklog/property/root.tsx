@@ -61,7 +61,7 @@ export function IssueWorklogProperty({ workspaceSlug, projectId, issueId, disabl
   const handleAdd = async () => {
     const mins = parseInt(form.duration_minutes, 10);
     if (!mins || mins <= 0) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Informe a duração em minutos." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Enter the duration in minutes." });
       return;
     }
     setSaving(true);
@@ -76,15 +76,15 @@ export function IssueWorklogProperty({ workspaceSlug, projectId, issueId, disabl
           description: form.description || null,
         }),
       });
-      // `fetch` só rejeita em erro de rede: sem conferir o status, um 400 saía
-      // como "Salvo" e o log simplesmente não aparecia.
+      // `fetch` only rejects on a network error: without checking the status, a 400 came out
+      // as "Saved" and the log simply did not show up.
       if (!res.ok) throw new Error(await res.text());
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Horas registradas." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Hours logged." });
       setForm({ duration_minutes: "", logged_date: new Date().toISOString().split("T")[0], description: "" });
       setLogForm(false);
       load();
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Falha ao registrar horas." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Failed to log hours." });
     } finally {
       setSaving(false);
     }
@@ -103,7 +103,7 @@ export function IssueWorklogProperty({ workspaceSlug, projectId, issueId, disabl
       if (!res.ok) throw new Error(await res.text());
       load();
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Falha ao remover." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Failed to remove." });
     } finally {
       setDeleting(null);
     }
@@ -120,7 +120,7 @@ export function IssueWorklogProperty({ workspaceSlug, projectId, issueId, disabl
         )}
       >
         <Clock className="h-3.5 w-3.5 shrink-0" />
-        <span>{totalMins > 0 ? minutesToDisplay(totalMins) : "Log de tempo"}</span>
+        <span>{totalMins > 0 ? minutesToDisplay(totalMins) : "Time log"}</span>
         {!disabled && <Plus className="text-secondary-text ml-auto h-3 w-3 shrink-0" />}
       </button>
 
@@ -137,7 +137,7 @@ export function IssueWorklogProperty({ workspaceSlug, projectId, issueId, disabl
           <div className="p-5">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <Dialog.Title>Log de Tempo</Dialog.Title>
+                <Dialog.Title>Time Log</Dialog.Title>
                 {totalMins > 0 && (
                   <p className="text-xs text-secondary-text mt-0.5">Total: {minutesToDisplay(totalMins)}</p>
                 )}
@@ -145,7 +145,7 @@ export function IssueWorklogProperty({ workspaceSlug, projectId, issueId, disabl
               <div className="flex items-center gap-2">
                 {!disabled && (
                   <Button variant="primary" size="sm" onClick={() => setLogForm((v) => !v)}>
-                    <Plus className="mr-1 h-3.5 w-3.5" /> Adicionar
+                    <Plus className="mr-1 h-3.5 w-3.5" /> Add
                   </Button>
                 )}
                 <button
@@ -161,7 +161,7 @@ export function IssueWorklogProperty({ workspaceSlug, projectId, issueId, disabl
               <div className="mb-4 space-y-2 rounded-lg border border-subtle bg-surface-2 p-3">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs text-secondary-text mb-1 block">Duração (min) *</label>
+                    <label className="text-xs text-secondary-text mb-1 block">Duration (min) *</label>
                     <input
                       type="number"
                       min={1}
@@ -172,7 +172,7 @@ export function IssueWorklogProperty({ workspaceSlug, projectId, issueId, disabl
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-secondary-text mb-1 block">Data</label>
+                    <label className="text-xs text-secondary-text mb-1 block">Date</label>
                     <input
                       type="date"
                       value={form.logged_date}
@@ -182,27 +182,27 @@ export function IssueWorklogProperty({ workspaceSlug, projectId, issueId, disabl
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs text-secondary-text mb-1 block">Descrição</label>
+                  <label className="text-xs text-secondary-text mb-1 block">Description</label>
                   <input
                     value={form.description}
                     onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                     className="text-sm focus:border-accent-primary w-full rounded border border-subtle bg-surface-1 px-2 py-1.5 outline-none"
-                    placeholder="O que foi feito..."
+                    placeholder="What was done..."
                   />
                 </div>
                 <div className="flex justify-end gap-2">
                   <Button variant="secondary" size="sm" onClick={() => setLogForm(false)}>
-                    Cancelar
+                    Cancel
                   </Button>
                   <Button variant="primary" size="sm" onClick={handleAdd} loading={saving}>
-                    Salvar
+                    Save
                   </Button>
                 </div>
               </div>
             )}
             <div className="max-h-64 space-y-2 overflow-y-auto">
               {logs.length === 0 ? (
-                <p className="text-sm text-secondary-text py-6 text-center">Nenhum log registrado.</p>
+                <p className="text-sm text-secondary-text py-6 text-center">No logs recorded.</p>
               ) : (
                 logs.map((log) => (
                   <div

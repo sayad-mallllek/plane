@@ -1,9 +1,9 @@
 /**
- * Conversa de WhatsApp iniciada pelo atendente a partir do Responsável
- * (`entity_contacts`), o cadastro oficial do cliente. Nasce já com a entidade,
- * o responsável e o sistema (o informado ou, quando o responsável cuida de um
- * só, esse). O `POST /sessions/whatsapp/` antigo parte do histórico do chat
- * (`chat_contacts`) e continua existindo para o número digitado à mão.
+ * WhatsApp conversation started by the agent from the Requester
+ * (`entity_contacts`), the customer's official record. It is created already with the entity,
+ * the requester and the system (the one given or, when the requester looks after only
+ * one, that one). The old `POST /sessions/whatsapp/` starts from the chat history
+ * (`chat_contacts`) and still exists for a number typed by hand.
  */
 
 import prisma from "@db";
@@ -24,8 +24,8 @@ const LIMITE_DA_MENSAGEM = 4000;
 function parsePedido(body: unknown): Resultado<Pedido> {
   const corpo = asCorpo(body);
   const errors: CampoComErro[] = [];
-  if (!isUuid(corpo.entity_contact_id)) errors.push(erro("entity_contact_id", "Escolha o responsável."));
-  if (!isBlank(corpo.project_id) && !isUuid(corpo.project_id)) errors.push(erro("project_id", "Sistema inválido."));
+  if (!isUuid(corpo.entity_contact_id)) errors.push(erro("entity_contact_id", "Choose the requester."));
+  if (!isBlank(corpo.project_id) && !isUuid(corpo.project_id)) errors.push(erro("project_id", "Invalid system."));
   if (errors.length) return { ok: false, errors };
   return {
     ok: true,
@@ -39,7 +39,7 @@ function parsePedido(body: unknown): Resultado<Pedido> {
 
 type Contexto = { responsavel: Responsavel; telefone: string; projeto: ProjetoDoEspaco | null };
 
-/** Sem sistema escolhido, vale o único sistema do responsável; mais de um, nenhum. */
+/** With no system chosen, the requester's only system applies; more than one, none. */
 async function readProjeto(slug: string, pedido: Pedido): Promise<ProjetoDoEspaco | null> {
   if (pedido.projectId) return findProjetoDoEspaco(slug, pedido.projectId);
   const sistemas = await findSistemasDoResponsavel(pedido.entityContactId);
@@ -53,15 +53,15 @@ async function readContexto(slug: string, pedido: Pedido): Promise<Contexto> {
   ]);
   const telefone = telefoneWithDdi(responsavel?.phoneDigits ?? responsavel?.phone);
   const errors: CampoComErro[] = [
-    !responsavel ? erro("entity_contact_id", "Responsável não encontrado neste espaço.") : null,
-    responsavel && !telefone ? erro("entity_contact_id", "Este responsável não tem telefone.") : null,
-    pedido.projectId && !projeto ? erro("project_id", "Sistema não encontrado neste espaço.") : null,
+    !responsavel ? erro("entity_contact_id", "Requester not found in this space.") : null,
+    responsavel && !telefone ? erro("entity_contact_id", "This requester has no phone number.") : null,
+    pedido.projectId && !projeto ? erro("project_id", "System not found in this space.") : null,
   ].filter((e): e is CampoComErro => e !== null);
   if (errors.length) throw new CamposInvalidosError(errors);
   return { responsavel: responsavel!, telefone, projeto };
 }
 
-/** Uma conversa aberta por número: a segunda cairia no mesmo WhatsApp do cliente. */
+/** One open conversation per number: the second would land on the same customer WhatsApp. */
 async function requireSemConversaAberta(slug: string, telefone: string) {
   const aberta = await prisma.chatSession.findFirst({
     where: {

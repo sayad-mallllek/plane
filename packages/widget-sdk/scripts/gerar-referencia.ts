@@ -1,8 +1,8 @@
 /**
- * Gera `referencia.json`: a referência completa do SDK, lida do código com o
- * compilador TypeScript. Descrições, parâmetros, retornos e exemplos saem do
- * JSDoc; permissões, limites, ciclo de vida, eventos e erros saem de
- * `src/contrato.ts`. Roda no build do pacote (`node scripts/gerar-referencia.ts`).
+ * Generates `referencia.json`: the complete SDK reference, read from the code with the
+ * TypeScript compiler. Descriptions, parameters, returns and examples come from the
+ * JSDoc; permissions, limits, lifecycle, events and errors come from
+ * `src/contrato.ts`. Runs in the package build (`node scripts/gerar-referencia.ts`).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -24,7 +24,7 @@ const INDEX = path.join(RAIZ, "src/index.ts");
 const SAIDA = path.join(RAIZ, "referencia.json");
 const FLAGS_DE_TIPO = ts.TypeFormatFlags.NoTruncation;
 
-/** O JSDoc quebra linha para caber no editor; na página, parágrafo é só linha em branco. */
+/** JSDoc wraps lines to fit the editor; on the page, a paragraph is just a blank line. */
 const joinLinhas = (texto: string) => texto.replace(/([^\n])\n(?!\n)/g, "$1 ").trim();
 
 function createChecker() {
@@ -47,7 +47,7 @@ const readTags = (declaracao: ts.Node | undefined, nome: string) =>
 const readTag = (declaracao: ts.Node | undefined, nome: string) =>
   readTags(declaracao, nome).map((tag) => readTextoDaTag(tag.comment))[0] ?? "";
 
-/** O exemplo do JSDoc sem a indentação comum. */
+/** The JSDoc example without the common indentation. */
 function readExemplo(declaracao: ts.Node | undefined): string {
   const linhas = (readTags(declaracao, "example").map((tag) => readTextoDoComentario(tag.comment))[0] ?? "").split(
     "\n"
@@ -69,7 +69,7 @@ const readDescricaoDosParametros = (declaracao: ts.Node | undefined): Map<string
       .map((tag) => [tag.name.getText(), readTextoDaTag(tag.comment)])
   );
 
-/** O tipo como foi escrito no parâmetro; sem anotação, o que o checker infere. */
+/** The type as written on the parameter; without annotation, what the checker infers. */
 function readTipoDoParametro(parametro: ts.Symbol, checker: ts.TypeChecker, local: ts.Node) {
   const declaracao = parametro.valueDeclaration;
   if (declaracao && ts.isParameter(declaracao) && declaracao.type) return declaracao.type.getText();
@@ -81,14 +81,14 @@ const isOpcional = (parametro: ts.Symbol) => {
   return Boolean(declaracao && ts.isParameter(declaracao) && (declaracao.questionToken || declaracao.initializer));
 };
 
-/** `<T = unknown>` da função, do método ou da arrow atribuída à propriedade. */
+/** `<T = unknown>` of the function, method or arrow assigned to the property. */
 function readParametrosDeTipo(declaracao: ts.Node | undefined): string {
   const funcao = declaracao && ts.isPropertyAssignment(declaracao) ? declaracao.initializer : declaracao;
   const lista = funcao && ts.isFunctionLike(funcao) ? funcao.typeParameters : undefined;
   return lista ? `<${lista.map((p) => p.getText()).join(", ")}>` : "";
 }
 
-/** Assinatura como se escreve à mão: `?` no opcional, sem o `| undefined` que o checker acrescenta. */
+/** Signature as written by hand: `?` on optional, without the `| undefined` the checker adds. */
 const buildAssinatura = (
   nome: string,
   declaracao: ts.Node | undefined,
@@ -99,7 +99,7 @@ const buildAssinatura = (
     .map((p) => `${p.nome}${p.opcional ? "?" : ""}: ${p.tipo}`)
     .join(", ")}): ${retorno}`;
 
-/** Função, hook ou método: assinatura, parâmetros e retorno pelo checker; textos pelo JSDoc. */
+/** Function, hook or method: signature, parameters and return from the checker; texts from the JSDoc. */
 function buildFuncao(
   nome: string,
   simbolo: ts.Symbol,
@@ -131,7 +131,7 @@ function buildFuncao(
   };
 }
 
-/** Campo de interface ou de objeto: o tipo como foi escrito na declaração, quando há. */
+/** Interface or object field: the type as written in the declaration, when there is one. */
 function buildCampo(propriedade: ts.Symbol, checker: ts.TypeChecker): TCampoDaReferencia {
   const declaracao = propriedade.valueDeclaration ?? propriedade.declarations?.[0];
   const tipoEscrito = declaracao && ts.isPropertySignature(declaracao) ? declaracao.type?.getText() : undefined;
@@ -193,7 +193,7 @@ function buildConstante(nome: string, simbolo: ts.Symbol, checker: ts.TypeChecke
 
 type TCategoria = "funcoes" | "hooks" | "apis" | "tipos" | "constantes";
 
-/** Em que seção cada export entra, pela natureza do símbolo e pelo nome. */
+/** Which section each export goes in, by the nature of the symbol and its name. */
 const CATEGORIAS: Array<{ categoria: TCategoria; when: (nome: string, simbolo: ts.Symbol) => boolean }> = [
   { categoria: "hooks", when: (nome, s) => (s.flags & ts.SymbolFlags.Function) !== 0 && nome.startsWith("use") },
   { categoria: "funcoes", when: (_, s) => (s.flags & ts.SymbolFlags.Function) !== 0 },
@@ -228,7 +228,7 @@ export function buildReferencia(): TReferencia {
   for (const exportado of exports) {
     const simbolo = exportado.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exportado) : exportado;
     const categoria = CATEGORIAS.find((c) => c.when(exportado.name, simbolo))?.categoria;
-    if (!categoria) throw new Error(`Export sem seção na referência: ${exportado.name}`);
+    if (!categoria) throw new Error(`Export without a section in the reference: ${exportado.name}`);
     (secoes[categoria] as unknown[]).push(BUILDERS[categoria](exportado.name, simbolo, checker));
   }
 
@@ -273,5 +273,5 @@ export function saveReferencia(destino = SAIDA) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  console.log(`referência gerada em ${saveReferencia()}`);
+  console.log(`reference generated in ${saveReferencia()}`);
 }

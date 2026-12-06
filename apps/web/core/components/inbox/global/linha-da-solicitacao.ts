@@ -1,9 +1,9 @@
 import { formatNumeroNoSistema } from "@/helpers/numero-no-sistema.helper";
 
 /**
- * O que cada linha da lista global de solicitações mostra: o número (o anual,
- * que o cliente recebe, e o do sistema), a entidade e onde o pedido está
- * (etapa e setor). Antes vinham só a sigla do sistema e o título.
+ * What each row of the global requests list shows: the number (the annual one,
+ * which the customer receives, and the system's), the entity, and where the request is
+ * (stage and department). Before, only the system code and the title came.
  */
 
 type ItemDaLista = {

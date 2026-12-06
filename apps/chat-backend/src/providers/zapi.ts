@@ -87,16 +87,16 @@ export class ZapiProvider implements WhatsAppProvider {
   }
 
   async deleteMessage(phone: string, externalId: string): Promise<void> {
-    // DELETE /messages?messageId=&phone=&owner=true — só apagamos o que nós enviamos.
+    // DELETE /messages?messageId=&phone=&owner=true — we only delete what we sent.
     const query = `messages?messageId=${encodeURIComponent(externalId)}&phone=${encodeURIComponent(phone)}&owner=true`;
     await this.request("DELETE", query);
   }
 
   /**
-   * Edição/remoção feita pelo cliente. A Z-API sinaliza edição no próprio webhook
-   * de mensagem (`isEdit`/`isEdited`) e remoção num callback dedicado
-   * (`type: "DeleteCallback"` ou `notification: "MESSAGE_DELETED"`), cujo formato
-   * varia entre versões — daí a leitura tolerante dos vários campos possíveis.
+   * Edit/removal made by the customer. Z-API signals an edit in the message webhook
+   * itself (`isEdit`/`isEdited`) and a removal in a dedicated callback
+   * (`type: "DeleteCallback"` or `notification: "MESSAGE_DELETED"`), whose format
+   * varies between versions — hence the tolerant reading of the several possible fields.
    */
   parseWebhookMutation(body: any): InboundMutation | null {
     if (!body || body.fromMe) return null;
@@ -124,7 +124,7 @@ export class ZapiProvider implements WhatsAppProvider {
 
   parseWebhook(body: any): InboundMessage | null {
     if (!body || body.fromMe) return null; // ignore our own outgoing echoes
-    // Edições/remoções seguem por parseWebhookMutation, não criam mensagem nova.
+    // Edits/removals go through parseWebhookMutation, they do not create a new message.
     if (this.parseWebhookMutation(body)) return null;
     const phone: string | undefined = body.phone || body.participantPhone;
     if (!phone) return null;
@@ -142,7 +142,7 @@ export class ZapiProvider implements WhatsAppProvider {
 
 const textOrNull = (valor: unknown): string | null => (valor === undefined || valor === null ? null : String(valor));
 
-/** `Created` vem em milissegundos na Z-API; texto é aceito como veio. */
+/** `Created` comes in milliseconds in Z-API; text is accepted as it came. */
 const readCriadaEm = (valor: unknown): string | null =>
   typeof valor === "number" ? new Date(valor).toISOString() : textOrNull(valor);
 
@@ -155,7 +155,7 @@ const readItemDaFila = (item: any): ItemDaFilaDeSaida => ({
 
 type Base = Pick<InboundMessage, "externalId" | "phone" | "senderName" | "momentMs" | "photoUrl">;
 
-/** A Z-API manda a foto de perfil em `photo` (ou `senderPhoto`, conforme a versão). */
+/** Z-API sends the profile photo in `photo` (or `senderPhoto`, depending on the version). */
 const readFoto = (body: any): {photoUrl?: string} => {
   const url = [body.photo, body.senderPhoto].find((v) => typeof v === "string" && v.startsWith("https://"));
   return url ? {photoUrl: url} : {};
@@ -166,15 +166,15 @@ const CHAMADA_PERDIDA = new Set(["CALL_MISSED_VOICE", "CALL_MISSED_VIDEO"]);
 
 const describeContato = (contato: any): string => {
   const telefones = Array.isArray(contato.phones) ? contato.phones.filter(Boolean).join(", ") : "";
-  return ["Contato compartilhado:", contato.displayName || "sem nome", telefones ? `(${telefones})` : ""]
+  return ["Shared contact:", contato.displayName || "no name", telefones ? `(${telefones})` : ""]
     .filter(Boolean)
     .join(" ");
 };
 
 /**
- * Um leitor por formato de mensagem da Z-API. Formato novo = uma linha aqui,
- * nenhum `if` mexido. A legenda da imagem vem em `image.caption`, não em
- * `text`, então a ordem só importa para a chamada perdida, que vem primeiro.
+ * One reader per Z-API message format. New format = one line here,
+ * no `if` touched. The image caption comes in `image.caption`, not in
+ * `text`, so the order only matters for the missed call, which comes first.
  */
 const LEITORES: Leitor[] = [
   [(b) => CHAMADA_PERDIDA.has(b.notification), (_b, base) => ({...base, type: "call_missed"})],

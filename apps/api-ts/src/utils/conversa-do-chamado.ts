@@ -1,14 +1,14 @@
 /**
- * Fechar o chamado encerra o atendimento que o abriu.
+ * Closing the ticket ends the service conversation that opened it.
  *
- * O chamado pode nascer de uma conversa do chat ou de uma ligação; quando ele
- * é concluído ou cancelado, a conversa não pode ficar esquecida aberta na
- * caixa do atendimento. Quem encerra é o chat (mensagem ao cliente, WS,
- * pesquisa de satisfação), então aqui só se avisa pela rota interna, com o
- * segredo de serviço. Qual conversa é do chamado também é o chat que sabe.
+ * The ticket can start from a chat conversation or from a call; when it
+ * is completed or cancelled, the conversation must not be left forgotten open in the
+ * service inbox. The one that ends it is the chat (message to the customer, WS,
+ * satisfaction survey), so here we only notify through the internal route, with the
+ * service secret. Which conversation belongs to the ticket is also something the chat knows.
  *
- * O aviso nunca lança: o chamado já mudou de etapa quando ele sai, e o chat
- * fora do ar não pode desfazer isso.
+ * The notification never throws: the ticket has already changed stage when it goes out, and the chat
+ * being down cannot undo that.
  */
 
 import { CHAT_INTERNAL_URL } from "@modules/chat-chamado/anexos";
@@ -16,14 +16,14 @@ import { readServiceToken, SERVICE_TOKEN_HEADER } from "@utils/servico-interno";
 
 const TIMEOUT_MS = 5_000;
 
-/** Grupos de etapa que fecham o chamado. */
+/** Stage groups that close the ticket. */
 export const GRUPOS_QUE_FECHAM: ReadonlySet<string> = new Set(["completed", "cancelled"]);
 
 export type ChamadoQueMudouDeEtapa = {
   issueId: string;
-  /** Grupo da etapa em que o chamado entrou. */
+  /** Group of the stage the ticket entered. */
   grupo: string;
-  /** `null` quando quem mexeu foi o cliente, pelo portal. */
+  /** `null` when whoever acted was the customer, through the portal. */
   autorId: string | null;
 };
 

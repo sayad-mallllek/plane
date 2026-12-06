@@ -1,12 +1,12 @@
 /**
- * Regras do painel de backups: os tipos que a rota devolve e tudo que a barra
- * de filtros faz com eles (busca por entidade, sistema, situação e ordenação).
+ * Backups panel rules: the types the route returns and everything the filter
+ * bar does with them (search by entity, system, status and sorting).
  *
- * Puro de propósito: nada de React e nada de rede, para o teste rodar sem
- * navegador. A tela só monta o resultado.
+ * Pure on purpose: no React and no network, so the test runs without a
+ * browser. The screen only assembles the result.
  *
- * Os filtros vivem na URL porque o painel é compartilhado por link: quem abre
- * o endereço vê exatamente a mesma lista de quem o mandou.
+ * The filters live in the URL because the panel is shared by link: whoever opens
+ * the address sees exactly the same list as whoever sent it.
  */
 
 export type TBackupEnviado = {
@@ -49,7 +49,7 @@ export type TContadoresDoBackup = {
   backups_recebidos: number;
   maior_atraso_dias: number;
   com_problema: number;
-  /** Entidades ativas que nunca enviaram backup: não é atraso, é quem não faz. */
+  /** Active entities that never sent a backup: it is not a delay, it is who does not do it. */
   nao_fazem_backup: number;
 };
 
@@ -63,7 +63,7 @@ export type TPainelDeBackups = {
   contadores: TContadoresDoBackup;
 };
 
-/** Um envio do histórico de uma entidade × sistema (rota `/backups/historico/`). */
+/** A submission in the history of an entity × system (route `/backups/historico/`). */
 export type TEnvioDoHistorico = {
   id: string;
   sistema: number;
@@ -91,7 +91,7 @@ export type THistoricoDeBackups = {
   total: number;
 };
 
-/** Os quatro sistemas que fazem backup no relatório legado. */
+/** The four systems that back up in the legacy report. */
 export const SISTEMAS_DO_BACKUP = [
   { codigo: 1, nome: "Contabilidade" },
   { codigo: 3, nome: "ARH" },
@@ -105,9 +105,9 @@ export const SITUACOES_DO_BACKUP = ["em-dia", "atrasado", "nunca"] as const;
 export type SituacaoDoBackup = (typeof SITUACOES_DO_BACKUP)[number];
 
 export const ROTULO_DA_SITUACAO: Record<SituacaoDoBackup, string> = {
-  "em-dia": "Em dia",
-  atrasado: "Atrasado",
-  nunca: "Nunca enviou",
+  "em-dia": "Up to date",
+  atrasado: "Overdue",
+  nunca: "Never sent",
 };
 
 export const isSituacaoDoBackup = (valor: unknown): valor is SituacaoDoBackup =>
@@ -117,15 +117,15 @@ export const ORDENS_DO_BACKUP = ["atraso", "entidade", "problema"] as const;
 export type OrdemDoBackup = (typeof ORDENS_DO_BACKUP)[number];
 
 export const ROTULO_DA_ORDEM: Record<OrdemDoBackup, string> = {
-  atraso: "Mais atrasado primeiro",
-  entidade: "Entidade (A a Z)",
-  problema: "Com problema primeiro",
+  atraso: "Most overdue first",
+  entidade: "Entity (A to Z)",
+  problema: "With issues first",
 };
 
 const isOrdemDoBackup = (valor: unknown): valor is OrdemDoBackup => ORDENS_DO_BACKUP.includes(valor as OrdemDoBackup);
 
 export type FiltrosDoBackup = {
-  /** Busca rápida: casa com o nome ou com o código da entidade. */
+  /** Quick search: matches the name or the code of the entity. */
   entidade: string;
   sistema: number | null;
   situacao: SituacaoDoBackup | null;
@@ -152,8 +152,8 @@ export function readFiltrosDaUrl(busca: string): FiltrosDoBackup {
 }
 
 /**
- * A URL com os filtros aplicados, guardando o que já estava lá (a chave da TV,
- * a UF, o som). Filtro no padrão SAI do endereço: link curto é link que se lê.
+ * The URL with the filters applied, keeping what was already there (the TV key,
+ * the state, the sound). A filter at its default LEAVES the address: a short link is a link that can be read.
  */
 export function buildBuscaDosFiltros(
   busca: string,
@@ -176,7 +176,7 @@ export function buildBuscaDosFiltros(
   return parametros.toString();
 }
 
-/** Compara texto sem acento e sem caixa: quem busca "navirai" quer Naviraí. */
+/** Compares text without accents and case: whoever searches "navirai" wants Naviraí. */
 export const normalizeTexto = (texto: string): string =>
   texto
     .normalize("NFD")
@@ -184,7 +184,7 @@ export const normalizeTexto = (texto: string): string =>
     .toLowerCase()
     .trim();
 
-/** Sem envio no período: já teve backup algum dia, ou nunca teve nenhum. */
+/** No submission in the period: had a backup at some point, or never had any. */
 export const readSituacaoDaEntidade = ({
   dias,
   enviou,
@@ -211,7 +211,7 @@ const porNome = (a: { nome: string }, b: { nome: string }) => a.nome.localeCompa
 
 const porProblema = (a: TEntidadeComBackup, b: TEntidadeComBackup) => b.com_problema - a.com_problema || porNome(a, b);
 
-/** Cada ordenação é uma entrada do mapa, nunca um `if` por botão. */
+/** Each sort is an entry of the map, never an `if` per button. */
 const ORDENACAO: Record<
   OrdemDoBackup,
   {
@@ -224,7 +224,7 @@ const ORDENACAO: Record<
   problema: { semBackup: porAtraso, enviados: porProblema },
 };
 
-/** A situação escolhida diz qual lista sobrevive; sem filtro, as duas ficam. */
+/** The chosen status says which list survives; with no filter, both stay. */
 const ACEITA_SEM_BACKUP: Record<SituacaoDoBackup, (entidade: TEntidadeSemBackup) => boolean> = {
   "em-dia": () => false,
   atrasado: (entidade) => entidade.dias !== null,
@@ -248,11 +248,11 @@ const buildContadores = (
 };
 
 /**
- * O painel já filtrado e ordenado, com os contadores refeitos: o número no
- * alto tem de contar o que está na tela, senão o filtro vira mentira.
+ * The panel already filtered and sorted, with the counters redone: the number at the
+ * top must count what is on the screen, otherwise the filter becomes a lie.
  *
- * Quem está sem backup nenhum continua aparecendo com o filtro de sistema
- * ligado: falta o backup do sistema escolhido também.
+ * Whoever has no backup at all keeps showing with the system filter
+ * on: the backup of the chosen system is missing too.
  */
 export function filterPainelDeBackups(painel: TPainelDeBackups, filtros: FiltrosDoBackup): TPainelDeBackups {
   const aceitaSituacao = filtros.situacao ? ACEITA_SEM_BACKUP[filtros.situacao] : () => true;
@@ -260,7 +260,7 @@ export function filterPainelDeBackups(painel: TPainelDeBackups, filtros: Filtros
 
   const semBackup = painel.sem_backup
     .filter((entidade) => casaComABusca(entidade, filtros.entidade) && aceitaSituacao(entidade))
-    // O lib do TypeScript do web não tem `toSorted`; o array é novo (saiu do filter).
+    // The web TypeScript lib has no `toSorted`; the array is new (came out of the filter).
     // oxlint-disable-next-line unicorn/no-array-sort
     .sort(ordenacao.semBackup);
 
@@ -269,8 +269,8 @@ export function filterPainelDeBackups(painel: TPainelDeBackups, filtros: Filtros
       ? []
       : painel.enviados
           .filter((entidade) => casaComABusca(entidade, filtros.entidade))
-          // Cópia de propósito: a entidade tem de ficar com os backups do sistema
-          // escolhido sem mexer no que o SWR guardou.
+          // Copy on purpose: the entity must keep the backups of the chosen system
+          // without touching what SWR stored.
           // oxlint-disable-next-line oxc/no-map-spread
           .map((entidade) => {
             const backups =

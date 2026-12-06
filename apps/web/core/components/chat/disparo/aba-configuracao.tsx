@@ -24,12 +24,12 @@ export function AbaConfiguracao({ slug, apiUrl }: Props) {
     setErros({});
     try {
       await api.saveConfig(slug, { mensagens_por_minuto: Number(atual) });
-      toastSucesso("Ritmo salvo.");
+      toastSucesso("Pace saved.");
       setValor(null);
       void refetch();
     } catch (e) {
       setErros(groupErrosPorCampo(e as ErroDoDisparo));
-      toastErro(e, "Não foi possível salvar.");
+      toastErro(e, "Could not save.");
     }
   };
 
@@ -49,10 +49,10 @@ export function AbaConfiguracao({ slug, apiUrl }: Props) {
           className={CAIXA}
         />
         {erros.mensagens_por_minuto && <p className={ERRO_DO_CAMPO}>{erros.mensagens_por_minuto}</p>}
-        <p className="mt-1 text-11 text-tertiary">Ritmo alto aumenta o risco de o WhatsApp bloquear o número.</p>
+        <p className="mt-1 text-11 text-tertiary">A high pace increases the risk of WhatsApp blocking the number.</p>
       </div>
       <button onClick={() => void onSave()} className={BOTAO}>
-        Salvar
+        Save
       </button>
     </div>
   );

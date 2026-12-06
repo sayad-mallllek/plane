@@ -11,13 +11,13 @@ import { formatSegundos } from "@/components/chat/atendente/atendente-helpers";
 import { useMonitor } from "@/components/chat/atendente/use-atendente";
 import type { ResumoDeTempo } from "@/services/atendente.service";
 
-/** Acima disto o cliente está esperando demais (mesmo limite do alerta). */
+/** Above this the customer is waiting too long (same limit as the alert). */
 const PARADO_DEMAIS_SEG = 10 * 60;
 
 const TEMPOS: { chave: "fila" | "atendimento" | "resposta"; rotulo: string }[] = [
   { chave: "fila", rotulo: "Espera na fila" },
-  { chave: "atendimento", rotulo: "Duração do atendimento" },
-  { chave: "resposta", rotulo: "Tempo de resposta" },
+  { chave: "atendimento", rotulo: "Service duration" },
+  { chave: "resposta", rotulo: "Response time" },
 ];
 
 function Numero({ rotulo, valor, tom }: { rotulo: string; valor: number; tom?: string }) {
@@ -39,14 +39,14 @@ const Tempo = ({ resumo }: { resumo: ResumoDeTempo }) => (
 );
 
 /**
- * Monitor ao vivo do atendimento (`chat.relatorios`), atualizado a cada 10
- * segundos: fila com o tempo de espera, conversas com o tempo parado,
- * abandonos do dia e os tempos mínimo, médio e máximo. Legado: `intranet/chatger/`.
+ * Live service monitor (`chat.relatorios`), refreshed every 10
+ * seconds: queue with wait time, conversations with idle time,
+ * abandonments of the day and the minimum, average and maximum times. Legacy: `intranet/chatger/`.
  */
 export function MonitorAoVivo({ slug, apiUrl }: { slug: string; apiUrl: string }) {
   const { monitor, error } = useMonitor(apiUrl, slug);
-  if (error) return <p className="text-13 text-secondary">Monitor indisponível para a sua função.</p>;
-  if (!monitor) return <p className="text-13 text-secondary">Carregando monitor…</p>;
+  if (error) return <p className="text-13 text-secondary">Monitor unavailable for your role.</p>;
+  if (!monitor) return <p className="text-13 text-secondary">Loading monitor…</p>;
 
   return (
     <div className="flex flex-col gap-4">
@@ -72,9 +72,9 @@ export function MonitorAoVivo({ slug, apiUrl }: { slug: string; apiUrl: string }
           <thead className="bg-layer-2 text-12 text-secondary">
             <tr>
               <th className="p-2 text-left font-medium">Hoje</th>
-              <th className="p-2 text-right font-medium">Mínimo</th>
-              <th className="p-2 text-right font-medium">Média</th>
-              <th className="p-2 text-right font-medium">Máximo</th>
+              <th className="p-2 text-right font-medium">Minimum</th>
+              <th className="p-2 text-right font-medium">Average</th>
+              <th className="p-2 text-right font-medium">Maximum</th>
               <th className="p-2 text-right font-medium">Amostras</th>
             </tr>
           </thead>
@@ -91,7 +91,7 @@ export function MonitorAoVivo({ slug, apiUrl }: { slug: string; apiUrl: string }
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div>
-          <h4 className="mb-2 text-13 font-semibold">Fila de espera</h4>
+          <h4 className="mb-2 text-13 font-semibold">Waiting queue</h4>
           <div className="overflow-hidden rounded-xl border border-subtle">
             {monitor.fila.map((f) => (
               <div
@@ -108,7 +108,7 @@ export function MonitorAoVivo({ slug, apiUrl }: { slug: string; apiUrl: string }
                 </span>
               </div>
             ))}
-            {monitor.fila.length === 0 && <p className="p-3 text-13 text-secondary">Ninguém na fila.</p>}
+            {monitor.fila.length === 0 && <p className="p-3 text-13 text-secondary">Nobody in the queue.</p>}
           </div>
         </div>
         <div>
@@ -123,12 +123,12 @@ export function MonitorAoVivo({ slug, apiUrl }: { slug: string; apiUrl: string }
                 >
                   <span className="min-w-0 truncate">
                     {a.client_name ?? "Visitante"}
-                    <span className="ml-1 text-11 text-tertiary">{a.attendant_name ?? "Sem atendente"}</span>
+                    <span className="ml-1 text-11 text-tertiary">{a.attendant_name ?? "No agent"}</span>
                   </span>
                   <span
                     className={`shrink-0 text-12 ${atrasado ? "font-semibold text-danger-primary" : "text-secondary"}`}
                   >
-                    {a.aguardando === "atendente" ? "Cliente esperando" : "Aguardando cliente"} ·{" "}
+                    {a.aguardando === "atendente" ? "Customer waiting" : "Waiting for customer"} ·{" "}
                     {formatSegundos(a.parado_seg)}
                     {a.alerta_pausado && " · alerta pausado"}
                   </span>
@@ -136,7 +136,7 @@ export function MonitorAoVivo({ slug, apiUrl }: { slug: string; apiUrl: string }
               );
             })}
             {monitor.ativos.length === 0 && (
-              <p className="p-3 text-13 text-secondary">Nenhuma conversa em atendimento.</p>
+              <p className="p-3 text-13 text-secondary">No conversations in service.</p>
             )}
           </div>
         </div>

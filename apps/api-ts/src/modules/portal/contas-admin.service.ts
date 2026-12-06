@@ -1,10 +1,10 @@
 /**
- * Administração das contas do portal (Configurações > Portal do cliente).
+ * Portal account administration (Settings > Customer portal).
  *
- * Quem chama já passou por `portal.manage`. Aqui ficam a gravação, a conferência
- * das referências (entidade e sistemas precisam ser do espaço) e a redefinição
- * de senha: link por e-mail quando há SMTP, senha provisória quando não há ou
- * quando o administrador pede.
+ * Whoever calls has already passed `portal.manage`. Here live saving, checking
+ * references (entity and systems must belong to the workspace) and password
+ * reset: email link when SMTP is available, temporary password when it is not or
+ * when the administrator asks.
  */
 
 import prisma from "@db";
@@ -30,7 +30,7 @@ const CONTA_INCLUDE = {
   entity: { select: { id: true, name: true } },
 } as const;
 
-const NAO_ENCONTRADA: HttpError = { status: 404, message: "Conta não encontrada." };
+const NAO_ENCONTRADA: HttpError = { status: 404, message: "Account not found." };
 
 export function contaAdminDto(conta: any) {
   return {
@@ -52,7 +52,7 @@ async function findConta(workspaceId: string, id: string) {
   return conta;
 }
 
-/** Entidade e sistemas têm de ser do espaço; o erro volta no campo. */
+/** Entity and systems must belong to the workspace; the error comes back on the field. */
 async function requireReferencias(workspaceId: string, payload: ContaPayload): Promise<void> {
   const [entidade, sistemas] = await Promise.all([
     payload.entityId
@@ -63,10 +63,10 @@ async function requireReferencias(workspaceId: string, payload: ContaPayload): P
       : Promise.resolve(0),
   ]);
   const errors = [
-    ...(entidade ? [] : [{ path: "entity_id", message: "Escolha uma entidade cadastrada neste espaço." }]),
+    ...(entidade ? [] : [{ path: "entity_id", message: "Choose an entity registered in this workspace." }]),
     ...(sistemas === (payload.projectIds?.length ?? 0)
       ? []
-      : [{ path: "project_ids", message: "Escolha só sistemas deste espaço." }]),
+      : [{ path: "project_ids", message: "Choose only systems from this workspace." }]),
   ];
   if (errors.length) throw buildErrosDeCampo(errors);
 }
@@ -78,11 +78,11 @@ async function requireEmailLivre(workspaceId: string, email: string | undefined,
     select: { id: true },
   });
   if (!outra) return;
-  const message = "Já existe uma conta do portal com este e-mail.";
+  const message = "A portal account with this email already exists.";
   throw { status: 409, message, errors: [{ path: "email", message }] } satisfies HttpError;
 }
 
-/** Substitui a lista de sistemas da conta: acesso é concedido por inteiro. */
+/** Replaces the account's system list: access is granted as a whole. */
 async function saveSistemas(accountId: string, projectIds: string[] | undefined) {
   if (!projectIds) return;
   await prisma.portalAccountProject.deleteMany({ where: { accountId } });
@@ -149,12 +149,12 @@ export async function updateConta(ctx: Contexto, id: string, corpo: Record<strin
     },
   });
   await saveSistemas(id, projectIds);
-  // A senha nova nunca entra na trilha; só o fato de ter sido trocada.
+  // The new password never goes into the trail; only the fact that it was changed.
   recordContaAudit(ctx, id, AUDIT_ACTIONS.UPDATE, { senha_trocada: Boolean(password) });
   return readContaCompleta(id);
 }
 
-/** Exclusão lógica: as solicitações que a conta abriu continuam de pé. */
+/** Soft delete: the requests the account opened stay in place. */
 export async function deleteConta(ctx: Contexto, id: string) {
   await findConta(ctx.espaco.id, id);
   await prisma.portalAccount.update({ where: { id }, data: { deletedAt: new Date(), isActive: false } });
@@ -162,12 +162,12 @@ export async function deleteConta(ctx: Contexto, id: string) {
 }
 
 /**
- * Redefine a senha da conta.
+ * Resets the account password.
  *
- * - `email`: manda o link de nova senha (mesmo fluxo do "esqueci minha senha").
- *   A senha atual segue valendo até o cliente usar o link.
- * - `provisoria`: grava uma senha nova, derruba as sessões abertas e devolve a
- *   senha UMA vez, para o administrador repassar. Ela não fica em lugar nenhum.
+ * - `email`: sends the new-password link (same flow as "forgot my password").
+ *   The current password stays valid until the customer uses the link.
+ * - `provisoria`: saves a new password, ends open sessions and returns the
+ *   password ONCE, for the administrator to pass on. It is not stored anywhere.
  */
 export async function resetSenhaDaConta(ctx: Contexto, id: string, corpo: Record<string, unknown>, ip: string | null) {
   const conta = await findConta(ctx.espaco.id, id);
@@ -176,12 +176,12 @@ export async function resetSenhaDaConta(ctx: Contexto, id: string, corpo: Record
 
   if (modo === "email") {
     await sendPortalResetLink({ slug: ctx.espaco.slug, nome: ctx.espaco.name }, conta, ip);
-    return { mode: modo, detail: `Enviamos o link de nova senha para ${conta.email}.` };
+    return { mode: modo, detail: `We sent the new password link to ${conta.email}.` };
   }
   const senha = buildSenhaProvisoria();
   await prisma.portalAccount.update({
     where: { id },
     data: { password: await hashSenha(senha), tokenUpdatedAt: new Date() },
   });
-  return { mode: modo, password: senha, detail: "Senha provisória gerada. Repasse ao cliente." };
+  return { mode: modo, password: senha, detail: "Temporary password generated. Pass it on to the customer." };
 }

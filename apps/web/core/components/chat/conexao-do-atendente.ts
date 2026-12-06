@@ -5,13 +5,13 @@
  */
 
 /**
- * A conexão do atendente com o chat, num lugar só.
+ * The agent connection to the chat, in one place.
  *
- * Este código morava dentro da tela do chat. Agora o sistema inteiro mantém a
- * presença aberta (quem entra no Plane já fica online para a fila), e as duas
- * pontas precisam falar o MESMO protocolo: mesmo ticket, mesma resposta ao ping
- * e a mesma reconexão. Duas cópias divergiriam na primeira correção, e a que
- * divergisse deixaria o atendente offline sem ninguém perceber.
+ * This code lived inside the chat screen. Now the whole system keeps
+ * presence open (whoever enters Plane is already online for the queue), and the two
+ * ends must speak the SAME protocol: same ticket, same ping reply
+ * and the same reconnection. Two copies would diverge at the first fix, and the one that
+ * diverged would leave the agent offline without anyone noticing.
  */
 
 import { delayDaReconexao } from "@/components/chat/regras-de-presenca";
@@ -19,14 +19,14 @@ import { delayDaReconexao } from "@/components/chat/regras-de-presenca";
 export type EstadoDaConexao = "conectando" | "conectado" | "reconectando";
 
 export type OpcoesDaConexao = {
-  /** Base REST do chat, de onde sai o ticket. */
+  /** REST base of the chat, where the ticket comes from. */
   apiUrl: string;
-  /** Endereço do WebSocket do chat. */
+  /** WebSocket address of the chat. */
   wsUrl: string;
   workspaceSlug: string;
-  /** Chegou um evento do servidor (o ping é respondido aqui e não chega). */
+  /** An event arrived from the server (the ping is answered here and does not arrive). */
   onEvento: (evento: any) => void;
-  /** A conexão abriu ou reabriu. É a hora de reassinar o que estava aberto. */
+  /** The connection opened or reopened. It is time to re-subscribe what was open. */
   onAbriu?: (enviar: (payload: unknown) => void) => void;
   onEstado?: (estado: EstadoDaConexao) => void;
 };
@@ -37,11 +37,11 @@ export type ConexaoDoAtendente = {
 };
 
 /**
- * Bilhete curto para o WebSocket.
+ * Short ticket for the WebSocket.
  *
- * O cookie do Plane resolve no REST, mas não dá para contar com ele chegando ao
- * upgrade do WebSocket do Bun (proxy no meio, cookie de outro domínio). O REST
- * troca o cookie por um ticket e o ticket vai na URL.
+ * The Plane cookie works on REST, but it cannot be counted on reaching the
+ * Bun WebSocket upgrade (proxy in the middle, cookie from another domain). REST
+ * swaps the cookie for a ticket and the ticket goes in the URL.
  */
 export async function findTicketDoChat(apiUrl: string, workspaceSlug: string): Promise<string | null> {
   try {
@@ -56,7 +56,7 @@ export async function findTicketDoChat(apiUrl: string, workspaceSlug: string): P
   }
 }
 
-/** Fechamento normal: pedido por quem abriu, não é queda. Não reconecta. */
+/** Normal close: requested by whoever opened it, not a drop. Does not reconnect. */
 const FECHAMENTO_NORMAL = 1000;
 
 export function abrirConexaoDoAtendente(opcoes: OpcoesDaConexao): ConexaoDoAtendente {
@@ -89,8 +89,8 @@ export function abrirConexaoDoAtendente(opcoes: OpcoesDaConexao): ConexaoDoAtend
 
     socket.addEventListener("message", (evento) => {
       const mensagem = JSON.parse(evento.data);
-      // O servidor derruba quem não responde ao ping: sem isto a presença cai
-      // sozinha a cada rodada do heartbeat.
+      // The server drops whoever does not answer the ping: without this the presence drops
+      // on its own at every heartbeat round.
       if (mensagem.type === "ping") return enviar({ type: "pong" });
       opcoes.onEvento(mensagem);
     });

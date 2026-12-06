@@ -113,8 +113,8 @@ export const IssueDetailWidgetModals = observer(function IssueDetailWidgetModals
     if (data.length === 0) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: "Selecione pelo menos um chamado.",
+        title: "Error!",
+        message: "Select at least one ticket.",
       });
       return;
     }

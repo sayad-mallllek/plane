@@ -54,10 +54,10 @@ export const estimateModule = new Elysia()
     const ws = await getWorkspaceOrFail(slug);
     await requireProjectAction(ws.id, project_id, user.id, EProjectAction.ESTIMATE_MANAGE);
     const b = body as any;
-    // Nome é obrigatório, como nas demais entidades — antes um POST sem nome
-    // criava silenciosamente uma estimativa chamada "Estimate".
+    // Name is required, as in the other entities — previously a POST without a name
+    // silently created an estimate called "Estimate".
     const name = b.estimate?.name ?? b.name;
-    if (!name) { set.status = 400; return { detail: "O nome é obrigatório." }; }
+    if (!name) { set.status = 400; return { detail: "Name is required." }; }
     const estimate = await prisma.estimate.create({
       data: {
         workspaceId: ws.id, projectId: project_id,
@@ -93,7 +93,7 @@ export const estimateModule = new Elysia()
       where: { id: estimate_id, projectId: project_id, deletedAt: null },
       include: { points: { where: { deletedAt: null }, orderBy: { key: "asc" } } },
     });
-    if (!estimate) { set.status = 404; return { detail: "Não encontrado." }; }
+    if (!estimate) { set.status = 404; return { detail: "Not found." }; }
     return fmtEstimate(estimate);
   })
 

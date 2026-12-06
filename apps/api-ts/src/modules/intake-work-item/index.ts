@@ -62,13 +62,13 @@ export const intakeWorkItemModule = new Elysia({ prefix: "/workspaces/:slug/proj
     });
     if (!issue) {
       set.status = 404;
-      return { detail: "Não encontrado." };
+      return { detail: "Not found." };
     }
     return serializeIssue(issue);
   })
 
   // ── Description versions ──────────────────────────────────────────────────
-  // Envelope paginado, igual ao módulo de chamados: o seletor lê `results`.
+  // Paginated envelope, same as the tickets module: the selector reads `results`.
   .get("/:issue_id/description-versions/", async ({ params: { slug, project_id, issue_id }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await getProjectOrFail(ws.id, project_id, user.id);
@@ -90,7 +90,7 @@ export const intakeWorkItemModule = new Elysia({ prefix: "/workspaces/:slug/proj
       const v = await prisma.issueVersion.findFirst({ where: { id: version_id, issueId: issue_id } });
       if (!v) {
         set.status = 404;
-        return { detail: "Não encontrado." };
+        return { detail: "Not found." };
       }
       return serializarVersao(v, { issueId: issue_id, workspaceId: ws.id, projectId: project_id });
     }
@@ -148,7 +148,7 @@ export const intakeWorkItemModule = new Elysia({ prefix: "/workspaces/:slug/proj
       include: { state: { select: { id: true, name: true } } },
     });
 
-    // Mesma regra do PATCH do chamado: todos reescrevem, o "antes" fica gravado.
+    // Same rule as the ticket PATCH: everyone rewrites, the "before" is recorded.
     if (isPriorityChange(before?.priority, b.priority)) requireRoleAction(role, EProjectAction.ISSUE_PRIORITY);
 
     const abriuVersao = await registrarVersaoDaDescricao({ antes: before, corpo: b, autorId: user.id });
@@ -162,7 +162,7 @@ export const intakeWorkItemModule = new Elysia({ prefix: "/workspaces/:slug/proj
       data.descriptionHtml = b.description_html;
       data.descriptionStripped = b.description_html.replace(/<[^>]+>/g, "");
     }
-    // O JSON do editor acompanha o HTML; ver o PATCH do chamado.
+    // The editor JSON accompanies the HTML; see the ticket PATCH.
     const descricaoJson = b.description_json !== undefined ? b.description_json : b.description;
     if (descricaoJson !== undefined) data.descriptionJson = descricaoJson;
     const updated = await prisma.issue.update({ where: { id: issue_id }, data, include: ISSUE_INCLUDE });
@@ -189,8 +189,8 @@ export const intakeWorkItemModule = new Elysia({ prefix: "/workspaces/:slug/proj
       );
     }
 
-    // Concluir pela triagem fecha a solicitação igual a concluir pelo quadro.
-    // Ver @utils/atendimento-da-solicitacao.
+    // Completing via triage closes the request just like completing via the board.
+    // See @utils/atendimento-da-solicitacao.
     if (newStateId !== undefined && before?.stateId !== newStateId) {
       const grupo = await prisma.state.findFirst({ where: { id: newStateId }, select: { group: true } });
       if (grupo)

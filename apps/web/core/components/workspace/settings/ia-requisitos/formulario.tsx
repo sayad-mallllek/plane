@@ -1,10 +1,10 @@
 /**
- * Formulário da IA de requisitos. Guarda o rascunho do que está sendo editado
- * e só devolve ao servidor quando alguém clica em salvar.
+ * Requirements AI form. Keeps the draft of what is being edited
+ * and only sends it back to the server when someone clicks save.
  *
- * As opções dependem umas das outras — sem análise não há modo, sem modo
- * `exigir` não há nota mínima. Em vez de esconder as que não valem, cada uma
- * fica apagada com o motivo escrito (ver `LinhaDeOpcao`).
+ * The options depend on each other: without analysis there is no mode, without mode
+ * `exigir` there is no minimum score. Instead of hiding the ones that do not apply, each one
+ * is dimmed with the reason written out (see `LinhaDeOpcao`).
  */
 import { useEffect, useState } from "react";
 import { Button } from "@plane/propel/button";
@@ -20,21 +20,21 @@ import {
   type TConfiguracaoDeIa,
 } from "@/services/configuracao-de-ia.service";
 
-/** Motivos exibidos quando a opção existe mas não vale agora. */
+/** Reasons shown when the option exists but does not apply now. */
 const MOTIVO = {
-  semAnalise: "Disponível quando a análise ao salvar estiver ligada.",
-  semModoExigir: "Só vale no modo Exigir. Nos outros modos a nota aparece como informação e não bloqueia nada.",
-  modoSilencioso: "No modo Silencioso nada é mostrado a quem salva.",
+  semAnalise: "Available when analysis on save is turned on.",
+  semModoExigir: "Only applies in Require mode. In the other modes the score shows as information and blocks nothing.",
+  modoSilencioso: "In Silent mode nothing is shown to whoever saves.",
 } as const;
 
-/** Por que a nota mínima não vale agora — `undefined` quando vale. */
+/** Why the minimum score does not apply now; `undefined` when it does. */
 function motivoDaNotaMinima(valores: TConfiguracaoDeIa): string | undefined {
   if (!valores.analise_ativa) return MOTIVO.semAnalise;
   if (valores.modo !== "exigir") return MOTIVO.semModoExigir;
   return undefined;
 }
 
-/** Por que o medidor não vale agora — `undefined` quando vale. */
+/** Why the meter does not apply now; `undefined` when it does. */
 function motivoDoIndicador(valores: TConfiguracaoDeIa): string | undefined {
   if (!valores.analise_ativa) return MOTIVO.semAnalise;
   if (valores.modo === "silencioso") return MOTIVO.modoSilencioso;
@@ -48,8 +48,8 @@ type Props = {
 
 export function FormularioIaRequisitos({ configuracao, onSalvar }: Props) {
   const [rascunho, setRascunho] = useState<TConfiguracaoDeIa>(configuracao);
-  // O campo da nota guarda texto para que dê para apagar e digitar de novo; o
-  // número só é cobrado na hora de salvar.
+  // The score field holds text so it can be cleared and retyped; the
+  // number is only enforced on save.
   const [minimoTexto, setMinimoTexto] = useState(String(configuracao.minimo_aceitacao));
   const [salvando, setSalvando] = useState(false);
 
@@ -77,8 +77,8 @@ export function FormularioIaRequisitos({ configuracao, onSalvar }: Props) {
     if (notaMinimaHabilitada && !minimoValido) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
-        message: `A nota mínima precisa ser um número inteiro entre ${MINIMO_ACEITACAO_MINIMO} e ${MINIMO_ACEITACAO_MAXIMO}.`,
+        title: "Error",
+        message: `The minimum score must be a whole number between ${MINIMO_ACEITACAO_MINIMO} e ${MINIMO_ACEITACAO_MAXIMO}.`,
       });
       return;
     }
@@ -91,15 +91,15 @@ export function FormularioIaRequisitos({ configuracao, onSalvar }: Props) {
       });
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Salvo",
-        message: "Configuração da IA de requisitos atualizada.",
+        title: "Saved",
+        message: "Requirements AI settings updated.",
       });
     } catch (err: unknown) {
       const erro = err as { detail?: string };
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
-        message: erro?.detail || "Não foi possível salvar a configuração.",
+        title: "Error",
+        message: erro?.detail || "Could not save the settings.",
       });
     } finally {
       setSalvando(false);
@@ -109,43 +109,43 @@ export function FormularioIaRequisitos({ configuracao, onSalvar }: Props) {
   return (
     <div className="flex max-w-2xl flex-col gap-5 py-2">
       <LinhaDeOpcao
-        titulo="Sugerir texto enquanto se escreve"
-        explicacao="Enquanto alguém digita o chamado, a IA mostra em cinza a continuação sugerida. Tab aceita, Esc descarta, continuar digitando ignora."
+        titulo="Suggest text while writing"
+        explicacao="While someone types the ticket, the AI shows the suggested continuation in gray. Tab accepts, Esc dismisses, typing on ignores it."
       >
         <ToggleSwitch
           value={rascunho.fantasma_ativo}
           onChange={(v: boolean) => alterar("fantasma_ativo", v)}
-          label="Sugerir texto enquanto se escreve"
+          label="Suggest text while writing"
         />
       </LinhaDeOpcao>
 
       <LinhaDeOpcao
-        titulo="Analisar o chamado ao salvar"
-        explicacao="No momento de salvar, a IA confere o chamado contra o checklist de levantamento de requisitos e diz o que ainda falta. Desligado, nada é analisado e as opções abaixo deixam de valer."
+        titulo="Analyze the ticket on save"
+        explicacao="On save, the AI checks the ticket against the requirements-gathering checklist and says what is still missing. When off, nothing is analyzed and the options below no longer apply."
       >
         <ToggleSwitch
           value={rascunho.analise_ativa}
           onChange={(v: boolean) => alterar("analise_ativa", v)}
-          label="Analisar o chamado ao salvar"
+          label="Analyze the ticket on save"
         />
       </LinhaDeOpcao>
 
       <LinhaDeOpcao
-        titulo="Analisar também os comentários"
-        explicacao="Aplica a mesma conferência ao texto dos comentários do chamado, não só à abertura."
+        titulo="Also analyze comments"
+        explicacao="Applies the same check to the ticket comments, not just the opening text."
         motivoDesabilitado={analiseDesligada ? MOTIVO.semAnalise : undefined}
       >
         <ToggleSwitch
           value={rascunho.analise_em_comentarios}
           onChange={(v: boolean) => alterar("analise_em_comentarios", v)}
           disabled={analiseDesligada}
-          label="Analisar também os comentários"
+          label="Also analyze comments"
         />
       </LinhaDeOpcao>
 
       <LinhaDeOpcao
-        titulo="O que fazer com o resultado da análise"
-        explicacao="Define se o resultado é só um aviso, se impede o salvamento ou se fica guardado sem aparecer."
+        titulo="What to do with the analysis result"
+        explicacao="Sets whether the result is just a warning, blocks saving, or is kept without being shown."
         motivoDesabilitado={analiseDesligada ? MOTIVO.semAnalise : undefined}
         controleAbaixo
       >
@@ -158,8 +158,8 @@ export function FormularioIaRequisitos({ configuracao, onSalvar }: Props) {
       </LinhaDeOpcao>
 
       <LinhaDeOpcao
-        titulo="Nota mínima para salvar"
-        explicacao="De 0 a 100. No modo Exigir, o chamado só pode ser salvo a partir desta nota de aceitação."
+        titulo="Minimum score to save"
+        explicacao="From 0 to 100. In Require mode, the ticket can only be saved at or above this acceptance score."
         motivoDesabilitado={motivoDaNota}
         controleAbaixo
       >
@@ -180,21 +180,21 @@ export function FormularioIaRequisitos({ configuracao, onSalvar }: Props) {
       </LinhaDeOpcao>
 
       <LinhaDeOpcao
-        titulo="Mostrar o medidor de aceitação"
-        explicacao="Exibe a porcentagem alcançada e a lista do que falta na janela do chamado, para quem lê saber o que corrigir."
+        titulo="Show the acceptance meter"
+        explicacao="Shows the percentage reached and the list of what is missing in the ticket window, so readers know what to fix."
         motivoDesabilitado={motivoDoMedidor}
       >
         <ToggleSwitch
           value={rascunho.mostrar_indicador}
           onChange={(v: boolean) => alterar("mostrar_indicador", v)}
           disabled={Boolean(motivoDoMedidor)}
-          label="Mostrar o medidor de aceitação"
+          label="Show the acceptance meter"
         />
       </LinhaDeOpcao>
 
       <div>
         <Button variant="primary" size="sm" onClick={handleSalvar} loading={salvando}>
-          {salvando ? "Salvando…" : "Salvar"}
+          {salvando ? "Saving…" : "Save"}
         </Button>
       </div>
     </div>

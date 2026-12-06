@@ -9,7 +9,7 @@ import { sendToSession, sendToUser, sendToWorkspace } from "@/ws/hub";
 export type SendArgs = {
   sessionId: string;
   sender: "client" | "bot" | "attendant" | "system";
-  /** `chave`: chave de acesso remoto (src/atendente/chave.ts). */
+  /** `chave`: remote access key (src/atendente/chave.ts). */
   type?: "text" | "image" | "video" | "audio" | "file" | "event" | "chave";
   text?: string | null;
   senderUserId?: string | null;
@@ -19,7 +19,7 @@ export type SendArgs = {
   mediaName?: string | null;
   replyToId?: string | null;
   externalId?: string | null;
-  /** O atendente pediu para enviar sem o nome dele (WhatsApp e widget). */
+  /** The agent asked to send without their name (WhatsApp and widget). */
   withoutSenderName?: boolean;
 };
 
@@ -33,7 +33,7 @@ export function serializeMessage(m: any, opts: { full?: boolean } = {}) {
   const full = opts.full ?? false;
   const deleted = !!m.deletedAt;
   const redact = deleted && !full;
-  // "Enviar sem o nome": o cliente não vê quem mandou; a equipe continua vendo.
+  // "Send without name": the customer does not see who sent it; the team still sees.
   const semNome = Boolean(m.withoutSenderName) && !full;
   return {
     id: m.id,
@@ -52,7 +52,7 @@ export function serializeMessage(m: any, opts: { full?: boolean } = {}) {
     edit_history: full ? (m.editHistory ?? []) : undefined,
     deleted_at: m.deletedAt ?? null,
     status: m.status,
-    // Motivo da falha de envio ao WhatsApp: só a equipe vê (é quem reenvia).
+    // Reason for the WhatsApp send failure: only the team sees it (they are the ones who resend).
     send_error: full ? (m.sendError ?? null) : undefined,
     created_at: m.createdAt,
   };
@@ -82,7 +82,7 @@ export async function persistAndBroadcast(args: SendArgs) {
     where: { id: args.sessionId },
     data:
       args.sender === "attendant"
-        ? // O atendente voltou a escrever: a pergunta de inatividade pendente perde o sentido.
+        ? // The agent started writing again: the pending inactivity question no longer applies.
           { lastAttendantMessageAt: message.createdAt, idlePromptedAt: null }
         : args.sender === "client"
           ? { lastClientMessageAt: message.createdAt }
@@ -90,8 +90,8 @@ export async function persistAndBroadcast(args: SendArgs) {
     select: { id: true, workspaceId: true, assignedAttendantId: true, clientName: true, clientPhone: true },
   });
 
-  // A equipe recebe a forma completa (inclusive o nome de quem enviou "sem o
-  // nome"); o cliente, a forma que pode ver.
+  // The team receives the full form (including the name of whoever sent "without
+  // name"); the customer, the form they can see.
   sendToSession(
     args.sessionId,
     { type: "message.new", message: serializeMessage(message, { full: true }) },
@@ -100,8 +100,8 @@ export async function persistAndBroadcast(args: SendArgs) {
   sendToSession(args.sessionId, { type: "message.new", message: serializeMessage(message) }, "client");
   // Also fan out to the workspace so attendant list views update live.
   sendToWorkspace(session.workspaceId, { type: "session.activity", session_id: args.sessionId });
-  // O atendente da conversa é avisado onde quer que esteja no sistema: desde que
-  // a presença dele fica aberta o tempo todo, ele pode estar em outra tela.
+  // The agent of the conversation is notified wherever they are in the system: since
+  // their presence stays open all the time, they may be on another screen.
   const aviso = avisoDeMensagemDoCliente(session, { sender: args.sender, type: message.type, text: message.text });
   if (aviso) sendToUser(aviso.userId, aviso.payload);
   return message;

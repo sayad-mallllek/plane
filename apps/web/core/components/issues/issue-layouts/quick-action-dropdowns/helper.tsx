@@ -45,8 +45,8 @@ export function handleOptionalAction<T>(
   } else {
     setToast({
       type: TOAST_TYPE.ERROR,
-      title: "Ação não disponível",
-      message: `A ação ${actionName} não está implementada.`,
+      title: "Action not available",
+      message: `The action ${actionName} is not implemented.`,
     });
   }
 }
@@ -100,8 +100,8 @@ export const useIssueActionHandlers = (props: MenuItemFactoryProps) => {
     copyUrlToClipboard(workItemLink).then(() =>
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Link copiado",
-        message: "Link do chamado copiado para a área de transferência",
+        title: "Link copied",
+        message: "Ticket link copied to the clipboard",
       })
     );
 
@@ -116,15 +116,15 @@ export const useIssueActionHandlers = (props: MenuItemFactoryProps) => {
       .then(() => {
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Restaurado com sucesso",
-          message: "Seu chamado pode ser encontrado nos chamados do projeto.",
+          title: "Restored successfully",
+          message: "Your ticket can be found in the project tickets.",
         });
       })
       .catch(() => {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: "Não foi possível restaurar o chamado. Tente novamente.",
+          title: "Error!",
+          message: "Could not restore the ticket. Try again.",
         });
       });
   };
@@ -207,17 +207,17 @@ export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
 
   const createRemoveFromCycleMenuItem = (): TContextMenuItem => ({
     key: "remove-from-cycle",
-    title: "Remover do ciclo",
+    title: "Remove from cycle",
     icon: XCircle,
-    action: () => handleOptionalAction(handleRemoveFromView, "Remover do ciclo"),
+    action: () => handleOptionalAction(handleRemoveFromView, "Remove from cycle"),
     shouldRender: isEditingAllowed,
   });
 
   const createRemoveFromModuleMenuItem = (): TContextMenuItem => ({
     key: "remove-from-module",
-    title: "Remover do módulo",
+    title: "Remove from module",
     icon: XCircle,
-    action: () => handleOptionalAction(handleRemoveFromView, "Remover do módulo"),
+    action: () => handleOptionalAction(handleRemoveFromView, "Remove from module"),
     shouldRender: isEditingAllowed,
   });
 
@@ -235,7 +235,7 @@ export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
 
   const createRestoreMenuItem = (): TContextMenuItem => ({
     key: "restore",
-    title: "Restaurar",
+    title: "Restore",
     icon: ArchiveRestoreIcon,
     action: actionHandlers.handleIssueRestore,
     shouldRender: isRestoringAllowed,

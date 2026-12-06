@@ -16,22 +16,22 @@ type TProps = {
 
 const readNomeDoDono = (widget: IWidget) => {
   const nome = [widget.owner?.first_name, widget.owner?.last_name].filter(Boolean).join(" ");
-  return nome || widget.owner?.display_name || "Pessoa removida";
+  return nome || widget.owner?.display_name || "Removed user";
 };
 
 const formatData = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
-/** Aba "De usuários": widgets privados, com quem enviou, quando e a ação de publicar para todos. */
+/** "From users" tab: private widgets, with who uploaded them, when, and the action to publish for everyone. */
 export function WidgetListDeUsuarios({ widgets, isLoading, onMakeGlobal, onRemove, onSelect }: TProps) {
   if (isLoading) {
-    return <div className="flex items-center justify-center py-16 text-tertiary">Carregando widgets…</div>;
+    return <div className="flex items-center justify-center py-16 text-tertiary">Loading widgets…</div>;
   }
 
   if (widgets.length === 0) {
     return (
       <p className="py-16 text-center text-13 text-tertiary">
-        Ninguém enviou um widget próprio ainda. Eles aparecem aqui quando alguém usa Enviar meu widget na página
-        inicial.
+        Nobody has uploaded a widget of their own yet. They appear here when someone uses Upload my widget on the
+        home page.
       </p>
     );
   }
@@ -41,11 +41,11 @@ export function WidgetListDeUsuarios({ widgets, isLoading, onMakeGlobal, onRemov
       <table className="w-full text-left text-13">
         <thead>
           <tr className="border-b border-subtle text-11 font-medium text-tertiary uppercase">
-            <th className="py-3 pr-4">Nome</th>
-            <th className="py-3 pr-4">Versão</th>
-            <th className="py-3 pr-4">Enviado por</th>
-            <th className="py-3 pr-4">Enviado em</th>
-            <th className="py-3">Ações</th>
+            <th className="py-3 pr-4">Name</th>
+            <th className="py-3 pr-4">Version</th>
+            <th className="py-3 pr-4">Uploaded by</th>
+            <th className="py-3 pr-4">Uploaded on</th>
+            <th className="py-3">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -83,7 +83,7 @@ export function WidgetListDeUsuarios({ widgets, isLoading, onMakeGlobal, onRemov
                     onClick={() => onRemove(widget)}
                     className="text-11 text-danger-primary hover:underline"
                   >
-                    Remover
+                    Remove
                   </button>
                 </div>
               </td>

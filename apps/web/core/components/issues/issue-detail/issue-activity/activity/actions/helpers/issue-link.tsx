@@ -34,7 +34,7 @@ export function IssueLink(props: TIssueLink) {
   });
   return (
     <Tooltip
-      tooltipContent={activity.issue_detail ? activity.issue_detail.name : "Este chamado foi excluído"}
+      tooltipContent={activity.issue_detail ? activity.issue_detail.name : "This ticket was deleted"}
       isMobile={isMobile}
     >
       <a

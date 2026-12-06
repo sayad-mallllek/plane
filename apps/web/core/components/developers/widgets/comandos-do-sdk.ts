@@ -5,14 +5,14 @@
  */
 
 /**
- * Comandos de instalação do SDK de widgets. O pacote não está no npm: o build
- * do web copia o tarball e o projeto de exemplo para `/sdk/`, e a página monta
- * os endereços pela origem em que está aberta.
+ * Install commands of the widget SDK. The package is not on npm: the web build
+ * copies the tarball and the example project to `/sdk/`, and the page builds
+ * the addresses from the origin it is open on.
  */
 
 type TPacoteDoSdk = { versao: string; repositorio: string; diretorio: string };
 
-/** `git+https://host/dono/repo.git` ou `git+ssh://git@host/dono/repo.git` para `git@host:dono/repo.git`. */
+/** `git+https://host/owner/repo.git` or `git+ssh://git@host/owner/repo.git` to `git@host:owner/repo.git`. */
 export function buildUrlSshDoGit(url: string): string {
   const { host, pathname } = new URL(url.replace(/^git\+/, ""));
   return `git@${host}:${pathname.replace(/^\//, "")}`;
@@ -34,7 +34,7 @@ export function buildComandosDoSdk(origem: string, pacote: TPacoteDoSdk) {
     npmInstall: `npm install ${tarball}`,
     npmInstallDaVersao: `npm install ${tarballDaVersao}`,
     git: {
-      /** O endereço que o npm aceitaria, mas instalaria a raiz do repositório, não a pasta do SDK. */
+      /** The address npm would accept, but it would install the repository root, not the SDK folder. */
       urlNpm: `git+ssh://${ssh.replace(":", "/")}`,
       passos: [
         `git clone --depth 1 ${ssh}`,

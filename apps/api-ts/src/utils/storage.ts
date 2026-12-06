@@ -71,7 +71,7 @@ function localPath(key: string) {
   return path.join(MEDIA_ROOT, key);
 }
 
-/** O arquivo no disco, sem ler o conteúdo: a resposta lê só o pedaço pedido. */
+/** The file on disk, without reading the content: the response reads only the requested piece. */
 function openLocal(key: string): FonteDoArquivo | null {
   const fp = localPath(key);
   if (!existsSync(fp)) return null;
@@ -92,7 +92,7 @@ export async function saveAsset(key: string, file: Blob): Promise<void> {
 
 type FonteDoArquivo = { size: number; type: string | null; slice: (inicio?: number, fim?: number) => Blob };
 
-/** O arquivo no S3, quando existe lá. O tamanho vem do `stat`, sem baixar nada. */
+/** The file in S3, when it exists there. The size comes from `stat`, without downloading anything. */
 async function openS3(client: any, key: string): Promise<FonteDoArquivo | null> {
   try {
     const arquivo = client.file(key);
@@ -106,8 +106,8 @@ async function openS3(client: any, key: string): Promise<FonteDoArquivo | null> 
 }
 
 /**
- * Serve o arquivo, inteiro ou no pedaço pedido em `range` (cabeçalho `Range`
- * do pedido): é o que deixa o player avançar o vídeo. Ver @utils/faixa-de-bytes.
+ * Serves the file, whole or the piece requested in `range` (the request's `Range`
+ * header): it is what lets the player seek in a video. See @utils/faixa-de-bytes.
  */
 export async function serveAsset(
   key: string,
@@ -115,16 +115,16 @@ export async function serveAsset(
   range?: string | null
 ): Promise<Response | null> {
   const client = await getClient();
-  // Arquivos enviados antes de ligar o S3 continuam no disco.
+  // Files uploaded before S3 was enabled remain on disk.
   const fonte = (client ? await openS3(client, key) : null) ?? openLocal(key);
   if (!fonte) return null;
   return buildRespostaDoArquivo(fonte, { mimeType: mimeType ?? fonte.type ?? "application/octet-stream", range });
 }
 
 /**
- * Exclusão definitiva: apaga no S3 (quando ligado) E no disco, porque o
- * arquivo pode ter sido gravado antes de o S3 ser configurado. Não reclama do
- * que já não existe.
+ * Permanent deletion: deletes in S3 (when enabled) AND on disk, because the
+ * file may have been written before S3 was configured. Does not complain about
+ * what no longer exists.
  */
 export async function deleteAsset(key: string): Promise<void> {
   const client = await getClient();

@@ -36,7 +36,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Avião precisa acessar suas fotos para anexar imagens a chamados e visitas."
+          "photosPermission": "Avião needs access to your photos to attach images to tickets and visits."
         }
       ],
       [

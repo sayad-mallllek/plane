@@ -38,42 +38,42 @@ const TOUR_STEPS: {
 }[] = [
   {
     key: "work-items",
-    title: "Planeje com chamados",
+    title: "Plan with tickets",
     description:
-      "O chamado é o bloco de construção do Avião. A maioria dos conceitos no Avião está associada a chamados e suas propriedades.",
+      "The ticket is the building block of Avião. Most concepts in Avião are tied to tickets and their properties.",
     image: IssuesTour,
     nextStep: "cycles",
   },
   {
     key: "cycles",
-    title: "Avance com ciclos",
+    title: "Progress with cycles",
     description:
-      "Os ciclos ajudam você e sua equipe a progredir mais rápido, de forma semelhante aos sprints comumente usados no desenvolvimento ágil.",
+      "Cycles help you and your team progress faster, similar to the sprints commonly used in agile development.",
     image: CyclesTour,
     prevStep: "work-items",
     nextStep: "modules",
   },
   {
     key: "modules",
-    title: "Divida em módulos",
-    description: "Os módulos dividem sua grande entrega em Projetos ou Recursos, para ajudar você a se organizar melhor.",
+    title: "Break it down into modules",
+    description: "Modules break your big deliverable into Projects or Features, to help you organize better.",
     image: ModulesTour,
     prevStep: "cycles",
     nextStep: "views",
   },
   {
     key: "views",
-    title: "Visualizações",
+    title: "Views",
     description:
-      "Crie filtros personalizados para exibir apenas os chamados que importam para você. Salve e compartilhe seus filtros com apenas alguns cliques.",
+      "Create custom filters to display only the tickets that matter to you. Save and share your filters with just a few clicks.",
     image: ViewsTour,
     prevStep: "modules",
     nextStep: "pages",
   },
   {
     key: "pages",
-    title: "Documente com páginas",
-    description: "Use as Páginas para anotar rapidamente chamados quando estiver em uma reunião ou começando o dia.",
+    title: "Document with pages",
+    description: "Use Pages to quickly jot down tickets when you are in a meeting or starting the day.",
     image: PagesTour,
     prevStep: "views",
   },
@@ -100,11 +100,11 @@ export const TourRoot = observer(function TourRoot(props: TOnboardingTourProps) 
             </div>
             <div className="flex flex-col overflow-y-auto p-6">
               <h3 className="font-semibold sm:text-18">
-                Bem-vindo ao Avião, {currentUser?.first_name} {currentUser?.last_name}
+                Welcome to Avião, {currentUser?.first_name} {currentUser?.last_name}
               </h3>
               <p className="mt-3 text-13 text-secondary">
-                Estamos felizes que você decidiu experimentar o Avião. Agora você pode gerenciar seus projetos com
-                facilidade. Comece criando um projeto.
+                We are glad you decided to try Avião. Now you can manage your projects with
+                ease. Start by creating a project.
               </p>
               <div className="flex h-full items-end">
                 <div className="mt-12 flex items-center gap-6">
@@ -114,7 +114,7 @@ export const TourRoot = observer(function TourRoot(props: TOnboardingTourProps) 
                       setStep("work-items");
                     }}
                   >
-                    Fazer um tour do produto
+                    Take a product tour
                   </Button>
                   <button
                     type="button"
@@ -123,7 +123,7 @@ export const TourRoot = observer(function TourRoot(props: TOnboardingTourProps) 
                       onComplete();
                     }}
                   >
-                    Não, obrigado. Vou explorar sozinho
+                    No, thanks. I will explore on my own
                   </button>
                 </div>
               </div>
@@ -155,12 +155,12 @@ export const TourRoot = observer(function TourRoot(props: TOnboardingTourProps) 
                 <div className="flex items-center gap-4">
                   {currentStep?.prevStep && (
                     <Button variant="secondary" onClick={() => setStep(currentStep.prevStep ?? "welcome")}>
-                      Voltar
+                      Back
                     </Button>
                   )}
                   {currentStep?.nextStep && (
                     <Button variant="primary" onClick={() => setStep(currentStep.nextStep ?? "work-items")}>
-                      Próximo
+                      Next
                     </Button>
                   )}
                 </div>
@@ -172,7 +172,7 @@ export const TourRoot = observer(function TourRoot(props: TOnboardingTourProps) 
                       toggleCreateProjectModal(true);
                     }}
                   >
-                    Crie seu primeiro projeto
+                    Create your first project
                   </Button>
                 )}
               </div>

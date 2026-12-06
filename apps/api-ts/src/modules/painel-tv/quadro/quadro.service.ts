@@ -1,9 +1,9 @@
 /**
- * Quadro do painel de TV do TI e da Qualidade: as colunas do espaço (ou as
- * padrão), os chamados de cada uma e os urgentes que acendem o alerta.
+ * Board of the IT and Quality TV panel: the workspace columns (or the
+ * default ones), the tickets of each and the urgent ones that light the alert.
  *
- * "Cliente parado" do SAC é a prioridade urgente. Urgente primeiro, depois o
- * mais antigo: a TV mostra o começo da fila, não o fim.
+ * The SAC "customer down" is the urgent priority. Urgent first, then the
+ * oldest: the TV shows the start of the queue, not the end.
  */
 
 import { PRIORIDADES } from "@utils/prioridade";
@@ -21,7 +21,7 @@ import {
 import { findChamadosDoQuadro, type ChamadoDoPainel } from "@modules/painel-tv/quadro/quadro.dao";
 
 const DIA_MS = 86_400_000;
-/** Cartões que cada coluna manda para a tela; a contagem do cabeçalho é a real. */
+/** Cards each column sends to the screen; the header count is the real one. */
 const CARTOES_POR_COLUNA = 60;
 
 const ordemDaPrioridade = (prioridade: string) => {

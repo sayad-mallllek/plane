@@ -76,7 +76,7 @@ export const BaseCalendarRoot = observer(function BaseCalendarRoot(props: IBaseC
 
   const issueCalendarView = useCalendarView();
 
-  // Editar no calendário: issue.edit.all ou issue.edit.own, participando do sistema aberto.
+  // Edit in the calendar: issue.edit.all or issue.edit.own, being in the open system.
   const isEditingAllowed = isIssueEditAllowed((action) => canInProject(action, undefined));
 
   const { enableInlineEditing } = issues?.viewFlags || {};
@@ -141,9 +141,9 @@ export const BaseCalendarRoot = observer(function BaseCalendarRoot(props: IBaseC
       issueMap?.[issueId]?.target_date
     ).catch((err) => {
       setToast({
-        title: "Erro!",
+        title: "Error!",
         type: TOAST_TYPE.ERROR,
-        message: err?.detail ?? "Não foi possível executar esta ação",
+        message: err?.detail ?? "Could not perform this action",
       });
     });
   };

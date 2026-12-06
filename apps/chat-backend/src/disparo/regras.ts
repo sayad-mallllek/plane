@@ -1,7 +1,7 @@
 /**
- * Regras puras do disparo em massa: telefone de destino, lista sem repetição,
- * ritmo de envio, leitura do que chega nas rotas e resumo da execução.
- * Não lê banco nem chama o provedor.
+ * Pure rules for bulk messaging: destination phone, list without repeats,
+ * send pace, reading what arrives in the routes and run summary.
+ * Does not read the database or call the provider.
  */
 
 import { telefoneWithDdi } from "@/responsaveis";
@@ -43,10 +43,10 @@ export const ARQUIVO_MAX_BYTES = 10 * 1024 * 1024;
 const PRIMEIRO_DIGITO_DE_CELULAR = new Set(["6", "7", "8", "9"]);
 
 /**
- * Número de destino no formato que o WhatsApp entrega: 55 + DDD + número, com
- * o nono dígito no celular. O cadastro herdado do SAC tem o mesmo celular com e
- * sem o 9; sem acrescentar aqui, a mesma pessoa receberia duas vezes. Fixo
- * (começa em 2 a 5) fica como está. O que não é telefone brasileiro volta `null`.
+ * Destination number in the format WhatsApp delivers: 55 + area code + number, with
+ * the ninth digit on mobile. The record inherited from the SAC has the same mobile with and
+ * without the 9; without adding it here, the same person would receive twice. Landline
+ * (starts with 2 to 5) stays as it is. Anything that is not a Brazilian phone returns `null`.
  */
 export function normalizeTelefoneDisparo(valor?: string | null): string | null {
   const withDdi = telefoneWithDdi(valor);
@@ -70,7 +70,7 @@ export type Destinatario = Omit<ContatoDoDisparo, "phone"> & { telefone: string 
 
 export type ListaDeDestinatarios = { destinatarios: Destinatario[]; withoutTelefone: number; repetidos: number };
 
-/** Um destinatário por telefone; o primeiro cadastro com o número fica com ele. */
+/** One recipient per phone; the first record with the number keeps it. */
 export function buildDestinatarios(contatos: readonly ContatoDoDisparo[]): ListaDeDestinatarios {
   const porTelefone = new Map<string, Destinatario>();
   let withoutTelefone = 0;
@@ -94,7 +94,7 @@ export function buildDestinatarios(contatos: readonly ContatoDoDisparo[]): Lista
 
 export const getIntervaloMs = (porMinuto: number): number => Math.round(60_000 / porMinuto);
 
-/** O último envio do espaço já está a um intervalo de distância? */
+/** Is the space's last send already one interval away? */
 export const isHoraDoProximoEnvio = (ultimoEnvio: Date | null, agora: Date, porMinuto: number): boolean =>
   !ultimoEnvio || agora.getTime() - ultimoEnvio.getTime() >= getIntervaloMs(porMinuto);
 
@@ -104,7 +104,7 @@ export function readRitmo(body: unknown): Resultado<number> {
     !isBlank(asCorpo(body).mensagens_por_minuto) && Number.isInteger(valor) && valor >= RITMO.MIN && valor <= RITMO.MAX;
   return valido
     ? { ok: true, data: valor }
-    : { ok: false, errors: [erro("mensagens_por_minuto", `Use um número inteiro de ${RITMO.MIN} a ${RITMO.MAX}.`)] };
+    : { ok: false, errors: [erro("mensagens_por_minuto", `Use a whole number from ${RITMO.MIN} to ${RITMO.MAX}.`)] };
 }
 
 // ── Filtros ───────────────────────────────────────────────────────────────────
@@ -113,11 +113,11 @@ export type FiltrosDoDisparo = {
   entityType: number | null;
   entityId: string | null;
   projectId: string | null;
-  /** Tipos de responsável (Prefeito, Contador…) que recebem; vazio = todos. */
+  /** Requester types (Mayor, Accountant…) who receive; empty = all. */
   contactTypeIds: string[];
 };
 
-/** Tipos de entidade do SAC (0 Prefeitura … 7 Consórcio), os mesmos do cadastro. */
+/** SAC entity types (0 City Hall … 7 Consortium), the same as the registration. */
 const TIPO_DE_ENTIDADE_MAX = 7;
 
 const readTipoDeEntidade = (valor: unknown): number | null | undefined => {
@@ -131,7 +131,7 @@ const readUuidOpcional = (valor: unknown): string | null | undefined => {
   return isUuid(valor) ? valor : undefined;
 };
 
-/** Lista de tipos de contato; `undefined` quando algum não é um id válido. */
+/** List of contact types; `undefined` when any is not a valid id. */
 const readTiposDeContato = (valor: unknown): string[] | undefined => {
   if (isBlank(valor)) return [];
   if (!Array.isArray(valor) || !valor.every(isUuid)) return undefined;
@@ -145,10 +145,10 @@ export function readFiltros(body: unknown): Resultado<FiltrosDoDisparo> {
   const projectId = readUuidOpcional(b.project_id);
   const contactTypeIds = readTiposDeContato(b.contact_type_ids);
   const errors = [
-    entityType === undefined ? erro("entity_type", "Tipo de entidade inválido.") : null,
-    entityId === undefined ? erro("entity_id", "Entidade inválida.") : null,
-    projectId === undefined ? erro("project_id", "Sistema inválido.") : null,
-    contactTypeIds === undefined ? erro("contact_type_ids", "Tipo de contato inválido.") : null,
+    entityType === undefined ? erro("entity_type", "Invalid entity type.") : null,
+    entityId === undefined ? erro("entity_id", "Invalid entity.") : null,
+    projectId === undefined ? erro("project_id", "Invalid system.") : null,
+    contactTypeIds === undefined ? erro("contact_type_ids", "Invalid contact type.") : null,
   ].filter((e): e is CampoComErro => e !== null);
   return finish(errors, () => ({
     entityType: entityType!,
@@ -162,14 +162,14 @@ export function readFiltros(body: unknown): Resultado<FiltrosDoDisparo> {
 
 export type DadosDaMensagem = { titulo: string; texto: string | null };
 
-/** Com arquivo, o texto é a legenda e pode faltar; sem arquivo, é a mensagem. */
+/** With a file, the text is the caption and may be missing; without a file, it is the message. */
 export function readMensagem(body: unknown, temArquivo: boolean): Resultado<DadosDaMensagem> {
   const b = asCorpo(body);
   const titulo = readText(b.titulo, TITULO_MAX);
   const texto = isBlank(b.texto) ? null : String(b.texto).slice(0, TEXTO_MAX);
   const errors = [
-    titulo ? null : erro("titulo", "Informe o título."),
-    texto || temArquivo ? null : erro("texto", "Escreva o texto ou anexe um arquivo."),
+    titulo ? null : erro("titulo", "Enter the title."),
+    texto || temArquivo ? null : erro("texto", "Write the text or attach a file."),
   ].filter((e): e is CampoComErro => e !== null);
   return finish(errors, () => ({ titulo: titulo!, texto }));
 }
@@ -188,12 +188,12 @@ export const getTipoDoArquivo = (mime?: string | null): TipoDoArquivo | null => 
 
 export function readArquivo(arquivo: { type: string; size: number }): Resultado<TipoDoArquivo> {
   const tipo = getTipoDoArquivo(arquivo.type);
-  if (!tipo) return { ok: false, errors: [erro("arquivo", "Envie uma imagem (JPG, PNG, GIF ou WEBP) ou um PDF.")] };
-  if (arquivo.size > ARQUIVO_MAX_BYTES) return { ok: false, errors: [erro("arquivo", "O arquivo passa de 10 MB.")] };
+  if (!tipo) return { ok: false, errors: [erro("arquivo", "Upload an image (JPG, PNG, GIF or WEBP) or a PDF.")] };
+  if (arquivo.size > ARQUIVO_MAX_BYTES) return { ok: false, errors: [erro("arquivo", "The file exceeds 10 MB.")] };
   return { ok: true, data: tipo };
 }
 
-// ── Resumo da execução ────────────────────────────────────────────────────────
+// ── Run summary ───────────────────────────────────────────────────────────────
 
 export type ResumoDosItens = Record<DisparoItemStatus, number> & { total: number; emAberto: number };
 

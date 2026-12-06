@@ -1,13 +1,13 @@
 /**
- * Configurações do espaço de trabalho > Plugins.
+ * Workspace settings > Plugins.
  *
- * Listar o que está instalado, enviar um bundle novo, ligar/desligar, remover e
- * a grade função × permissão do manifesto. Tudo atrás de `plugin.manage`.
+ * List what is installed, upload a new bundle, turn on/off, remove and
+ * the role × permission grid of the manifest. All behind `plugin.manage`.
  *
- * O plugin em si é da INSTÂNCIA (uma tabela só, sem coluna de espaço); o que é
- * por espaço são as permissões concedidas e a configuração. Por isso as rotas
- * vivem sob o espaço: é lá que a permissão de gerenciar é conferida, e é lá que
- * a grade é gravada.
+ * The plugin itself belongs to the INSTANCE (one table, no workspace column); what is
+ * per workspace is the granted permissions and the configuration. That is why the routes
+ * live under the workspace: it is there that the manage permission is checked, and it is there that
+ * the grid is saved.
  */
 import { Elysia } from "elysia";
 import prisma from "@db";
@@ -70,20 +70,20 @@ async function readGrants(
 export const pluginGestaoModule = new Elysia({ prefix: "/workspaces/:slug/plugins" })
   .use(authPlugin)
 
-  // ── Lista dos plugins instalados ────────────────────────────────────────────
+  // ── List of installed plugins ────────────────────────────────────────────
   .get("/", async ({ params: { slug }, user }) => {
     await requireGestao(slug, user.id);
     const plugins = await prisma.plugin.findMany({ where: { deletedAt: null }, orderBy: { name: "asc" } });
     return { results: plugins.map(serializePluginDaGestao) };
   })
 
-  // ── Envio de um bundle (.zip) ───────────────────────────────────────────────
+  // ── Upload of a bundle (.zip) ───────────────────────────────────────────────
   .post("/", async ({ params: { slug }, body, user, set }) => {
     await requireGestao(slug, user.id);
 
     if (!checkRateLimit(`plugin-upload:${user.id}`, 5, 60_000)) {
       set.status = 429;
-      return { detail: "Muitas tentativas de envio. Aguarde um minuto e tente de novo." };
+      return { detail: "Too many upload attempts. Wait a minute and try again." };
     }
 
     const file: Blob | null = (body as { file?: Blob } | null)?.file ?? null;
@@ -91,8 +91,8 @@ export const pluginGestaoModule = new Elysia({ prefix: "/workspaces/:slug/plugin
       return invalido(
         set,
         400,
-        [{ path: "file", message: "Escolha o arquivo .zip do plugin." }],
-        "Revise o formulário."
+        [{ path: "file", message: "Choose the plugin .zip file." }],
+        "Review the form."
       );
 
     try {
@@ -100,28 +100,28 @@ export const pluginGestaoModule = new Elysia({ prefix: "/workspaces/:slug/plugin
       set.status = status;
       return serializePluginDaGestao(plugin);
     } catch (erro) {
-      // Versão recusada e manifesto inválido são erro DO ARQUIVO enviado: a
-      // mensagem tem de voltar para o campo, senão a tela só mostra um toque.
+      // A refused version and an invalid manifest are errors in the uploaded FILE: the
+      // message has to go back to the field, otherwise the screen only shows a vague error.
       const status = (erro as { status?: number }).status;
       if (erro instanceof PluginVersionRejectedError || status === 400) {
         return invalido(
           set,
           erro instanceof PluginVersionRejectedError ? 409 : 400,
           [{ path: "file", message: (erro as Error).message }],
-          "Revise o arquivo enviado."
+          "Review the uploaded file."
         );
       }
       throw erro;
     }
   })
 
-  // ── Ligar / desligar ────────────────────────────────────────────────────────
+  // ── Turn on / off ────────────────────────────────────────────────────────
   .post("/:id/toggle/", async ({ params: { slug, id }, body, user, set }) => {
     await requireGestao(slug, user.id);
     const plugin = await findPluginOuNulo(id);
     if (!plugin) {
       set.status = 404;
-      return { detail: "Plugin não encontrado." };
+      return { detail: "Plugin not found." };
     }
     const ativo = Boolean((body as { is_active?: unknown } | null)?.is_active);
     auditLog(ativo ? "plugin.activate" : "plugin.deactivate", user.id, id);
@@ -129,13 +129,13 @@ export const pluginGestaoModule = new Elysia({ prefix: "/workspaces/:slug/plugin
     return serializePluginDaGestao(atualizado);
   })
 
-  // ── Remover ─────────────────────────────────────────────────────────────────
+  // ── Remove ─────────────────────────────────────────────────────────────────
   .delete("/:id/", async ({ params: { slug, id }, user, set }) => {
     await requireGestao(slug, user.id);
     const plugin = await findPluginOuNulo(id);
     if (!plugin) {
       set.status = 404;
-      return { detail: "Plugin não encontrado." };
+      return { detail: "Plugin not found." };
     }
     auditLog("plugin.delete", user.id, id);
     await prisma.plugin.update({ where: { id }, data: { deletedAt: new Date(), status: "ARCHIVED" } });
@@ -143,13 +143,13 @@ export const pluginGestaoModule = new Elysia({ prefix: "/workspaces/:slug/plugin
     return null;
   })
 
-  // ── Grade função × permissão ────────────────────────────────────────────────
+  // ── Role × permission grid ────────────────────────────────────────────────
   .get("/:id/grants/", async ({ params: { slug, id }, user, set }) => {
     const workspaceId = await requireGestao(slug, user.id);
     const plugin = await findPluginOuNulo(id);
     if (!plugin) {
       set.status = 404;
-      return { detail: "Plugin não encontrado." };
+      return { detail: "Plugin not found." };
     }
     const funcoes = await findFuncoesDoEspaco(workspaceId);
     const permissions = readDefinedPermissions(plugin);
@@ -165,13 +165,13 @@ export const pluginGestaoModule = new Elysia({ prefix: "/workspaces/:slug/plugin
     const plugin = await findPluginOuNulo(id);
     if (!plugin) {
       set.status = 404;
-      return { detail: "Plugin não encontrado." };
+      return { detail: "Plugin not found." };
     }
 
     const funcoes = await findFuncoesDoEspaco(workspaceId);
     const permissions = readDefinedPermissions(plugin);
     const { grade, errors } = parseGradeDeGrants((body as { grants?: unknown } | null)?.grants, funcoes, permissions);
-    if (errors.length) return invalido(set, 400, errors, "Revise as permissões marcadas.");
+    if (errors.length) return invalido(set, 400, errors, "Review the selected permissions.");
 
     const atuais = await prisma.pluginPermissionGrant.findMany({
       where: { pluginId: id, workspaceId, subjectType: "role" },

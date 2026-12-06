@@ -1,8 +1,8 @@
 /**
- * Escolha de contatos da entidade: marca quem já está cadastrado e, quando quem
- * recebeu a equipe ainda não existe, cadastra ali mesmo. "Contato" é o nome do
- * cadastro; dentro da visita esse contato é chamado de responsável.
- * A folha só apresenta — carregar a lista e gravar é da tela que a usa.
+ * Choosing the entity contacts: marks who is already registered and, when whoever
+ * received the team does not exist yet, registers them right there. "Contact" is the name of the
+ * record; inside the visit that contact is called the visit contact.
+ * The sheet only presents — loading the list and saving is up to the screen that uses it.
  */
 import { Check, UserPlus } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
@@ -69,9 +69,9 @@ export function ContactSheet({
   types: EntityContactType[];
   selectedIds: string[];
   defaultTypeId?: string | null;
-  /** Lista ainda carregando. */
+  /** List still loading. */
   loading?: boolean;
-  /** Vínculo sendo gravado pela tela — trava a lista para evitar toque duplo. */
+  /** Link being saved by the screen — locks the list to avoid a double tap. */
   busy?: boolean;
   canCreate?: boolean;
   emptyHint?: string;
@@ -81,7 +81,7 @@ export function ContactSheet({
 }) {
   const { colors, spacing } = useTheme();
   const [query, setQuery] = useState("");
-  // Rascunho preenchido = modo cadastro; nulo = modo lista.
+  // Filled draft = registration mode; null = list mode.
   const [draft, setDraft] = useState<EntityContactDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +95,7 @@ export function ContactSheet({
 
   const filtered = contacts.filter((c) => matchesContact(c, query));
 
-  // O que já foi digitado na busca costuma ser o nome de quem não está na lista.
+  // What was already typed in the search is usually the name of whoever is not in the list.
   const startCreate = () => {
     setError(null);
     setDraft({ name: query.trim(), type_id: defaultTypeId ?? null, phone: "", email: "" });
@@ -105,7 +105,7 @@ export function ContactSheet({
     if (!draft) return;
     const name = draft.name.trim();
     if (!name) {
-      setError("Informe o nome do contato.");
+      setError("Enter the contact name.");
       return;
     }
     setSaving(true);
@@ -115,15 +115,15 @@ export function ContactSheet({
       setDraft(null);
       setQuery("");
     } catch (e) {
-      setError(e instanceof ApiError ? e.detail : "Não foi possível cadastrar o contato.");
+      setError(e instanceof ApiError ? e.detail : "Could not register the contact.");
     } finally {
       setSaving(false);
     }
   };
 
-  // Uma folha só: trocar de Modal entre lista e cadastro reiniciaria a animação.
+  // A single sheet: switching Modal between list and registration would restart the animation.
   return (
-    <SheetContainer visible={visible} title={draft ? "Novo contato" : "Contatos"} onClose={onClose}>
+    <SheetContainer visible={visible} title={draft ? "New contact" : "Contacts"} onClose={onClose}>
       {draft ? (
         <ScrollView
           style={{ flexShrink: 1 }}
@@ -131,10 +131,10 @@ export function ContactSheet({
           keyboardShouldPersistTaps="handled"
         >
           <ContactForm types={types} value={draft} onChange={setDraft} autoFocus />
-          <Text variant="tertiary">Fica no cadastro de contatos da entidade e pode ser reaproveitado nas próximas visitas.</Text>
+          <Text variant="tertiary">It stays in the entity contact registry and can be reused in upcoming visits.</Text>
           {error ? <Text variant="secondary" color={colors.danger}>{error}</Text> : null}
-          <Button title="Cadastrar e vincular" onPress={submit} loading={saving} />
-          <Button title="Cancelar" variant="ghost" onPress={() => setDraft(null)} disabled={saving} />
+          <Button title="Register and link" onPress={submit} loading={saving} />
+          <Button title="Cancel" variant="ghost" onPress={() => setDraft(null)} disabled={saving} />
         </ScrollView>
       ) : (
         <>
@@ -142,7 +142,7 @@ export function ContactSheet({
             <Input
               value={query}
               onChangeText={setQuery}
-              placeholder="Buscar por nome, telefone ou e-mail"
+              placeholder="Search by name, phone or email"
               autoCapitalize="none"
               autoCorrect={false}
             />
@@ -167,7 +167,7 @@ export function ContactSheet({
                 ))
               ) : (
                 <View style={{ padding: spacing.lg }}>
-                  <Text variant="secondary">{emptyHint ?? "Nenhum contato cadastrado nesta entidade."}</Text>
+                  <Text variant="secondary">{emptyHint ?? "No contact registered for this entity."}</Text>
                 </View>
               )}
             </ScrollView>
@@ -177,13 +177,13 @@ export function ContactSheet({
           <View style={{ padding: spacing.lg, gap: spacing.sm }}>
             {canCreate ? (
               <Button
-                title="Cadastrar novo contato"
+                title="Register new contact"
                 variant="secondary"
                 icon={<UserPlus size={16} color={colors.text} />}
                 onPress={startCreate}
               />
             ) : null}
-            <Button title="Concluir" onPress={onClose} />
+            <Button title="Done" onPress={onClose} />
           </View>
         </>
       )}

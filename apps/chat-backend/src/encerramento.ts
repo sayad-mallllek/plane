@@ -1,16 +1,16 @@
 /**
- * O que o atendente informa na hora de encerrar (`popChatAt_fimchatmot.php` do
- * SAC): para qual sistema era o suporte, a entidade (obrigatória), o tipo do
- * motivo, a funcionalidade (módulo do sistema, o antigo "menu do sistema"), a
- * observação e quem era a pessoa do outro lado.
+ * What the agent reports when closing (`popChatAt_fimchatmot.php` of the
+ * SAC): which system the support was for, the entity (required), the reason
+ * type, the feature (system module, the old "system menu"), the
+ * note and who the person on the other end was.
  *
- * O cadastro nasce aqui porque é o único momento em que o atendente tem a
- * informação fresca — depois ninguém volta para completar. E ele nasce em
- * `entity_contacts` (Responsáveis), não num registro paralelo: é o mesmo
- * cadastro que a visita técnica e a entidade usam.
+ * The record is created here because it is the only moment when the agent has
+ * the information fresh — afterwards nobody comes back to complete it. And it is created in
+ * `entity_contacts` (Requesters), not in a parallel record: it is the same
+ * record that the technical visit and the entity use.
  *
- * O `Contact` do chat continua existindo e sendo atualizado — é o histórico da
- * conversa por telefone, não o cadastro do cliente.
+ * The chat `Contact` keeps existing and being updated — it is the phone
+ * conversation history, not the customer record.
  */
 
 import prisma from "@db";
@@ -20,7 +20,7 @@ import { parseCatalogoDeMotivos, validateEncerramento } from "@/ciclo-de-vida/en
 import { findResponsavelPorId, saveResponsavel, workspaceIdDoSlug, type Responsavel } from "@/responsaveis";
 
 export type CadastroDoEncerramento = {
-  /** Responsável já existente escolhido pelo atendente na busca. */
+  /** Existing requester chosen by the agent in the search. */
   contact_id?: string | null;
   name?: string | null;
   email?: string | null;
@@ -33,14 +33,14 @@ export type DadosDoEncerramento = {
   project_id?: string | null;
   contact?: CadastroDoEncerramento | null;
   entity_id?: string | null;
-  /** Rótulo do tipo do motivo, do catálogo em BotConfig.closeReasons. */
+  /** Reason type label, from the catalog in BotConfig.closeReasons. */
   motivo?: string | null;
-  /** Funcionalidade: módulo do sistema atendido. */
+  /** Feature: module of the system served. */
   module_id?: string | null;
   note?: string | null;
 };
 
-/** Erro de negócio do encerramento, com o status HTTP que a rota devolve. */
+/** Business error on closing, with the HTTP status the route returns. */
 export class EncerramentoError extends Error {
   constructor(
     message: string,
@@ -80,12 +80,12 @@ async function readSessao(sessionId: string): Promise<Sessao> {
       status: true,
     },
   });
-  if (!sessao) throw new EncerramentoError("Atendimento não encontrado.", 404);
-  if (sessao.status === "closed") throw new EncerramentoError("Este atendimento já foi encerrado.", 409);
+  if (!sessao) throw new EncerramentoError("Conversation not found.", 404);
+  if (sessao.status === "closed") throw new EncerramentoError("This conversation has already been closed.", 409);
   return sessao;
 }
 
-/** O histórico do chat acompanha o cadastro, para a lista mostrar o nome certo. */
+/** The chat history follows the record, so the list shows the right name. */
 async function updateHistoricoDoChat(contactId: string | null, responsavel: Responsavel) {
   if (!contactId) return;
   await prisma.contact.update({
@@ -109,7 +109,7 @@ async function saveResponsavelDaSessao(
     {
       id: cadastro.contact_id ?? sessao.entityContactId ?? null,
       name: cadastro.name ?? null,
-      // O contato que o cliente informou no pré-chat completa o cadastro.
+      // The contact the customer gave in the pre-chat completes the record.
       email: cadastro.email ?? sessao.clientEmail ?? null,
       phone: cadastro.phone ?? sessao.clientPhone ?? null,
       entityId: cadastro.entity_id ?? null,
@@ -118,8 +118,8 @@ async function saveResponsavelDaSessao(
     atendenteId
   );
   if (!responsavel) return null;
-  // O histórico antes do vínculo: quem espera o vínculo aparecer (a lista, os
-  // testes) já encontra o contato do chat com o nome novo.
+  // The history before the link: whoever waits for the link to appear (the list, the
+  // tests) already finds the chat contact with the new name.
   await updateHistoricoDoChat(sessao.contactId, responsavel);
   await prisma.chatSession.updateMany({
     where: { id: sessao.id },
@@ -129,8 +129,8 @@ async function saveResponsavelDaSessao(
 }
 
 /**
- * Só o cadastro de quem estava do outro lado, sem classificar nem encerrar: a
- * conclusão da ligação (src/ligacoes) encerra por conta própria.
+ * Only the record of who was on the other end, without classifying or closing: the
+ * call completion (src/ligacoes) closes on its own.
  */
 export async function saveContatoDoAtendimento(
   sessionId: string,
@@ -140,7 +140,7 @@ export async function saveContatoDoAtendimento(
   return saveResponsavelDaSessao(await readSessao(sessionId), cadastro, atendenteId);
 }
 
-/** A entidade existe NESTE espaço? Id de outro espaço não entra no registro. */
+/** Does the entity exist IN THIS space? An id from another space does not enter the record. */
 async function hasEntidade(slug: string, entityId: string): Promise<boolean> {
   const workspaceId = await workspaceIdDoSlug(slug);
   if (!workspaceId) return false;
@@ -150,20 +150,20 @@ async function hasEntidade(slug: string, entityId: string): Promise<boolean> {
   return linhas.length > 0;
 }
 
-/** O módulo tem de ser do sistema atendido: é a funcionalidade DAQUELE sistema. */
+/** The module must belong to the served system: it is the feature OF THAT system. */
 async function readModulo(moduleId: string, projectId: string | null): Promise<string> {
   const linhas = (await prisma.$queryRaw`
     SELECT name FROM modules
      WHERE id::text = ${moduleId} AND project_id::text = ${projectId ?? ""} AND deleted_at IS NULL
      LIMIT 1`) as Array<{ name: string }>;
   const modulo = linhas[0];
-  if (!modulo) throw new EncerramentoError("A funcionalidade não pertence ao sistema atendido.");
+  if (!modulo) throw new EncerramentoError("The feature does not belong to the served system.");
   return modulo.name;
 }
 
 /**
- * Nome e sigla do sistema: o relatório por sistema lê `project_name`, e gravar
- * só o id deixava a conversa classificada sem aparecer no relatório.
+ * Name and abbreviation of the system: the report by system reads `project_name`, and storing
+ * only the id left the conversation classified without appearing in the report.
  */
 async function readSistema(slug: string, projectId: string) {
   const linhas = (await prisma.$queryRaw`
@@ -172,14 +172,14 @@ async function readSistema(slug: string, projectId: string) {
      WHERE w.slug = ${slug} AND p.id::text = ${projectId} AND p.deleted_at IS NULL
      LIMIT 1`) as Array<{ id: string; identifier: string; name: string }>;
   const sistema = linhas[0];
-  if (!sistema) throw new EncerramentoError("Sistema não encontrado.");
+  if (!sistema) throw new EncerramentoError("System not found.");
   return { projectId: sistema.id, projectIdentifier: sistema.identifier, projectName: sistema.name };
 }
 
 /**
- * A entidade do contato já conhecido: quem o robô identificou pelo telefone,
- * ou quem o atendente escolheu na busca, já é de uma entidade. Pedir de novo
- * seria retrabalho.
+ * The entity of the already known contact: whoever the bot identified by phone,
+ * or whoever the agent chose in the search, already belongs to an entity. Asking again
+ * would be rework.
  */
 async function readEntidadeDoContato(slug: string, contactId: string | null | undefined): Promise<string | null> {
   if (!contactId) return null;
@@ -195,9 +195,9 @@ const readTexto = (valor: unknown): string | null =>
   typeof valor === "string" && valor.trim() ? valor.trim().slice(0, LIMITE_DA_OBSERVACAO) : null;
 
 /**
- * Valida, grava a classificação e o cadastro e só então encerra: a mensagem de
- * encerramento sai logo em seguida e o dado precisa já existir quando ela sair.
- * Nada é gravado se a validação recusar.
+ * Validates, stores the classification and the record, and only then closes: the
+ * closing message goes out right after and the data must already exist when it does.
+ * Nothing is stored if validation refuses.
  */
 export async function closeWithEncerramento(
   sessionId: string,
@@ -220,7 +220,7 @@ export async function closeWithEncerramento(
   });
   if (erro) throw new EncerramentoError(erro);
   if (entidadeInformada && !(await hasEntidade(sessao.workspaceId, entidadeInformada)))
-    throw new EncerramentoError("Entidade não encontrada.");
+    throw new EncerramentoError("Entity not found.");
   const sistema = dados.project_id ? await readSistema(sessao.workspaceId, dados.project_id) : {};
   const nomeDoModulo = dados.module_id ? await readModulo(dados.module_id, projectId) : null;
 

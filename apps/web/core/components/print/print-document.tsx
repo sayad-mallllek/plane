@@ -19,19 +19,19 @@ type Props = {
   children: React.ReactNode;
   className?: string;
   /**
-   * Fica montado mas não vai para a impressora. Para páginas com mais de um
-   * documento (relatório e lista de presença da visita): trocar qual está montado
-   * na hora do clique disputaria com o diálogo de impressão.
+   * Stays mounted but does not go to the printer. For pages with more than one
+   * document (visit report and attendance sheet): swapping which one is mounted
+   * at click time would race with the print dialog.
    */
   skip?: boolean;
 };
 
 /**
- * Documento pronto para impressão. É montado em um portal filho direto de
- * <body> (fica oculto na tela) para que, ao imprimir, o navegador pagine o
- * conteúdo normalmente sem herdar `overflow`/alturas fixas do layout do app.
+ * Print-ready document. It is mounted in a portal that is a direct child of
+ * <body> (hidden on screen) so that, when printing, the browser paginates the
+ * content normally without inheriting `overflow`/fixed heights from the app layout.
  *
- * Use junto com `usePrint().print()` no modo padrão (`document`).
+ * Use together with `usePrint().print()` in the default mode (`document`).
  */
 export const PrintDocument = function PrintDocument(props: Props) {
   const { title, subtitle, meta, children, className, skip = false } = props;

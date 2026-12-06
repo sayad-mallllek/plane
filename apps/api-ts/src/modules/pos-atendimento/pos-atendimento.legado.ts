@@ -1,11 +1,11 @@
 /**
- * Tradução do pós-atendimento do SAC para `pos_atendimentos`. Puro: o script
- * `scripts/import-pos-atendimento.ts` lê o MySQL (ou os comentários `pos-N` que o
- * importador antigo gravou) e grava; aqui só se decide o quê.
+ * Translation of the service desk follow-up into `pos_atendimentos`. Pure: the script
+ * `scripts/import-pos-atendimento.ts` reads MySQL (or the `pos-N` comments the old
+ * importer saved) and writes; here we only decide what.
  */
 import { CLASSIFICACAO, EXPECTATIVA, MEIO_CONTATO, isCodigoDe } from "@modules/pos-atendimento/pos-atendimento.codes";
 
-/** Linha da tabela `posatendimento` do SAC. */
+/** Row of the service desk `posatendimento` table. */
 export type LinhaDoSac = {
   posatendimento_id: number;
   posatendimento_chamados_id: number;
@@ -20,7 +20,7 @@ export type LinhaDoSac = {
   pos_atendimento_observacao_qualidade: string | null;
 };
 
-/** Comentário `pos-N` gravado pelo §12 do importador antigo (`migrate-sac.ts`). */
+/** `pos-N` comment saved by §12 of the old importer (`migrate-sac.ts`). */
 export type ComentarioPos = {
   issueId: string;
   externalId: string | null;
@@ -35,7 +35,7 @@ const PREFIXO_QUALIDADE = "Qualidade: ";
 const readCodigo = <T extends Record<string, number>>(tabela: T, valor: unknown): T[keyof T] | null =>
   isCodigoDe(tabela, valor) ? valor : null;
 
-/** Texto do legado: sem tags, sem espaço sobrando, quebra de linha Unix. */
+/** Legacy text: no tags, no extra whitespace, Unix line breaks. */
 export const normalizeTextoLegado = (valor: unknown): string =>
   String(valor ?? "")
     .replace(/<[^>]+>/g, " ")
@@ -51,8 +51,8 @@ const toDate = (valor: Date | string | null): Date => {
 };
 
 /**
- * Linha do MySQL → registro. O legado não guarda QUANDO foi verificado: o
- * verificado fica com a data do próprio contato.
+ * MySQL row → record. The legacy system does not store WHEN it was verified: a
+ * verified record gets the date of the contact itself.
  */
 export function mapLinhaDoSac(linha: LinhaDoSac) {
   const recordedAt = toDate(linha.posatendimento_data);
@@ -79,10 +79,10 @@ const readMetadata = (json: unknown): MetadataDoComentario =>
   ((json as { metadata?: MetadataDoComentario } | null)?.metadata ?? {}) as MetadataDoComentario;
 
 /**
- * Comentário `pos-N` → registro, sem o MySQL. A 1ª linha é o cabeçalho que o
- * importador escreveu; a "Qualidade: ..." é a observação da verificação; o resto é
- * a observação do contato. A expectativa foi gravada como booleano e se perdeu:
- * fica nula.
+ * `pos-N` comment → record, without MySQL. The 1st line is the header the
+ * importer wrote; the "Qualidade: ..." line is the verification note; the rest is
+ * the contact note. The expectation was saved as a boolean and lost:
+ * it stays null.
  */
 export function mapComentarioPos(comentario: ComentarioPos) {
   const numero = /^pos-(\d+)$/.exec(comentario.externalId ?? "");
@@ -106,7 +106,7 @@ export function mapComentarioPos(comentario: ComentarioPos) {
 
 export type PosDoComentario = NonNullable<ReturnType<typeof mapComentarioPos>>;
 
-/** chamado do SAC → issue; chamado de visita cujo pós foi feito pela visita → visita. */
+/** service desk ticket → issue; visit ticket whose follow-up was done through the visit → visit. */
 export type MapasDoSac = { chamados: Map<number, string>; visitas: Map<number, string> };
 
 export function resolveAlvoDoSac(
@@ -120,8 +120,8 @@ export function resolveAlvoDoSac(
 }
 
 /**
- * O SAC deixou gravar mais de um pós por chamado (220 linhas). Aqui é um por
- * chamado ou visita: fica o mais recente (maior id), os outros são relatados.
+ * The service desk allowed more than one follow-up per ticket (220 rows). Here it is one per
+ * ticket or visit: the most recent (highest id) is kept, the others are reported.
  */
 export function keepOnePorAlvo<T extends { legacyId: number; alvo: string }>(itens: T[]) {
   const ordenados = itens.toSorted((a, b) => b.legacyId - a.legacyId);

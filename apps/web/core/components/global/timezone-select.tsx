@@ -28,7 +28,7 @@ export const TimezoneSelect = observer(function TimezoneSelect(props: TTimezoneS
     value,
     onChange,
     error = false,
-    label = "Selecione um fuso horário",
+    label = "Select a time zone",
     buttonClassName = "",
     className = "",
     optionsClassName = "",

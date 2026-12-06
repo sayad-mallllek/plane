@@ -84,9 +84,9 @@ export const SendProjectInvitationModal = observer(function SendProjectInvitatio
         if (onSuccess) onSuccess();
         onClose();
         setToast({
-          title: "Sucesso!",
+          title: "Success!",
           type: TOAST_TYPE.SUCCESS,
-          message: "Membros adicionados com sucesso.",
+          message: "Members added successfully.",
         });
       })
       .catch((error) => {
@@ -159,7 +159,7 @@ export const SendProjectInvitationModal = observer(function SendProjectInvitatio
     const currentMemberWorkspaceRole = getWorkspaceMemberDetails(value)?.role;
     if (!value || !currentMemberWorkspaceRole) return ROLE;
 
-    // permissao-estrutural: nível do membro ESCOLHIDO (dado), não de quem convida; admin e convidado do espaço entram no sistema com o mesmo nível.
+    // permissao-estrutural: level of the CHOSEN member (data), not of who invites; workspace admin and guest join the system with the same level.
     const isGuestOROwner = [EUserPermissions.ADMIN, EUserPermissions.GUEST].includes(
       currentMemberWorkspaceRole as EUserPermissions
     );
@@ -187,7 +187,7 @@ export const SendProjectInvitationModal = observer(function SendProjectInvitatio
                   <Controller
                     control={control}
                     name={`members.${index}.member_id`}
-                    rules={{ required: "Selecione um membro" }}
+                    rules={{ required: "Select a member" }}
                     render={({ field: { value, onChange } }) => {
                       const selectedMember = getWorkspaceMemberDetails(value);
                       return (

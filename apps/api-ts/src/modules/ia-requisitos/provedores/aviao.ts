@@ -1,15 +1,15 @@
 /**
- * Provedor `aviao` — o modelo local de requisitos, formato nativo do contrato.
+ * `aviao` provider — the local requirements model, native contract format.
  *
- * `POST {base}/sugerir`, `POST {base}/analisar` e `POST {base}/melhorar`,
- * autenticados por `X-API-Key`. É o único que já devolve tudo pronto: a
- * metodologia está no modelo e a nota de aceitação sai do checklist
- * determinístico do serviço, não do prompt.
+ * `POST {base}/sugerir`, `POST {base}/analisar` and `POST {base}/melhorar`,
+ * authenticated by `X-API-Key`. It is the only one that already returns everything ready: the
+ * methodology is in the model and the acceptance score comes from the service's
+ * deterministic checklist, not from the prompt.
  *
- * Vale também para o que acompanha a proposta de melhoria — os `avisos` da
- * guarda e a nota `antes`/`depois` (Parte 3 do contrato): são contas do serviço,
- * então só este formato os traz. Nos demais eles chegam ausentes, e ausentes
- * ficam.
+ * This also applies to what accompanies the improvement proposal — the guard's `avisos`
+ * and the `antes`/`depois` score (Part 3 of the contract): they are the service's calculations,
+ * so only this format brings them. In the others they arrive absent, and stay
+ * absent.
  */
 
 import type {ConfigIaRequisitos} from "@modules/ia-requisitos/config";
@@ -33,7 +33,7 @@ import {
 } from "@modules/ia-requisitos/tipos";
 
 export function criarProvedorAviao(cfg: ConfigIaRequisitos): ProvedorDeIa {
-  /** O formato nativo manda o pedido como está: os dois lados falam o contrato. */
+  /** The native format sends the request as is: both sides speak the contract. */
   const chamar = (caminho: string, corpo: unknown, tempoLimiteMs = cfg.tempoLimiteMs) =>
     postarJson({
       url: `${cfg.urlBase}${caminho}`,

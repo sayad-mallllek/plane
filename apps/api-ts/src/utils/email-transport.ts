@@ -1,6 +1,6 @@
-// Transportes de e-mail. `smtp` envia de verdade (nodemailer); `fake` grava a
-// mensagem numa pasta local, para teste e para ambiente sem SMTP. A escolha vem
-// de EMAIL_TRANSPORT; qualquer valor desconhecido cai no SMTP.
+// Email transports. `smtp` really sends (nodemailer); `fake` writes the
+// message to a local folder, for tests and for environments without SMTP. The choice comes
+// from EMAIL_TRANSPORT; any unknown value falls back to SMTP.
 
 import { mkdir, readdir, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
@@ -56,7 +56,7 @@ export function createEmailTransport(kind: string | undefined): EmailTransport {
   return TRANSPORTS[kind as EmailTransportKind] ?? TRANSPORTS.smtp;
 }
 
-/** Mensagens gravadas pelo transporte falso, da mais antiga para a mais nova. */
+/** Messages written by the fake transport, oldest to newest. */
 export async function readFakeOutbox(): Promise<FakeOutboxEntry[]> {
   const dir = readOutboxDir();
   const files = await readdir(dir).catch(() => [] as string[]);

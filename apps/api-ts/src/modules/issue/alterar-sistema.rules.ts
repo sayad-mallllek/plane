@@ -1,26 +1,26 @@
 /**
- * "Alterar sistema" do chamado: regras puras, sem banco. O banco fica em
- * `alterar-sistema.dao.ts` e a orquestração em `alterar-sistema.service.ts`.
+ * "Change system" for a ticket: pure rules, no database. The database lives in
+ * `alterar-sistema.dao.ts` and the orchestration in `alterar-sistema.service.ts`.
  *
- * O chamado não troca de sistema no lugar: o antigo vai para a etapa de
- * cancelados do sistema atual e um novo nasce no destino com tudo o que o
- * antigo tinha. Etapas e etiquetas são do sistema, então o novo recebe as do
- * destino casadas por nome (e, na etapa, por grupo).
+ * The ticket does not change system in place: the old one goes to the canceled
+ * stage of the current system and a new one is created at the destination with everything the
+ * old one had. Stages and labels belong to the system, so the new one gets those of the
+ * destination, matched by name (and, for the stage, by group).
  */
 import { DomainError } from "@utils/erro-de-dominio";
 import { createFieldError } from "@utils/field-error";
 
 export const MENSAGENS_DE_ALTERAR_SISTEMA = {
-  destinoObrigatorio: "Escolha o sistema de destino.",
-  mesmoSistema: "Escolha um sistema diferente do atual.",
-  semCancelados: "O sistema atual não tem etapa de cancelados. Crie uma nas etapas do sistema.",
-  jaMovido: "Este chamado já foi movido para outro sistema.",
-  naoEncontrado: "Chamado não encontrado.",
+  destinoObrigatorio: "Choose the destination system.",
+  mesmoSistema: "Choose a system different from the current one.",
+  semCancelados: "The current system has no canceled stage. Create one in the system stages.",
+  jaMovido: "This ticket has already been moved to another system.",
+  naoEncontrado: "Ticket not found.",
 } as const;
 
 export const CAMPO_DO_DESTINO = "project_id_destino";
 
-/** O tipo de relação que o produto já usa para "relaciona-se a". */
+/** The relation type the product already uses for "relates to". */
 export const RELACAO_DO_CHAMADO_MOVIDO = "relates_to";
 
 export type EtapaDoSistema = { id: string; name: string; group: string; default: boolean; sequence: number };
@@ -33,7 +33,7 @@ const sortBySequence = (etapas: EtapaDoSistema[]) => etapas.toSorted((a, b) => a
 
 type CriterioDeEtapa = (etapas: EtapaDoSistema[], atual: EtapaAtual) => EtapaDoSistema | undefined;
 
-/** Em ordem: mesmo nome, mesmo grupo, a padrão do destino, a primeira pela ordem. */
+/** In order: same name, same group, the destination default, the first by order. */
 const CRITERIOS_DA_ETAPA_INICIAL: CriterioDeEtapa[] = [
   (etapas, atual) => (atual ? etapas.find((e) => normalizeNome(e.name) === normalizeNome(atual.name)) : undefined),
   (etapas, atual) => (atual ? etapas.find((e) => e.group === atual.group) : undefined),
@@ -57,7 +57,7 @@ export type EtiquetaDaOrigem = { name: string; color: string };
 
 export type PlanoDeEtiquetas = { existentes: string[]; criar: EtiquetaDaOrigem[] };
 
-/** Casa as etiquetas por NOME: a do destino é reaproveitada, a que falta é criada uma vez só. */
+/** Matches labels by NAME: the destination one is reused, the missing one is created only once. */
 export function buildPlanoDeEtiquetas(
   daOrigem: EtiquetaDaOrigem[],
   doDestino: Array<{ id: string; name: string }>

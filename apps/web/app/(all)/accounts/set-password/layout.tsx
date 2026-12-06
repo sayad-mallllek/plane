@@ -11,4 +11,4 @@ export default function SetPasswordLayout() {
   return <Outlet />;
 }
 
-export const meta: Route.MetaFunction = () => [{ title: "Definir senha - Avião" }];
+export const meta: Route.MetaFunction = () => [{ title: "Set password - Avião" }];

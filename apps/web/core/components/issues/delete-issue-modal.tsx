@@ -24,8 +24,8 @@ import { isIssueDeleteAllowed } from "@/lib/permissoes/regras-de-chamado";
 // plane-web
 
 const ISSUE_DELETE_DENIED = { i18n_title: "common.error.label", i18n_message: "issue.delete.permission_denied" };
-// Corpo do 403 do api-ts quando a função não tem a ação (DENIED em utils/permission-checks.ts).
-const API_DENIAL_DETAIL = "Sua função não permite esta ação.";
+// Body of the api-ts 403 when the role does not have the action (DENIED in utils/permission-checks.ts).
+const API_DENIAL_DETAIL = "Your role does not allow this action.";
 
 type Props = {
   isOpen: boolean;
@@ -61,7 +61,7 @@ export const DeleteIssueModal = observer(function DeleteIssueModal(props: Props)
   const projectDetails = getProjectById(issue?.project_id);
   const isIssueCreator = issue?.created_by === currentUser?.id;
 
-  // Excluir: issue.delete.all, ou issue.delete.own para quem abriu o chamado (a mesma regra do DELETE no api-ts).
+  // Delete: issue.delete.all, or issue.delete.own for whoever opened the ticket (the same rule as DELETE in api-ts).
   const authorized = isIssueDeleteAllowed((action) => canInProject(action, projectDetails?.id), isIssueCreator);
 
   const onClose = () => {
@@ -115,11 +115,11 @@ export const DeleteIssueModal = observer(function DeleteIssueModal(props: Props)
       content={
         <>
           {/* TODO: Translate here */}
-          {`Tem certeza de que deseja excluir ${isEpic ? "o épico" : "o chamado"} `}
+          {`Are you sure you want to delete the ${isEpic ? "epic" : "ticket"} `}
           <span className="font-medium break-words text-primary">
             {projectDetails?.identifier}-{issue?.sequence_id}
           </span>
-          {` ? Todos os dados relacionados ${isEpic ? "ao épico" : "ao chamado"} serão removidos permanentemente. Esta ação não pode ser desfeita.`}
+          {`? All data related to the ${isEpic ? "epic" : "ticket"} will be permanently removed. This action cannot be undone.`}
         </>
       }
     />

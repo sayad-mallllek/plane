@@ -26,7 +26,7 @@ type TNotificationItem = {
   notificationId: string;
 };
 
-// Notificação que não é de chamado tem cartão próprio, escolhido pela entidade.
+// A notification that is not about a ticket has its own card, chosen by the entity.
 const ITEM_POR_ENTIDADE: Record<string, (props: TNotificationItem) => React.ReactNode> = {
   mural: (props) => <NotificationMuralItem {...props} />,
 };

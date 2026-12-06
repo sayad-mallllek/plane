@@ -1,45 +1,45 @@
 /**
- * Recorta a participação em sistemas pelo vínculo do SAC.
+ * Trims system membership by the service desk link.
  *
- * A importação colocou TODA a equipe em TODOS os sistemas, então um
- * desenvolvedor abre a barra lateral com 112 itens dos quais mexe em dois. O
- * SAC tem esse recorte em `responsavel_sistema` (responsavel_id × sistema_id),
- * e é ele que passa a valer.
+ * The import put the WHOLE team in ALL systems, so a
+ * developer opens the sidebar with 112 items of which they work on two. The
+ * service desk has this trim in `responsavel_sistema` (responsavel_id × sistema_id),
+ * and that is what now applies.
  *
- * Recorta apenas as funções de execução (hoje, TI): Gestor de Projeto e
- * Administrador continuam vendo tudo, porque acompanhar o conjunto faz parte do
- * trabalho deles. Qualidade e Atendimento também seguem com tudo — eles triam o
- * que chega de qualquer sistema.
+ * Trims only the execution roles (today, IT): Project Manager and
+ * Administrator keep seeing everything, because following the whole is part of
+ * their job. Quality and Service also keep everything — they triage what
+ * arrives from any system.
  *
- * Duas armadilhas do legado que este script trata:
+ * Two legacy traps that this script handles:
  *
- *   1. **a mesma pessoa tem vários `usuarios_id`**, com setores diferentes
- *      (leandro@ é 216 em "TI" e 1261 em "gestão de projetos"). O e-mail é
- *      único no Avião, então os vínculos são somados POR E-MAIL — usar só o id
- *      migrado deixaria gente com zero sistemas;
- *   2. **quem não tem nenhum vínculo fica como está.** Restringir alguém a
- *      lista vazia é pior que o problema: a pessoa abre o sistema e não vê
- *      nada. Esses casos saem no relatório para serem resolvidos no cadastro.
+ *   1. **the same person has several `usuarios_id`**, with different departments
+ *      (leandro@ is 216 in "IT" and 1261 in "project management"). The email is
+ *      unique in Avião, so the links are summed BY EMAIL — using only the migrated
+ *      id would leave people with zero systems;
+ *   2. **whoever has no link stays as is.** Restricting someone to an
+ *      empty list is worse than the problem: the person opens the system and sees
+ *      nothing. These cases show up in the report to be resolved in the record.
  *
- * Idempotente: pode rodar quantas vezes quiser.
+ * Idempotent: can run as many times as you want.
  *
- * Uso:
+ * Usage:
  *   DATABASE_URL=... bun run scripts/vincular-usuarios-sistemas.ts
- *   DRY_RUN=true ...   → só relata, não grava
+ *   DRY_RUN=true ...   → only reports, does not write
  */
 import {PrismaPg} from "@prisma/adapter-pg";
 import {PrismaClient} from "@prisma/client";
 import {Pool as PgPool} from "pg";
 
 /**
- * Credencial vem só do ambiente — o docker-compose já injeta `MYSQL_*` em
- * `sac-migrator`. Repetir a senha aqui seria mais uma cópia dela no repositório
- * sem nenhum ganho.
+ * Credentials come only from the environment — docker-compose already injects `MYSQL_*` into
+ * `sac-migrator`. Repeating the password here would be one more copy of it in the repository
+ * with no gain.
  */
 const exigir = (nome: string): string => {
   const valor = process.env[nome];
   if (!valor) {
-    console.error(`[vinculos] ❌  Falta a variável ${nome}. Rode pelo serviço sac-migrator ou informe MYSQL_HOST/USER/PASS/DB.`);
+    console.error(`[vinculos] ❌  Missing variable ${nome}. Run through the sac-migrator service or provide MYSQL_HOST/USER/PASS/DB.`);
     process.exit(1);
   }
   return valor;
@@ -57,15 +57,15 @@ const MYSQL_CONFIG = {
 const WORKSPACE_SLUG = process.env.WORKSPACE_SLUG ?? "quality";
 const DRY_RUN = process.env.DRY_RUN === "true";
 
-/** Níveis cujo acesso é recortado pelo vínculo. Os demais continuam vendo tudo. */
+/** Levels whose access is trimmed by the link. The others keep seeing everything. */
 /**
- * Somar ao vínculo do SAC os sistemas em que a pessoa comprovadamente trabalha.
+ * Add to the service desk link the systems where the person demonstrably works.
  *
- * `responsavel_sistema` descreve bem o TI, mas é raso para a Qualidade: bruna@
- * aparece com UM sistema e tem 3.923 chamados atribuídos em 47; fabiane@ não
- * tem vínculo nenhum e trabalhou em 50. Recortar só pela tabela cegaria o setor.
- * Com esta opção o recorte tira o que a pessoa nunca tocou e mantém tudo que ela
- * tocou.
+ * `responsavel_sistema` describes IT well, but is shallow for Quality: bruna@
+ * shows up with ONE system and has 3,923 tickets assigned across 47; fabiane@ has
+ * no link at all and worked on 50. Trimming only by the table would blind the department.
+ * With this option the trim removes what the person never touched and keeps everything they
+ * touched.
  */
 const INCLUIR_HISTORICO = process.env.INCLUIR_HISTORICO === "true";
 
@@ -80,18 +80,18 @@ const prisma = new PrismaClient({adapter: new PrismaPg(pool)});
 const log = (msg: string) => console.log(`[vinculos] ${msg}`);
 
 async function main() {
-  log(`Recortando os níveis: ${NIVEIS_RECORTADOS.join(", ")}${DRY_RUN ? " (DRY RUN)" : ""}`);
+  log(`Trimming levels: ${NIVEIS_RECORTADOS.join(", ")}${DRY_RUN ? " (DRY RUN)" : ""}`);
 
   const workspace = await prisma.workspace.findFirst({where: {slug: WORKSPACE_SLUG, deletedAt: null}});
   if (!workspace) {
-    log(`❌  Espaço de trabalho '${WORKSPACE_SLUG}' não encontrado.`);
+    log(`❌  Workspace '${WORKSPACE_SLUG}' not found.`);
     process.exit(1);
   }
 
   const mysql2 = await import("mysql2/promise");
   const conn = await mysql2.createConnection({...MYSQL_CONFIG});
 
-  // Vínculos somados por e-mail (ver armadilha 1 no cabeçalho).
+  // Links summed by email (see trap 1 in the header).
   const [linhas] = await conn.query<any[]>(`
     SELECT lower(trim(u.usuarios_email)) AS email, rs.sistema_id
     FROM responsavel_sistema rs
@@ -105,22 +105,22 @@ async function main() {
     if (!sistemasPorEmail.has(email)) sistemasPorEmail.set(email, new Set());
     sistemasPorEmail.get(email)!.add(String(sistema_id));
   }
-  log(`✅  ${linhas.length} vínculos no SAC, para ${sistemasPorEmail.size} e-mails`);
+  log(`✅  ${linhas.length} links in the service desk, for ${sistemasPorEmail.size} emails`);
 
   const projetos = await prisma.project.findMany({
     where: {workspaceId: workspace.id, externalSource: "sac_migration", deletedAt: null},
     select: {id: true, externalId: true, name: true},
   });
   const projetoPorSistema = new Map(projetos.map((p) => [p.externalId ?? "", p.id]));
-  log(`✅  ${projetos.length} sistemas no Avião`);
+  log(`✅  ${projetos.length} systems in Avião`);
 
   const membros = await prisma.workspaceMember.findMany({
     where: {workspaceId: workspace.id, isActive: true, role: {in: NIVEIS_RECORTADOS}},
     include: {member: {select: {id: true, email: true, displayName: true}}},
   });
-  log(`✅  ${membros.length} pessoa(s) nos níveis recortados`);
+  log(`✅  ${membros.length} person(s) in the trimmed levels`);
 
-  // Projetos com rastro de trabalho: chamado atribuído ou aberto pela pessoa.
+  // Projects with a work trail: ticket assigned to or opened by the person.
   const historicoPorPessoa = new Map<string, Set<string>>();
   if (INCLUIR_HISTORICO) {
     const linhas = await prisma.$queryRaw<Array<{member_id: string; project_id: string}>>`
@@ -135,7 +135,7 @@ async function main() {
       if (!historicoPorPessoa.has(member_id)) historicoPorPessoa.set(member_id, new Set());
       historicoPorPessoa.get(member_id)!.add(project_id);
     }
-    log(`✅  Histórico de trabalho carregado para ${historicoPorPessoa.size} pessoa(s)`);
+    log(`✅  Work history loaded for ${historicoPorPessoa.size} person(s)`);
   }
 
   const semVinculo: string[] = [];
@@ -173,15 +173,15 @@ async function main() {
 
   log("");
   log("═══════════════════════════════════════════════════");
-  for (const r of recortados) log(`  ${r.email}: fica com ${r.fica} sistema(s), saiu de ${r.sai}`);
+  for (const r of recortados) log(`  ${r.email}: keeps ${r.fica} system(s), dropped ${r.sai}`);
   if (semVinculo.length) {
     log("");
-    log(`  ⚠️  ${semVinculo.length} pessoa(s) SEM vínculo no SAC continuam vendo todos os sistemas:`);
+    log(`  ⚠️  ${semVinculo.length} person(s) WITHOUT a link in the service desk keep seeing all systems:`);
     for (const e of semVinculo) log(`      ${e}`);
-    log("      Cadastre o vínculo no SAC ou ajuste em Configurações → Sistemas → Membros.");
+    log("      Register the link in the service desk or adjust in Settings → Systems → Members.");
   }
   log("═══════════════════════════════════════════════════");
-  log(DRY_RUN ? "DRY RUN: nada foi gravado." : "Concluído.");
+  log(DRY_RUN ? "DRY RUN: nothing was written." : "Done.");
 }
 
 main()

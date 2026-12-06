@@ -54,15 +54,15 @@ model User {
   isPasswordAutoset        Boolean                      @default(false) @map("is_password_autoset")
   isEmailVerified          Boolean                      @default(false) @map("is_email_verified")
   password                 String?                      @map("password")
-  // Sessões emitidas ANTES deste instante deixam de valer (relogin forçado,
-  // congelamento, troca e redefinição de senha). Ver utils/session.ts.
+  // Sessions issued BEFORE this instant stop being valid (forced re-login,
+  // freezing, password change and reset). See utils/session.ts.
   tokenUpdatedAt           DateTime?                    @map("token_updated_at")
-  // Perfil (legado intra_usuario*.php): telefone, celular, aniversário, apelido.
+  // Profile (legacy intra_usuario*.php): phone, mobile, birthday, nickname.
   phone                    String?                      @db.VarChar(30)
   mobilePhone              String?                      @map("mobile_phone") @db.VarChar(30)
   birthDate                DateTime?                    @map("birth_date") @db.Date
   nickname                 String?                      @db.VarChar(60)
-  // Congelado: não entra e perde as sessões. O histórico fica em freeze_events.
+  // Frozen: cannot sign in and loses sessions. The history stays in freeze_events.
   frozenAt                 DateTime?                    @map("frozen_at")
   frozenReason             String?                      @map("frozen_reason")
   apiTokens                ApiToken[]
@@ -204,12 +204,12 @@ model WorkspaceMember {
   // Configurable role (H1). When set, it overrides the legacy `role` Int.
   workflowRole   WorkflowRole? @relation(fields: [workflowRoleId], references: [id])
   workflowRoleId String?       @map("workflow_role_id") @db.Uuid
-  // Exceções por pessoa sobre a função (ações do catálogo). Valem no espaço e em
-  // todos os sistemas dele; a negação vence a concessão e a função.
+  // Per-person exceptions over the role (catalog actions). They apply in the workspace and in
+  // all of its systems; denial beats the grant and the role.
   grantedActions Json          @default("[]") @map("granted_actions")
   revokedActions Json          @default("[]") @map("revoked_actions")
-  // Congelado NESTE espaço (o vínculo fica inativo). A conta segue valendo nos
-  // outros espaços; congelar a conta inteira é do admin da instância (users.frozen_at).
+  // Frozen IN THIS workspace (the link becomes inactive). The account remains valid in the
+  // other workspaces; freezing the whole account is for the instance admin (users.frozen_at).
   frozenAt       DateTime?     @map("frozen_at")
   frozenReason   String?       @map("frozen_reason")
 
@@ -393,8 +393,8 @@ model Label {
   sortOrder      Float        @default(65535) @map("sort_order")
   externalSource String?      @map("external_source")
   externalId     String?      @map("external_id")
-  // SLA: prazo automático (em horas corridas) aplicado à data de vencimento
-  // quando a label é atribuída. null = sem prazo automático. (C1)
+  // SLA: automatic due date (in elapsed hours) applied to the due date
+  // when the label is assigned. null = no automatic due date. (C1)
   slaHours       Int?         @map("sla_hours")
   issueLabels    IssueLabel[]
   pageLabels     PageLabel[]
@@ -429,7 +429,7 @@ model Issue {
   sortOrder           Float                 @default(65535) @map("sort_order")
   completedAt         DateTime?             @map("completed_at")
   archivedAt          DateTime?             @map("archived_at")
-  /// Devolvido à Qualidade (solicitação reaberta ou "Não atendido"); vale enquanto está na triagem.
+  /// Returned to Quality (request reopened or "Not served"); applies while it is in triage.
   devolvidoEm         DateTime?             @map("devolvido_em")
   isDraft             Boolean               @default(false) @map("is_draft")
   sequenceId          Int                   @default(0) @map("sequence_id")
@@ -441,13 +441,13 @@ model Issue {
   externalSource      String?               @map("external_source")
   externalId          String?               @map("external_id")
   legacyTicketNumber  String?               @map("legacy_ticket_number") @db.VarChar(50)
-  /// Chamado novo quando este foi levado para outro sistema ("Alterar sistema").
-  /// O antigo fica em Cancelados apontando para ele; ver @modules/issue/alterar-sistema.service.
+  /// New ticket when this one was moved to another system ("Change system").
+  /// The old one stays in Canceled pointing to it; see @modules/issue/alterar-sistema.service.
   movedTo             Issue?                @relation("IssueMovedTo", fields: [movedToIssueId], references: [id], onDelete: SetNull)
   movedToIssueId      String?               @unique @map("moved_to_issue_id") @db.Uuid
   movedFrom           Issue?                @relation("IssueMovedTo")
-  /// Número anual do chamado ("12-2026"): preenchido pelo gatilho `issues_assign_ticket_number`.
-  /// Nunca grave à mão: ver @utils/numero-do-chamado.
+  /// Annual ticket number ("12-2026"): filled by the `issues_assign_ticket_number` trigger.
+  /// Never write by hand: see @utils/numero-do-chamado.
   ticketSequence      Int?                  @map("ticket_sequence")
   ticketYear          Int?                  @map("ticket_year")
   assignees           IssueAssignee[]
@@ -482,8 +482,8 @@ model Issue {
   @@map("issues")
 }
 
-/// Contador do número anual do chamado, por espaço de trabalho e ano.
-/// Só o gatilho de `issues` e o backfill escrevem aqui.
+/// Counter of the annual ticket number, per workspace and year.
+/// Only the `issues` trigger and the backfill write here.
 model IssueTicketCounter {
   workspaceId String @map("workspace_id") @db.Uuid
   year        Int
@@ -493,8 +493,8 @@ model IssueTicketCounter {
   @@map("issue_ticket_counters")
 }
 
-/// Marca de não lido: existe enquanto o responsável não abrir o chamado depois
-/// da última alteração relevante feita por outra pessoa. Ver @utils/chamado-nao-lido.
+/// Unread marker: exists while the assignee has not opened the ticket after
+/// the last relevant change made by someone else. See @utils/chamado-nao-lido.
 model IssueUnread {
   issueId   String   @map("issue_id") @db.Uuid
   userId    String   @map("user_id") @db.Uuid
@@ -1147,9 +1147,9 @@ model WorkflowRole {
   level            Int                   @default(10) // hierarchy & legacy role-Int compatibility
   isSystem         Boolean               @default(false) @map("is_system")
   permissions      Json                  @default("[]") // array of EProjectAction strings
-  // Ações do catálogo que esta função já "viu". Ação nova fora desta lista entra
-  // uma vez, se estiver no padrão da função (mergeNewActions); nulo = funções
-  // gravadas antes do catálogo (BASELINE_KNOWN_ACTIONS).
+  // Catalog actions that this role has already "seen". A new action outside this list enters
+  // once, if it is in the role default (mergeNewActions); null = roles
+  // saved before the catalog (BASELINE_KNOWN_ACTIONS).
   knownActions     Json?                 @map("known_actions")
   transitions      RoleStateTransition[]
   workspaceMembers WorkspaceMember[]
@@ -1209,7 +1209,7 @@ model IntakeIssue {
   source         String    @default("in-app")
   externalSource String?   @map("external_source")
   externalId     String?   @map("external_id")
-  /// Quando quem abriu viu a solicitação já resolvida (zera se ela voltar a abrir).
+  /// When whoever opened it saw the already resolved request (resets if it opens again).
   vistoPeloSolicitanteEm DateTime? @map("visto_pelo_solicitante_em")
 
   @@map("intake_issues")
@@ -1655,11 +1655,11 @@ model Entity {
   phone              String?          @db.VarChar(30)
   isActive           Boolean          @default(true) @map("is_active")
   legacyId           Int?             @map("legacy_id")
-  /// Código no SAC desktop: é o que o servidor de backups e o SAC usam (difere do legacyId).
+  /// Code in the desktop service desk: it is what the backup server and the service desk use (differs from legacyId).
   sacCode            Int?             @map("sac_code")
   externalSource     String?          @map("external_source")
   externalId         String?          @map("external_id")
-  // Endereço completo e dados cadastrais do legado (intra_entidade*.php).
+  // Full address and registration data from the legacy (intra_entidade*.php).
   street             String?
   addressNumber      String?          @map("address_number") @db.VarChar(20)
   complement         String?
@@ -1668,16 +1668,16 @@ model Entity {
   fax                String?          @db.VarChar(30)
   stateRegistration  String?          @map("state_registration") @db.VarChar(30)
   website            String?
-  // Representante comercial: um usuário do sistema.
+  // Sales representative: a system user.
   representative     User?            @relation("EntityRepresentative", fields: [representativeId], references: [id], onDelete: SetNull)
   representativeId   String?          @map("representative_id") @db.Uuid
-  // Entidade responsável. Com `usesThirdPartyCnpj`, o CNPJ que vale é o dela
-  // (legado `entidades_tipo_cnpj = 2`).
+  // Responsible entity. With `usesThirdPartyCnpj`, the CNPJ that counts is its own
+  // (legacy `entidades_tipo_cnpj = 2`).
   relatedEntity      Entity?          @relation("EntityRelated", fields: [relatedEntityId], references: [id], onDelete: SetNull)
   relatedEntityId    String?          @map("related_entity_id") @db.Uuid
   relatedEntities    Entity[]         @relation("EntityRelated")
   usesThirdPartyCnpj Boolean          @default(false) @map("uses_third_party_cnpj")
-  // Congelada: não some, mas deixa de atender. O histórico fica em freeze_events.
+  // Frozen: does not disappear, but stops being served. The history stays in freeze_events.
   frozenAt           DateTime?        @map("frozen_at")
   frozenReason       String?          @map("frozen_reason")
   issues             Issue[]
@@ -1723,8 +1723,8 @@ model TechnicalVisit {
   visitNumber         String?                 @map("visit_number") @db.VarChar(50)
   legacyId            Int?                    @map("legacy_id")
   projectIds          Json?                   @default("[]") @map("project_ids")
-  /// Funcionalidades atendidas: módulos dos sistemas em `projectIds` (o "menu do
-  /// sistema" do SAC virou módulo do Plane).
+  /// Features served: modules of the systems in `projectIds` (the service desk "system
+  /// menu" became a Plane module).
   moduleIds           Json                    @default("[]") @map("module_ids")
   visitIssues         TechnicalVisitIssue[]
   contactRecords      TechnicalVisitContact[]
@@ -1734,8 +1734,8 @@ model TechnicalVisit {
   @@map("technical_visits")
 }
 
-/// Último número N-AAAA dado por espaço e ano. O incremento é um upsert só, então
-/// duas visitas criadas ao mesmo tempo nunca recebem o mesmo número.
+/// Last N-YYYY number given per workspace and year. The increment is a single upsert, so
+/// two visits created at the same time never get the same number.
 model TechnicalVisitCounter {
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workspaceId String    @map("workspace_id") @db.Uuid
@@ -1818,8 +1818,8 @@ model Widget {
   storageKey  String          @map("storage_key") @db.VarChar(500)
   createdBy   User?           @relation("WidgetsCriados", fields: [createdById], references: [id], onDelete: SetNull)
   createdById String?         @map("created_by_id") @db.Uuid
-  /// Nulo = widget global (aparece para todos). Preenchido = widget da pessoa,
-  /// só na home dela, até alguém que administra torná-lo global.
+  /// Null = global widget (shows for everyone). Filled = the person's widget,
+  /// only on their home, until an administrator makes it global.
   ownerUser   User?           @relation("WidgetsDoUsuario", fields: [ownerUserId], references: [id], onDelete: Cascade)
   ownerUserId String?         @map("owner_user_id") @db.Uuid
   versions    WidgetVersion[]
@@ -1931,12 +1931,12 @@ model PluginPermissionGrant {
   @@map("plugin_permission_grants")
 }
 
-// ── Responsáveis ────────────────────────────────────────────────────────────
-// As pessoas de carne e osso dentro do cliente: quem assina, quem recebe o
-// técnico, quem abre chamado. Vinha da tabela `responsaveis` do SAC e estava
-// virando texto solto no campo `contacts` da visita — sem telefone, sem
-// e-mail, redigitado a cada visita. O chat também precisa daqui para saber de
-// quem é o número que chegou no WhatsApp.
+// ── Responsáveis (contacts) ────────────────────────────────────────────────────────────
+// The real people inside the client: who signs, who receives the
+// technician, who opens a ticket. Came from the service desk `responsaveis` table and was
+// turning into loose text in the visit `contacts` field — no phone, no
+// email, retyped on every visit. The chat also needs it here to know
+// whose number arrived on WhatsApp.
 model EntityContactType {
   id           String          @id @default(uuid()) @db.Uuid
   createdAt    DateTime        @default(now()) @map("created_at")
@@ -1945,8 +1945,8 @@ model EntityContactType {
   workspaceId  String          @map("workspace_id") @db.Uuid
   name         String
   isActive     Boolean         @default(true) @map("is_active")
-  // `usuario_sistema` no legado: o tipo indica quem opera o sistema
-  // (Técnico T.I., Usuário do Sistema) em vez de só representar o órgão.
+  // `usuario_sistema` in the legacy: the type indicates who operates the system
+  // (IT Technician, System User) instead of only representing the agency.
   isSystemUser Boolean         @default(false) @map("is_system_user")
   sequence     Int             @default(0)
   legacyId     Int?            @map("legacy_id")
@@ -1964,19 +1964,19 @@ model EntityContact {
   createdById     String?                 @map("created_by_id") @db.Uuid
   workspace       Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workspaceId     String                  @map("workspace_id") @db.Uuid
-  // Órgão a que a pessoa pertence. Opcional porque o legado tem responsáveis
-  // órfãos e porque o chat cadastra pelo telefone antes de saber a entidade.
+  // Agency the person belongs to. Optional because the legacy has orphan
+  // contacts and because the chat registers by phone before knowing the entity.
   entity          Entity?                 @relation(fields: [entityId], references: [id], onDelete: SetNull)
   entityId        String?                 @map("entity_id") @db.Uuid
   type            EntityContactType?      @relation(fields: [typeId], references: [id], onDelete: SetNull)
   typeId          String?                 @map("type_id") @db.Uuid
-  // Preenchido quando a mesma pessoa também tem login no sistema.
+  // Filled when the same person also has a login in the system.
   user            User?                   @relation("EntityContactUser", fields: [userId], references: [id], onDelete: SetNull)
   userId          String?                 @map("user_id") @db.Uuid
   name            String
   email           String?
   phone           String?                 @db.VarChar(30)
-  // Só dígitos, com DDI: é por aqui que o chat casa o número do WhatsApp.
+  // Digits only, with country code: this is how the chat matches the WhatsApp number.
   phoneDigits     String?                 @map("phone_digits") @db.VarChar(20)
   photo           String?
   birthDate       DateTime?               @map("birth_date") @db.Date
@@ -1995,8 +1995,8 @@ model EntityContact {
   @@map("entity_contacts")
 }
 
-// Quem recebeu o técnico. O campo texto `TechnicalVisit.contacts` continua
-// existindo: é o que veio do SAC e não dá para reconstituir em pessoas.
+// Who received the technician. The text field `TechnicalVisit.contacts` still
+// exists: it is what came from the service desk and cannot be reconstituted into people.
 model TechnicalVisitContact {
   id          String         @id @default(uuid()) @db.Uuid
   createdAt   DateTime       @default(now()) @map("created_at")
@@ -2010,10 +2010,10 @@ model TechnicalVisitContact {
   @@map("technical_visit_contacts")
 }
 
-// ── Portal do cliente ─────────────────────────────────────────────────────────
-// Conta de acesso do CLIENTE, deliberadamente fora do modelo de usuário do
-// Plane: quem abre solicitação pelo portal não é membro do espaço, não ocupa
-// cadeira e não enxerga nada do produto além do que abriu.
+// ── Client portal ─────────────────────────────────────────────────────────
+// Access account of the CLIENT, deliberately outside the Plane user
+// model: whoever opens a request through the portal is not a workspace member, does not take up
+// a seat and sees nothing of the product beyond what they opened.
 
 model PortalAccount {
   id             String                 @id @default(uuid()) @db.Uuid
@@ -2023,15 +2023,15 @@ model PortalAccount {
   workspace      Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workspaceId    String                 @map("workspace_id") @db.Uuid
   email          String
-  /// Hash bcrypt — a senha em claro nunca é gravada.
+  /// Bcrypt hash — the plain password is never saved.
   password       String
   name           String
-  /// Entidade (prefeitura, câmara) que a pessoa representa, quando cadastrada.
+  /// Entity (city hall, council) the person represents, when registered.
   entity         Entity?                @relation(fields: [entityId], references: [id], onDelete: SetNull)
   entityId       String?                @map("entity_id") @db.Uuid
   isActive       Boolean                @default(true) @map("is_active")
   lastLoginAt    DateTime?              @map("last_login_at")
-  /// Versão da sessão do portal: trocar a senha derruba os crachás anteriores.
+  /// Portal session version: changing the password invalidates the previous badges.
   tokenUpdatedAt DateTime?              @map("token_updated_at")
   projects       PortalAccountProject[]
   requests       PortalRequest[]
@@ -2041,8 +2041,8 @@ model PortalAccount {
   @@map("portal_accounts")
 }
 
-/// Sistemas que a conta enxerga no portal. Sem nenhuma linha, a conta não abre
-/// solicitação para projeto nenhum — acesso é concedido, não presumido.
+/// Systems the account sees in the portal. With no rows, the account cannot open a
+/// request for any project — access is granted, not presumed.
 model PortalAccountProject {
   id        String        @id @default(uuid()) @db.Uuid
   createdAt DateTime      @default(now()) @map("created_at")
@@ -2055,8 +2055,8 @@ model PortalAccountProject {
   @@map("portal_account_projects")
 }
 
-/// De quem é a solicitação. Fica fora de `issues` de propósito: o chamado é do
-/// projeto, e o vínculo com a conta do portal é só de quem o abriu.
+/// Whose request it is. Kept out of `issues` on purpose: the ticket belongs to the
+/// project, and the link to the portal account is only for whoever opened it.
 model PortalRequest {
   id        String        @id @default(uuid()) @db.Uuid
   createdAt DateTime      @default(now()) @map("created_at")
@@ -2068,9 +2068,9 @@ model PortalRequest {
   @@map("portal_requests")
 }
 
-/// Avaliação que o cliente faz no portal ao concluir a solicitação (paridade
-/// com o Service Desk antigo). Uma por conclusão: reabrir marca a vigente como
-/// substituída (`superseded_at`) e a próxima conclusão pede outra.
+/// Rating the client gives in the portal when the request is completed (parity
+/// with the old Service Desk). One per completion: reopening marks the current one as
+/// superseded (`superseded_at`) and the next completion asks for another.
 model PortalEvaluation {
   id            String        @id @default(uuid()) @db.Uuid
   createdAt     DateTime      @default(now()) @map("created_at")
@@ -2080,9 +2080,9 @@ model PortalEvaluation {
   issueId       String        @map("issue_id") @db.Uuid
   account       PortalAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
   accountId     String        @map("account_id") @db.Uuid
-  /// 1 Ruim, 2 Bom, 3 Ótimo.
+  /// 1 Bad, 2 Good, 3 Great.
   serviceRating Int           @map("service_rating")
-  /// 1 Não era o que eu precisava, 2 Não, 3 Parcialmente, 4 Sim.
+  /// 1 It was not what I needed, 2 No, 3 Partially, 4 Yes.
   expectation   Int
   comment       String?
   supersededAt  DateTime?     @map("superseded_at")
@@ -2092,9 +2092,9 @@ model PortalEvaluation {
   @@map("portal_evaluations")
 }
 
-// ── Contato ↔ sistema ─────────────────────────────────────────────────────────
-// Legado `responsavel_sistema`: de quais sistemas (projetos) a pessoa cuida no
-// cliente. N:N, e é por aqui que a lista de contatos filtra por sistema.
+// ── Contact ↔ system ─────────────────────────────────────────────────────────
+// Legacy `responsavel_sistema`: which systems (projects) the person takes care of at the
+// client. N:N, and this is how the contact list filters by system.
 model EntityContactProject {
   id          String        @id @default(uuid()) @db.Uuid
   createdAt   DateTime      @default(now()) @map("created_at")
@@ -2109,15 +2109,15 @@ model EntityContactProject {
   @@map("entity_contact_projects")
 }
 
-// ── Congelamento (usuário e entidade) ─────────────────────────────────────────
-// Histórico de congelar/descongelar com o motivo (legado `congelamento`, que
-// APAGAVA o motivo ao descongelar). `affected` guarda o que o congelamento
-// desligou junto (contatos e contas do portal da entidade), para que
-// descongelar religue exatamente isso e nada mais.
+// ── Freezing (user and entity) ─────────────────────────────────────────
+// History of freezing/unfreezing with the reason (legacy `congelamento`, which
+// ERASED the reason on unfreezing). `affected` stores what the freeze
+// turned off along with it (contacts and portal accounts of the entity), so that
+// unfreezing turns back on exactly that and nothing else.
 model FreezeEvent {
   id          String     @id @default(uuid()) @db.Uuid
   createdAt   DateTime   @default(now()) @map("created_at")
-  // Nulo no congelamento da conta inteira, que é da instância e não de um espaço.
+  // Null when the whole account is frozen, which belongs to the instance and not to a workspace.
   workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workspaceId String?    @map("workspace_id") @db.Uuid
   subjectKind String     @map("subject_kind") @db.VarChar(20)
@@ -2131,10 +2131,10 @@ model FreezeEvent {
   @@map("freeze_events")
 }
 
-// ── Redefinição de senha ──────────────────────────────────────────────────────
-// Token de uso único e com validade, para o usuário do Plane (`kind = user`) e
-// para a conta do portal do cliente (`kind = portal`). Só o HASH é gravado: o
-// token em claro existe apenas no link do e-mail.
+// ── Password reset ──────────────────────────────────────────────────────
+// Single-use token with an expiry, for the Plane user (`kind = user`) and
+// for the client portal account (`kind = portal`). Only the HASH is saved: the
+// plain token exists only in the email link.
 model PasswordResetToken {
   id        String    @id @default(uuid()) @db.Uuid
   createdAt DateTime  @default(now()) @map("created_at")
@@ -2149,9 +2149,9 @@ model PasswordResetToken {
   @@map("password_reset_tokens")
 }
 
-/// Recado do mural da home. Só quem tem `mural.publish` grava; todo membro lê.
-/// Autor e anexo ficam sem relação no Prisma (como `issue_unreads`): o recado
-/// sobrevive à conta desativada e ao anexo apagado. Ver .claude/mural.md.
+/// Message board note on the home. Only whoever has `mural.publish` writes; every member reads.
+/// Author and attachment are left without a Prisma relation (like `issue_unreads`): the note
+/// survives the deactivated account and the deleted attachment. See .claude/mural.md.
 model MuralRecado {
   id                  String         @id @default(uuid()) @db.Uuid
   createdAt           DateTime       @default(now()) @map("created_at")
@@ -2174,7 +2174,7 @@ model MuralRecado {
   @@map("mural_recados")
 }
 
-/// Leitura de um recado por pessoa (a antiga `mural_lido`). Existe = leu.
+/// Reading of a note per person (the old `mural_lido`). Exists = read.
 model MuralLeitura {
   recadoId String      @map("recado_id") @db.Uuid
   userId   String      @map("user_id") @db.Uuid
@@ -2186,12 +2186,12 @@ model MuralLeitura {
   @@map("mural_leituras")
 }
 
-/// Pós-atendimento (a antiga `posatendimento` do SAC): a equipe liga para o cliente
-/// depois que o chamado ou a visita terminou. Um por chamado OU por visita (CHECK na
-/// migração). Os códigos são os do legado, ver `modules/pos-atendimento/*.codes.ts`.
-/// É a avaliação da EQUIPE; a nota que o próprio cliente dá no portal é outra coisa.
-/// Quem registrou e quem verificou ficam sem FK, como no mural: o registro sobrevive à
-/// conta desativada.
+/// After-service follow-up (the old `posatendimento` of the service desk): the team calls the client
+/// after the ticket or visit has ended. One per ticket OR per visit (CHECK in the
+/// migration). The codes are the legacy ones, see `modules/pos-atendimento/*.codes.ts`.
+/// It is the TEAM rating; the score the client themself gives in the portal is something else.
+/// Who registered and who verified are left without FK, as in the message board: the record survives
+/// the deactivated account.
 model PosAtendimento {
   id                  String          @id @default(uuid()) @db.Uuid
   createdAt           DateTime        @default(now()) @map("created_at")
@@ -2201,12 +2201,12 @@ model PosAtendimento {
   issueId             String?         @unique @map("issue_id") @db.Uuid
   visit               TechnicalVisit? @relation(fields: [visitId], references: [id], onDelete: Cascade)
   visitId             String?         @unique @map("visit_id") @db.Uuid
-  /// 4 sim, 3 parcialmente, 2 não, 1 não era o que precisava. Nulo só no histórico
-  /// convertido dos comentários sem o MySQL (a expectativa se perdeu ali).
+  /// 4 yes, 3 partially, 2 no, 1 it was not what I needed. Null only in the history
+  /// converted from comments without MySQL (the expectation was lost there).
   expectativa         Int?
-  /// 3 ótimo, 2 bom, 1 ruim. Nulo no histórico que não tinha nota.
+  /// 3 great, 2 good, 1 bad. Null in the history that had no score.
   classificacao       Int?
-  /// sim, parcial, nao. Só visita.
+  /// yes (sim), partial (parcial), no (nao). Visit only.
   problemaResolvido   String?         @map("problema_resolvido") @db.VarChar(10)
   /// 1 telefone, 2 e-mail, 3 MSN, 4 chat, 5 remoto, 6 comunicador interno.
   meioContato         Int?            @map("meio_contato")
@@ -2216,7 +2216,7 @@ model PosAtendimento {
   verifiedById        String?         @map("verified_by_id") @db.Uuid
   verifiedAt          DateTime?       @map("verified_at")
   verificationComment String?         @map("verification_comment")
-  /// `posatendimento_id` do SAC: torna a importação idempotente.
+  /// `posatendimento_id` of the service desk: makes the import idempotent.
   legacyId            Int?            @unique @map("legacy_id")
 
   @@index([workspaceId, verifiedAt])
@@ -2224,11 +2224,11 @@ model PosAtendimento {
   @@map("pos_atendimentos")
 }
 
-// ── Ouvidoria, denúncia interna e currículos (W15) ────────────────────────────
-// Ver .claude/ouvidoria-denuncia-curriculos.md.
+// ── Ombudsman, internal report and résumés (W15) ────────────────────────────
+// See .claude/ouvidoria-denuncia-curriculos.md.
 
-/// Sugestão ou reclamação que o cliente deixou pelo robô do WhatsApp
-/// (legado `chat_ouvidoria`). O CNPJ informado identifica a entidade.
+/// Suggestion or complaint the client left through the WhatsApp bot
+/// (legacy `chat_ouvidoria`). The CNPJ entered identifies the entity.
 model Ouvidoria {
   id            String    @id @default(uuid()) @db.Uuid
   createdAt     DateTime  @default(now()) @map("created_at")
@@ -2245,7 +2245,7 @@ model Ouvidoria {
   protocol      String?   @db.VarChar(30)
   readAt        DateTime? @map("read_at")
   readById      String?   @map("read_by_id") @db.Uuid
-  /// Solicitação criada a partir desta ouvidoria (uma só): a ouvidoria mostra o processo dela.
+  /// Request created from this ombudsman entry (only one): the ombudsman shows its process.
   solicitacaoIssue   Issue?  @relation("OuvidoriaSolicitacao", fields: [solicitacaoIssueId], references: [id], onDelete: SetNull)
   solicitacaoIssueId String? @unique @map("solicitacao_issue_id") @db.Uuid
 
@@ -2254,10 +2254,10 @@ model Ouvidoria {
   @@map("ouvidorias")
 }
 
-/// Denúncia interna (legado `denuncia`). Quando anônima, NADA liga o registro
-/// a quem escreveu: sem autor, sem hora (só o dia em `reported_on`) e id v4
-/// aleatório, que não carrega instante como o v7. Não existe `created_at` de
-/// propósito.
+/// Internal report (legacy `denuncia`). When anonymous, NOTHING links the record
+/// to who wrote it: no author, no time (only the day in `reported_on`) and a random
+/// v4 id, which does not carry an instant like v7. There is no `created_at` on
+/// purpose.
 model Denuncia {
   id          String    @id @default(uuid()) @db.Uuid
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -2272,8 +2272,8 @@ model Denuncia {
   @@map("denuncias")
 }
 
-/// Currículo recebido pelo robô ("trabalhe conosco"). O PDF fica no storage de
-/// arquivos (`file_key`); excluir apaga o arquivo e a linha, sem lixeira.
+/// Résumé received by the bot ("work with us"). The PDF stays in the file
+/// storage (`file_key`); deleting removes the file and the row, with no trash.
 model Curriculo {
   id              String    @id @default(uuid()) @db.Uuid
   receivedAt      DateTime  @default(now()) @map("received_at")
@@ -2285,9 +2285,9 @@ model Curriculo {
   position        String    @db.VarChar(120)
   city            String?   @db.VarChar(120)
   message         String?
-  /// "chat" (robo do WhatsApp) ou "site" (pagina publica Trabalhe conosco).
+  /// "chat" (WhatsApp bot) or "site" (public Work with us page).
   source          String    @default("chat") @db.VarChar(20)
-  /// Momento do aceite da guarda dos dados (LGPD). So o site pede.
+  /// Moment of acceptance of the data retention (LGPD). Only the site asks.
   consentAt       DateTime? @map("consent_at")
   fileKey         String    @map("file_key")
   fileName        String    @map("file_name")
@@ -2302,23 +2302,23 @@ model Curriculo {
   @@map("curriculos")
 }
 
-/// Prazo de guarda dos currículos (LGPD). Vencido o prazo, a rotina diária
-/// apaga arquivo e registro.
+/// Résumé retention period (LGPD). Once the period expires, the daily routine
+/// deletes file and record.
 model CurriculoConfig {
   workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workspaceId   String    @id @map("workspace_id") @db.Uuid
   retentionDays Int       @default(365) @map("retention_days")
-  /// Interruptor da pagina publica de inscricao. Desligado, ela responde que as
-  /// inscricoes estao fechadas.
+  /// Switch for the public registration page. When off, it answers that
+  /// registrations are closed.
   siteEnabled   Boolean   @default(false) @map("site_enabled")
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
   @@map("curriculo_config")
 }
 
-/// Chave de API de painel de TV (W18): abre os painéis sem login do Plane. Só o
-/// hash SHA-256 e os 4 últimos caracteres são gravados; o valor aparece uma vez,
-/// na criação. Ver `.claude/paineis-tv.md`.
+/// TV panel API key (W18): opens the panels without a Plane login. Only the
+/// SHA-256 hash and the last 4 characters are saved; the value appears once,
+/// on creation. See `.claude/paineis-tv.md`.
 model PainelChave {
   id          String    @id @default(uuid()) @db.Uuid
   createdAt   DateTime  @default(now()) @map("created_at")
@@ -2327,7 +2327,7 @@ model PainelChave {
   name        String    @db.VarChar(120)
   keyHash     String    @unique @map("key_hash") @db.VarChar(64)
   lastFour    String    @map("last_four") @db.VarChar(4)
-  /// Painéis que a chave abre: ti, qualidade, atendimento, mapa.
+  /// Panels the key opens: ti, qualidade, atendimento, mapa.
   scopes      String[]  @default([])
   isActive    Boolean   @default(true) @map("is_active")
   lastUsedAt  DateTime? @map("last_used_at")
@@ -2339,8 +2339,8 @@ model PainelChave {
   @@map("panel_keys")
 }
 
-/// Colunas de um painel de TV (TI, Qualidade) no espaço. Sem linha, vale o padrão
-/// do código (`modules/painel-tv/quadro/colunas.ts`).
+/// Columns of a TV panel (IT, Quality) in the workspace. With no row, the code default
+/// applies (`modules/painel-tv/quadro/colunas.ts`).
 model PainelConfig {
   workspaceId String   @map("workspace_id") @db.Uuid
   panel       String   @db.VarChar(20)

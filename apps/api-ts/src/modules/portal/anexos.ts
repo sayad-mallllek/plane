@@ -1,22 +1,22 @@
 /**
- * Os arquivos que o cliente anexa à solicitação, no portal.
+ * The files the customer attaches to the request, in the portal.
  *
- * Dois compromissos guiam o arquivo inteiro:
+ * Two commitments guide the whole file:
  *
- *  1. **Um caminho de arquivo só.** O anexo do portal é o MESMO anexo que a
- *     equipe já vê no chamado: `file_assets` para o binário (via `@utils/storage`,
- *     que grava no S3 configurado ou no disco) e `issue_attachments` para o
- *     vínculo com o chamado. Nada de segunda pasta, segunda tabela ou segundo
- *     visualizador.
- *  2. **Quem envia é gente de fora.** Sem conta no Plane, sem cadeira, sem
- *     vínculo com o time. Então nada do que o navegador afirma sobre o arquivo
- *     vale por si: a extensão, o tipo informado e os primeiros bytes precisam
- *     contar a mesma história, e o tipo que guardamos é o NOSSO, nunca o que
- *     veio no formulário.
+ *  1. **A single file path.** The portal attachment is the SAME attachment the
+ *     team already sees on the ticket: `file_assets` for the binary (via `@utils/storage`,
+ *     which writes to the configured S3 or to disk) and `issue_attachments` for the
+ *     link to the ticket. No second folder, second table or second
+ *     viewer.
+ *  2. **The sender is an outsider.** No Plane account, no seat, no
+ *     link to the team. So nothing the browser claims about the file
+ *     counts by itself: the extension, the reported type and the first bytes must
+ *     tell the same story, and the type we store is OURS, never what
+ *     came in the form.
  *
- * O que fica de fora é tão importante quanto o que entra: SVG e HTML executam
- * script no navegador de quem abrir, então são recusados mesmo sendo "só uma
- * imagem" e "só um texto".
+ * What stays out is as important as what comes in: SVG and HTML run
+ * script in the browser of whoever opens them, so they are refused even though they are "just an
+ * image" and "just a text".
  */
 
 import { randomUUID } from "crypto";
@@ -26,43 +26,43 @@ import { saveAsset, serveAsset } from "@utils/storage";
 export type FamiliaDeAnexo = "imagem" | "video" | "audio" | "documento";
 
 /**
- * Os tetos.
+ * The caps.
  *
- * 25 MB cobre foto de celular, captura de tela e PDF de ofício com folga.
- * Vídeo tem faixa própria (100 MB) porque a gravação de tela do problema é
- * justamente o anexo mais útil que um cliente manda — e a que mais pesa. Acima
- * disso o caminho é outro (link do Drive na descrição), não um upload de 500 MB
- * atravessando o proxy.
+ * 25 MB covers a phone photo, a screenshot and an official PDF with room to spare.
+ * Video has its own band (100 MB) because a screen recording of the problem is
+ * precisely the most useful attachment a customer sends, and the heaviest. Above
+ * that the path is different (a Drive link in the description), not a 500 MB upload
+ * going through the proxy.
  */
 export const LIMITES_DE_ANEXO = {
-  /** Arquivos por solicitação. */
+  /** Files per request. */
   porSolicitacao: 5,
   tamanho: {
     padrao: 25 * 1024 * 1024,
     video: 100 * 1024 * 1024,
   },
-  /** Envios por conta, para o portal não virar hospedagem de arquivo. */
+  /** Uploads per account, so the portal does not become file hosting. */
   envios: { max: 20, janelaMs: 10 * 60_000 },
 } as const;
 
-/** Sobra para o cabeçalho do multipart em cima do maior arquivo aceito. */
+/** Slack for the multipart header on top of the largest accepted file. */
 export const TETO_DO_CORPO = LIMITES_DE_ANEXO.tamanho.video + 1024 * 1024;
 
-/** Deslocamento e bytes (em hexa) que o formato sempre traz no começo. */
+/** Offset and bytes (in hex) that the format always carries at the start. */
 type Assinatura = readonly [number, string];
 
 type Formato = {
   readonly mime: string;
   readonly extensoes: readonly string[];
   readonly familia: FamiliaDeAnexo;
-  /** Outros tipos que o navegador costuma informar para o mesmo arquivo. */
+  /** Other types the browser usually reports for the same file. */
   readonly apelidos?: readonly string[];
   readonly assinaturas?: readonly Assinatura[];
-  /** Conferência própria, para formato que não tem assinatura (texto puro). */
+  /** Own check, for a format that has no signature (plain text). */
   readonly confere?: (inicio: Uint8Array) => boolean;
 };
 
-/** Texto de verdade: sem byte nulo e sem cara de marcação. */
+/** Real text: no null byte and no look of markup. */
 function pareceTexto(inicio: Uint8Array): boolean {
   if (inicio.includes(0)) return false;
   const comeco = new TextDecoder("utf-8", { fatal: false }).decode(inicio.slice(0, 64)).trimStart();
@@ -70,7 +70,7 @@ function pareceTexto(inicio: Uint8Array): boolean {
 }
 
 const FORMATOS: readonly Formato[] = [
-  // ── Imagem ────────────────────────────────────────────────────────────────
+  // ── Image ────────────────────────────────────────────────────────────────
   { mime: "image/png", extensoes: ["png"], familia: "imagem", assinaturas: [[0, "89504e470d0a1a0a"]] },
   {
     mime: "image/jpeg",
@@ -88,7 +88,7 @@ const FORMATOS: readonly Formato[] = [
       [0, "474946383961"],
     ],
   },
-  // RIFF no começo e "WEBP" no oitavo byte.
+  // RIFF at the start and "WEBP" at the eighth byte.
   { mime: "image/webp", extensoes: ["webp"], familia: "imagem", assinaturas: [[8, "57454250"]] },
   {
     mime: "image/heic",
@@ -104,14 +104,14 @@ const FORMATOS: readonly Formato[] = [
   },
   { mime: "image/bmp", extensoes: ["bmp"], familia: "imagem", assinaturas: [[0, "424d"]] },
 
-  // ── Vídeo ─────────────────────────────────────────────────────────────────
+  // ── Video ─────────────────────────────────────────────────────────────────
   { mime: "video/mp4", extensoes: ["mp4", "m4v"], familia: "video", assinaturas: [[4, "66747970"]] },
   { mime: "video/quicktime", extensoes: ["mov"], familia: "video", assinaturas: [[4, "66747970"]] },
   { mime: "video/webm", extensoes: ["webm"], familia: "video", assinaturas: [[0, "1a45dfa3"]] },
   { mime: "video/x-matroska", extensoes: ["mkv"], familia: "video", assinaturas: [[0, "1a45dfa3"]] },
   { mime: "video/3gpp", extensoes: ["3gp"], familia: "video", assinaturas: [[4, "66747970"]] },
 
-  // ── Áudio ─────────────────────────────────────────────────────────────────
+  // ── Audio ─────────────────────────────────────────────────────────────────
   {
     mime: "audio/mpeg",
     extensoes: ["mp3"],
@@ -135,7 +135,7 @@ const FORMATOS: readonly Formato[] = [
   },
   { mime: "audio/mp4", extensoes: ["m4a"], familia: "audio", assinaturas: [[4, "66747970"]] },
 
-  // ── Documento ─────────────────────────────────────────────────────────────
+  // ── Document ─────────────────────────────────────────────────────────────
   { mime: "application/pdf", extensoes: ["pdf"], familia: "documento", assinaturas: [[0, "255044462d"]] },
   { mime: "text/plain", extensoes: ["txt", "log"], familia: "documento", confere: pareceTexto },
   {
@@ -145,8 +145,8 @@ const FORMATOS: readonly Formato[] = [
     apelidos: ["application/csv", "text/plain"],
     confere: pareceTexto,
   },
-  // Os formatos XML da Office são ZIP por dentro (PK\x03\x04); os antigos (.doc,
-  // .xls) e os com macro (.docm) ficam de fora — carregam código.
+  // The Office XML formats are ZIP inside (PK\x03\x04); the old ones (.doc,
+  // .xls) and the macro ones (.docm) stay out: they carry code.
   {
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     extensoes: ["docx"],
@@ -165,10 +165,10 @@ const POR_EXTENSAO: ReadonlyMap<string, Formato> = new Map(
   FORMATOS.flatMap((formato) => formato.extensoes.map((extensao) => [extensao, formato] as const))
 );
 
-/** O que o cliente vê na tela quando erra o tipo — a mesma lista de cima, em português. */
-export const TIPOS_EM_PORTUGUES = "imagem, vídeo, áudio, PDF, texto, planilha ou documento do Word";
+/** What the customer sees on screen when the type is wrong: the same list as above, in plain words. */
+export const TIPOS_EM_PORTUGUES = "image, video, audio, PDF, text, spreadsheet or Word document";
 
-/** Bytes suficientes para reconhecer qualquer assinatura da tabela. */
+/** Enough bytes to recognize any signature in the table. */
 const BYTES_DE_RECONHECIMENTO = 64;
 
 export type ArquivoRecebido = {
@@ -182,14 +182,14 @@ export type ConferenciaDoArquivo =
   | { aceito: true; nome: string; tipo: string; familia: FamiliaDeAnexo }
   | { aceito: false; situacao: 400 | 413 | 415; detalhe: string };
 
-/** Nome de arquivo sem caminho, sem controle e do tamanho de um nome. */
+/** File name without path, without control characters and of a sensible length. */
 export function nomeSeguro(bruto: unknown): string {
   const semCaminho =
     String(bruto ?? "")
       .split(/[\\/]/)
       .pop() ?? "";
   const limpo = semCaminho
-    // oxlint-disable-next-line no-control-regex -- é o ponto: caractere de controle sai fora.
+    // oxlint-disable-next-line no-control-regex -- that is the point: control characters are removed.
     .replace(/[\u0000-\u001f\u007f]/g, "")
     .replace(/\s+/g, " ")
     .trim()
@@ -208,7 +208,7 @@ function hexDe(bytes: Uint8Array, deslocamento: number, quantidade: number): str
     .join("");
 }
 
-/** Os primeiros bytes confirmam o formato? */
+/** Do the first bytes confirm the format? */
 function assinaturaConfere(formato: Formato, inicio: Uint8Array): boolean {
   if (formato.confere) return formato.confere(inicio);
   const assinaturas = formato.assinaturas ?? [];
@@ -216,10 +216,10 @@ function assinaturaConfere(formato: Formato, inicio: Uint8Array): boolean {
   return assinaturas.some(([deslocamento, esperado]) => hexDe(inicio, deslocamento, esperado.length / 2) === esperado);
 }
 
-/** O tipo informado pelo navegador combina com o formato da extensão? */
+/** Does the type reported by the browser match the format of the extension? */
 function tipoInformadoConfere(formato: Formato, informado: string): boolean {
   const tipo = informado.toLowerCase().split(";")[0]!.trim();
-  // Sem palpite nenhum: o navegador não reconheceu, e quem decide é a extensão.
+  // No guess at all: the browser did not recognize it, and the extension decides.
   if (!tipo || tipo === "application/octet-stream") return true;
   return tipo === formato.mime || (formato.apelidos ?? []).includes(tipo);
 }
@@ -231,20 +231,20 @@ function tetoDe(familia: FamiliaDeAnexo): number {
 const emMegabytes = (bytes: number) => Math.round(bytes / (1024 * 1024));
 
 /**
- * O arquivo pode entrar?
+ * Can the file come in?
  *
- * A ordem das perguntas é a ordem do custo: o que dá para recusar sem olhar o
- * conteúdo vem antes.
+ * The order of the questions is the order of cost: what can be refused without looking at the
+ * content comes first.
  */
 export function conferirArquivo(arquivo: ArquivoRecebido): ConferenciaDoArquivo {
   const nome = nomeSeguro(arquivo.nome);
-  if (arquivo.tamanho <= 0) return { aceito: false, situacao: 400, detalhe: "O arquivo chegou vazio." };
+  if (arquivo.tamanho <= 0) return { aceito: false, situacao: 400, detalhe: "The file arrived empty." };
 
   const formato = POR_EXTENSAO.get(extensaoDe(nome));
   const recusaDeTipo = {
     aceito: false as const,
     situacao: 415 as const,
-    detalhe: `Tipo de arquivo não aceito. Envie ${TIPOS_EM_PORTUGUES}.`,
+    detalhe: `File type not accepted. Send ${TIPOS_EM_PORTUGUES}.`,
   };
   if (!formato) return recusaDeTipo;
   if (!tipoInformadoConfere(formato, arquivo.tipoInformado)) return recusaDeTipo;
@@ -255,27 +255,27 @@ export function conferirArquivo(arquivo: ArquivoRecebido): ConferenciaDoArquivo 
       aceito: false,
       situacao: 413,
       detalhe:
-        `O arquivo passa do limite de ${emMegabytes(teto)} MB. ` +
-        `Vídeo vai até ${emMegabytes(LIMITES_DE_ANEXO.tamanho.video)} MB; ` +
-        `os demais, até ${emMegabytes(LIMITES_DE_ANEXO.tamanho.padrao)} MB.`,
+        `The file exceeds the limit of ${emMegabytes(teto)} MB. ` +
+        `Video goes up to ${emMegabytes(LIMITES_DE_ANEXO.tamanho.video)} MB; ` +
+        `the others, up to ${emMegabytes(LIMITES_DE_ANEXO.tamanho.padrao)} MB.`,
     };
   }
 
-  // Último e mais caro: o conteúdo desmente a extensão?
+  // Last and most expensive: does the content contradict the extension?
   if (!assinaturaConfere(formato, arquivo.inicio)) {
     return {
       aceito: false,
       situacao: 415,
-      detalhe: "O conteúdo do arquivo não corresponde à extensão dele.",
+      detalhe: "The file content does not match its extension.",
     };
   }
 
   return { aceito: true, nome, tipo: formato.mime, familia: formato.familia };
 }
 
-// ── Guarda e leitura ─────────────────────────────────────────────────────────
+// ── Storage and reading ─────────────────────────────────────────────────────────
 
-/** O anexo como o cliente o vê: nome, tamanho e quando enviou. */
+/** The attachment as the customer sees it: name, size and when it was sent. */
 export type AnexoDoPortal = {
   id: string;
   nome: string;
@@ -284,11 +284,11 @@ export type AnexoDoPortal = {
   enviado_em: string | null;
 };
 
-/** Entidade 2 = chamado, a mesma que o upload da equipe usa (ver modules/asset). */
+/** Entity 2 = ticket, the same one the team upload uses (see modules/asset). */
 export const ENTIDADE_CHAMADO = 2;
 const ORIGEM = "portal";
 
-/** O registro de `issue_attachments` no formato que o portal mostra. */
+/** The `issue_attachments` record in the format the portal shows. */
 export function anexoDoChamado(anexo: { id: string; attributes: unknown; createdAt: Date | null }): AnexoDoPortal {
   const atributos = (anexo.attributes ?? {}) as Record<string, unknown>;
   return {
@@ -310,26 +310,26 @@ export async function anexosDaSolicitacao(issueId: string): Promise<AnexoDoPorta
 }
 
 /**
- * Quantos anexos já contam para o limite. Sem `interacaoId`, os da solicitação
- * inteira (a abertura); com ele, só os que subiram junto daquela resposta do
- * cliente: cada resposta tem o seu próprio limite, como a abertura.
+ * How many attachments already count toward the limit. Without `interacaoId`, those of the whole
+ * request (the opening); with it, only those uploaded with that customer
+ * reply: each reply has its own limit, like the opening.
  */
 export function contarAnexos(issueId: string, interacaoId?: string | null): Promise<number> {
   const daInteracao = interacaoId ? { attributes: { path: ["interacao"], equals: interacaoId } } : {};
   return prisma.issueAttachment.count({ where: { issueId, deletedAt: null, ...daInteracao } });
 }
 
-/** Bytes que bastam para reconhecer o formato, sem carregar o arquivo inteiro. */
+/** Bytes that are enough to recognize the format, without loading the whole file. */
 export async function primeirosBytes(arquivo: Blob): Promise<Uint8Array> {
   return new Uint8Array(await arquivo.slice(0, BYTES_DE_RECONHECIMENTO).arrayBuffer());
 }
 
 /**
- * Grava o binário e amarra o anexo ao chamado.
+ * Saves the binary and ties the attachment to the ticket.
  *
- * A chave no storage é o id do `file_assets`, exatamente como no upload da
- * equipe — é o que faz a rota `/assets/v2/.../:asset_id/` servir este arquivo
- * sem nenhum caso especial para o portal.
+ * The key in storage is the `file_assets` id, exactly as in the team
+ * upload; that is what makes the `/assets/v2/.../:asset_id/` route serve this file
+ * with no special case for the portal.
  */
 export async function guardarAnexo(dados: {
   issueId: string;
@@ -339,7 +339,7 @@ export async function guardarAnexo(dados: {
   nome: string;
   tipo: string;
   tamanho: number;
-  /** A resposta do cliente a que o arquivo pertence, quando não é da abertura. */
+  /** The customer reply the file belongs to, when it is not from the opening. */
   interacao?: string | null;
 }): Promise<AnexoDoPortal> {
   const id = randomUUID();
@@ -374,7 +374,7 @@ export async function guardarAnexo(dados: {
       issueId: dados.issueId,
       workspaceId: dados.workspaceId,
       projectId: dados.projectId,
-      // O id do file_asset: é ele que a rota de download da equipe resolve.
+      // The file_asset id: it is what the team download route resolves.
       asset: id,
       attributes: atributos,
       externalSource: ORIGEM,
@@ -385,10 +385,10 @@ export async function guardarAnexo(dados: {
 }
 
 /**
- * O arquivo de volta para o cliente, sempre como download.
+ * The file back to the customer, always as a download.
  *
- * Nunca inline: o portal é público, e servir conteúdo enviado de fora na mesma
- * origem da página é convite para transformar um anexo em página nossa.
+ * Never inline: the portal is public, and serving content uploaded from outside on the same
+ * origin as the page is an invitation to turn an attachment into a page of ours.
  */
 export async function servirAnexoDoCliente(issueId: string, anexoId: string): Promise<Response | null> {
   const anexo = await prisma.issueAttachment.findFirst({

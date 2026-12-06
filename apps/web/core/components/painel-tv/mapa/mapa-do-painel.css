@@ -1,7 +1,7 @@
 /*
- * Mapa de chamados do painel de TV: o que não dá para escrever com utilitário
- * do Tailwind, porque o marcador é HTML que o Leaflet injeta (`L.divIcon`) e
- * não passa pelo varredor de classes.
+ * Ticket map of the TV panel: what cannot be written with Tailwind utilities,
+ * because the marker is HTML that Leaflet injects (`L.divIcon`) and
+ * does not go through the class scanner.
  */
 
 .mapa-do-painel {
@@ -13,15 +13,15 @@
 }
 
 /*
- * O tile de terreno é claro para uma sala de TV com o painel escuro. Escurecer
- * de leve e realçar a cor mantém rio, relevo e vegetação legíveis de longe sem
- * estourar o branco nem apagar as cores do National Geographic.
+ * The terrain tile is light for a TV room with the dark panel. Darkening
+ * slightly and boosting the color keeps rivers, relief and vegetation legible from afar without
+ * blowing out the white or erasing the National Geographic colors.
  */
 .mapa-do-painel .leaflet-tile-pane {
   filter: brightness(0.86) saturate(1.25) contrast(1.05);
 }
 
-/* As estradas vêm finas e claras: mais contraste para lerem de longe. */
+/* The roads come thin and light: more contrast to be read from afar. */
 .mapa-do-painel .leaflet-rodovias-pane {
   filter: saturate(2) contrast(1.6) brightness(0.85);
 }
@@ -45,7 +45,7 @@
   color: rgba(255, 255, 255, 0.72);
 }
 
-/* ── Marcador ─────────────────────────────────────────────────────────────── */
+/* ── Marker ─────────────────────────────────────────────────────────────── */
 
 .marcador-do-mapa {
   position: relative;
@@ -79,7 +79,7 @@
     0 1px 6px rgba(0, 0, 0, 0.6);
 }
 
-/* Anel pulsante: há chamado urgente ("cliente parado") nesta cidade. */
+/* Pulsing ring: there is an urgent ticket ("stalled client") in this city. */
 .marcador-do-mapa__pulso {
   position: absolute;
   inset: calc(var(--diametro) / -2 * 0.28);
@@ -108,7 +108,7 @@
   }
 }
 
-/* Selo do backup atrasado; a letra fica junto porque cor sozinha não informa. */
+/* Overdue backup seal; the letter stays alongside because color alone does not inform. */
 .marcador-do-mapa__selo {
   position: absolute;
   top: calc(var(--diametro) / -6);
@@ -127,7 +127,7 @@
   line-height: 1;
 }
 
-/* Contorno escuro no nome: sem ele, o nome some sobre o relevo claro do tile. */
+/* Dark outline on the name: without it, the name disappears over the light relief of the tile. */
 .marcador-do-mapa__rotulo {
   position: absolute;
   top: calc(var(--diametro) + 2px);
@@ -149,7 +149,7 @@
   font-weight: 700;
 }
 
-/* ── Cartão que aparece ao passar o ponteiro ──────────────────────────────── */
+/* ── Card that appears on hover ──────────────────────────────── */
 
 .mapa-do-painel .leaflet-tooltip.cartao-do-mapa {
   background-color: #1a1a19;

@@ -29,17 +29,17 @@ export const PluginDetailPanel: React.FC<PluginDetailPanelProps> = ({ plugin, on
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
         <Section title="Metadados">
           <Row label="Slug" value={plugin.slug} mono />
-          <Row label="Versão" value={plugin.version} />
+          <Row label="Version" value={plugin.version} />
           <Row label="Autor" value={plugin.author} />
           <Row label="Status" value={plugin.status} />
           <Row label="Arquivo de entrada" value={plugin.entry_file} mono />
-          {plugin.description && <Row label="Descrição" value={plugin.description} />}
+          {plugin.description && <Row label="Description" value={plugin.description} />}
         </Section>
 
-        <Section title="Permissões">
+        <Section title="Permissions">
           <div className="flex flex-wrap gap-2">
             {plugin.permissions.length === 0 ? (
-              <span className="text-sm text-neutral-500">Nenhum</span>
+              <span className="text-sm text-neutral-500">None</span>
             ) : (
               plugin.permissions.map((p) => (
                 <span
@@ -53,9 +53,9 @@ export const PluginDetailPanel: React.FC<PluginDetailPanelProps> = ({ plugin, on
           </div>
         </Section>
 
-        <Section title="Páginas">
+        <Section title="Pages">
           {pages.length === 0 ? (
-            <span className="text-sm text-neutral-500">Nenhum</span>
+            <span className="text-sm text-neutral-500">None</span>
           ) : (
             <ul className="space-y-1 text-sm">
               {pages.map((pg) => (
@@ -70,7 +70,7 @@ export const PluginDetailPanel: React.FC<PluginDetailPanelProps> = ({ plugin, on
 
         <Section title="Itens da barra lateral">
           {sidebar.length === 0 ? (
-            <span className="text-sm text-neutral-500">Nenhum</span>
+            <span className="text-sm text-neutral-500">None</span>
           ) : (
             <ul className="space-y-1 text-sm">
               {sidebar.map((s) => (
@@ -83,7 +83,7 @@ export const PluginDetailPanel: React.FC<PluginDetailPanelProps> = ({ plugin, on
           )}
         </Section>
 
-        <Section title="Configurações">
+        <Section title="Settings">
           <PluginSettingsForm pluginId={plugin.id} />
         </Section>
 

@@ -1,185 +1,185 @@
-# Chat: ciclo de vida da conversa (W04)
+# Chat: conversation lifecycle (W04)
 
-Data: 2026-09-22 · Worker W04. Cobre encerramento classificado, abandono, inatividade, pausa, fim do
-dia, webhook Z-API, falha de envio, chamado aberto a partir da conversa e relatórios de atendimento.
-Legado consultado: `siteintranet/intranet/` (`popChatAt_encerrachat.php`, `popChatAt_fimchatmot.php`,
+Date: 2026-09-22 · Worker W04. Covers classified closing, abandonment, inactivity, pause, end of
+day, Z-API webhook, send failure, ticket opened from the conversation and service reports.
+Legacy consulted: `siteintranet/intranet/` (`popChatAt_encerrachat.php`, `popChatAt_fimchatmot.php`,
 `sac_chat_regrasupdate.php`, `chatger/buscaCliAbandonouResp.php`, `zapi/menuRetomarAtendimento.php`,
 `zapi/cron.php`, `zapi/receber.php`, `popChatAt_pausachat.php`, `popChatAt_abrechamCria.php`,
 `relatorio/chatSemanal*`, `relatorioChatAbandSiste`, `relatorioChatAtendimento`).
 
-## 1. Mapa
+## 1. Map
 
 ```
 apps/chat-backend/src/
   ciclo-de-vida/
-    abandono.ts            TIPO_ABANDONO (1..5 do SAC), CAUSA_DO_FIM, classifyAbandono, isAbandonado
-    encerrar.ts            closeAtendimento: o ÚNICO caminho de encerramento (atendente, cliente,
-                           robô, inatividade, pausa vencida, fim do dia)
-    encerramento-regras.ts parseCatalogoDeMotivos, validateEncerramento (entidade obrigatória)
-    inatividade(-regras).ts  robô/fila (pergunta e fecha em 10+10 min) e em atendimento (1/99)
-    pausa(-regras).ts      pausar, retomar, vencer em 3 dias (abandono 4)
-    fim-do-dia(-regras).ts corte no horário configurado ou no fim do expediente, no fuso da empresa
-    rotas.ts               REST do atendente (chat.encerrar, chat.pausar, chat.abrir_chamado, chat.atender)
-  encerramento.ts          closeWithEncerramento: valida, grava classificação e cadastro, encerra
-  chamado.ts               linkChamado: só aceita chamado com external_id = id da sessão
-  outbound.ts              falha de envio (status failed + send_error) e resendMessage
-  webhook/regras.ts        isWebhookAutorizado, isMensagemAntiga (2 dias)
-  webhook/zapi.ts          rota do webhook (saiu do index.ts)
-  relatorios/atendimentos.ts  aggregateAtendimentos (puro), readPeriodo, buildFiltroDosRegistros
-  relatorios/rotas.ts      painel, relatórios e registros (chat.relatorios)
-  acesso.ts                authorizeChat: guarda REST pela matriz de ações
-  sequencia.ts             runInSequence: timers encerram um por vez (limite da Z-API)
+    abandono.ts            TIPO_ABANDONO (1..5 from the service desk), CAUSA_DO_FIM, classifyAbandono, isAbandonado
+    encerrar.ts            closeAtendimento: the ONLY closing path (agent, client,
+                           bot, inactivity, expired pause, end of day)
+    encerramento-regras.ts parseCatalogoDeMotivos, validateEncerramento (entity required)
+    inatividade(-regras).ts  bot/queue (asks and closes in 10+10 min) and in service (1/99)
+    pausa(-regras).ts      pause, resume, expire after 3 days (abandonment 4)
+    fim-do-dia(-regras).ts cut at the configured time or at the end of business hours, in the company time zone
+    rotas.ts               agent REST (chat.encerrar, chat.pausar, chat.abrir_chamado, chat.atender)
+  encerramento.ts          closeWithEncerramento: validates, saves classification and registration, closes
+  chamado.ts               linkChamado: only accepts a ticket with external_id = session id
+  outbound.ts              send failure (status failed + send_error) and resendMessage
+  webhook/regras.ts        isWebhookAutorizado, isMensagemAntiga (2 days)
+  webhook/zapi.ts          webhook route (moved out of index.ts)
+  relatorios/atendimentos.ts  aggregateAtendimentos (pure), readPeriodo, buildFiltroDosRegistros
+  relatorios/rotas.ts      panel, reports and records (chat.relatorios)
+  acesso.ts                authorizeChat: REST guard by the action matrix
+  sequencia.ts             runInSequence: timers close one at a time (Z-API limit)
   prisma/sql/0013_ciclo_de_vida.sql
 
 apps/api-ts/src/
   modules/chat-chamado/    POST /workspaces/:slug/projects/:pid/inbox-issues/from-chat/
-  utils/intake.ts          createSolicitacao: fonte única do POST /inbox-issues/ e do chat
-                           findErrosDaSolicitacao: módulo do sistema e entidade do espaço (422 no campo)
+  utils/intake.ts          createSolicitacao: single source of POST /inbox-issues/ and of the chat
+                           findErrosDaSolicitacao: system module and workspace entity (422 on the field)
 
 apps/web/core/
-  components/chat/modal-de-encerramento.tsx  entidade, motivo, funcionalidade, observação
-  components/solicitacao/modal-de-solicitacao.tsx  sistema, título, módulo, entidade, complemento
-                                             rico, cliente parado; o mesmo modal pela conversa
-                                             (from-chat) e pelo botão "Nova solicitação" (avulsa)
-  components/solicitacao/bloco-da-wiki.tsx   "Na wiki" abaixo do complemento: páginas da wiki da
-                                             Quality parecidas com título + complemento (600 ms,
-                                             3+ palavras) e o botão "Sugerir solução" (IA da
-                                             Quality); ver nota abaixo
-  components/chat/acoes-da-conversa.tsx      Chamado / link do chamado, Pausar/Retomar, FalhaDeEnvio
-  components/chat/relatorios-de-atendimento.tsx  relatórios + registros + impressão (no painel)
-  components/chat/aba-de-encerramento.tsx    config: motivos, pergunta 1/99, fim do dia
-  hooks/use-chat-atendimento.ts              SWR: motivos, módulos, relatório, registros
+  components/chat/modal-de-encerramento.tsx  entity, reason, feature, note
+  components/solicitacao/modal-de-solicitacao.tsx  system, title, module, entity, rich
+                                             addendum, stalled client; the same modal from the conversation
+                                             (from-chat) and from the "New request" button (standalone)
+  components/solicitacao/bloco-da-wiki.tsx   "In the wiki" below the addendum: Quality wiki
+                                             pages similar to title + addendum (600 ms,
+                                             3+ words) and the "Suggest solution" button (Quality
+                                             AI); see note below
+  components/chat/acoes-da-conversa.tsx      Ticket / ticket link, Pause/Resume, FalhaDeEnvio
+  components/chat/relatorios-de-atendimento.tsx  reports + records + printing (in the panel)
+  components/chat/aba-de-encerramento.tsx    config: reasons, 1/99 question, end of day
+  hooks/use-chat-atendimento.ts              SWR: reasons, modules, report, records
 ```
 
-## 2. Colunas novas (0013)
+## 2. New columns (0013)
 
-`chat_sessions`: `entity_id`, `close_reason` (rótulo do motivo, texto, para o histórico não mudar
-quando o catálogo mudar), `close_module_id` + `close_module_name` (funcionalidade = módulo do
-sistema), `close_note`, `end_kind`, `abandon_type` (1..5), `paused_at`, `issue_id`,
+`chat_sessions`: `entity_id`, `close_reason` (reason label, text, so history does not change
+when the catalog changes), `close_module_id` + `close_module_name` (feature = system
+module), `close_note`, `end_kind`, `abandon_type` (1..5), `paused_at`, `issue_id`,
 `issue_project_id`, `issue_label`. `chat_messages.send_error`. `chat_bot_config`: `close_reasons`
-(catálogo `[{key,label}]`, padrão Acesso, Dúvida, Correção, Melhoria, Senha),
-`active_idle_prompt_message`, `end_of_day_enabled` (padrão **false**), `end_of_day_time`,
+(catalog `[{key,label}]`, default Access, Question, Fix, Improvement, Password),
+`active_idle_prompt_message`, `end_of_day_enabled` (default **false**), `end_of_day_time`,
 `end_of_day_message`. `chat_provider_config.webhook_token`.
 
-A migration preenche o histórico do SAC a partir de `flow_state.legacy` (motivo pelo
-`serviceType`, observação, `end_kind`). O SAC não guardou o TIPO do abandono: essas conversas ficam
-`end_kind = "abandono"` e `abandon_type` nulo ("Não informado" no relatório). O
-`scripts/migrate-sac-chat.ts` passou a gravar as mesmas colunas nas próximas importações.
+The migration fills in the service desk history from `flow_state.legacy` (reason from
+`serviceType`, note, `end_kind`). The service desk did not store the abandonment TYPE: those conversations stay
+`end_kind = "abandono"` and `abandon_type` null ("Not informed" in the report). 
+`scripts/migrate-sac-chat.ts` now writes the same columns in later imports.
 
-## 3. Regras
+## 3. Rules
 
-**Como terminou** (`end_kind` = causa): `atendente`, `cliente` (respondeu 99), `cliente_saiu`
-(fechou o chat do site), `inatividade`, `pausa_vencida`, `fim_do_dia`, `robo`, `abandono` (SAC).
+**How it ended** (`end_kind` = cause): `atendente`, `cliente` (answered 99), `cliente_saiu`
+(closed the site chat), `inatividade`, `pausa_vencida`, `fim_do_dia`, `robo`, `abandono` (service desk).
 
-**Tipo de abandono** (`classifyAbandono`), só para `cliente_saiu`, `inatividade` e `pausa_vencida`:
+**Abandonment type** (`classifyAbandono`), only for `cliente_saiu`, `inatividade` and `pausa_vencida`:
 
-| Situação no fim                            | Tipo                  |
+| Situation at the end                       | Type                  |
 | ------------------------------------------ | --------------------- |
-| status `bot` ou `queued`                   | 3 Na fila de espera   |
-| em atendimento, atendente nunca escreveu   | 2 Antes de iniciar    |
-| cliente fechou o chat com conversa andando | 1 Durante a conversa  |
-| pausa passou de 3 dias                     | 4 Não voltou da pausa |
-| silêncio depois da pergunta de inatividade | 5 Inatividade         |
+| status `bot` or `queued`                   | 3 In the waiting queue |
+| in service, agent never wrote              | 2 Before starting     |
+| client closed the chat with the conversation underway | 1 During the conversation |
+| pause exceeded 3 days                      | 4 Did not return from the pause |
+| silence after the inactivity question      | 5 Inactivity          |
 
-Finalizado x abandonado: abandonado = `abandon_type` preenchido OU `end_kind = "abandono"`.
+Finished vs. abandoned: abandoned = `abandon_type` filled OR `end_kind = "abandono"`.
 
-**Encerramento pelo atendente**: entidade obrigatória. Vale a informada, ou a da sessão, ou a do
-contato identificado/escolhido. Motivo, se vier, tem de estar no catálogo. Funcionalidade tem de ser
-módulo do sistema atendido. Nada é gravado se a validação recusar. A tela exige também o motivo.
+**Closing by the agent**: entity required. The one given applies, or the session's, or that of the
+identified/chosen contact. Reason, if given, must be in the catalog. Feature must be a
+module of the system being served. Nothing is saved if validation refuses. The screen also requires the reason.
 
-**Inatividade em atendimento**: última palavra do atendente há mais de 10 min → robô pergunta
-(`active_idle_prompt_message`). 1 continua (aviso ao atendente), 99 encerra (`end_kind = cliente`,
-não é abandono), outra coisa repete a pergunta (a mensagem chega ao atendente). Sem resposta em mais
-10 min → abandono 5. O atendente voltar a escrever zera a pergunta. Vale para WhatsApp e chat do
-site. Ligação (`channel = "phone"`, W06) fica fora de todos os timers.
+**Inactivity in service**: agent's last word more than 10 min ago → bot asks
+(`active_idle_prompt_message`). 1 continues (notice to the agent), 99 closes (`end_kind = cliente`,
+not abandonment), anything else repeats the question (the message reaches the agent). No reply in another
+10 min → abandonment 5. The agent writing again resets the question. Applies to WhatsApp and site
+chat. A call (`channel = "phone"`, W06) is outside all timers.
 
-**Fim do dia**: desligado por padrão (liga em Configurações > Encerramento). Corte = horário
-configurado ou, vazio, o fim do último intervalo do expediente do dia. Só WhatsApp, só o que foi
-aberto ANTES do corte de hoje: idempotente sem guardar estado, e reiniciar não repete nada.
+**End of day**: off by default (turned on in Settings > Closing). Cut = configured time or, if empty, the end of the
+last interval of the day's business hours. WhatsApp only, only what was
+opened BEFORE today's cut: idempotent without keeping state, and restarting repeats nothing.
 
-**Pausa**: faz sentido mesmo com o widget em WebSocket. A conversa do site já sobrevive a recarregar
-a página, mas sem pausa a inatividade encerraria em 20 min quem foi buscar um documento. Pausada: fora
-da inatividade; o cliente que escreve retoma sozinho; 3 dias sem voltar = abandono 4. Liberada para
-qualquer conversa escrita (site e WhatsApp); a aba "Ativas" mostra as pausadas.
+**Pause**: makes sense even with the widget on WebSocket. The site conversation already survives a page
+reload, but without a pause inactivity would close in 20 min on someone who went to fetch a document. Paused: outside
+inactivity; a client who writes resumes it automatically; 3 days without returning = abandonment 4. Available for
+any written conversation (site and WhatsApp); the "Active" tab shows the paused ones.
 
-**Webhook Z-API**: `webhook_token` é um campo NOVO, separado do `client_token` (que é o token da
-conta usado para ENVIAR). Decisão conservadora: usar o `client_token` para validar a entrada
-derrubaria o webhook de quem já tem `client_token` configurado e cuja Z-API não manda o cabeçalho.
-Com `webhook_token` vazio, aceita tudo (decisão do usuário). Preenchido, exige o valor no cabeçalho
-`Client-Token` ou em `?token=` na URL cadastrada na Z-API; comparação em tempo constante.
-Mensagem com `momment` de 2 dias ou mais é descartada. Reação vira mensagem do cliente
-"Reagiu com 👍" apontando (`reply_to_id`) para a mensagem reagida; figurinha vira imagem; contato
-vira texto com nome e telefones; chamada perdida vira aviso do sistema. Reação e chamada perdida
-SEM conversa aberta não abrem conversa nova (o robô responderia a quem só ligou). Toda busca de
-sessão do webhook filtra `channel = "whatsapp"` para não cair na ligação do W06.
+**Z-API webhook**: `webhook_token` is a NEW field, separate from `client_token` (the account token
+used to SEND). Conservative decision: using `client_token` to validate incoming calls
+would break the webhook of anyone who already has `client_token` configured and whose Z-API does not send the header.
+With an empty `webhook_token`, it accepts everything (user's decision). When filled, it requires the value in the
+`Client-Token` header or in `?token=` in the URL registered in Z-API; constant-time comparison.
+A message with `momment` 2 days old or more is discarded. A reaction becomes a client message
+"Reacted with 👍" pointing (`reply_to_id`) at the reacted message; a sticker becomes an image; a contact
+becomes text with name and phones; a missed call becomes a system notice. A reaction and a missed call
+WITHOUT an open conversation do not open a new conversation (the bot would answer someone who only called). Every
+webhook session lookup filters `channel = "whatsapp"` so as not to land on W06's call.
 
-**Falha de envio**: erro da Z-API (ou provedor desligado) marca a mensagem `failed` com o motivo,
-avisa o atendente por `message.status` e a tela mostra "Não enviada · Reenviar".
+**Send failure**: a Z-API error (or provider off) marks the message `failed` with the reason,
+notifies the agent through `message.status` and the screen shows "Not sent · Resend".
 
-**Chamado a partir da conversa**: o api-ts cria pela mesma `createSolicitacao` do
-`POST /inbox-issues/`, com a transcrição (texto ESCAPADO) na descrição, os arquivos da conversa
-como anexos (`file_assets` + `issue_attachments`, mesmo caminho do portal), prioridade (`urgent` =
-cliente parado), módulo, entidade da conversa e `external_source = "chat"`,
-`external_id = <sessão>`. Uma conversa, um chamado (409). Depois a tela chama
-`POST /workspaces/:slug/sessions/:id/chamado/` no chat, que confere o `external_id` e guarda o
-atalho (`issue_label`), posta "Chamado SIA-42 aberto a partir desta conversa." e o cabeçalho passa
-a mostrar o link. Arquivo do WhatsApp (`ext:`) só por https; arquivo do chat vem de
-`CHAT_INTERNAL_URL` (padrão `http://chat-backend:8002`). Arquivo que falha é pulado e contado.
-A tela NÃO redireciona mais para a triagem: o atendente segue na conversa.
+**Ticket from the conversation**: api-ts creates it through the same `createSolicitacao` as
+`POST /inbox-issues/`, with the transcript (ESCAPED text) in the description, the conversation's files
+as attachments (`file_assets` + `issue_attachments`, same path as the portal), priority (`urgent` =
+stalled client), module, the conversation's entity and `external_source = "chat"`,
+`external_id = <session>`. One conversation, one ticket (409). Then the screen calls
+`POST /workspaces/:slug/sessions/:id/chamado/` in the chat, which checks the `external_id` and stores the
+shortcut (`issue_label`), posts "Ticket SIA-42 opened from this conversation." and the header
+starts showing the link. A WhatsApp file (`ext:`) only over https; a chat file comes from
+`CHAT_INTERNAL_URL` (default `http://chat-backend:8002`). A file that fails is skipped and counted.
+The screen NO LONGER redirects to triage: the agent stays in the conversation.
 
-**Wiki no modal de solicitação** (W48, fonte corrigida no W49 em 23/10/2026): a wiki é a **wiki da
-Quality** (Wiki.js, `https://wiki.qualitysistemas.inf.br`), consultada pelo serviço **IA da Quality**
-(`https://ia.qualitysistemas.inf.br`, repositório InteligenciaArtificial; o SIART usa o mesmo serviço).
-NÃO são as páginas do Plane. Enquanto o atendente descreve o problema, `useSugestoesDaWiki` chama
-`GET /workspaces/:slug/wiki/sugestoes/?q=&project_id=` (módulo `apps/api-ts/src/modules/wiki-sugestoes/`,
-`intake.create`): o texto perde as palavras vazias (`wiki-sugestoes.rules.ts`), vira OU de até 8 termos
-COM acento (a busca da wiki distingue "emissão" de "emissao"; palavras soltas são ligadas por E e um relato
-longo não acharia nada) e vai para `GET /api/wiki/search` do serviço. Voltam até 5 páginas
-`{id, name, trecho, url, sistema}`: `url` é a página pública na wiki da Quality (abre em nova aba),
-`sistema` é o primeiro pedaço do `path` (`siart/...`, `Planejar/...`, `web/...`), e o trecho é o `summary`
-ou, como ele quase sempre vem vazio, o começo do conteúdo (`GET /api/wiki/document/:id`, ~300 caracteres
-de texto puro), ou as tags. Páginas em que algum pedaço do `path` (`siart/...`, `web/SIART/...`) ou alguma
-tag é o identificador ou o nome do sistema escolhido sobem (`isPaginaDoSistema`, sem acento e caixa,
-sublinhado vale espaço). "Sugerir solução" (sempre visível)
-chama `POST .../wiki/sugestoes/resolver/ {texto, paginas}`, que pergunta a `POST /api/ai/query` (a IA da
-Quality responde com a base de conhecimento da wiki) citando os títulos das páginas; volta
-`{sugestao (até 600 caracteres), paginas_consultadas}`. Cliente HTTP em `clientes/ia-da-quality.ts`
-(`IA_DA_QUALITY_URL`, `WIKI_DA_QUALITY_URL`, tetos de 6 s na busca e 30 s na resposta): fora do ar, erro,
-tempo estourado ou o erro que o serviço devolve com 200 (`source_info.source = "Error"`) viram `[]` ou
-`{sugestao: null, motivo}`; a tela diz "A IA da Quality não respondeu agora." Nada disso bloqueia o envio.
-Trilha LGPD só no `resolver/` (o relato inteiro sai para a IA): `entity=page`, `action=export`,
-`metadata.servico="wiki-sugestoes"`, `operacao="resolucao"`, tamanho do texto e ids das páginas, nunca o
-conteúdo. A busca não grava: saem só até 8 termos, e cada pausa na digitação é uma busca.
+**Wiki in the request modal** (W48, source fixed in W49 on 2026-10-23): the wiki is the **Quality
+wiki** (Wiki.js, `https://wiki.qualitysistemas.inf.br`), queried through the **Quality AI** service
+(`https://ia.qualitysistemas.inf.br`, InteligenciaArtificial repository; SIART uses the same service).
+They are NOT Plane pages. While the agent describes the problem, `useSugestoesDaWiki` calls
+`GET /workspaces/:slug/wiki/sugestoes/?q=&project_id=` (module `apps/api-ts/src/modules/wiki-sugestoes/`,
+`intake.create`): the text loses its stop words (`wiki-sugestoes.rules.ts`), becomes an OR of up to 8 terms
+WITH accents (the wiki search distinguishes "emissão" from "emissao"; loose words are joined by AND and a long
+report would find nothing) and goes to the service's `GET /api/wiki/search`. Up to 5 pages come back
+`{id, name, trecho, url, sistema}`: `url` is the public page on the Quality wiki (opens in a new tab),
+`sistema` is the first piece of the `path` (`siart/...`, `Planejar/...`, `web/...`), and the snippet is the `summary`
+or, since it almost always comes back empty, the start of the content (`GET /api/wiki/document/:id`, ~300 characters
+of plain text), or the tags. Pages where some piece of the `path` (`siart/...`, `web/SIART/...`) or some
+tag is the identifier or name of the chosen system rank higher (`isPaginaDoSistema`, ignoring accents and case,
+underscore counts as a space). "Suggest solution" (always visible)
+calls `POST .../wiki/sugestoes/resolver/ {texto, paginas}`, which asks `POST /api/ai/query` (the Quality
+AI answers using the wiki's knowledge base) citing the page titles; it returns
+`{sugestao (up to 600 characters), paginas_consultadas}`. HTTP client in `clientes/ia-da-quality.ts`
+(`IA_DA_QUALITY_URL`, `WIKI_DA_QUALITY_URL`, ceilings of 6 s for search and 30 s for the answer): down, error,
+timeout or the error the service returns with 200 (`source_info.source = "Error"`) become `[]` or
+`{sugestao: null, motivo}`; the screen says "The Quality AI did not respond right now." None of this blocks submission.
+LGPD (Brazilian data protection law) trail only on `resolver/` (the whole report goes out to the AI): `entity=page`, `action=export`,
+`metadata.servico="wiki-sugestoes"`, `operacao="resolucao"`, text length and page ids, never the
+content. Search does not record: only up to 8 terms go out, and each typing pause is a search.
 
-**Relatórios** (`chat.relatorios`): período padrão = últimos 7 dias; filtros entidade, sistema,
-motivo, atendente. Agregação em memória (uma passada), sem `_count` de relação.
+**Reports** (`chat.relatorios`): default period = last 7 days; filters entity, system,
+reason, agent. In-memory aggregation (one pass), no relation `_count`.
 
-**Auditoria**: troca de visibilidade do atendente grava `audit_logs` com
-`entity = "chat_attendant"`, `entity_id = <usuário>`, `action = "update"`.
+**Audit**: changing an agent's visibility writes `audit_logs` with
+`entity = "chat_attendant"`, `entity_id = <user>`, `action = "update"`.
 
-**Configuração do robô** (`PATCH /config/bot/`) passou a exigir `chat.configurar` (era `chat.administrar`): além das
-mensagens, é ali que se liga o encerramento automático do fim do dia.
+**Bot configuration** (`PATCH /config/bot/`) now requires `chat.configurar` (was `chat.administrar`): besides the
+messages, that is where the automatic end-of-day closing is turned on.
 
-## 4. Testes
+## 4. Tests
 
-- chat-backend, sem servidor: `ciclo-de-vida.test.ts`, `zapi-webhook-regras.test.ts`,
+- chat-backend, no server: `ciclo-de-vida.test.ts`, `zapi-webhook-regras.test.ts`,
   `relatorios-atendimento.test.ts`, `migrate-sac-chat.test.ts`.
-- chat-backend, no processo contra o banco (`module.handle`, relógio por argumento):
+- chat-backend, in-process against the database (`module.handle`, clock by argument):
   `ciclo-de-vida.db.test.ts`, `ciclo-de-vida-rotas.db.test.ts`, `zapi-webhook.db.test.ts`,
   `config-ciclo-de-vida.db.test.ts`.
-- e2e contra servidor: `whatsapp`, `audit`, `responsaveis`, `message-actions` (o harness grava
-  `webhook_token` e `postWebhook` manda `Client-Token`; `agent.close` agora leva `entity_id`).
-- api-ts: `tests/unit/chat-chamado.test.ts`; contrato `tests/contract/chamado-do-chat.test.ts`
-  (a API sob teste precisa de `CHAT_INTERNAL_URL=http://localhost:8299`, servido pelo teste).
+- e2e against a server: `whatsapp`, `audit`, `responsaveis`, `message-actions` (the harness writes
+  `webhook_token` and `postWebhook` sends `Client-Token`; `agent.close` now carries `entity_id`).
+- api-ts: `tests/unit/chat-chamado.test.ts`; contract `tests/contract/chamado-do-chat.test.ts`
+  (the API under test needs `CHAT_INTERNAL_URL=http://localhost:8299`, served by the test).
 
-Rode os testes do chat arquivo por arquivo (o mock de `horario-atendimento.test.ts` vaza).
+Run the chat tests file by file (the `horario-atendimento.test.ts` mock leaks).
 
-## 5. Pendências
+## 5. Pending
 
-- Remover o `webhook_token` pela tela (hoje o campo vazio mantém o valor; a API aceita `""`).
-- Legado: o tipo do abandono das conversas do SAC não foi migrado (ficam "Não informado"); a
-  entidade das conversas antigas também não (o SAC guarda o id numérico da entidade).
-- O SAC abria ticket automático para abandono e para encerramento sem chamado; os tickets viraram
-  registro de ligações (W06) e isso não foi reproduzido.
-- `semAvaliacao`/`houveAtendimento` (sessoes.ts) e `salvarResponsavel`/`buscar*` (responsaveis.ts)
-  seguem com verbo em português: arquivos compartilhados com outros workers, renomear num passo só.
+- Remove the `webhook_token` from the screen (today an empty field keeps the value; the API accepts `""`).
+- Legacy: the abandonment type of service desk conversations was not migrated (they stay "Not informed"); the
+  entity of old conversations was not either (the service desk stores the entity's numeric id).
+- The service desk opened an automatic ticket for abandonment and for closing without a ticket; the tickets became
+  call records (W06) and this was not reproduced.
+- `semAvaliacao`/`houveAtendimento` (sessoes.ts) and `salvarResponsavel`/`buscar*` (responsaveis.ts)
+  still use a Portuguese verb: files shared with other workers, rename in a single step.

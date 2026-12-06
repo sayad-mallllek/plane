@@ -47,12 +47,12 @@ type Props = {
   rotuloDoEnvio: string;
   projetos: { value: string; label: string }[];
   inicial?: Partial<FormularioDaSolicitacao>;
-  /** Campos recusados pela API (`errors: [{ path, message }]`). */
+  /** Fields rejected by the API (`errors: [{ path, message }]`). */
   erros?: ErroDoCampo[];
   enviando?: boolean;
-  /** Na avulsa a descrição é obrigatória; pela conversa ela é a transcrição. */
+  /** On the standalone one the description is required; from the conversation it is the transcript. */
   isDescricaoObrigatoria?: boolean;
-  /** Depois de aberta: o modal mostra o número para o atendimento copiar. */
+  /** After opening: the modal shows the number for the agent to copy. */
   confirmacao?: ConfirmacaoDaSolicitacao | null;
   onConfirmar: (pedido: PedidoDeSolicitacao) => void;
   onCancelar: () => void;
@@ -67,10 +67,10 @@ function ErroDoCampoDaTela({ mensagem }: { mensagem?: string }) {
 
 const copyNumero = async (numero: string) => {
   await copyTextToClipboard(numero);
-  setToast({ type: TOAST_TYPE.SUCCESS, title: "Número copiado", message: numero });
+  setToast({ type: TOAST_TYPE.SUCCESS, title: "Number copied", message: numero });
 };
 
-/** A solicitação aberta: o número grande, para copiar e passar ao cliente. */
+/** The opened request: the big number, to copy and give to the customer. */
 function ConfirmacaoDaAbertura(props: {
   confirmacao: ConfirmacaoDaSolicitacao;
   isClienteParado: boolean;
@@ -79,9 +79,9 @@ function ConfirmacaoDaAbertura(props: {
   const { confirmacao, isClienteParado, onFechar } = props;
   return (
     <div className="space-y-4 p-5">
-      <h2 className="text-15 font-semibold text-primary">Solicitação aberta</h2>
+      <h2 className="text-15 font-semibold text-primary">Request opened</h2>
       <div className="rounded-md border border-subtle bg-surface-2 p-4">
-        <p className="text-12 text-secondary">Número para o cliente</p>
+        <p className="text-12 text-secondary">Number for the customer</p>
         <div className="mt-1 flex items-center gap-3">
           <span className="font-mono text-24 font-semibold text-primary select-all">
             {confirmacao.numeroParaOCliente}
@@ -91,7 +91,7 @@ function ConfirmacaoDaAbertura(props: {
             onClick={() => void copyNumero(confirmacao.numeroParaOCliente)}
             className="rounded-md border border-subtle px-2.5 py-1 text-12 text-secondary hover:bg-layer-1"
           >
-            Copiar
+            Copy
           </button>
         </div>
         {confirmacao.numeroNoSistema && (
@@ -103,7 +103,7 @@ function ConfirmacaoDaAbertura(props: {
       </p>
       <div className="flex justify-end">
         <button onClick={onFechar} className="rounded-md bg-accent-primary px-3 py-1.5 text-13 text-on-color">
-          Fechar
+          Close
         </button>
       </div>
     </div>
@@ -111,11 +111,11 @@ function ConfirmacaoDaAbertura(props: {
 }
 
 /**
- * O modal de abrir solicitação: o mesmo pela conversa do chat e pelo botão
- * "Nova solicitação" de quem só abre solicitação, no formato do modal de criar
- * chamado: sistema, módulo e entidade lado a lado, título, complemento em texto
- * rico e "cliente parado" (prioridade urgente).
- * Quem envia é quem abriu o modal (ver `useAcoesDaConversa` e
+ * The open-request modal: the same from the chat conversation and from the
+ * "New request" button for people who only open requests, in the format of the create
+ * ticket modal: system, module and entity side by side, title, details as rich
+ * text and "customer blocked" (urgent priority).
+ * The sender is whoever opened the modal (see `useAcoesDaConversa` and
  * `useSolicitacaoAvulsa`).
  */
 export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Props) {
@@ -145,8 +145,8 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
   });
   const { uploadEditorAsset, duplicateEditorAsset } = useEditorAsset();
 
-  // O editor guarda as funções da primeira renderização: o sistema vem do ref,
-  // sempre o atual (ver imagens-da-solicitacao).
+  // The editor keeps the functions from the first render: the system comes from the ref,
+  // always the current one (see imagens-da-solicitacao).
   const sistemaAtual = useRef(formulario.projectId);
   sistemaAtual.current = formulario.projectId;
   const { uploadImagem, duplicateImagem } = buildImagensDaSolicitacao({
@@ -166,8 +166,8 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
   const erroDe = (path: string) => readErroDoCampoDaSolicitacao(erros, path);
 
   return (
-    // ModalCore abre num portal, fora da barra lateral: um `fixed` montado
-    // dentro dela ficava preso ao painel, encolhido embaixo do botão.
+    // ModalCore opens in a portal, outside the sidebar: a `fixed` mounted
+    // inside it ended up stuck to the panel, squeezed under the button.
     <ModalCore isOpen handleClose={onCancelar} position={EModalPosition.TOP} width={EModalWidth.VXL}>
       {confirmacao ? (
         <ConfirmacaoDaAbertura
@@ -184,37 +184,37 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="min-w-0">
-                <p className={ROTULO}>Sistema</p>
+                <p className={ROTULO}>System</p>
                 <SelectPesquisavel
                   value={formulario.projectId}
                   onChange={(projectId) => change({ projectId, moduloId: "" })}
                   opcoes={projetos}
-                  placeholder="Selecione o sistema"
-                  searchPlaceholder="Buscar sistema"
+                  placeholder="Select the system"
+                  searchPlaceholder="Search system"
                 />
               </div>
               <div className="min-w-0">
-                {/* O "caminho do menu" do legado: em que parte do sistema o problema acontece. */}
-                <p className={ROTULO}>Módulo (menu onde acontece)</p>
+                {/* The legacy "menu path": which part of the system the problem happens in. */}
+                <p className={ROTULO}>Module (menu where it happens)</p>
                 <SelectPesquisavel
                   value={formulario.moduloId}
                   onChange={(moduloId) => change({ moduloId })}
                   opcoes={modulos}
-                  opcaoVazia={{ value: "", label: "Nenhum" }}
-                  placeholder="Escolha o menu"
-                  searchPlaceholder="Buscar módulo"
+                  opcaoVazia={{ value: "", label: "None" }}
+                  placeholder="Choose the menu"
+                  searchPlaceholder="Search module"
                   disabled={!formulario.projectId}
                 />
                 <ErroDoCampoDaTela mensagem={erroDe("module_id")} />
               </div>
               <div className="min-w-0">
-                <p className={ROTULO}>Entidade</p>
+                <p className={ROTULO}>Entity</p>
                 <SelectPesquisavel
                   value={formulario.entidadeId}
                   onChange={(entidadeId) => change({ entidadeId })}
                   opcoes={(entities ?? []).map((e) => ({ value: e.id, label: e.name }))}
-                  placeholder="Selecione a entidade"
-                  searchPlaceholder="Buscar entidade"
+                  placeholder="Select the entity"
+                  searchPlaceholder="Search entity"
                 />
                 <ErroDoCampoDaTela mensagem={erroDe("entity_id")} />
               </div>
@@ -224,8 +224,8 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
               value={formulario.titulo}
               onChange={(e) => change({ titulo: e.target.value })}
               maxLength={250}
-              placeholder="Título"
-              aria-label="Título"
+              placeholder="Title"
+              aria-label="Title"
               className="mt-4 w-full rounded-md border-[0.5px] border-subtle bg-transparent px-3 py-2 text-body-sm-regular text-primary outline-none placeholder:text-placeholder focus:border-accent-strong"
             />
           </div>
@@ -243,8 +243,8 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
               onChange={(_json: object, html: string) => change({ complementoHtml: html })}
               placeholder={
                 isDescricaoObrigatoria
-                  ? "Descrição do problema: o que o cliente fez e a mensagem de erro"
-                  : "Complemento (opcional)"
+                  ? "Problem description: what the customer did and the error message"
+                  : "Details (optional)"
               }
               searchMentionCallback={async (payload) =>
                 await workspaceService.searchEntity(workspaceSlug, { ...payload, project_id: formulario.projectId })
@@ -279,7 +279,7 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
             </button>
             <div className="flex items-center gap-2">
               <Button variant="secondary" size="lg" onClick={onCancelar}>
-                Cancelar
+                Cancel
               </Button>
               <Button
                 variant="primary"
@@ -289,7 +289,7 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
                 loading={enviando}
                 title={pendencia ?? rotuloDoEnvio}
               >
-                {enviando ? "Enviando…" : rotuloDoEnvio}
+                {enviando ? "Sending…" : rotuloDoEnvio}
               </Button>
             </div>
           </div>

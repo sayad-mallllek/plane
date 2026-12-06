@@ -1,9 +1,9 @@
 /**
- * Lista "Backup atrasado" da lateral do painel do mapa: quantos dias faz que o
- * último backup chegou, a gravidade do atraso e o corte da lista.
+ * "Overdue backup" list on the side of the map panel: how many days since the
+ * last backup arrived, the severity of the delay and the list cutoff.
  *
- * Quem diz QUEM está atrasado é a fonte de backups (`fonte.ts`); aqui só se
- * ordena, classifica e corta. Puro.
+ * The backup source (`fonte.ts`) says WHO is overdue; here we only
+ * sort, classify and cut. Pure.
  */
 
 import type { BackupDaEntidade } from "@modules/painel-tv/backups/fonte";
@@ -14,13 +14,13 @@ export type GravidadeDoAtraso = (typeof GRAVIDADES)[number];
 const DIA_MS = 86_400_000;
 const LIMITE_PADRAO = 15;
 
-/** Faixas do atraso, da mais branda para a mais grave. */
+/** Delay bands, from mildest to most severe. */
 const FAIXAS: { ate: number; gravidade: GravidadeDoAtraso }[] = [
   { ate: 3, gravidade: "atencao" },
   { ate: 7, gravidade: "alerta" },
 ];
 
-/** Sem data de envio o atraso é desconhecido, e desconhecido é o pior caso. */
+/** Without a send date the delay is unknown, and unknown is the worst case. */
 export const readGravidade = (dias: number | null): GravidadeDoAtraso =>
   dias === null ? "critico" : (FAIXAS.find((f) => dias <= f.ate)?.gravidade ?? "critico");
 
@@ -38,7 +38,7 @@ export type ItemDoBackup = {
 
 type Opcoes = { agora: Date; limite?: number };
 
-/** Do mais atrasado para o menos; `total` conta a lista inteira, não a fatia. */
+/** From most overdue to least; `total` counts the whole list, not the slice. */
 export function buildBackupsAtrasados(
   atrasados: BackupDaEntidade[],
   { agora, limite = LIMITE_PADRAO }: Opcoes

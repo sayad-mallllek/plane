@@ -1,10 +1,10 @@
-// Sessão do usuário do Plane. O JWT leva `tv` (token version): o valor de
-// `users.token_updated_at` em milissegundos no momento da emissão. Quando o
-// marco do usuário muda (senha trocada ou redefinida, usuário congelado, "sair
-// de todos os lugares"), todo token emitido antes deixa de valer.
+// Plane user session. The JWT carries `tv` (token version): the value of
+// `users.token_updated_at` in milliseconds at the time of issue. When the
+// user's marker changes (password changed or reset, user frozen, "sign out
+// everywhere"), every token issued before stops being valid.
 //
-// A comparação é exata, e não por `iat`: `iat` tem resolução de segundo, e uma
-// revogação no mesmo segundo do login deixaria o token antigo passar.
+// The comparison is exact, not by `iat`: `iat` has second resolution, and a
+// revocation in the same second as the login would let the old token through.
 
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import prisma from "@db";
@@ -28,7 +28,7 @@ export async function signSessionToken(subject: SessionSubject): Promise<string>
     .sign(JWT_SECRET_BYTES);
 }
 
-/** Só a verificação criptográfica; `null` = token ausente, expirado ou adulterado. */
+/** Only the cryptographic verification; `null` = missing, expired or tampered token. */
 export async function readSessionClaims(rawToken: string | null | undefined): Promise<JWTPayload | null> {
   if (!rawToken) return null;
   try {
@@ -39,7 +39,7 @@ export async function readSessionClaims(rawToken: string | null | undefined): Pr
   }
 }
 
-/** Token do cabeçalho Authorization ou, na falta dele, do cookie `plane_auth`. */
+/** Token from the Authorization header or, failing that, from the `plane_auth` cookie. */
 export function readRawSessionToken(headers: Record<string, string | undefined>): string | null {
   const bearer = headers["authorization"];
   if (bearer?.startsWith("Bearer ")) return bearer.slice(7);
@@ -48,8 +48,8 @@ export function readRawSessionToken(headers: Record<string, string | undefined>)
 }
 
 /**
- * O usuário dono de uma sessão ainda válida: token íntegro, usuário ativo e
- * sessão não revogada. `null` em qualquer outro caso.
+ * The owner of a still-valid session: intact token, active user and
+ * non-revoked session. `null` in any other case.
  */
 export async function findSessionUser(rawToken: string | null | undefined) {
   const claims = await readSessionClaims(rawToken);
@@ -60,8 +60,8 @@ export async function findSessionUser(rawToken: string | null | undefined) {
 }
 
 /**
- * Invalida todas as sessões do usuário a partir de agora. Devolve o usuário com
- * o marco novo, para quem quiser emitir em seguida o token da sessão atual.
+ * Invalidates all the user's sessions from now on. Returns the user with
+ * the new marker, for whoever wants to issue the current session's token next.
  */
 export function revokeUserSessions(userId: string, data: Record<string, unknown> = {}) {
   return prisma.user.update({

@@ -1,63 +1,63 @@
 /**
- * Registro citado pela trilha de auditoria: rótulo legível e rota que o abre.
+ * Record cited by the audit trail: readable label and the route that opens it.
  *
- * A trilha guarda só `entity` + `entity_id`. Na tela isso virava "Chamado
- * b9cc59d1" e o administrador não tinha como saber QUAL chamado a pessoa viu
- * ou alterou. Aqui cada tipo diz como se chama e onde mora, num mapa de
- * estratégias: tipo novo entra como mais uma entrada, sem mexer no resto.
+ * The trail stores only `entity` + `entity_id`. On screen that became "Ticket
+ * b9cc59d1" and the administrator had no way to know WHICH ticket the person viewed
+ * or changed. Here each type says what it is called and where it lives, in a map of
+ * strategies: a new type is just one more entry, without touching the rest.
  *
- * A resolução é em LOTE: uma consulta por tipo por página, nunca uma por linha.
+ * Resolution is in BATCHES: one query per type per page, never one per row.
  */
 
 import prisma from "@db";
 
-/** O que a tela precisa para mostrar e abrir o registro citado. */
+/** What the screen needs to show and open the cited record. */
 export type RegistroDaAuditoria = {
   tipo: string;
   id: string;
   rotulo: string;
-  /** Rota no web, ou null quando o tipo não tem tela (ou o registro sumiu). */
+  /** Route in the web app, or null when the type has no screen (or the record is gone). */
   caminho: string | null;
 };
 
-/** O mínimo da linha da trilha para descrever o registro. */
+/** The minimum of the trail row needed to describe the record. */
 export type LinhaDaTrilha = {
   entity: string;
   entityId: string;
-  /** Vem do banco como JSON solto; é lido sempre por `metadadoDe`. */
+  /** Comes from the database as loose JSON; always read through `metadadoDe`. */
   metadata?: unknown;
   changes?: unknown;
 };
 
-/** Leitura tolerante do JSON gravado na trilha. */
+/** Tolerant reading of the JSON stored in the trail. */
 const metadadoDe = (linha: LinhaDaTrilha, campo: string): unknown =>
   (linha.metadata as Record<string, unknown> | null | undefined)?.[campo];
 
 type Carregador = (ids: string[], workspaceId: string) => Promise<Map<string, any>>;
 
 type EstrategiaDeRegistro = {
-  /** Nome do tipo na tela ("Chamado", "Solicitação"). */
+  /** Type name on screen ("Ticket", "Request"). */
   titulo: string;
-  /** Carrega em lote os registros daquele tipo. */
+  /** Loads the records of that type in batches. */
   load: Carregador;
-  /** Identificação legível do registro (o título já vem na frente). */
+  /** Readable identification of the record (the title already comes first). */
   describe: (dado: any, linha: LinhaDaTrilha) => string;
-  /** Rota do web que abre o registro, ou null quando não há tela. */
+  /** Web route that opens the record, or null when there is no screen. */
   caminho: (dado: any, linha: LinhaDaTrilha, slug: string) => string | null;
 };
 
-/** Chave de agrupamento: o mesmo id pode ser de tipos diferentes. */
+/** Grouping key: the same id can belong to different types. */
 export const chaveDoRegistro = (linha: Pick<LinhaDaTrilha, "entity" | "entityId">) =>
   `${linha.entity}:${linha.entityId}`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Só o começo do id: o suficiente para conferir, sem poluir a tabela. */
+/** Only the start of the id: enough to check, without cluttering the table. */
 const curto = (id: string) => id.slice(0, 8);
 
 const joinRotulo = (...partes: (string | null | undefined)[]) => partes.filter(Boolean).join(" ");
 
-/** O rótulo é linha de tabela: título longo vira resumo. */
+/** The label is a table row: a long title becomes a summary. */
 function tituloCurto(texto: unknown, maxLen = 60): string {
   const limpo = String(texto ?? "").trim();
   if (limpo.length <= maxLen) return limpo;
@@ -70,29 +70,29 @@ const entreParenteses = (texto: unknown) => {
 };
 
 /**
- * Carga em lote de um tipo. Falha aqui nunca derruba a listagem: sem o registro
- * a linha continua aparecendo, só sem link.
+ * Batch load of one type. A failure here never breaks the listing: without the record
+ * the row still appears, just without a link.
  */
 function carregaPor<T extends { id: string }>(find: (ids: string[], workspaceId: string) => Promise<T[]>): Carregador {
   return async (ids, workspaceId) => {
     const uuids = ids.filter((id) => UUID.test(id));
     if (uuids.length === 0) return new Map();
     const encontrados = await find(uuids, workspaceId).catch((e) => {
-      console.error("[audit] falha ao resolver registros da trilha:", e);
+      console.error("[audit] failed to resolve trail records:", e);
       return [] as T[];
     });
     return new Map(encontrados.map((registro) => [registro.id, registro]));
   };
 }
 
-/** Tipo sem registro próprio no banco: a linha da trilha já diz tudo. */
+/** Type without its own database record: the trail row already says everything. */
 const semCarga: Carregador = async (ids) => new Map(ids.map((id) => [id, {}]));
 
-/** Identificador de chamado como o usuário lê: "QLT-12". */
+/** Ticket identifier as the user reads it: "QLT-12". */
 const codigoDoChamado = (identifier: unknown, sequenceId: unknown) =>
   `${String(identifier ?? "").trim()}-${sequenceId ?? 0}`.replace(/^-/, "");
 
-/** Número anual do chamado ("34-2026"), quando o gatilho já numerou. */
+/** Annual ticket number ("34-2026"), when the trigger has already numbered it. */
 function numeroAnual(dado: any): string {
   if (!dado?.ticketSequence || !dado?.ticketYear) return "";
   return `(${dado.ticketSequence}-${dado.ticketYear})`;
@@ -102,20 +102,20 @@ const caminhoDoChamado = (slug: string, projectId: unknown, issueId: unknown) =>
   `/${slug}/projects/${projectId}/issues/${issueId}`;
 
 /**
- * A solicitação abre na gaveta da Triagem global, que serve para qualquer
- * situação; a triagem do sistema só abre o que está na lista da aba.
+ * The request opens in the global Triage drawer, which works for any
+ * situation; the system triage only opens what is in the tab list.
  */
 const caminhoDaSolicitacao = (slug: string, projectId: unknown, issueId: unknown) =>
   `/${slug}/global-intake/?projectId=${projectId}&inboxIssueId=${issueId}`;
 
-const MANIFESTACAO: Record<string, string> = { sugestao: "Sugestão", reclamacao: "Reclamação" };
+const MANIFESTACAO: Record<string, string> = { sugestao: "Suggestion", reclamacao: "Complaint" };
 
 const nomeDaPessoa = (dado: any) =>
   `${dado?.firstName ?? ""} ${dado?.lastName ?? ""}`.trim() || dado?.displayName || dado?.email || "";
 
 const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   issue: {
-    titulo: "Chamado",
+    titulo: "Ticket",
     load: carregaPor((ids, workspaceId) =>
       prisma.issue.findMany({
         where: { id: { in: ids }, workspaceId },
@@ -137,7 +137,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   intake: {
-    titulo: "Solicitação",
+    titulo: "Request",
     load: carregaPor((ids, workspaceId) =>
       prisma.issue.findMany({
         where: { id: { in: ids }, workspaceId },
@@ -155,7 +155,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   comment: {
-    titulo: "Comentário",
+    titulo: "Comment",
     load: carregaPor((ids, workspaceId) =>
       prisma.issueComment.findMany({
         where: { id: { in: ids }, workspaceId },
@@ -170,16 +170,16 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
     ),
     describe: (dado) =>
       joinRotulo(
-        "em",
+        "on",
         codigoDoChamado(dado.issue?.project?.identifier, dado.issue?.sequenceId),
         tituloCurto(dado.issue?.name)
       ),
     caminho: (dado, _linha, slug) => caminhoDoChamado(slug, dado.projectId, dado.issueId),
   },
 
-  // Anexo não tem tela própria: quem abre é o chamado ou a visita que o carrega.
+  // An attachment has no screen of its own: whoever opens it is the ticket or visit that carries it.
   attachment: {
-    titulo: "Anexo",
+    titulo: "Attachment",
     load: carregaPor((ids) =>
       prisma.fileAsset.findMany({ where: { id: { in: ids } }, select: { id: true, attributes: true, deletedAt: true } })
     ),
@@ -188,7 +188,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   project: {
-    titulo: "Projeto",
+    titulo: "Project",
     load: carregaPor((ids, workspaceId) =>
       prisma.project.findMany({
         where: { id: { in: ids }, workspaceId },
@@ -200,7 +200,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   workspace: {
-    titulo: "Espaço de trabalho",
+    titulo: "Workspace",
     load: carregaPor((ids) =>
       prisma.workspace.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, deletedAt: true } })
     ),
@@ -209,7 +209,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   entity: {
-    titulo: "Entidade",
+    titulo: "Entity",
     load: carregaPor((ids, workspaceId) =>
       prisma.entity.findMany({
         where: { id: { in: ids }, workspaceId },
@@ -221,7 +221,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   entity_contact: {
-    titulo: "Responsável",
+    titulo: "Contact",
     load: carregaPor((ids, workspaceId) =>
       prisma.entityContact.findMany({
         where: { id: { in: ids }, workspaceId },
@@ -233,7 +233,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   entity_contact_type: {
-    titulo: "Tipo de responsável",
+    titulo: "Contact type",
     load: carregaPor((ids, workspaceId) =>
       prisma.entityContactType.findMany({ where: { id: { in: ids }, workspaceId }, select: { id: true, name: true } })
     ),
@@ -242,7 +242,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   technical_visit: {
-    titulo: "Visita técnica",
+    titulo: "Technical visit",
     load: carregaPor((ids, workspaceId) =>
       prisma.technicalVisit.findMany({
         where: { id: { in: ids }, workspaceId },
@@ -254,7 +254,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   page: {
-    titulo: "Página",
+    titulo: "Page",
     load: carregaPor((ids, workspaceId) =>
       prisma.page.findMany({
         where: { id: { in: ids }, workspaceId },
@@ -276,7 +276,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   cycle: {
-    titulo: "Ciclo",
+    titulo: "Cycle",
     load: carregaPor((ids, workspaceId) =>
       prisma.cycle.findMany({
         where: { id: { in: ids }, workspaceId },
@@ -288,7 +288,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   module: {
-    titulo: "Módulo",
+    titulo: "Module",
     load: carregaPor((ids, workspaceId) =>
       prisma.module.findMany({
         where: { id: { in: ids }, workspaceId },
@@ -300,7 +300,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   curriculo: {
-    titulo: "Currículo",
+    titulo: "Résumé",
     load: carregaPor((ids, workspaceId) =>
       prisma.curriculo.findMany({
         where: { id: { in: ids }, workspaceId },
@@ -312,7 +312,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   ouvidoria: {
-    titulo: "Ouvidoria",
+    titulo: "Ombudsman",
     load: carregaPor((ids, workspaceId) =>
       prisma.ouvidoria.findMany({
         where: { id: { in: ids }, workspaceId },
@@ -320,25 +320,25 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
       })
     ),
     describe: (dado) =>
-      joinRotulo(MANIFESTACAO[String(dado.kind)] ?? "Manifestação", "de", tituloCurto(dado.name), dado.protocol ?? ""),
+      joinRotulo(MANIFESTACAO[String(dado.kind)] ?? "Submission", "from", tituloCurto(dado.name), dado.protocol ?? ""),
     caminho: (_dado, _linha, slug) => `/${slug}/ouvidoria`,
   },
 
   panel_key: {
-    titulo: "Chave de painel",
+    titulo: "Panel key",
     load: carregaPor((ids, workspaceId) =>
       prisma.painelChave.findMany({
         where: { id: { in: ids }, workspaceId },
         select: { id: true, name: true, lastFour: true },
       })
     ),
-    describe: (dado) => joinRotulo(tituloCurto(dado.name), entreParenteses(`final ${dado.lastFour}`)),
+    describe: (dado) => joinRotulo(tituloCurto(dado.name), entreParenteses(`ending ${dado.lastFour}`)),
     caminho: (_dado, _linha, slug) => `/${slug}/settings/paineis-tv`,
   },
 
-  // Membro e usuário são a mesma pessoa; o que muda é o contexto do evento.
+  // Member and user are the same person; what changes is the event context.
   member: {
-    titulo: "Membro",
+    titulo: "Member",
     load: carregaPor((ids) =>
       prisma.user.findMany({
         where: { id: { in: ids } },
@@ -350,7 +350,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   user: {
-    titulo: "Usuário",
+    titulo: "User",
     load: carregaPor((ids) =>
       prisma.user.findMany({
         where: { id: { in: ids } },
@@ -361,9 +361,9 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
     caminho: (_dado, _linha, slug) => `/${slug}/settings/members`,
   },
 
-  // As conversas vivem no banco do chat; o protocolo guardado na trilha é o que abre a tela.
+  // Conversations live in the chat database; the protocol stored in the trail is what opens the screen.
   chat_session: {
-    titulo: "Atendimento",
+    titulo: "Conversation",
     load: semCarga,
     describe: (_dado, linha) => String(metadadoDe(linha, "protocolo") ?? ""),
     caminho: (_dado, linha, slug) => {
@@ -374,7 +374,7 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   chat_attendant: {
-    titulo: "Atendente",
+    titulo: "Agent",
     load: carregaPor((ids) =>
       prisma.user.findMany({
         where: { id: { in: ids } },
@@ -386,28 +386,28 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
   },
 
   chat_disparo: {
-    titulo: "Disparo de mensagens",
+    titulo: "Bulk messaging",
     load: semCarga,
     describe: (_dado, linha) => tituloCurto(metadadoDe(linha, "titulo") ?? metadadoDe(linha, "nome") ?? ""),
     caminho: (_dado, _linha, slug) => `/${slug}/chat/disparo`,
   },
 
   report: {
-    titulo: "Relatório",
+    titulo: "Report",
     load: semCarga,
     describe: (_dado, linha) => tituloCurto(metadadoDe(linha, "relatorio") ?? metadadoDe(linha, "nome") ?? ""),
     caminho: (_dado, _linha, slug) => `/${slug}/reports`,
   },
 
   audit_log: {
-    titulo: "Trilha de auditoria",
+    titulo: "Audit trail",
     load: semCarga,
     describe: () => "",
     caminho: (_dado, _linha, slug) => `/${slug}/settings/auditoria`,
   },
 };
 
-/** Tipo que a trilha ainda não conhece: legível, mas sem prometer uma tela. */
+/** Type the trail does not know yet: readable, but without promising a screen. */
 const estrategiaDesconhecida = (tipo: string): EstrategiaDeRegistro => ({
   titulo: tipo,
   load: semCarga,
@@ -417,7 +417,7 @@ const estrategiaDesconhecida = (tipo: string): EstrategiaDeRegistro => ({
 
 const estrategiaDe = (tipo: string) => ESTRATEGIAS[tipo] ?? estrategiaDesconhecida(tipo);
 
-/** Campos onde costuma sobrar o nome do que foi apagado. */
+/** Fields where the name of what was deleted usually remains. */
 const NOMES_GUARDADOS = ["name", "nome", "titulo", "title", "display_name", "assunto", "protocolo"];
 
 function nomeGuardado(linha: LinhaDaTrilha): string {
@@ -432,8 +432,8 @@ function nomeGuardado(linha: LinhaDaTrilha): string {
 }
 
 /**
- * Descreve o registro citado por uma linha da trilha. Pura: recebe o registro
- * já carregado (ou null, quando ele não existe mais).
+ * Describes the record cited by a trail row. Pure: receives the record
+ * already loaded (or null, when it no longer exists).
  */
 export function describeRegistro(linha: LinhaDaTrilha, dado: unknown, slug: string): RegistroDaAuditoria {
   const estrategia = estrategiaDe(linha.entity);
@@ -442,20 +442,20 @@ export function describeRegistro(linha: LinhaDaTrilha, dado: unknown, slug: stri
   if (!dado) {
     return {
       ...base,
-      rotulo: `${joinRotulo(estrategia.titulo, nomeGuardado(linha) || curto(linha.entityId))} (removido)`,
+      rotulo: `${joinRotulo(estrategia.titulo, nomeGuardado(linha) || curto(linha.entityId))} (removed)`,
       caminho: null,
     };
   }
 
   const rotulo = joinRotulo(estrategia.titulo, estrategia.describe(dado, linha));
-  if ((dado as any).deletedAt) return { ...base, rotulo: `${rotulo} (removido)`, caminho: null };
+  if ((dado as any).deletedAt) return { ...base, rotulo: `${rotulo} (removed)`, caminho: null };
 
   return { ...base, rotulo, caminho: estrategia.caminho(dado, linha, slug) };
 }
 
 /**
- * Resolve o registro de cada linha da página, em lote: uma consulta por TIPO,
- * nunca uma por linha. A chave do resultado é `chaveDoRegistro`.
+ * Resolves the record of each page row, in batches: one query per TYPE,
+ * never one per row. The result key is `chaveDoRegistro`.
  */
 export async function resolveRegistrosDaTrilha(
   linhas: LinhaDaTrilha[],

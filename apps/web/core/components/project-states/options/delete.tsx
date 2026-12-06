@@ -35,7 +35,7 @@ export const StateDelete = observer(function StateDelete(props: TStateDelete) {
   const [isDelete, setIsDelete] = useState(false);
   // derived values
   const isDeleteDisabled = state.default ? true : totalStates === 1 ? true : false;
-  // Excluir etapa tem ação própria (`state.delete`), separada de editar etapas.
+  // Deleting a stage has its own action (`state.delete`), separate from editing stages.
   const canDeleteState = canDoInProject("state.delete");
 
   const handleDeleteState = async () => {
@@ -51,15 +51,15 @@ export const StateDelete = observer(function StateDelete(props: TStateDelete) {
       if (errorStatus.status === 400) {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
+          title: "Error!",
           message:
-            "Este estado contém alguns chamados; mova-os para outro estado para poder excluí-lo.",
+            "This state contains some tickets; move them to another state to be able to delete it.",
         });
       } else {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: "Não foi possível excluir o estado. Tente novamente.",
+          title: "Error!",
+          message: "Could not delete the state. Please try again.",
         });
       }
       setIsDelete(false);
@@ -75,11 +75,11 @@ export const StateDelete = observer(function StateDelete(props: TStateDelete) {
         handleSubmit={handleDeleteState}
         isSubmitting={isDelete}
         isOpen={isDeleteModal}
-        title="Excluir estado"
+        title="Delete state"
         content={
           <>
-            Tem certeza de que deseja excluir o estado <span className="font-medium text-primary">{state?.name}</span>?
-            Todos os dados relacionados ao estado serão removidos definitivamente. Esta ação não pode ser desfeita.
+            Are you sure you want to delete the state <span className="font-medium text-primary">{state?.name}</span>?
+            All data related to the state will be permanently removed. This action cannot be undone.
           </>
         }
       />
@@ -95,7 +95,7 @@ export const StateDelete = observer(function StateDelete(props: TStateDelete) {
       >
         <Tooltip
           tooltipContent={
-            state.default ? "Não é possível excluir o estado padrão." : totalStates === 1 ? `Cannot have an empty group.` : ``
+            state.default ? "The default state cannot be deleted." : totalStates === 1 ? `Cannot have an empty group.` : ``
           }
           isMobile={isMobile}
           disabled={!isDeleteDisabled}

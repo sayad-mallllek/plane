@@ -2,8 +2,8 @@ import { API_BASE_URL } from "@plane/constants";
 import { APIService } from "@/services/api.service";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Serviço de funções configuráveis (workflow roles) — mapeia o módulo `roles`
-// do backend (apps/api-ts/src/modules/roles). Admin-only.
+// Configurable roles service (workflow roles) — maps the `roles` module
+// of the backend (apps/api-ts/src/modules/roles). Admin-only.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type TRoleTransition = {
@@ -23,21 +23,21 @@ export type TWorkflowRole = {
   is_system: boolean;
   permissions: string[];
   workspace_id: string;
-  /** Única regra por papel que existe no produto: quem participa do projeto vê tudo. */
+  /** The only rule per role that exists in the product: whoever takes part in the project sees everything. */
   transitions: TRoleTransition[];
 };
 
-/** Uma ação do catálogo do backend (`GET /roles/actions/`), já com rótulo pt-BR. */
+/** An action from the backend catalog (`GET /roles/actions/`), already with its label. */
 export type TRoleAction = {
   key: string;
   label: string;
-  /** Explicação curta mostrada abaixo do rótulo; nula na maioria das ações. */
+  /** Short explanation shown below the label; null for most actions. */
   description?: string | null;
   group: string;
   scope: "project" | "workspace";
 };
 
-/** O que quem está logado pode no espaço: função + exceções por pessoa. */
+/** What the logged-in person can do in the workspace: role + per-person exceptions. */
 export type TMyActions = {
   role: { id: string | null; key: string; level: number };
   permissions: string[];
@@ -45,7 +45,7 @@ export type TMyActions = {
   revoked: string[];
 };
 
-/** Exceções por pessoa sobre a função (`/roles/members/`). */
+/** Per-person exceptions on top of the role (`/roles/members/`). */
 export type TMemberOverrides = {
   member_id: string;
   display_name: string;

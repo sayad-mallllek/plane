@@ -16,9 +16,9 @@ import { useAtendenteApi } from "@/components/chat/atendente/use-atendente";
 import type { ChatSession } from "@/services/chat.service";
 
 /**
- * Pausar o alerta de cliente sem resposta desta conversa (o cliente avisou que
- * ia verificar algo). Volta sozinho em 40 minutos. Legado:
- * `popChatAt_pausar_alerta_semresp.php`. O botão é do `CabecalhoDaConversa`.
+ * Pause the unanswered-customer alert for this conversation (the customer said
+ * they would check something). Comes back on its own after 40 minutes. Legacy:
+ * `popChatAt_pausar_alerta_semresp.php`. The button belongs to `CabecalhoDaConversa`.
  */
 export function useAlertaSemResposta({
   sessao,
@@ -42,8 +42,8 @@ export function useAlertaSemResposta({
     } catch (e) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Não foi possível",
-        message: (e as { detail?: string })?.detail ?? "Tente de novo.",
+        title: "Not possible",
+        message: (e as { detail?: string })?.detail ?? "Try again.",
       });
     } finally {
       setEnviando(false);
@@ -53,15 +53,15 @@ export function useAlertaSemResposta({
   return { pausado, enviando, changeAlerta: () => void change() };
 }
 
-/** Mensagem do tipo `chave`: o código em destaque e um botão de copiar. */
+/** Message of type `chave`: the highlighted code and a copy button. */
 export function MensagemDaChave({ chave }: { chave: string }) {
   const copy = async () => {
     await navigator.clipboard.writeText(chave).catch(() => undefined);
-    setToast({ type: TOAST_TYPE.SUCCESS, title: "Chave copiada", message: chave });
+    setToast({ type: TOAST_TYPE.SUCCESS, title: "Key copied", message: chave });
   };
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-11 opacity-80">Chave de acesso remoto</span>
+      <span className="text-11 opacity-80">Remote access key</span>
       <span className="flex items-center gap-2">
         <span className="font-mono text-sm font-semibold break-all">{chave}</span>
         <button

@@ -127,7 +127,7 @@ const InviteMemberInput = observer(function InviteMemberInput(props: InviteMembe
             rules={{
               pattern: {
                 value: emailRegex,
-                message: "E-mail inválido",
+                message: "Invalid email",
               },
             }}
             render={({field: {value, onChange, ref}}) => (
@@ -276,15 +276,15 @@ export const InviteTeamStep = observer(function InviteTeamStep(props: Props) {
       .then(async () => {
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Sucesso!",
-          message: "Convites enviados com sucesso.",
+          title: "Success!",
+          message: "Invitations sent successfully.",
         });
         await nextStep();
       })
       .catch((err) => {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
+          title: "Error!",
           message: err?.error,
         });
       });
@@ -318,13 +318,13 @@ export const InviteTeamStep = observer(function InviteTeamStep(props: Props) {
       }}
     >
       <CommonOnboardingHeader
-        title="Convide seus colegas de equipe"
-        description="Work in plane happens best with your team. Invite them now to use Avião to its potential."
+        title="Invite your teammates"
+        description="Work in Avião happens best with your team. Invite them now to use Avião to its potential."
       />
       <div className="w-full py-4 text-13">
         <div className="group relative mx-8 grid grid-cols-10 gap-4 py-2">
           <div className="col-span-6 px-1 text-13 font-medium text-secondary">E-mail</div>
-          <div className="col-span-4 px-1 text-13 font-medium text-secondary">Função</div>
+          <div className="col-span-4 px-1 text-13 font-medium text-secondary">Role</div>
         </div>
         <div className="mb-3 space-y-3 sm:space-y-4">
           {fields.map((field, index) => (
@@ -353,7 +353,7 @@ export const InviteTeamStep = observer(function InviteTeamStep(props: Props) {
             className="h-4 w-4"
             strokeWidth={2}
           />
-          Adicionar outro
+          Add another
         </button>
       </div>
       <div className="mx-auto flex w-full flex-col items-center justify-center gap-4 px-8 sm:px-2">
@@ -370,7 +370,7 @@ export const InviteTeamStep = observer(function InviteTeamStep(props: Props) {
               width="20px"
             />
           ) : (
-            "Continuar"
+            "Continue"
           )}
         </Button>
         <Button

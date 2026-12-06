@@ -1,14 +1,14 @@
 import prisma from "@db";
 
-// Protocolo do atendimento: AAAAMMDD-####, sequencial por DIA e único no banco
-// inteiro. É global de propósito: `chat_sessions.protocol` é único e a
-// transcrição abre por `/sessions/by-protocol/:protocol/`, sem espaço. Um
-// contador por espaço fazia dois espaços no mesmo dia colidirem.
+// Conversation protocol: YYYYMMDD-####, sequential per DAY and unique across the whole
+// database. It is global on purpose: `chat_sessions.protocol` is unique and the
+// transcript opens by `/sessions/by-protocol/:protocol/`, without a workspace. A
+// per-workspace counter made two workspaces collide on the same day.
 //
-// Uma linha só por dia (`workspace_id` = GLOBAL) e o `INSERT ... ON CONFLICT`
-// trava a linha, então aberturas simultâneas nunca repetem número. O MAX dos
-// protocolos já gravados no dia só pesa na primeira abertura: é o que evita
-// colidir com os números que os contadores antigos, por espaço, já deram hoje.
+// One row per day (`workspace_id` = GLOBAL) and the `INSERT ... ON CONFLICT`
+// locks the row, so simultaneous openings never repeat a number. The MAX of the
+// protocols already saved that day only matters on the first opening: it avoids
+// colliding with the numbers the old per-workspace counters already gave today.
 const GLOBAL = "__global__";
 
 export async function nextProtocol(): Promise<string> {

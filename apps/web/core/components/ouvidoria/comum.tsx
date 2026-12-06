@@ -50,17 +50,17 @@ export function Paginacao({ pagina, hasPrev, hasNext, onChange }: TPaginacaoProp
     <div className="flex items-center justify-end gap-2 pt-2 text-12 text-secondary">
       <button
         type="button"
-        aria-label="Página anterior"
+        aria-label="Previous page"
         disabled={!hasPrev}
         onClick={() => onChange(Math.max(0, pagina - 1))}
         className="rounded border border-subtle p-1 disabled:opacity-40"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
-      <span>Página {pagina + 1}</span>
+      <span>Page {pagina + 1}</span>
       <button
         type="button"
-        aria-label="Próxima página"
+        aria-label="Next page"
         disabled={!hasNext}
         onClick={() => onChange(pagina + 1)}
         className="rounded border border-subtle p-1 disabled:opacity-40"

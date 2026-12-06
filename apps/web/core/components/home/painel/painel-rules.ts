@@ -5,8 +5,8 @@
  */
 
 /**
- * Regras puras do painel da home: grupos de prazo, prazo e tempo relativos e
- * texto dos eventos. Métricas do mês e resumo dos sistemas vêm prontos da API. Tudo em pt-BR e no fuso de quem olha.
+ * Pure rules of the home panel: due-date groups, relative due dates and times, and
+ * event text. Monthly metrics and the systems summary come ready from the API. All in en-US and in the time zone of the viewer.
  */
 import { differenceInCalendarDays, endOfWeek } from "date-fns";
 import type {
@@ -18,9 +18,9 @@ import type {
 } from "@/services/home-painel.service";
 
 export const PERIODOS_DO_PAINEL: { valor: TPeriodoDoPainel; rotulo: string }[] = [
-  { valor: "semana", rotulo: "Semana" },
-  { valor: "mes", rotulo: "Mês" },
-  { valor: "trimestre", rotulo: "Trimestre" },
+  { valor: "semana", rotulo: "Week" },
+  { valor: "mes", rotulo: "Month" },
+  { valor: "trimestre", rotulo: "Quarter" },
 ];
 
 export type TChaveDoPrazo = "hoje" | "amanha" | "esta_semana" | "depois" | "atrasados";
@@ -30,22 +30,22 @@ export type TGrupoDePrazo = { chave: TChaveDoPrazo; rotulo: string; tarefas: TTa
 type TRegraDoPrazo = { chave: TChaveDoPrazo; rotulo: string; isDoGrupo: (prazo: Date, agora: Date) => boolean };
 
 /**
- * Avaliadas nesta ordem, a primeira que casa leva a tarefa. "Atrasados" vem
- * primeiro porque o que venceu hoje mais cedo já não é "Hoje".
+ * Evaluated in this order, the first that matches takes the task. "Overdue" comes
+ * first because what was due earlier today is no longer "Today".
  */
 const REGRAS_DO_PRAZO: TRegraDoPrazo[] = [
-  { chave: "atrasados", rotulo: "Atrasados", isDoGrupo: (prazo, agora) => prazo < agora },
-  { chave: "hoje", rotulo: "Hoje", isDoGrupo: (prazo, agora) => differenceInCalendarDays(prazo, agora) === 0 },
-  { chave: "amanha", rotulo: "Amanhã", isDoGrupo: (prazo, agora) => differenceInCalendarDays(prazo, agora) === 1 },
+  { chave: "atrasados", rotulo: "Overdue", isDoGrupo: (prazo, agora) => prazo < agora },
+  { chave: "hoje", rotulo: "Today", isDoGrupo: (prazo, agora) => differenceInCalendarDays(prazo, agora) === 0 },
+  { chave: "amanha", rotulo: "Tomorrow", isDoGrupo: (prazo, agora) => differenceInCalendarDays(prazo, agora) === 1 },
   {
     chave: "esta_semana",
-    rotulo: "Esta semana",
+    rotulo: "This week",
     isDoGrupo: (prazo, agora) => prazo <= endOfWeek(agora, { weekStartsOn: 1 }),
   },
-  { chave: "depois", rotulo: "Depois", isDoGrupo: () => true },
+  { chave: "depois", rotulo: "Later", isDoGrupo: () => true },
 ];
 
-/** Ordem em que os grupos aparecem na tela. */
+/** Order in which the groups appear on screen. */
 const ORDEM_DOS_GRUPOS: TChaveDoPrazo[] = ["hoje", "amanha", "esta_semana", "depois", "atrasados"];
 
 const readRegraDoPrazo = (prazo: Date, agora: Date) =>
@@ -63,10 +63,10 @@ export function groupTarefasPorPrazo(tarefas: TTarefaDaHome[], agora: Date): TGr
   return ORDEM_DOS_GRUPOS.flatMap((chave) => porChave.get(chave) ?? []);
 }
 
-const RELATIVO_CURTO = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
-const RELATIVO_NUMERICO = new Intl.RelativeTimeFormat("pt-BR", { numeric: "always" });
+const RELATIVO_CURTO = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
+const RELATIVO_NUMERICO = new Intl.RelativeTimeFormat("en-US", { numeric: "always" });
 
-/** "hoje", "amanhã" e "ontem" por extenso; o resto em número ("em 5 dias", "há 2 dias"). */
+/** "today", "tomorrow" and "yesterday" spelled out; the rest as a number ("in 5 days", "2 days ago"). */
 const formatDias = (dias: number) =>
   Math.abs(dias) <= 1 ? RELATIVO_CURTO.format(dias, "day") : RELATIVO_NUMERICO.format(dias, "day");
 
@@ -77,7 +77,7 @@ const MINUTO_MS = 60_000;
 const HORA_MS = 60 * MINUTO_MS;
 const DIA_MS = 24 * HORA_MS;
 
-const DATA_CURTA = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" });
+const DATA_CURTA = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short" });
 
 type TRegraDoTempo = {
   isDaFaixa: (instante: Date, agora: Date) => boolean;
@@ -86,9 +86,9 @@ type TRegraDoTempo = {
 
 const decorrido = (instante: Date, agora: Date) => agora.getTime() - instante.getTime();
 
-/** Primeira faixa que casa decide o texto. */
+/** The first matching band decides the text. */
 const REGRAS_DO_TEMPO: TRegraDoTempo[] = [
-  { isDaFaixa: (i, a) => decorrido(i, a) < MINUTO_MS, format: () => "agora mesmo" },
+  { isDaFaixa: (i, a) => decorrido(i, a) < MINUTO_MS, format: () => "just now" },
   {
     isDaFaixa: (i, a) => decorrido(i, a) < HORA_MS,
     format: (i, a) => RELATIVO_NUMERICO.format(-Math.floor(decorrido(i, a) / MINUTO_MS), "minute"),
@@ -110,19 +110,19 @@ export function formatTempoRelativo(instante: string, agora: Date): string {
   return regra.format(quando, agora);
 }
 
-/** O número anual; sem ele, o identificador do sistema com o sequencial. */
+/** The annual number; without it, the system identifier with the sequence number. */
 export const readReferenciaDoChamado = (chamado: TChamadoDoPainel) =>
   chamado.numero ?? `${chamado.project_identifier}-${chamado.sequence_id}`;
 
 export type TTextoDoEvento = { acao: string; referencia: string; complemento: string | null };
 
-/** O verbo de cada tipo de evento; o chamado entra depois, como link. */
+/** The verb for each event type; the ticket comes after, as a link. */
 const TEXTO_POR_TIPO: Record<TTipoDeEvento, { acao: string; complemento: (e: TEventoDaHome) => string | null }> = {
-  abertura: { acao: "Abriu o chamado", complemento: () => null },
-  etapa: { acao: "Moveu o chamado", complemento: (e) => (e.etapa ? `para ${e.etapa}` : null) },
-  conclusao: { acao: "Concluiu o chamado", complemento: () => null },
-  comentario: { acao: "Comentou no chamado", complemento: () => null },
-  solicitacao_atendida: { acao: "Atendeu a solicitação do chamado", complemento: () => null },
+  abertura: { acao: "Opened the ticket", complemento: () => null },
+  etapa: { acao: "Moved the ticket", complemento: (e) => (e.etapa ? `to ${e.etapa}` : null) },
+  conclusao: { acao: "Completed the ticket", complemento: () => null },
+  comentario: { acao: "Commented on the ticket", complemento: () => null },
+  solicitacao_atendida: { acao: "Handled the request for the ticket", complemento: () => null },
 };
 
 export function buildTextoDoEvento(evento: TEventoDaHome): TTextoDoEvento {
@@ -139,23 +139,23 @@ export const readTextoDoEvento = (evento: TEventoDaHome) => {
   return [acao, referencia, complemento].filter(Boolean).join(" ");
 };
 
-/** Marcador de valor ausente no cartão de números. */
+/** Marker for a missing value in the numbers card. */
 export const SEM_VALOR = "–";
 
-/** "2026-09-07" → "07/09". A data já vem no dia do escritório; não passa por `Date`. */
+/** "2026-09-07" → "07/09". The date already comes in the office day; it does not go through `Date`. */
 export const formatDiaDoEixo = (data: string) => {
   const [, mes, dia] = data.split("-");
   return `${dia}/${mes}`;
 };
 
-const DATA_LONGA = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+const DATA_LONGA = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric" });
 
-/** "12 de março de 2024". */
+/** "March 12, 2024". */
 export const formatDataLonga = (instante: string) => DATA_LONGA.format(new Date(instante));
 
 type TEventoEmTempoReal = { entity: string; actor?: string | null };
 
-/** Quais eventos do canal em tempo real mexem no painel de quem está olhando. */
+/** Which real-time channel events affect the panel of the person looking. */
 const EVENTOS_DO_PAINEL: Record<string, (evento: TEventoEmTempoReal, userId: string) => boolean> = {
   issue: () => true,
   comment: (evento, userId) => evento.actor === userId,
@@ -168,31 +168,31 @@ type TResumoDoDia = { meus_atrasados: number; meus_vencem_hoje: number; meus_abe
 
 const plural = (n: number, singular: string, varios: string) => `${n} ${n === 1 ? singular : varios}`;
 
-/** A primeira situação que existe vira a frase: atraso, depois o que vence hoje, depois o total. */
+/** The first situation that applies becomes the sentence: overdue, then what is due today, then the total. */
 const FRASES_DO_DIA: { isDoCaso: (r: TResumoDoDia) => boolean; frase: (r: TResumoDoDia) => string }[] = [
   {
     isDoCaso: (r) => r.meus_atrasados > 0,
-    frase: (r) => plural(r.meus_atrasados, "chamado passou do prazo", "chamados passaram do prazo"),
+    frase: (r) => plural(r.meus_atrasados, "ticket is overdue", "tickets are overdue"),
   },
   {
     isDoCaso: (r) => r.meus_vencem_hoje > 0,
-    frase: (r) => plural(r.meus_vencem_hoje, "chamado vence hoje", "chamados vencem hoje"),
+    frase: (r) => plural(r.meus_vencem_hoje, "ticket due today", "tickets due today"),
   },
   {
     isDoCaso: (r) => r.meus_abertos > 0,
-    frase: (r) => plural(r.meus_abertos, "chamado aberto com você", "chamados abertos com você"),
+    frase: (r) => plural(r.meus_abertos, "open ticket assigned to you", "open tickets assigned to you"),
   },
-  { isDoCaso: () => true, frase: () => "Nenhum chamado aberto com você" },
+  { isDoCaso: () => true, frase: () => "No open tickets assigned to you" },
 ];
 
-/** Uma linha de contexto ao lado da data, na saudação do topo. */
+/** A line of context next to the date, in the greeting at the top. */
 export const buildResumoDoDia = (resumo: TResumoDoDia | undefined) =>
   resumo && FRASES_DO_DIA.find((caso) => caso.isDoCaso(resumo))?.frase(resumo);
 
-/** "2026-09-07" → "segunda-feira, 7 de setembro", para o tooltip. */
+/** "2026-09-07" → "Monday, September 7", for the tooltip. */
 export const formatDiaPorExtenso = (data: string) => {
   const [ano, mes, dia] = data.split("-").map(Number);
-  return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", day: "numeric", month: "long" }).format(
     new Date(ano, mes - 1, dia)
   );
 };

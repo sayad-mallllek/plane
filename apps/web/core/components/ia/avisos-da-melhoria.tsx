@@ -1,14 +1,14 @@
 /**
- * As suspeitas da guarda do servidor sobre a proposta da IA.
+ * The server guard's suspicions about the AI proposal.
  *
- * Ficam **junto do botão de aplicar**, e não no alto da janela, porque é ali que
- * a decisão acontece: "a IA pode ter perdido 4.2.1" só serve a quem está com o
- * dedo no botão. O trecho suspeito aparece inteiro — aviso genérico ("verifique
- * o texto") não ajuda ninguém a decidir.
+ * They sit **next to the apply button**, not at the top of the window, because that is where
+ * the decision happens: "the AI may have dropped 4.2.1" only helps whoever has their
+ * finger on the button. The suspect passage appears in full — a generic warning ("check
+ * the text") helps nobody decide.
  *
- * Elas informam e nada mais: a proposta chega inteira, a guarda não veta, e o
- * autor pode aplicar mesmo com aviso na tela. Sem suspeita nenhuma — provedor
- * externo que não sabe dizer, ou nada suspeito — o bloco não existe.
+ * They inform and nothing more: the proposal arrives whole, the guard does not veto, and the
+ * author can apply even with a warning on screen. No suspicion at all — an
+ * external provider that cannot say, or nothing suspicious — and the block does not exist.
  */
 import { TriangleAlert } from "lucide-react";
 // plane imports
@@ -27,8 +27,8 @@ type TLinha = {
 };
 
 const LINHAS: TLinha[] = [
-  { chave: "perdidos", rotulo: "A IA pode ter perdido:" },
-  { chave: "inventados", rotulo: "A IA pode ter inventado:" },
+  { chave: "perdidos", rotulo: "The AI may have dropped:" },
+  { chave: "inventados", rotulo: "The AI may have invented:" },
 ];
 
 export const AvisosDaMelhoria = (props: TAvisosDaMelhoriaProps) => {
@@ -58,7 +58,7 @@ export const AvisosDaMelhoria = (props: TAvisosDaMelhoriaProps) => {
             ))}
           </p>
         ))}
-        <p className="text-11 text-tertiary">Confira antes de aplicar. Nada foi bloqueado — a decisão é sua.</p>
+        <p className="text-11 text-tertiary">Check before applying. Nothing was blocked — the decision is yours.</p>
       </div>
     </div>
   );

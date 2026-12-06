@@ -14,7 +14,7 @@ import { paginate } from "@utils/pagination";
 import { getWorkspaceOrFail, requireWorkspaceMember } from "@utils/workspace";
 import { EProjectAction, requireWorkspaceAction } from "@utils/permission-checks";
 
-const NAME_REQUIRED = "O nome é obrigatório.";
+const NAME_REQUIRED = "The name is required.";
 
 function buildListWhere(workspaceId: string, query: Record<string, string | undefined>) {
   const where: any = { workspaceId, deletedAt: null };
@@ -23,7 +23,7 @@ function buildListWhere(workspaceId: string, query: Record<string, string | unde
   return where;
 }
 
-// Campos que a trilha registra com o valor. Dado de órgão público, não pessoal.
+// Fields the audit trail records with their value. Public-body data, not personal.
 const AUDITED_FIELDS = [
   "name",
   "entityType",
@@ -88,12 +88,12 @@ export const entityModule = new Elysia({ prefix: "/workspaces/:slug" })
     const data = readEntityData((body as any) ?? {});
     if (!data.name) throw createFieldError("name", NAME_REQUIRED);
     await requireValidEntityData(ws.id, data, { id: null, relatedEntityId: null, usesThirdPartyCnpj: false });
-    // Nome de entidade é único por workspace (não há índice único no banco, então
-    // a checagem é explícita; o P2002 abaixo cobre corrida caso um índice seja criado).
+    // Entity name is unique per workspace (there is no unique index in the database, so
+    // the check is explicit; the P2002 below covers a race in case an index is created).
     const duplicate = await findDuplicate(ws.id, data.name as string);
     if (duplicate) {
       set.status = 409;
-      return { detail: "Já existe uma entidade com este nome.", id: duplicate.id };
+      return { detail: "An entity with this name already exists.", id: duplicate.id };
     }
     try {
       const entity = await prisma.entity.create({
@@ -107,7 +107,7 @@ export const entityModule = new Elysia({ prefix: "/workspaces/:slug" })
       if (e?.code !== "P2002") throw e;
       set.status = 409;
       return {
-        detail: "Já existe uma entidade com este nome.",
+        detail: "An entity with this name already exists.",
         id: (await findDuplicate(ws.id, data.name as string))?.id,
       };
     }
@@ -123,7 +123,7 @@ export const entityModule = new Elysia({ prefix: "/workspaces/:slug" })
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.ENTITY_MANAGE);
     const current = await prisma.entity.findFirst({ where: { id: entity_id, workspaceId: ws.id, deletedAt: null } });
-    if (!current) throw { status: 404, message: "Entidade não encontrada." };
+    if (!current) throw { status: 404, message: "Entity not found." };
     const data = readEntityData((body as any) ?? {});
     if (data.name === null) throw createFieldError("name", NAME_REQUIRED);
     await requireValidEntityData(ws.id, data, current);
@@ -144,12 +144,12 @@ export const entityModule = new Elysia({ prefix: "/workspaces/:slug" })
   .delete("/entities/:entity_id/", async ({ params: { slug, entity_id }, user, set, headers }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.ENTITY_MANAGE);
-    // Filtra pelo espaço: sem isso, o id de uma entidade de outro espaço também era apagado.
+    // Filters by workspace: without it, the id of an entity from another workspace was also deleted.
     const removed = await prisma.entity.updateMany({
       where: { id: entity_id, workspaceId: ws.id, deletedAt: null },
       data: { deletedAt: new Date() },
     });
-    if (removed.count === 0) throw { status: 404, message: "Entidade não encontrada." };
+    if (removed.count === 0) throw { status: 404, message: "Entity not found." };
     recordEntityAudit({ workspaceId: ws.id, user, headers }, entity_id, AUDIT_ACTIONS.DELETE);
     set.status = 204;
     return null;

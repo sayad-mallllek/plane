@@ -1,6 +1,6 @@
 /**
- * Relatório de satisfação do pós-atendimento: distribuição das notas por sistema,
- * entidade e período, lista por nota e impressão. Exige `report.view`.
+ * Satisfaction report for after-service follow-up: distribution of scores by system,
+ * entity and period, list by score, and printing. Requires `report.view`.
  */
 import { useState } from "react";
 import { observer } from "mobx-react";
@@ -15,12 +15,12 @@ import type { TPosFiltros, TSatisfacao } from "@/components/pos-atendimento/type
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { usePosPermissions, useSatisfacao, useSatisfacaoItens } from "@/hooks/use-pos-atendimento";
 
-/** Nota escolhida para a lista; `none` é o histórico que ficou sem nota. */
+/** Score chosen for the list; `none` is the history that was left without a score. */
 const NOTAS_DA_LISTA = [
-  { value: "3", label: "Ótimo" },
-  { value: "2", label: "Bom" },
-  { value: "1", label: "Ruim" },
-  { value: "none", label: "Sem nota" },
+  { value: "3", label: "Excellent" },
+  { value: "2", label: "Good" },
+  { value: "1", label: "Poor" },
+  { value: "none", label: "No score" },
 ];
 
 const BARRA_CORES: Record<string, string> = { "3": "bg-green-500", "2": "bg-yellow-500", "1": "bg-red-500" };
@@ -29,12 +29,12 @@ const CHIP = "shrink-0 rounded-full px-3 py-1 text-12 font-medium transition-col
 const chipClass = (ativo: boolean) =>
   cn(CHIP, ativo ? "bg-accent-primary text-white" : "bg-surface-2 text-secondary hover:text-primary");
 
-// Data pura ao meio-dia: meia-noite UTC vira o dia anterior no navegador a oeste.
+// Plain date at noon: midnight UTC becomes the previous day in a browser to the west.
 const formatDataPura = (valor: string, vazio: string) => (valor ? formatData(`${valor}T12:00:00`) : vazio);
 
 const describePeriodo = (filtros: TPosFiltros) => {
-  if (!filtros.desde && !filtros.ate) return "Todo o período";
-  return `${formatDataPura(filtros.desde, "início")} a ${formatDataPura(filtros.ate, "hoje")}`;
+  if (!filtros.desde && !filtros.ate) return "Entire period";
+  return `${formatDataPura(filtros.desde, "start")} to ${formatDataPura(filtros.ate, "today")}`;
 };
 
 function Distribuicao({ titulo, faixas }: { titulo: string; faixas: TSatisfacao["classificacao"] }) {
@@ -70,10 +70,10 @@ function Grupos({ titulo, grupos }: { titulo: string; grupos: TSatisfacao["por_s
       <table className="w-full text-12">
         <thead className="text-left text-secondary">
           <tr>
-            <th className="py-1 font-medium">Nome</th>
-            <th className="py-1 font-medium">Ótimo</th>
-            <th className="py-1 font-medium">Bom</th>
-            <th className="py-1 font-medium">Ruim</th>
+            <th className="py-1 font-medium">Name</th>
+            <th className="py-1 font-medium">Excellent</th>
+            <th className="py-1 font-medium">Good</th>
+            <th className="py-1 font-medium">Poor</th>
             <th className="py-1 font-medium">Total</th>
           </tr>
         </thead>
@@ -102,7 +102,7 @@ export const SatisfacaoRelatorio = observer(function SatisfacaoRelatorio({ works
   const { data: itens } = useSatisfacaoItens(workspaceSlug, filtros, nota, canReport);
 
   if (!carregandoPermissoes && !canReport)
-    return <p className="p-6 text-13 text-secondary">Sua função não permite ver relatórios.</p>;
+    return <p className="p-6 text-13 text-secondary">Your role does not allow viewing reports.</p>;
 
   const notaLabel = NOTAS_DA_LISTA.find((n) => n.value === nota)?.label ?? "";
   const lista = itens?.results ?? [];
@@ -114,19 +114,19 @@ export const SatisfacaoRelatorio = observer(function SatisfacaoRelatorio({ works
           <Link
             href={`/${workspaceSlug}/pos-atendimento`}
             className="mt-0.5 rounded border border-subtle p-2 text-secondary hover:text-primary"
-            aria-label="Voltar ao pós-atendimento"
+            aria-label="Back to after-service follow-up"
           >
             <ChevronLeft className="h-4 w-4" />
           </Link>
           <div>
-            <h1 className="text-lg font-semibold">Relatório de satisfação</h1>
+            <h1 className="text-lg font-semibold">Satisfaction report</h1>
             <p className="text-13 text-secondary">
-              {data?.total ?? 0} pós-atendimento(s), {describePeriodo(filtros)}
+              {data?.total ?? 0} after-service follow-up(s), {describePeriodo(filtros)}
             </p>
           </div>
         </div>
         <PrintButton
-          documentTitle="Relatório de satisfação"
+          documentTitle="Satisfaction report"
           auditEntity="pos_atendimento"
           auditEntityId={currentWorkspace?.id ?? ""}
           auditMetadata={{ escopo: "relatorio_satisfacao" }}
@@ -152,23 +152,23 @@ export const SatisfacaoRelatorio = observer(function SatisfacaoRelatorio({ works
       )}
 
       <div className="flex-1 space-y-6 overflow-y-auto p-6">
-        {isLoading && <p className="text-13 text-secondary">Carregando...</p>}
+        {isLoading && <p className="text-13 text-secondary">Loading...</p>}
         {data && (
           <>
             <div className="grid gap-4 md:grid-cols-2">
-              <Distribuicao titulo="Classificação do atendimento" faixas={data.classificacao} />
+              <Distribuicao titulo="Service rating" faixas={data.classificacao} />
               <Distribuicao titulo="Atendeu a expectativa" faixas={data.expectativa} />
             </div>
             <div className="grid gap-4 xl:grid-cols-2">
-              <Grupos titulo="Por sistema" grupos={data.por_sistema} />
-              <Grupos titulo="Por entidade" grupos={data.por_entidade} />
+              <Grupos titulo="By system" grupos={data.por_sistema} />
+              <Grupos titulo="By entity" grupos={data.por_entidade} />
             </div>
           </>
         )}
 
         <div className="rounded-lg border border-subtle bg-surface-1 p-4">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <h3 className="mr-2 text-13 font-semibold">Lista por nota</h3>
+            <h3 className="mr-2 text-13 font-semibold">List by score</h3>
             {NOTAS_DA_LISTA.map((n) => (
               <button
                 key={n.value}
@@ -180,16 +180,16 @@ export const SatisfacaoRelatorio = observer(function SatisfacaoRelatorio({ works
               </button>
             ))}
           </div>
-          {lista.length === 0 && <p className="text-13 text-secondary">Nenhum pós-atendimento com esta nota.</p>}
+          {lista.length === 0 && <p className="text-13 text-secondary">No after-service follow-up with this score.</p>}
           {lista.length > 0 && (
             <table className="w-full text-12">
               <thead className="text-left text-secondary">
                 <tr>
-                  <th className="py-1 font-medium">Número</th>
-                  <th className="py-1 font-medium">Entidade</th>
-                  <th className="py-1 font-medium">Título</th>
-                  <th className="py-1 font-medium">Contato</th>
-                  <th className="py-1 font-medium">Observação</th>
+                  <th className="py-1 font-medium">Number</th>
+                  <th className="py-1 font-medium">Entity</th>
+                  <th className="py-1 font-medium">Title</th>
+                  <th className="py-1 font-medium">Contact</th>
+                  <th className="py-1 font-medium">Note</th>
                 </tr>
               </thead>
               <tbody>
@@ -211,7 +211,7 @@ export const SatisfacaoRelatorio = observer(function SatisfacaoRelatorio({ works
           )}
           {!!itens && itens.total_count > lista.length && (
             <p className="mt-2 text-12 text-secondary">
-              Mostrando {lista.length} de {itens.total_count}. Use os filtros para reduzir a lista.
+              Showing {lista.length} of {itens.total_count}. Use the filters to narrow the list.
             </p>
           )}
         </div>

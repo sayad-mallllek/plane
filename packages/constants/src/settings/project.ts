@@ -28,8 +28,8 @@ export const PROJECT_SETTINGS_CATEGORY_LABELS: Record<PROJECT_SETTINGS_CATEGORY,
   [PROJECT_SETTINGS_CATEGORY.EXECUTION]: "common.execution",
 };
 
-// `action`: a ação da matriz que a tela exige, conferida junto com participar do sistema.
-// Sem `action`, todo membro do sistema vê o item (a tela decide o que ele pode editar).
+// `action`: the matrix action the screen requires, checked together with membership in the system.
+// Without `action`, every member of the system sees the item (the screen decides what they can edit).
 export const PROJECT_SETTINGS: Record<TProjectSettingsTabs, TProjectSettingsItem> = {
   general: {
     key: "general",
@@ -110,7 +110,7 @@ export const PROJECT_SETTINGS: Record<TProjectSettingsTabs, TProjectSettingsItem
     key: "permissions",
     i18n_label: "common.permissions",
     href: `/permissions`,
-    // A matriz de funções é a mesma do espaço: quem edita é quem tem `role.manage`.
+    // The role matrix is the same as the workspace one: whoever has `role.manage` can edit it.
     action: "role.manage",
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/permissions/`,
   },

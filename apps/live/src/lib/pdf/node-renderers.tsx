@@ -282,7 +282,7 @@ export const nodeRenderers: NodeRendererRegistry = {
     );
   },
 
-  // Bloco de anexo (wiki e páginas): o PDF leva o nome do arquivo; o binário fica na página.
+  // Attachment block (wiki and pages): the PDF carries the file name; the binary stays on the page.
   attachmentComponent: (node: TipTapNode, _children: ReactElement[], ctx: PDFRenderContext): ReactElement => (
     <View key={ctx.getKey()} style={pdfStyles.paragraphWrapper}>
       <Text style={pdfStyles.paragraph}>Anexo: {(node.attrs?.name as string) || "arquivo"}</Text>

@@ -1,5 +1,5 @@
-// Regras do cadastro de entidade: quais campos o corpo pode trazer, como cada
-// um é validado e como a entidade sai para a tela.
+// Rules for entity registration: which fields the body may carry, how each
+// is validated and how the entity is returned to the screen.
 
 import prisma from "@db";
 import { createFieldError } from "@utils/field-error";
@@ -16,9 +16,9 @@ function iso(value: Date | null | undefined) {
 }
 
 /**
- * O restante da API responde em snake_case (é o que o frontend `TEntity`
- * consome); devolver o objeto do Prisma cru faria `entity_type`/`is_active`
- * chegarem como `undefined` na tela.
+ * The rest of the API responds in snake_case (it is what the frontend `TEntity`
+ * consumes); returning the raw Prisma object would make `entity_type`/`is_active`
+ * arrive as `undefined` on the screen.
  */
 export function entityDto(e: any) {
   return {
@@ -26,7 +26,7 @@ export function entityDto(e: any) {
     name: e.name,
     entity_type: e.entityType ?? null,
     cnpj: e.cnpj ?? null,
-    // Com CNPJ de terceiro, o que vale para nota e cadastro é o da entidade responsável.
+    // With a third-party CNPJ, the one that counts for invoice and registration is the responsible entity's.
     effective_cnpj: e.usesThirdPartyCnpj ? (e.relatedEntity?.cnpj ?? null) : (e.cnpj ?? null),
     street: e.street ?? null,
     address_number: e.addressNumber ?? null,
@@ -63,7 +63,7 @@ export async function findEntityDto(workspaceId: string, entityId: string) {
     where: { id: entityId, workspaceId, deletedAt: null },
     include: ENTITY_INCLUDE,
   });
-  if (!entity) throw { status: 404, message: "Entidade não encontrada." };
+  if (!entity) throw { status: 404, message: "Entity not found." };
   return entityDto(entity);
 }
 
@@ -75,18 +75,18 @@ function readOptionalText(value: unknown): string | null {
 function readZipCode(value: unknown): string | null {
   const digits = String(value ?? "").replace(/\D/g, "");
   if (!digits) return null;
-  if (digits.length !== 8) throw createFieldError("zip_code", "Informe o CEP com 8 dígitos.");
+  if (digits.length !== 8) throw createFieldError("zip_code", "Enter the ZIP code with 8 digits.");
   return digits;
 }
 
 function readUuid(path: string, value: unknown): string | null {
   const text = String(value ?? "").trim();
   if (!text) return null;
-  if (!UUID_RE.test(text)) throw createFieldError(path, "Seleção inválida.");
+  if (!UUID_RE.test(text)) throw createFieldError(path, "Invalid selection.");
   return text;
 }
 
-// Campos de texto livre: entrada da API -> coluna.
+// Free-text fields: API input -> column.
 const TEXT_FIELDS: Record<string, string> = {
   name: "name",
   cnpj: "cnpj",
@@ -105,7 +105,7 @@ const TEXT_FIELDS: Record<string, string> = {
   external_id: "externalId",
 };
 
-// Campos com regra própria.
+// Fields with their own rules.
 const PARSED_FIELDS: Record<string, [string, (value: unknown) => unknown]> = {
   zip_code: ["zipCode", readZipCode],
   representative_id: ["representativeId", (v) => readUuid("representative_id", v)],
@@ -116,7 +116,7 @@ const PARSED_FIELDS: Record<string, [string, (value: unknown) => unknown]> = {
   legacy_id: ["legacyId", (v) => v ?? null],
 };
 
-/** Só transporta o que o corpo trouxe: no PATCH, campo ausente é campo intocado. */
+/** Only carries what the body brought: on PATCH, an absent field is an untouched field. */
 export function readEntityData(body: any): Record<string, unknown> {
   const data: Record<string, unknown> = {};
   for (const [input, column] of Object.entries(TEXT_FIELDS)) {
@@ -133,32 +133,32 @@ async function requireRepresentative(workspaceId: string, userId: string) {
     where: { workspaceId, memberId: userId, isActive: true, deletedAt: null },
     select: { id: true },
   });
-  if (!member) throw createFieldError("representative_id", "O representante precisa ser membro do espaço.");
+  if (!member) throw createFieldError("representative_id", "The representative must be a workspace member.");
 }
 
 async function requireRelatedEntity(workspaceId: string, relatedId: string, selfId: string | null) {
   if (relatedId === selfId) {
-    throw createFieldError("related_entity_id", "A entidade não pode ser responsável por ela mesma.");
+    throw createFieldError("related_entity_id", "An entity cannot be responsible for itself.");
   }
   const related = await prisma.entity.findFirst({
     where: { id: relatedId, workspaceId, deletedAt: null },
     select: { relatedEntityId: true },
   });
-  if (!related) throw createFieldError("related_entity_id", "Entidade responsável inválida.");
+  if (!related) throw createFieldError("related_entity_id", "Invalid responsible entity.");
   if (selfId && related.relatedEntityId === selfId) {
-    throw createFieldError("related_entity_id", "Esta entidade já é a responsável pela entidade escolhida.");
+    throw createFieldError("related_entity_id", "This entity is already responsible for the chosen entity.");
   }
 }
 
 type EntityState = { id: string | null; relatedEntityId: string | null; usesThirdPartyCnpj: boolean };
 
-/** Regras que dependem do banco ou do estado final (corpo + registro atual). */
+/** Rules that depend on the database or on the final state (body + current record). */
 export async function requireValidEntityData(workspaceId: string, data: Record<string, any>, current: EntityState) {
   if (data.representativeId) await requireRepresentative(workspaceId, data.representativeId);
   if (data.relatedEntityId) await requireRelatedEntity(workspaceId, data.relatedEntityId, current.id);
   const relatedEntityId = data.relatedEntityId !== undefined ? data.relatedEntityId : current.relatedEntityId;
   const usesThirdParty = data.usesThirdPartyCnpj ?? current.usesThirdPartyCnpj;
   if (usesThirdParty && !relatedEntityId) {
-    throw createFieldError("related_entity_id", "Informe a entidade responsável pelo CNPJ.");
+    throw createFieldError("related_entity_id", "Enter the entity responsible for the CNPJ.");
   }
 }

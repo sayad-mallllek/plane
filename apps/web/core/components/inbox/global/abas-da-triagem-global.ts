@@ -1,12 +1,12 @@
 /**
- * Abas das Solicitações globais e a situação de cada solicitação da lista.
+ * Tabs of the global Requests and the status of each request in the list.
  *
- * A chave de cada aba é o valor que vai no filtro `status` do
- * `GET /workspaces/:slug/global-intake-issues/`: o número do status,
- * `concluido` ou `todos` (ver `apps/api-ts/src/utils/situacao-da-solicitacao.ts`).
- * A API devolve em `situacao` a etiqueta de cada item: a aceita de chamado
- * concluído aparece em Pendente com a etiqueta Concluído, até o atendimento
- * dizer se o cliente foi atendido.
+ * The key of each tab is the value that goes in the `status` filter of
+ * `GET /workspaces/:slug/global-intake-issues/`: the status number,
+ * `concluido` or `todos` (see `apps/api-ts/src/utils/situacao-da-solicitacao.ts`).
+ * The API returns in `situacao` the label of each item: an accepted one of a completed
+ * ticket appears in Pending with the Completed label, until service
+ * says whether the client was served.
  */
 
 export type AbaDaTriagemGlobal = { chave: string; rotulo: string; cor: string };
@@ -14,21 +14,21 @@ export type AbaDaTriagemGlobal = { chave: string; rotulo: string; cor: string };
 const ABA_TODOS = "todos";
 
 export const ABAS_DA_TRIAGEM_GLOBAL: readonly AbaDaTriagemGlobal[] = [
-  { chave: ABA_TODOS, rotulo: "Todos", cor: "bg-layer-1 text-primary" },
-  // Portal e ouvidoria nascem com o Atendimento, antes da triagem (status -3).
-  { chave: "-3", rotulo: "No atendimento", cor: "bg-layer-1 text-primary" },
-  { chave: "-2", rotulo: "Pendente", cor: "bg-yellow-100 text-yellow-800" },
-  { chave: "-1", rotulo: "Recusado", cor: "bg-red-100 text-red-800" },
-  { chave: "0", rotulo: "Adiado", cor: "bg-gray-100 text-gray-700" },
-  { chave: "1", rotulo: "Aceito", cor: "bg-green-100 text-green-800" },
-  { chave: "concluido", rotulo: "Concluído", cor: "bg-emerald-100 text-emerald-800" },
-  { chave: "2", rotulo: "Duplicado", cor: "bg-blue-100 text-blue-800" },
+  { chave: ABA_TODOS, rotulo: "All", cor: "bg-layer-1 text-primary" },
+  // Portal and ombudsman are born with Service, before triage (status -3).
+  { chave: "-3", rotulo: "In service", cor: "bg-layer-1 text-primary" },
+  { chave: "-2", rotulo: "Pending", cor: "bg-yellow-100 text-yellow-800" },
+  { chave: "-1", rotulo: "Refused", cor: "bg-red-100 text-red-800" },
+  { chave: "0", rotulo: "Postponed", cor: "bg-gray-100 text-gray-700" },
+  { chave: "1", rotulo: "Accepted", cor: "bg-green-100 text-green-800" },
+  { chave: "concluido", rotulo: "Completed", cor: "bg-emerald-100 text-emerald-800" },
+  { chave: "2", rotulo: "Duplicate", cor: "bg-blue-100 text-blue-800" },
 ];
 
 /**
- * A aba que abre com a tela: Pendente, para toda função (pedido do dono,
- * 23/11/2026). Antes o Atendimento entrava em Concluído; o que ele precisa
- * confirmar (Atendido ou Não atendido) agora também está em Pendente.
+ * The tab that opens with the screen: Pending, for every role (owner's request,
+ * 11/23/2026). Before, Service entered Completed; what it needs to
+ * confirm (Served or Not served) is now also in Pending.
  */
 const ABA_PADRAO = "-2";
 
@@ -38,10 +38,10 @@ const ABA_POR_CHAVE = new Map(ABAS_DA_TRIAGEM_GLOBAL.map((aba) => [aba.chave, ab
 
 export const readAba = (chave: string): AbaDaTriagemGlobal | undefined => ABA_POR_CHAVE.get(chave);
 
-/** O aviso da lista vazia: cita a aba, menos em Todos. */
+/** The empty-list notice: cites the tab, except in All. */
 export const readMensagemDaListaVazia = (chave: string): string =>
-  chave === ABA_TODOS ? "Nenhuma solicitação." : `Nenhuma solicitação com status "${readAba(chave)?.rotulo ?? ""}".`;
+  chave === ABA_TODOS ? "No requests." : `No requests with status "${readAba(chave)?.rotulo ?? ""}".`;
 
-/** A aba de uma solicitação da lista: pela `situacao` da API e, sem ela, pelo status. */
+/** The tab of a request in the list: by the API's `situacao` and, without it, by the status. */
 export const readAbaDaSolicitacao = (item: { situacao?: string; status: number }): AbaDaTriagemGlobal | undefined =>
   readAba(item.situacao ?? String(item.status));

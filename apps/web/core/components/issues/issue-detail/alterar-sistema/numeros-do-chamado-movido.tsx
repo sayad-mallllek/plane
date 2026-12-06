@@ -1,7 +1,7 @@
 /**
- * Selos do número do chamado no cabeçalho do detalhe, com o "Alterar sistema":
- * no chamado antigo o selo vira link para o novo ("Movido para SIART-123"); no
- * novo, um selo leva de volta ao antigo ("Veio de INTEG1-24").
+ * Ticket number badges in the detail header, with "Change system":
+ * on the old ticket the badge becomes a link to the new one ("Moved to SIART-123"); in
+ * the new one, a badge leads back to the old one ("Came from INTEG1-24").
  */
 import { observer } from "mobx-react";
 import Link from "next/link";

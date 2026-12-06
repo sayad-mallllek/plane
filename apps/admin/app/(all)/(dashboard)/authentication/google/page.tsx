@@ -43,14 +43,14 @@ const InstanceGoogleAuthenticationPage = observer(function InstanceGoogleAuthent
     const updateConfigPromise = updateInstanceConfigurations(payload);
 
     setPromiseToast(updateConfigPromise, {
-      loading: "Saving Configuration",
+      loading: "Saving configuration",
       success: {
-        title: "Configuração salva",
+        title: "Configuration saved",
         message: () => `Google authentication is now ${value === "1" ? "active" : "disabled"}.`,
       },
       error: {
-        title: "Erro",
-        message: () => "Falha ao salvar a configuração",
+        title: "Error",
+        message: () => "Failed to save the configuration",
       },
     });
 
@@ -68,8 +68,8 @@ const InstanceGoogleAuthenticationPage = observer(function InstanceGoogleAuthent
       customHeader={
         <AuthenticationMethodCard
           name="Google"
-          description="Permita que membros entrem ou se cadastrem no Avião com suas contas do Google."
-          icon={<img src={GoogleLogo} height={24} width={24} alt="Logo do Google" />}
+          description="Allow members to sign in or sign up to Avião with their Google accounts."
+          icon={<img src={GoogleLogo} height={24} width={24} alt="Google logo" />}
           config={
             <ToggleSwitch
               value={Boolean(parseInt(enableGoogleConfig))}
@@ -104,6 +104,6 @@ const InstanceGoogleAuthenticationPage = observer(function InstanceGoogleAuthent
   );
 });
 
-export const meta: Route.MetaFunction = () => [{ title: "Autenticação Google - God Mode" }];
+export const meta: Route.MetaFunction = () => [{ title: "Google Authentication - God Mode" }];
 
 export default InstanceGoogleAuthenticationPage;

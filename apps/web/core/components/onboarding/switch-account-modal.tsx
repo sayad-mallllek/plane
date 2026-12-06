@@ -49,8 +49,8 @@ export function SwitchAccountModal(props: Props) {
       .catch(() =>
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: "Falha ao sair. Tente novamente.",
+          title: "Error!",
+          message: "Failed to sign out. Please try again.",
         })
       )
       .finally(() => setSwitchingAccount(false));
@@ -96,7 +96,7 @@ export function SwitchAccountModal(props: Props) {
                       </Dialog.Title>
                       {userData?.email && (
                         <div className="text-14 font-regular text-secondary">
-                          Se você se cadastrou por meio de <span className="text-accent-primary">{userData.email}</span>{" "}
+                          If you signed up with <span className="text-accent-primary">{userData.email}</span>{" "}
                           un-intentionally, you can switch your account to a different one from here.
                         </div>
                       )}

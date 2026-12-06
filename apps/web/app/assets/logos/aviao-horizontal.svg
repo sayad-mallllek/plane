@@ -7,7 +7,7 @@
     </linearGradient>
   </defs>
 
-  <!-- Marca (mesma geometria do ícone), reduzida para a altura do texto. -->
+  <!-- Mark (same geometry as the icon), reduced to the text height. -->
   <g transform="translate(2 4) scale(0.78)">
     <g transform="rotate(45 36 28) translate(2 -1) scale(0.94)">
       <path
@@ -18,8 +18,8 @@
     </g>
   </g>
 
-  <!-- Assinatura. `currentColor` deixa o texto seguir o tema (claro/escuro) sem
-       precisar de duas versões do arquivo. -->
+  <!-- Signature. `currentColor` lets the text follow the theme (light/dark) without
+            needing two versions of the file. -->
   <text
     x="62"
     y="39"

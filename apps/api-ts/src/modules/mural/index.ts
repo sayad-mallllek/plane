@@ -1,9 +1,9 @@
 /**
- * Rotas do mural de recados (homepage do usuário). Finas: resolvem o espaço,
- * checam a permissão e delegam ao service.
+ * Message board routes (user homepage). Thin: they resolve the workspace,
+ * check permission and delegate to the service.
  *
- * Todo membro do espaço LÊ. Publicar, editar, inativar e ver quem leu exige
- * `mural.publish` (matriz de ações, com exceção por pessoa). Ver .claude/mural.md.
+ * Every workspace member READS. Publishing, editing, deactivating and seeing who has read requires
+ * `mural.publish` (action matrix, with per-person exception). See .claude/mural.md.
  */
 import { Elysia } from "elysia";
 import { authPlugin } from "@middleware/auth";
@@ -24,7 +24,7 @@ const service = createMuralService({
 
 type Set = { status?: number | string };
 
-/** Quem lê: basta ser membro. `canPublish` só decide se o inativo aparece. */
+/** Reader: being a member is enough. `canPublish` only decides whether inactive ones show up. */
 async function readerContext(slug: string, userId: string): Promise<MuralContext> {
   const ws = await getWorkspaceOrFail(slug);
   await requireWorkspaceMember(ws.id, userId);
@@ -32,14 +32,14 @@ async function readerContext(slug: string, userId: string): Promise<MuralContext
   return { workspaceId: ws.id, slug, userId, canPublish };
 }
 
-/** Quem publica: a ação é exigida no servidor, sempre. */
+/** Publisher: the action is always enforced on the server. */
 async function publisherContext(slug: string, userId: string): Promise<MuralContext> {
   const ws = await getWorkspaceOrFail(slug);
   await requireWorkspaceAction(ws.id, userId, EProjectAction.MURAL_PUBLISH);
   return { workspaceId: ws.id, slug, userId, canPublish: true };
 }
 
-/** Erro de validação volta com `errors: [{path, message}]` para a tela marcar o campo. */
+/** Validation error comes back with `errors: [{path, message}]` so the screen can mark the field. */
 async function withFieldErrors<T>(set: Set, run: () => Promise<T>) {
   try {
     return await run();

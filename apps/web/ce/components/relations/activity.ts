@@ -12,18 +12,18 @@ export const getRelationActivityContent = (activity: TIssueActivity | undefined)
   switch (activity.field) {
     case "blocking":
       return activity.old_value === ""
-        ? `marcou que este chamado está bloqueando o chamado `
-        : `removeu o chamado bloqueado `;
+        ? `marked this ticket as blocking ticket `
+        : `removed blocked ticket `;
     case "blocked_by":
       return activity.old_value === ""
-        ? `marcou que este chamado está bloqueado por `
-        : `removeu o bloqueio deste chamado pelo chamado `;
+        ? `marked this ticket as blocked by `
+        : `removed the block on this ticket by ticket `;
     case "duplicate":
       return activity.old_value === ""
-        ? `marcou este chamado como duplicado de `
-        : `removeu este chamado como duplicado de `;
+        ? `marked this ticket as a duplicate of `
+        : `removed this ticket as a duplicate of `;
     case "relates_to":
-      return activity.old_value === "" ? `marcou que este chamado se relaciona com ` : `removeu a relação com `;
+      return activity.old_value === "" ? `marked this ticket as related to ` : `removed the relation with `;
   }
 
   return;

@@ -30,11 +30,11 @@ export type RealtimeEvent = {
   project_id?: string | null;
   id?: string | null;
   issue_id?: string | null;
-  /** Só as notificações usam: o barramento é do espaço de trabalho inteiro, e
-   *  sem isto o sino de todo mundo piscaria a cada aviso de qualquer pessoa. */
+  /** Only notifications use it: the bus covers the whole workspace, and
+   *  without this everyone's bell would flash on every notice for anyone. */
   receiver?: string | null;
-  /** Prioridade do chamado depois da mudança (eventos de chamado): a faixa de
-   *  urgentes decide por ela se precisa buscar de novo. */
+  /** Ticket priority after the change (ticket events): the urgent strip
+   *  uses it to decide whether it needs to fetch again. */
   priority?: string | null;
   actor?: string | null;
   ts?: number;

@@ -1,145 +1,145 @@
-# Correções W01: visitas do SAC, relatório de visitas, plugins e gateways de extensão
+# W01 fixes: service desk visits, visits report, plugins and extension gateways
 
-Branch `worktree-agent-afd286d461e9dcff1` (base `preview` em `03b0244e7`).
+Branch `worktree-agent-afd286d461e9dcff1` (base `preview` at `03b0244e7`).
 
-## 1. Visitas migradas com status errado
+## 1. Migrated visits with the wrong status
 
-**Problema.** O importador (`scripts/migrate-sac.ts`, fora do git) gravava
-`visita_situacao === 1 ? 1 : 0`. No Plane o 1 é "Em Andamento", então toda visita concluída
-no SAC aparecia em andamento. O `WHERE visita_status = 1` deixava de fora as canceladas.
+**Problem.** The importer (`scripts/migrate-sac.ts`, outside git) wrote
+`visita_situacao === 1 ? 1 : 0`. In Plane, 1 is "In Progress", so every visit completed
+in the service desk showed up as in progress. The `WHERE visita_status = 1` left out the cancelled ones.
 
-**Mapeamento** (conferido no PHP legado: `sac_visitas.php`, `criaRelatorioVisita.php`,
+**Mapping** (checked against the legacy PHP: `sac_visitas.php`, `criaRelatorioVisita.php`,
 `includes/funcoesAjax.php` case 11):
 
-| Legado                          | Plane                                         |
+| Legacy                          | Plane                                         |
 | ------------------------------- | --------------------------------------------- |
-| `visita_status = 0` (cancelada) | `CANCELADA` (5), qualquer que seja a situação |
+| `visita_status = 0` (cancelled) | `CANCELADA` (5), whatever the situation       |
 | `visita_situacao = 0`           | `AGENDADA` (0)                                |
 | `visita_situacao = 1`           | `CONCLUIDA` (4)                               |
-| situação desconhecida ou nula   | `AGENDADA` (0)                                |
+| unknown or null situation       | `AGENDADA` (0)                                |
 
-- `src/modules/technical-visit/visit-status.ts`: `VISIT_STATUS` (`as const`), rótulos e
-  `getVisitStatusLabel`. É a fonte única da rota, do relatório e do importador.
+- `src/modules/technical-visit/visit-status.ts`: `VISIT_STATUS` (`as const`), labels and
+  `getVisitStatusLabel`. It is the single source for the route, the report and the importer.
 - `src/modules/technical-visit/legacy-visit-status.ts`: `mapLegacyVisitStatus`,
-  `getLegacyImportStatusV1` (o que o importador antigo gravou), `planVisitStatusCorrections`
-  e `LEGACY_VISITA_STATUS_SQL` (`v.visita_status IN (0, 1)`).
-- `scripts/fix-legacy-visit-status.ts`: correção de bases já migradas. Lê
-  `visita_id, visita_situacao, visita_status` do MySQL (`MYSQL_HOST/PORT/USER/PASS/DB`, mesmo
-  padrão dos outros scripts), agrupa por (status antigo, status certo) e faz `updateMany` por
-  `legacyId` com `status = <o que o importador antigo gravou>`. Visita já corrigida ou alterada
-  pela tela fica como está, então rodar de novo não muda nada. `DRY_RUN=true` só conta.
-  Rodar de `apps/api-ts` (o Bun lê os aliases do `bunfig.toml`):
+  `getLegacyImportStatusV1` (what the old importer wrote), `planVisitStatusCorrections`
+  and `LEGACY_VISITA_STATUS_SQL` (`v.visita_status IN (0, 1)`).
+- `scripts/fix-legacy-visit-status.ts`: fix for databases already migrated. It reads
+  `visita_id, visita_situacao, visita_status` from MySQL (`MYSQL_HOST/PORT/USER/PASS/DB`, same
+  pattern as the other scripts), groups by (old status, correct status) and does `updateMany` by
+  `legacyId` with `status = <what the old importer wrote>`. A visit already fixed or changed
+  through the screen is left as is, so running it again changes nothing. `DRY_RUN=true` only counts.
+  Run it from `apps/api-ts` (Bun reads the aliases from `bunfig.toml`):
 
   ```bash
   DATABASE_URL=... WORKSPACE_SLUG=quality DRY_RUN=true bun run scripts/fix-legacy-visit-status.ts
   ```
 
-  Conferido contra o MySQL real (892 visitas: 731 concluídas, 130 agendadas, 26+5 canceladas)
-  num workspace de teste: 3 alteradas na primeira passada, 0 na segunda, a visita com status
-  mudado pela tela intacta.
+  Checked against the real MySQL (892 visits: 731 completed, 130 scheduled, 26+5 cancelled)
+  in a test workspace: 3 changed on the first pass, 0 on the second, and the visit whose status was
+  changed through the screen untouched.
 
-- `.claude/patches/w01-migrate-sac.patch`: patch para o `migrate-sac.ts` do checkout principal
-  (import do módulo, `visita_status` no SELECT, filtro `IN (0, 1)`, `status: mapLegacyVisitStatus(v)`).
-  Aplicar com `git apply .claude/patches/w01-migrate-sac.patch` na raiz. Validado copiando o
-  arquivo corrigido para o worktree: carrega e o `migrate-sac-etapas.test.ts` passa (15/15).
+- `.claude/patches/w01-migrate-sac.patch`: patch for the main checkout's `migrate-sac.ts`
+  (module import, `visita_status` in the SELECT, `IN (0, 1)` filter, `status: mapLegacyVisitStatus(v)`).
+  Apply with `git apply .claude/patches/w01-migrate-sac.patch` at the root. Validated by copying the
+  fixed file into the worktree: it loads and `migrate-sac-etapas.test.ts` passes (15/15).
 
-**Decisões.** Canceladas nunca foram importadas; o script só corrige as que já existem, e elas
-chegam pelo importador corrigido. Linhas com `visita_status` nulo ou fora de 0/1 continuam fora
-da importação (sem regra conhecida para elas). Reexecutar o importador corrigido sobrescreve o
-status de visitas já migradas, como já fazia com os demais campos.
+**Decisions.** Cancelled visits were never imported; the script only fixes the ones that already exist, and they
+arrive through the fixed importer. Rows with a null `visita_status` or outside 0/1 remain out
+of the import (no known rule for them). Re-running the fixed importer overwrites the
+status of already migrated visits, as it already did with the other fields.
 
-## 2. Relatório de visitas
+## 2. Visits report
 
-`GET /workspaces/:slug/technical-visits/report/` contava "concluída" com `status: 1` (Em
-Andamento) e calculava a duração média com o mesmo filtro. Agora usa
-`VISIT_STATUS.CONCLUIDA` nos dois; "agendada" usa `VISIT_STATUS.AGENDADA`.
-Teste: `tests/contract/technical-visit-report.test.ts`.
+`GET /workspaces/:slug/technical-visits/report/` counted "completed" with `status: 1` (In
+Progress) and computed the average duration with the same filter. Now it uses
+`VISIT_STATUS.CONCLUIDA` in both; "scheduled" uses `VISIT_STATUS.AGENDADA`.
+Test: `tests/contract/technical-visit-report.test.ts`.
 
-## 3. Plugin com slug existente
+## 3. Plugin with an existing slug
 
-`Plugin.slug` é `@unique` na tabela inteira (inclusive linhas com `deletedAt`) e o upload só
-criava. Sem migration: o upload reaproveita o cadastro (`src/utils/plugin-upload.ts`,
-strategy map em `plugin-registry/index.ts`).
+`Plugin.slug` is `@unique` across the whole table (including rows with `deletedAt`) and the upload only
+created. No migration: the upload reuses the record (`src/utils/plugin-upload.ts`,
+strategy map in `plugin-registry/index.ts`).
 
-| Situação              | Resultado                                                                                 |
+| Situation             | Result                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------- |
-| slug novo             | cria, `ACTIVE`, 201                                                                       |
-| versão maior          | atualiza o plugin + grava `PluginVersion`, **mantém o status**, 200                       |
-| plugin excluído       | reativa o MESMO registro (config e permissões concedidas continuam), qualquer versão, 200 |
-| versão igual ou menor | 409 com a versão atual na mensagem                                                        |
+| new slug              | creates, `ACTIVE`, 201                                                                    |
+| higher version        | updates the plugin + writes `PluginVersion`, **keeps the status**, 200                    |
+| deleted plugin        | reactivates the SAME record (config and granted permissions remain), any version, 200     |
+| equal or lower version | 409 with the current version in the message                                              |
 
-- A ação é decidida ANTES de gravar o pacote: versão recusada não sobrescreve o bundle em uso.
-- `PluginVersion` tem uma linha por versão; reenviar uma versão que já existe atualiza a linha.
-- Comparação semver número a número (`1.10.0 > 1.9.0`).
-- Log de auditoria: `plugin.upload` (cadastro, nome mantido), `plugin.upgrade`, `plugin.reinstall`.
-- Web: a lista do admin substitui a linha do plugin atualizado em vez de duplicá-la; mensagem de
-  erro padrão em português.
+- The action is decided BEFORE saving the package: a refused version does not overwrite the bundle in use.
+- `PluginVersion` has one row per version; re-sending a version that already exists updates the row.
+- Semver comparison number by number (`1.10.0 > 1.9.0`).
+- Audit log: `plugin.upload` (record, name kept), `plugin.upgrade`, `plugin.reinstall`.
+- Web: the admin list replaces the updated plugin's row instead of duplicating it; the default
+  error message is in Portuguese.
 
-**Decisão.** Atualização mantém o status atual: plugin desativado pelo admin da instância não
-volta a ficar ativo com um upload do TI. Reenvio depois de excluir aceita qualquer versão (o
-admin pode estar restaurando uma anterior).
+**Decision.** An update keeps the current status: a plugin deactivated by the instance admin
+does not become active again with an IT upload. Re-sending after deleting accepts any version (the
+admin may be restoring an earlier one).
 
-## 4. Segredo da ponte de plugins
+## 4. Plugin bridge secret
 
-`PLUGIN_BRIDGE_SECRET` não tem mais valor padrão (`plugin-sdk-gateway/bridge-secret.ts`). Sem a
-variável, `ALL /plugin-sdk/backend/*` responde 503 ("A integração deste plugin está
-indisponível. Avise o administrador do sistema.") e loga
-`[plugin-sdk] PLUGIN_BRIDGE_SECRET não configurado`. Documentado no README, em
-`apps/api-ts/.env.example` e passado no `docker-compose-local.yml`. Conferido: com a variável o
-proxy segue para o backend (502 com backend fora do ar); sem ela, 503.
+`PLUGIN_BRIDGE_SECRET` no longer has a default value (`plugin-sdk-gateway/bridge-secret.ts`). Without the
+variable, `ALL /plugin-sdk/backend/*` answers 503 ("This plugin's integration is
+unavailable. Tell the system administrator.") and logs
+`[plugin-sdk] PLUGIN_BRIDGE_SECRET not configured`. Documented in the README, in
+`apps/api-ts/.env.example` and passed in `docker-compose-local.yml`. Checked: with the variable the
+proxy goes on to the backend (502 with the backend down); without it, 503.
 
-## 5. Gateways sem checagem de membro
+## 5. Gateways without a member check
 
-`/plugin-sdk` e `/widget-sdk`:
+`/plugin-sdk` and `/widget-sdk`:
 
-- Toda rota de dados exige `workspace_slug` (400 "Informe o workspace_slug.") e membro ativo
+- Every data route requires `workspace_slug` (400 "Provide the workspace_slug.") and an active member
   (403). `src/utils/sdk-gateway-scope.ts`.
-- Chamado (worker-items, actions, stats) e triagem ficam presos aos projetos de que o usuário é
-  membro ativo: o recorte da listagem `GET /workspaces/:slug/issues/`. No core não há recorte
-  por papel além disso (ver comentário em `utils/permissions.ts`: quem participa do projeto vê
-  todos os chamados). O helper é `findMemberProjectIds` em `utils/workspace.ts`.
-- Busca por id fora do escopo responde 404. `/stats/entity/:id` conta só chamados visíveis.
-- `/users` e `/users/:id` só enxergam membros ativos do workspace. `/users/me` continua sem
-  workspace (dado do próprio usuário).
-- Config de workspace (GET/PUT), `/me/permissions` e o proxy de backend checam membro quando
-  recebem workspace. O proxy não assina mais `X-Plugin-Workspace` de workspace alheio.
-- Consultas unificadas em `src/utils/sdk-gateway-data.ts` (antes duplicadas nos dois gateways).
-  O contrato de entidade continua diferente por gateway (o de plugin expõe ids externos).
-- O filtro `status` de `/intakes` foi removido: `Intake` não tem essa coluna e o Prisma respondia 500.
+- Tickets (worker-items, actions, stats) and triage are tied to the projects the user is an
+  active member of: the scoping of the `GET /workspaces/:slug/issues/` list. In the core there is no scoping
+  by role beyond that (see the comment in `utils/permissions.ts`: whoever takes part in the project sees
+  all tickets). The helper is `findMemberProjectIds` in `utils/workspace.ts`.
+- Lookup by id outside the scope answers 404. `/stats/entity/:id` counts only visible tickets.
+- `/users` and `/users/:id` only see active workspace members. `/users/me` still works without a
+  workspace (the user's own data).
+- Workspace config (GET/PUT), `/me/permissions` and the backend proxy check membership when
+  they receive a workspace. The proxy no longer signs `X-Plugin-Workspace` for someone else's workspace.
+- Queries unified in `src/utils/sdk-gateway-data.ts` (previously duplicated in both gateways).
+  The entity contract is still different per gateway (the plugin one exposes external ids).
+- The `status` filter of `/intakes` was removed: `Intake` has no such column and Prisma answered 500.
 
-**Bug encontrado no caminho.** Os dois gateways usavam `.derive({ as: "global" })`. O do widget,
-montado antes, vazava para o gateway de plugin: TODA rota de `/plugin-sdk` respondia 400
-"Cabeçalho X-Widget-Id ausente.". Passou para `as: "scoped"` (vale só para as rotas do próprio
-gateway). O comentário em `src/index.ts` sobre montar os gateways por último continua válido e
-não foi mexido; agora é só precaução.
+**Bug found along the way.** Both gateways used `.derive({ as: "global" })`. The widget one,
+mounted first, leaked into the plugin gateway: EVERY `/plugin-sdk` route answered 400
+"X-Widget-Id header missing.". It became `as: "scoped"` (applies only to the gateway's own routes).
+The comment in `src/index.ts` about mounting the gateways last is still valid and
+was not touched; now it is just a precaution.
 
-## 6. SDK: workspace em toda chamada
+## 6. SDK: workspace on every call
 
-`initializeSDK({ baseUrl, pluginId, workspaceSlug })` (e o equivalente do widget). O SDK
-acrescenta `workspace_slug` a toda chamada ao gateway, a menos que a chamada informe outro.
-`sdk.config.get()` sem escopo deixou de receber 400. `permissions.list()` sem argumento usa o
-workspace aberto. O host passa o workspace da rota em `dynamic-plugin.tsx` e
-`dynamic-widget.tsx`. `sdk.backend.*` não recebe o parâmetro automático (o plugin continua
-mandando `?workspace_slug=` quando quer que o proxy assine o workspace).
+`initializeSDK({ baseUrl, pluginId, workspaceSlug })` (and the widget equivalent). The SDK
+adds `workspace_slug` to every gateway call, unless the call provides another one.
+`sdk.config.get()` without scope no longer gets a 400. `permissions.list()` without arguments uses the
+open workspace. The host passes the route's workspace in `dynamic-plugin.tsx` and
+`dynamic-widget.tsx`. `sdk.backend.*` does not get the automatic parameter (the plugin still
+sends `?workspace_slug=` when it wants the proxy to sign the workspace).
 
-Os consumidores usam o `dist/` dos pacotes (fora do git): depois do merge, rodar
-`bun run build` em `packages/plugin-sdk` e `packages/widget-sdk`.
+Consumers use the packages' `dist/` (outside git): after the merge, run
+`bun run build` in `packages/plugin-sdk` and `packages/widget-sdk`.
 
-## Testes novos
+## New tests
 
 - `apps/api-ts/tests/unit/visit-status.test.ts`, `plugin-upload.test.ts`, `sdk-gateway-scope.test.ts`
 - `apps/api-ts/tests/contract/technical-visit-report.test.ts`, `plugin-upload.test.ts`,
-  `sdk-gateway-scope.test.ts` (60 casos, os dois gateways)
+  `sdk-gateway-scope.test.ts` (60 cases, both gateways)
 - `packages/plugin-sdk/tests/workspace-slug.test.ts`, `packages/widget-sdk/tests/workspace-slug.test.ts`
-  (`bun test`; script `test` adicionado aos dois pacotes)
+  (`bun test`; `test` script added to both packages)
 
-## Pendências
+## Pending
 
-- Aplicar `.claude/patches/w01-migrate-sac.patch` no checkout principal e rodar
-  `fix-legacy-visit-status.ts` na base de produção (primeiro com `DRY_RUN=true`).
-- `workspace/index.ts` ainda repete a consulta de projetos do membro em vários lugares; dá para
-  trocar por `findMemberProjectIds` numa passada própria (arquivo compartilhado, fora do escopo).
-- Widget não tem slug: o upload só recusa nome+versão repetidos e cria um registro novo a cada
-  versão (sem atualização nem recusa de versão menor). Não mexido, fora do escopo.
-- Plugins de terceiros que chamam o gateway sem passar pelo `initializeSDK` do host precisam
-  mandar `workspace_slug`.
+- Apply `.claude/patches/w01-migrate-sac.patch` to the main checkout and run
+  `fix-legacy-visit-status.ts` on the production database (first with `DRY_RUN=true`).
+- `workspace/index.ts` still repeats the member's projects query in several places; it can be
+  swapped for `findMemberProjectIds` in a pass of its own (shared file, out of scope).
+- Widget has no slug: the upload only refuses a repeated name+version and creates a new record for each
+  version (no update or lower-version refusal). Not touched, out of scope.
+- Third-party plugins that call the gateway without going through the host's `initializeSDK` need to
+  send `workspace_slug`.

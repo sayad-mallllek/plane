@@ -43,9 +43,9 @@ export const stateModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const ws = await getWorkspaceOrFail(slug);
     await requireProjectAction(ws.id, project_id, user.id, EProjectAction.STATE_MANAGE);
     const b = body as any;
-    if (!b.name) { set.status = 400; return { detail: "O nome é obrigatório." }; }
+    if (!b.name) { set.status = 400; return { detail: "Name is required." }; }
     const exists = await prisma.state.findFirst({ where: { projectId: project_id, name: b.name, deletedAt: null } });
-    if (exists) { set.status = 409; return { detail: "Já existe um estado com este nome.", id: exists.id }; }
+    if (exists) { set.status = 409; return { detail: "A state with this name already exists.", id: exists.id }; }
     const lastSeq = await prisma.state.findFirst({ where: { projectId: project_id }, orderBy: { sequence: "desc" }, select: { sequence: true } });
     const state = await prisma.state.create({
       data: {
@@ -109,7 +109,7 @@ export const stateModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const ws = await getWorkspaceOrFail(slug);
     await requireProjectAction(ws.id, project_id, user.id, EProjectAction.STATE_MANAGE);
     const exists = await prisma.state.findFirst({ where: { id: state_id, projectId: project_id, deletedAt: null } });
-    if (!exists) { set.status = 404; return { detail: "Estado não encontrado." }; }
+    if (!exists) { set.status = 404; return { detail: "State not found." }; }
     await prisma.$transaction(async tx => {
       await tx.state.updateMany({ where: { projectId: project_id }, data: { default: false } });
       await tx.state.update({ where: { id: state_id }, data: { default: true } });
@@ -122,9 +122,9 @@ export const stateModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const ws = await getWorkspaceOrFail(slug);
     await requireProjectAction(ws.id, project_id, user.id, EProjectAction.STATE_DELETE);
     const state = await prisma.state.findFirstOrThrow({ where: { id: state_id, projectId: project_id } });
-    if (state.default) { set.status = 400; return { detail: "O estado padrão não pode ser excluído." }; }
+    if (state.default) { set.status = 400; return { detail: "The default state cannot be deleted." }; }
     const issueCount = await prisma.issue.count({ where: { stateId: state_id, deletedAt: null } });
-    if (issueCount > 0) { set.status = 400; return { detail: "O estado não está vazio; apenas estados vazios podem ser excluídos." }; }
+    if (issueCount > 0) { set.status = 400; return { detail: "The state is not empty; only empty states can be deleted." }; }
     await prisma.state.update({ where: { id: state_id }, data: { deletedAt: new Date() } });
     set.status = 204;
     return null;
@@ -134,9 +134,9 @@ export const stateModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
     const ws = await getWorkspaceOrFail(slug);
     await requireProjectAction(ws.id, project_id, user.id, EProjectAction.STATE_DELETE);
     const state = await prisma.state.findFirstOrThrow({ where: { id: state_id, projectId: project_id } });
-    if (state.default) { set.status = 400; return { detail: "O estado padrão não pode ser excluído." }; }
+    if (state.default) { set.status = 400; return { detail: "The default state cannot be deleted." }; }
     const issueCount = await prisma.issue.count({ where: { stateId: state_id, deletedAt: null } });
-    if (issueCount > 0) { set.status = 400; return { detail: "O estado não está vazio; apenas estados vazios podem ser excluídos." }; }
+    if (issueCount > 0) { set.status = 400; return { detail: "The state is not empty; only empty states can be deleted." }; }
     await prisma.state.update({ where: { id: state_id }, data: { deletedAt: new Date() } });
     set.status = 204;
     return null;

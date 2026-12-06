@@ -1,10 +1,10 @@
 /**
- * Sugestões da wiki no modal de solicitação.
+ * Wiki suggestions in the request modal.
  *
- * `useSugestoesDaWiki` busca enquanto a pessoa descreve o problema: espera
- * 600 ms depois da última tecla e só pergunta ao servidor com três palavras ou
- * mais. `useSugestaoDeSolucao` é uma ação (o clique em "Sugerir solução"), daí
- * `useSWRMutation`, como em `useMelhoriaDeTexto`.
+ * `useSugestoesDaWiki` searches while the person describes the problem: it waits
+ * 600 ms after the last keystroke and only asks the server with three words or
+ * more. `useSugestaoDeSolucao` is an action (the click on "Suggest solution"), hence
+ * `useSWRMutation`, as in `useMelhoriaDeTexto`.
  */
 import { useCallback } from "react";
 import useSWR from "swr";
@@ -42,7 +42,7 @@ export const useSugestoesDaWiki = (workspaceSlug: string | undefined, texto: str
   );
 
   return {
-    /** `undefined` enquanto não houve busca (texto curto) ou ela não voltou. */
+    /** `undefined` while there has been no search (short text) or it has not come back. */
     sugestoes: chave ? data : undefined,
     textoBuscado: textoParado,
     data,

@@ -9,14 +9,14 @@ import { Copy } from "lucide-react";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { cn } from "@plane/utils";
 
-/** Bloco de código com o botão de copiar. */
+/** Code block with a copy button. */
 export function BlocoDeCodigo({ codigo, rotulo }: { codigo: string; rotulo?: string }) {
   const onCopy = async () => {
     try {
       await navigator.clipboard.writeText(codigo);
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Copiado", message: "O código está na área de transferência." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Copied", message: "The code is on the clipboard." });
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Não copiado", message: "Selecione o texto e copie com Ctrl+C." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Not copied", message: "Select the text and copy with Ctrl+C." });
     }
   };
 
@@ -28,7 +28,7 @@ export function BlocoDeCodigo({ codigo, rotulo }: { codigo: string; rotulo?: str
       </pre>
       <button
         type="button"
-        aria-label="Copiar código"
+        aria-label="Copy code"
         onClick={() => void onCopy()}
         className={cn(
           "absolute right-2 flex size-7 items-center justify-center rounded-md text-secondary hover:bg-layer-2 hover:text-primary focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none",
@@ -49,12 +49,12 @@ export function Pilula({ children }: { children: ReactNode }) {
   );
 }
 
-/** Texto do JSDoc: o que está entre crases vira código. */
+/** JSDoc text: what is between backticks becomes code. */
 export function TextoComCodigo({ texto }: { texto: string }) {
   return (
     <>
       {texto.split(/`([^`]+)`/).map((parte, indice) =>
-        // Ímpar = o que estava entre crases. A posição é a identidade do pedaço.
+        // Odd = what was between backticks. The position is the identity of the piece.
         // oxlint-disable-next-line react/no-array-index-key
         indice % 2 === 1 ? <Pilula key={indice}>{parte}</Pilula> : parte
       )}
@@ -73,7 +73,7 @@ export function Secao({ id, titulo, children }: { id: string; titulo: string; ch
   );
 }
 
-/** Tabela simples: cabeçalhos e linhas já renderizadas. */
+/** Simple table: headers and already-rendered rows. */
 export function Tabela({ cabecalhos, linhas }: { cabecalhos: string[]; linhas: ReactNode[][] }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-subtle">
@@ -89,7 +89,7 @@ export function Tabela({ cabecalhos, linhas }: { cabecalhos: string[]; linhas: R
         </thead>
         <tbody>
           {linhas.map((celulas, indice) => (
-            // As linhas vêm de listas estáticas da referência: a posição é a identidade.
+            // The rows come from static reference lists: the position is the identity.
             // oxlint-disable-next-line react/no-array-index-key
             <tr key={indice} className="border-t border-subtle align-top">
               {celulas.map((celula, coluna) => (

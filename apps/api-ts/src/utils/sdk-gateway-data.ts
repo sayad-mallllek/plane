@@ -1,11 +1,11 @@
 /**
- * Consultas de dados compartilhadas pelos gateways de plugin e de widget. Só
- * acesso a dados + serialização do contrato dos SDKs; permissão da extensão e
- * autenticação ficam em cada gateway.
+ * Data queries shared by the plugin and widget gateways. Only
+ * data access + serialization of the SDK contract; extension permission and
+ * authentication stay in each gateway.
  *
- * Toda consulta recebe o `ISdkGatewayScope` (workspace + projetos do membro) e o
- * aplica, inclusive nas buscas por id: um registro fora do escopo é 404, como se
- * não existisse.
+ * Every query receives the `ISdkGatewayScope` (workspace + the member's projects) and
+ * applies it, including on lookups by id: a record outside the scope is 404, as if
+ * it did not exist.
  */
 import prisma from "@db";
 import {
@@ -25,7 +25,7 @@ const isoDate = (d: unknown): string | null => {
   return d instanceof Date ? d.toISOString() : String(d);
 };
 
-/** Itens por página nas listagens dos gateways: padrão e máximo aceito em `limit`. */
+/** Items per page in the gateway listings: default and maximum accepted in `limit`. */
 export const PAGINA_DO_GATEWAY = { padrao: 20, maximo: 100 } as const;
 
 const readPagination = (q: Query) => {
@@ -58,7 +58,7 @@ const serializeState = (s: any) => (s ? { id: s.id, name: s.name, group: s.group
 const serializeLabels = (labels: any[] | undefined) =>
   (labels ?? []).map((l: any) => ({ id: l.label?.id, name: l.label?.name, color: l.label?.color }));
 
-// ── Worker items (chamados) ───────────────────────────────────────────────────
+// ── Worker items (tickets) ───────────────────────────────────────────────────
 
 const WORKER_ITEM_INCLUDE = {
   state: { select: { id: true, name: true, group: true, color: true } },
@@ -159,7 +159,7 @@ const baseIntakeWhere = (scope: ISdkGatewayScope): Record<string, any> => ({
 
 export async function findIntakes(scope: ISdkGatewayScope, q: Query) {
   const where = baseIntakeWhere(scope);
-  // AND: o filtro por projeto nunca alarga o recorte dos projetos do membro.
+  // AND: the project filter never widens the cut of the member's projects.
   if (q.project_id) where.AND = [{ projectId: q.project_id }];
 
   const { perPage, page, skip } = readPagination(q);
@@ -179,7 +179,7 @@ export async function getIntakeStats(scope: ISdkGatewayScope) {
   return { total: await prisma.intake.count({ where: baseIntakeWhere(scope) }) };
 }
 
-// ── Actions (chamados, visão resumida) ────────────────────────────────────────
+// ── Actions (tickets, summary view) ───────────────────────────────────────────
 
 const ACTION_INCLUDE = { state: { select: { id: true, name: true, group: true } } } as const;
 
@@ -265,7 +265,7 @@ const serializeUser = (u: any) => ({
   avatar_url: u.avatarUrl ?? null,
 });
 
-/** O próprio usuário: não depende de workspace. */
+/** The user themselves: does not depend on a workspace. */
 export async function findCurrentUser(userId: string) {
   const u: any = await prisma.user.findUnique({
     where: { id: userId },
@@ -304,7 +304,7 @@ export async function findUser(scope: ISdkGatewayScope, id: string) {
 
 // ── Entities ──────────────────────────────────────────────────────────────────
 
-/** Cada gateway tem o seu contrato de entidade (o de plugin expõe os ids externos). */
+/** Each gateway has its own entity contract (the plugin one exposes the external ids). */
 export interface IEntityContract {
   select: Record<string, boolean>;
   serialize: (e: any) => unknown;
@@ -313,9 +313,9 @@ export interface IEntityContract {
 const INCLUI_INATIVAS = new Set(["1", "true"]);
 
 /**
- * Quem deixou de ser cliente (inativa ou congelada) fica fora da lista por
- * padrão: painel, plugin e situação de backup só falam de cliente de verdade.
- * `include_inactive=1` libera todas, para cadastro e histórico.
+ * Whoever stopped being a customer (inactive or frozen) is left out of the list by
+ * default: dashboard, plugin and backup status only talk about real customers.
+ * `include_inactive=1` lets all through, for registration and history.
  */
 export const readFiltroDeAtividade = (q: Query): Record<string, unknown> =>
   INCLUI_INATIVAS.has(

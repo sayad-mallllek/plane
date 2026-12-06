@@ -37,9 +37,9 @@ const STATE_GROUP_COLOR: Record<string, string> = {
   triage: "text-purple-600",
 };
 
-// Faixa NEUTRA, sem vermelho (pedido do dono do produto, 19/11/2026): o destaque
-// do urgente fica no card do quadro e na linha da lista. Cores só pelos tokens do
-// tema, que zera a paleta padrão do Tailwind (`--color-*: initial`).
+// NEUTRAL banner, no red (product owner's request, 2026-11-19): the highlight
+// of the urgent one stays on the board card and the list row. Colors only from the
+// theme tokens, which zero out Tailwind's default palette (`--color-*: initial`).
 
 /**
  * CriticalIssuesBanner — shown at the top of all workspace pages whenever
@@ -67,7 +67,7 @@ export function CriticalIssuesBanner() {
     };
   }, [workspaceSlug]);
 
-  // Prioridade trocada no quadro ou no detalhe reflete na faixa sem esperar o polling.
+  // A priority changed on the board or in the detail view shows in the banner without waiting for polling.
   useRealtimeRefetch(
     (event) =>
       isEventoDaFaixaDeUrgentes(
@@ -84,7 +84,7 @@ export function CriticalIssuesBanner() {
       <div className="flex items-center gap-3 px-4 py-2">
         <AlertTriangle className="h-4 w-4 shrink-0 text-secondary" />
         <span className="text-13 font-semibold text-primary">
-          {issues.length} chamado{issues.length !== 1 ? "s" : ""} URGENTE{issues.length !== 1 ? "S" : ""} em aberto
+          {issues.length} URGENT ticket{issues.length !== 1 ? "s" : ""} open
         </span>
         <div className="ml-auto flex items-center gap-2">
           <button
@@ -92,11 +92,11 @@ export function CriticalIssuesBanner() {
             className="flex items-center gap-1 rounded px-2 py-0.5 text-12 text-secondary hover:bg-layer-1-hover"
           >
             {collapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
-            {collapsed ? "Expandir" : "Recolher"}
+            {collapsed ? "Expand" : "Collapse"}
           </button>
           <button
             onClick={() => setDismissed(true)}
-            title="Dispensar (reaparece após a próxima atualização)"
+            title="Dismiss (reappears after the next update)"
             className="rounded p-0.5 text-secondary hover:bg-layer-1-hover"
           >
             <X className="h-4 w-4" />
@@ -137,7 +137,7 @@ export function CriticalIssuesBanner() {
               </Link>
             ))}
             {issues.length > 8 && (
-              <span className="flex items-center px-2 text-12 text-secondary">+{issues.length - 8} mais</span>
+              <span className="flex items-center px-2 text-12 text-secondary">+{issues.length - 8} more</span>
             )}
           </div>
         </div>

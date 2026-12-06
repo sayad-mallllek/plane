@@ -15,7 +15,7 @@ type Props = {
   error?: string;
 };
 
-/** Tipos de responsável que recebem o disparo (Prefeito, Contador…). Nenhum marcado: todos. */
+/** Responsible-person types that receive the bulk message (Mayor, Accountant…). None ticked: all. */
 export function SeletorDeTiposDeContato({ slug, value, onChange, error }: Props) {
   const { types } = useEntityContactTypes(slug);
   const ativos = types.filter((t) => t.is_active !== false);
@@ -26,7 +26,7 @@ export function SeletorDeTiposDeContato({ slug, value, onChange, error }: Props)
   return (
     <div>
       <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-subtle bg-layer-1 p-2.5">
-        {ativos.length === 0 && <p className="text-12 text-secondary">Nenhum tipo de contato cadastrado.</p>}
+        {ativos.length === 0 && <p className="text-12 text-secondary">No contact type registered.</p>}
         {ativos.map((tipo) => {
           const marcado = value.includes(tipo.id);
           return (
@@ -49,7 +49,7 @@ export function SeletorDeTiposDeContato({ slug, value, onChange, error }: Props)
           );
         })}
       </div>
-      <p className="mt-1 text-11 text-tertiary">Nenhum marcado: envia para todos os tipos.</p>
+      <p className="mt-1 text-11 text-tertiary">None ticked: sends to all types.</p>
       {error && <p className="mt-1 text-12 text-danger-primary">{error}</p>}
     </div>
   );

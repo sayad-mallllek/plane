@@ -60,7 +60,7 @@ export const ProjectSettingLabelGroup = observer(function ProjectSettingLabelGro
         setIsUpdating(true);
       },
       isVisible: true,
-      text: "Editar etiqueta",
+      text: "Edit label",
       key: "edit_label",
     },
     {
@@ -69,7 +69,7 @@ export const ProjectSettingLabelGroup = observer(function ProjectSettingLabelGro
         handleLabelDelete(label);
       },
       isVisible: true,
-      text: "Excluir etiqueta",
+      text: "Delete label",
       key: "delete_label",
     },
   ];

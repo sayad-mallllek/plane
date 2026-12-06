@@ -5,8 +5,8 @@
  */
 
 /**
- * Regras de tela das contas do portal do cliente. Puro e testado
- * (`portal-conta-rules.test.ts`); a API confere tudo de novo.
+ * Screen rules for customer portal accounts. Pure and tested
+ * (`portal-conta-rules.test.ts`); the API checks everything again.
  */
 
 /** A conta como a API devolve (`GET /workspaces/:slug/portal-accounts/`). */
@@ -25,7 +25,7 @@ export type TPortalConta = {
 export type TPortalContaForm = {
   name: string;
   email: string;
-  /** Na edição, em branco mantém a senha atual. */
+  /** When editing, blank keeps the current password. */
   password: string;
   entity_id: string | null;
   project_ids: string[];
@@ -76,6 +76,6 @@ export function filterContas(contas: TPortalConta[], busca: string, situacao: TS
 }
 
 export function readUltimoAcesso(lastLoginAt: string | null): string {
-  if (!lastLoginAt) return "Nunca entrou";
-  return new Date(lastLoginAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+  if (!lastLoginAt) return "Never signed in";
+  return new Date(lastLoginAt).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" });
 }

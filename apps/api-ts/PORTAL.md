@@ -1,60 +1,61 @@
-# Portal do cliente
+# Client portal
 
-Endereço público onde o **cliente** — não o time — abre solicitações e acompanha
-as que abriu:
+Public address where the **client** — not the team — opens requests and follows
+the ones they opened:
 
 ```
-https://<host>/portal?workspace=<slug-do-espaço>
+https://<host>/portal?workspace=<workspace-slug>
 ```
 
-A página é servida pela própria API (`apps/api-ts/src/modules/portal/pagina.ts`),
-fora do `/api/v1`, sem nada do Plane junto: sem barra lateral, sem quadro, sem o
-bundle do web. Quem entra faz três coisas — escolher o sistema, abrir a
-solicitação e ver em que pé estão as suas.
+The page is served by the API itself (`apps/api-ts/src/modules/portal/pagina.ts`),
+outside `/api/v1`, with nothing from Plane alongside it: no sidebar, no board, no
+web bundle. Whoever comes in does three things — pick the system, open the
+request and see where their requests stand.
 
-## Como funciona
+## How it works
 
-| Peça                                        | Onde                                 |
+| Piece                                       | Where                                |
 | ------------------------------------------- | ------------------------------------ |
-| Página (HTML autocontido)                   | `src/modules/portal/pagina.ts`       |
-| Rotas do cliente e administração das contas | `src/modules/portal/index.ts`        |
-| Conta, senha e sistemas liberados           | `src/modules/portal/conta.ts`        |
-| Abertura e leitura das solicitações         | `src/modules/portal/solicitacoes.ts` |
-| Crachá próprio (JWT com `role: "portal"`)   | `src/modules/portal/token.ts`        |
-| Situação na língua do cliente               | `src/modules/portal/situacao.ts`     |
-| Resposta ao cliente ao concluir             | `src/modules/portal/resposta.ts`     |
-| Limpeza do texto rico que o cliente escreve | `src/modules/portal/texto-rico.ts`   |
-| Anexos: conferência, guarda e entrega       | `src/modules/portal/anexos.ts`       |
-| O que o cliente pode fazer (regra pura)     | `src/modules/portal/regras-do-cliente.ts` |
-| Responder, encerrar, reabrir e avaliar      | `src/modules/portal/interacoes.ts`   |
-| Conversa (comentários marcados)             | `src/modules/portal/conversa.ts`     |
-| Avaliação (formato do portal e da equipe)   | `src/modules/portal/avaliacao.ts`    |
-| Visitas técnicas do cliente                 | `src/modules/portal/visitas.ts` e `visitas-do-cliente.ts` |
-| Contas em Configurações (regra e gravação)  | `src/modules/portal/contas-admin.ts` e `contas-admin.service.ts` |
+| Page (self-contained HTML)                  | `src/modules/portal/pagina.ts`       |
+| Client routes and account administration    | `src/modules/portal/index.ts`        |
+| Account, password and granted systems       | `src/modules/portal/conta.ts`        |
+| Opening and reading requests                | `src/modules/portal/solicitacoes.ts` |
+| Own badge (JWT with `role: "portal"`)       | `src/modules/portal/token.ts`        |
+| Status in the client's language             | `src/modules/portal/situacao.ts`     |
+| Reply to the client on completion           | `src/modules/portal/resposta.ts`     |
+| Cleaning of the rich text the client writes | `src/modules/portal/texto-rico.ts`   |
+| Attachments: checking, storage and delivery | `src/modules/portal/anexos.ts`       |
+| What the client can do (pure rule)          | `src/modules/portal/regras-do-cliente.ts` |
+| Reply, close, reopen and rate               | `src/modules/portal/interacoes.ts`   |
+| Conversation (tagged comments)              | `src/modules/portal/conversa.ts`     |
+| Rating (portal and team format)             | `src/modules/portal/avaliacao.ts`    |
+| Client's technical visits                   | `src/modules/portal/visitas.ts` and `visitas-do-cliente.ts` |
+| Accounts in Settings (rule and persistence) | `src/modules/portal/contas-admin.ts` and `contas-admin.service.ts` |
 
-**A conta do portal não é usuário do Plane.** Ela mora em `portal_accounts`, não
-ocupa cadeira, não aparece como membro nem como responsável, e o token dela é
-recusado por qualquer rota autenticada do produto. O vínculo com a entidade
-(prefeitura, câmara) é um campo, não uma identidade compartilhada.
+**A portal account is not a Plane user.** It lives in `portal_accounts`, does not
+take a seat, does not appear as a member or an assignee, and its token is
+rejected by every authenticated route of the product. The link to the entity
+(city hall, council) is a field, not a shared identity.
 
-**Acesso é concedido, nunca presumido.** Sem linha em `portal_account_projects` a
-conta não abre solicitação para projeto nenhum, e a lista de "meus chamados" sai
-de `portal_requests` — só o que aquela conta abriu.
+**Access is granted, never assumed.** Without a row in `portal_account_projects`
+the account cannot open a request for any project, and the "my tickets" list
+comes from `portal_requests` — only what that account opened.
 
-**A solicitação entra na triagem**, pelo mesmo caminho do `POST /inbox-issues/`
-do produto: nasce no estado de triagem do projeto, cai na caixa de entrada e a
-equipe decide. O que muda é a origem (`intake_issues.source = "portal"`) e o
-fato de não haver usuário por trás — `issues.created_by_id` fica nulo.
+**The request goes into triage**, through the same path as the product's
+`POST /inbox-issues/`: it is born in the project's triage state, lands in the
+inbox and the team decides. What changes is the origin
+(`intake_issues.source = "portal"`) and the fact that there is no user behind
+it — `issues.created_by_id` stays null.
 
-## Criar contas
+## Creating accounts
 
-Pela tela: _Configurações > Portal do cliente_ (`apps/web/app/(all)/[workspaceSlug]/(settings)/settings/(workspace)/portal/`).
-Lista com busca e filtro (ativas, inativas, todas), criar, editar, vincular à
-entidade, escolher os sistemas liberados, desativar/reativar e redefinir a
-senha. Quem entra na tela é quem tem a ação `portal.manage` (só admin por
-padrão; concessão por pessoa em _Funções e permissões_).
+Through the UI: _Settings > Client portal_ (`apps/web/app/(all)/[workspaceSlug]/(settings)/settings/(workspace)/portal/`).
+List with search and filter (active, inactive, all), create, edit, link to the
+entity, choose the granted systems, deactivate/reactivate and reset the
+password. Whoever enters the screen is whoever has the `portal.manage` action
+(admin only by default; per-person grant in _Roles and permissions_).
 
-Pela API, com a mesma ação:
+Through the API, with the same action:
 
 ```
 GET    /api/v1/workspaces/:slug/portal-accounts/                    → { results, email_enabled }
@@ -64,250 +65,249 @@ DELETE /api/v1/workspaces/:slug/portal-accounts/:id
 POST   /api/v1/workspaces/:slug/portal-accounts/:id/reset-password/ { modo?: "email" | "provisoria" }
 ```
 
-- Erro de campo volta como `errors: [{ path, message }]` (`name`, `email`,
-  `password`, `entity_id`, `project_ids`, `modo`). E-mail repetido é 409 com
+- A field error comes back as `errors: [{ path, message }]` (`name`, `email`,
+  `password`, `entity_id`, `project_ids`, `modo`). A duplicate e-mail is a 409 with
   `path: "email"`.
-- `entity_id` e `project_ids` têm de ser do espaço.
-- Redefinir senha: sem `modo`, manda o link por e-mail quando há SMTP (mesmo
-  fluxo do "esqueci minha senha"; a senha atual vale até o cliente usar o
-  link) e gera senha provisória quando não há. `modo: "provisoria"` força a
-  provisória: 12 caracteres sem 0/O/1/l/I, devolvida UMA vez no corpo
-  (`password`), e as sessões abertas caem. `modo: "email"` sem SMTP é 400.
+- `entity_id` and `project_ids` must belong to the workspace.
+- Reset password: without `modo`, it sends the link by e-mail when there is SMTP
+  (same flow as "forgot my password"; the current password stays valid until the
+  client uses the link) and generates a temporary password when there is not.
+  `modo: "provisoria"` forces the temporary one: 12 characters without 0/O/1/l/I,
+  returned ONCE in the body (`password`), and open sessions are dropped.
+  `modo: "email"` without SMTP is a 400.
 
-Ou pelo servidor, com o script (também serve para trocar senha esquecida):
+Or from the server, with the script (also works to change a forgotten password):
 
 ```bash
 WORKSPACE=quality EMAIL=contato@prefeitura.gov.br SENHA=umaSenhaBoa \
   NOME="Prefeitura de Exemplo" SISTEMAS=SIART,CONTAB \
   DATABASE_URL=postgresql://... bun run scripts/portal-conta.ts
 
-# conferir o que existe
+# check what exists
 WORKSPACE=quality LISTAR=true DATABASE_URL=postgresql://... bun run scripts/portal-conta.ts
 ```
 
-`SISTEMAS` aceita identificador (`SIART`) ou id do projeto; informá-lo substitui
-a lista inteira, omiti-lo mantém a que já está lá.
+`SISTEMAS` accepts an identifier (`SIART`) or a project id; providing it replaces
+the whole list, omitting it keeps the one already there.
 
-## Rotas do cliente
+## Client routes
 
-Todas sob `/portal/api`, autenticadas pelo token do portal (`Authorization:
-Bearer`), exceto `entrar`, `espaco`, `esqueci-senha` e `redefinir-senha`.
+All under `/portal/api`, authenticated by the portal token (`Authorization:
+Bearer`), except `entrar`, `espaco`, `esqueci-senha` and `redefinir-senha`.
 
-| Rota                                    | O que faz                                                  |
+| Route                                   | What it does                                               |
 | --------------------------------------- | ---------------------------------------------------------- |
-| `POST /entrar`                          | e-mail + senha → token (10 tentativas por IP a cada 5 min) |
-| `POST /esqueci-senha`                   | `{ workspace, email }` → manda o link de nova senha        |
-| `POST /redefinir-senha`                 | `{ workspace, conta, token, senha }` → troca a senha       |
-| `GET /eu`                               | retoma a sessão guardada no navegador                      |
-| `GET /sistemas`                         | os projetos liberados para a conta                         |
-| `GET /solicitacoes`                     | o que a conta abriu, da mais recente para a mais antiga    |
-| `POST /solicitacoes`                    | abre na triagem do sistema escolhido                       |
-| `GET /solicitacoes/:id`                 | uma solicitação da conta                                   |
-| `POST /solicitacoes/:id/anexos`         | anexa um arquivo (multipart, campo `arquivo`)              |
-| `GET /solicitacoes/:id/anexos/:anexoId` | baixa um anexo da própria conta                            |
-| `POST /solicitacoes/:id/interacoes`     | `{ texto_html }` responde a uma solicitação em andamento   |
-| `POST /solicitacoes/:id/encerrar`       | `{ motivo? }` "já resolvi": vai para Concluído             |
-| `POST /solicitacoes/:id/reabrir`        | `{ motivo }` reabre a concluída (volta para Em Análise)    |
+| `POST /entrar`                          | e-mail + password → token (10 attempts per IP every 5 min) |
+| `POST /esqueci-senha`                   | `{ workspace, email }` → sends the new-password link       |
+| `POST /redefinir-senha`                 | `{ workspace, conta, token, senha }` → changes the password |
+| `GET /eu`                               | resumes the session stored in the browser                  |
+| `GET /sistemas`                         | the projects granted to the account                        |
+| `GET /solicitacoes`                     | what the account opened, newest first                      |
+| `POST /solicitacoes`                    | opens in the triage of the chosen system                   |
+| `GET /solicitacoes/:id`                 | one request of the account                                 |
+| `POST /solicitacoes/:id/anexos`         | attaches a file (multipart, field `arquivo`)               |
+| `GET /solicitacoes/:id/anexos/:anexoId` | downloads an attachment of the account itself              |
+| `POST /solicitacoes/:id/interacoes`     | `{ texto_html }` replies to a request in progress          |
+| `POST /solicitacoes/:id/encerrar`       | `{ motivo? }` "I already solved it": goes to Concluído (Completed) |
+| `POST /solicitacoes/:id/reabrir`        | `{ motivo }` reopens the completed one (back to Em Análise, i.e. Under Review) |
 | `POST /solicitacoes/:id/avaliacao`      | `{ nota_atendimento, expectativa, comentario? }`           |
-| `GET /visitas?situacao=`                | visitas da entidade da conta: `abertas`, `efetivadas`, `vencidas` |
-| `GET /visitas/:id`                      | relatório da visita, só leitura                            |
+| `GET /visitas?situacao=`                | visits of the account's entity: `abertas`, `efetivadas`, `vencidas` |
+| `GET /visitas/:id`                      | visit report, read-only                                    |
 
-`GET /solicitacoes` e `GET /solicitacoes/:id` trazem `resposta` (`{ texto,
-respondida_por, respondida_em }`) quando a equipe já respondeu, e `null`
-enquanto não, mais `anexos[]` (`{ id, nome, tipo, tamanho, enviado_em }`),
-`interacoes[]` (a conversa: `{ id, autor: cliente|equipe, tipo, nome,
-texto_html, enviada_em }`), `avaliacao` (a vigente ou `null`) e `acoes`
-(`{ responder, reabrir, encerrar, avaliar }`: é daí que a página desenha os
-botões, e a rota confere a mesma regra antes de gravar).
+`GET /solicitacoes` and `GET /solicitacoes/:id` bring `resposta` (`{ texto,
+respondida_por, respondida_em }`) when the team has already replied, and `null`
+otherwise, plus `anexos[]` (`{ id, nome, tipo, tamanho, enviado_em }`),
+`interacoes[]` (the conversation: `{ id, autor: cliente|equipe, tipo, nome,
+texto_html, enviada_em }`), `avaliacao` (the current one or `null`) and `acoes`
+(`{ responder, reabrir, encerrar, avaliar }`: this is where the page draws the
+buttons from, and the route checks the same rule before saving).
 
-## O cliente conversa com a solicitação (paridade com o suporte antigo)
+## The client talks to the request (parity with the old support)
 
-Espelha o Service Desk do `suporte/` PHP (`service-desk-envia-mensagem-chamado`,
+Mirrors the Service Desk of the PHP `suporte/` (`service-desk-envia-mensagem-chamado`,
 `service-desk-encerrar-chamado`, `service-desk-enviar-avaliacao`).
 
-| Situação da solicitação           | Responder | Encerrar | Reabrir | Avaliar            |
-| --------------------------------- | --------- | -------- | ------- | ------------------ |
-| Triagem ou em andamento           | sim       | sim      | não     | não                |
-| Concluída                         | não       | não      | sim     | sim, uma por conclusão |
-| Cancelada pela equipe             | não       | não      | não     | não                |
-| Recusada ou duplicada na triagem  | não       | não      | não     | não                |
+| Request status                    | Reply | Close | Reopen | Rate                   |
+| --------------------------------- | ----- | ----- | ------ | ---------------------- |
+| Triage or in progress             | yes   | yes   | no     | no                     |
+| Completed                         | no    | no    | yes    | yes, one per completion |
+| Cancelled by the team             | no    | no    | no     | no                     |
+| Declined or duplicate in triage   | no    | no    | no     | no                     |
 
-Regra única em `readAcoesDoCliente` (`regras-do-cliente.ts`). Fora de hora: 409.
+Single rule in `readAcoesDoCliente` (`regras-do-cliente.ts`). Out of turn: 409.
 
-- **Responder**: editor rico igual ao da abertura, com anexos. Vira comentário
-  do chamado com `external_source = "portal_cliente"`, `external_id =
-  "interacao"`, `access = "EXTERNAL"` e `actor_id` nulo. A equipe vê o nome
-  "Conta (cliente)" no comentário (`serializeComment` resolve pela conta do
-  pedido). O sino toca para os responsáveis ativos; sem responsável, para a
-  Qualidade do projeto (`notifyInteracaoDoCliente`). O anexo da resposta sobe
-  com o campo `interacao` no multipart e conta no limite daquela resposta (5),
-  não no da abertura.
-- **Encerrar**: o chamado vai para "Concluído" (ou o primeiro estado do grupo
-  `completed`), a solicitação fica atendida (`acompanharSolicitacao`), e a
-  resposta da equipe fica dispensada (`issue_activities` com `field =
-  "portal_resposta"`), para não cobrar retorno de quem disse que resolveu. O
-  recado opcional entra na conversa (`external_id = "encerramento"`).
-- **Reabrir**: exige motivo (400 com `path: "motivo"`). O chamado volta para
-  "Em Análise" (a etapa em que a triagem põe o que aceitou; sem ela, o primeiro
-  estado `started`; sem nenhum, o padrão do projeto), a solicitação volta a
-  aceita. A resposta e a dispensa vigentes ganham a marca
-  `portal_resposta_anterior` e a avaliação vigente ganha `superseded_at`: a
-  próxima conclusão pede resposta da equipe e avaliação do cliente de novo. O
-  histórico continua visível.
-- **Avaliar**: as duas perguntas do suporte antigo, com os mesmos valores:
-  expectativa (4 Sim, 3 Parcialmente, 2 Não, 1 Não era o que eu precisava) e
-  atendimento (3 Ótimo, 2 Bom, 1 Ruim), mais comentário opcional. Tabela
-  `portal_evaluations`. Com "Não" ou "Parcialmente" a página sugere reabrir.
-- A mudança de estado feita pelo cliente **não** passa pela matriz de
-  transições (a matriz é por função e o cliente não tem função). Fica na trilha
-  do chamado sem autor, ao lado do comentário do cliente.
+- **Reply**: rich editor identical to the one used when opening, with attachments.
+  It becomes a comment on the ticket with `external_source = "portal_cliente"`,
+  `external_id = "interacao"`, `access = "EXTERNAL"` and a null `actor_id`. The team
+  sees the name "Account (client)" on the comment (`serializeComment` resolves it
+  through the request's account). The bell rings for the active assignees; with no
+  assignee, for the project's Quality team (`notifyInteracaoDoCliente`). The
+  reply's attachment is uploaded with the `interacao` field in the multipart and
+  counts toward that reply's limit (5), not the opening's.
+- **Close**: the ticket goes to "Concluído" (or the first state of the `completed`
+  group), the request is marked as handled (`acompanharSolicitacao`), and the
+  team's reply is dismissed (`issue_activities` with `field =
+  "portal_resposta"`), so as not to demand a follow-up from someone who said it was
+  solved. The optional note goes into the conversation (`external_id =
+  "encerramento"`).
+- **Reopen**: requires a reason (400 with `path: "motivo"`). The ticket goes back to
+  "Em Análise" (the stage where triage puts what it accepted; without it, the first
+  `started` state; without any, the project default), the request goes back to
+  accepted. The current reply and dismissal get the `portal_resposta_anterior`
+  mark and the current rating gets `superseded_at`: the next completion asks for a
+  team reply and a client rating again. The history stays visible.
+- **Rate**: the two questions of the old support, with the same values:
+  expectation (4 Yes, 3 Partially, 2 No, 1 It was not what I needed) and service
+  (3 Great, 2 Good, 1 Bad), plus an optional comment. Table `portal_evaluations`.
+  With "No" or "Partially" the page suggests reopening.
+- The state change made by the client does **not** go through the transition
+  matrix (the matrix is per role and the client has no role). It stays in the
+  ticket's trail with no author, next to the client's comment.
 
-A equipe lê a conta que abriu e as avaliações no detalhe do chamado
+The team reads the account that opened it and the ratings in the ticket detail
 (`apps/web/core/components/portal/portal-do-chamado.tsx`):
 
 ```
 GET /api/v1/workspaces/:slug/portal-requests/:issue_id/   → { account, evaluations[] }   (issue.view)
 ```
 
-404 quando o chamado não veio do portal.
+404 when the ticket did not come from the portal.
 
-## Visitas técnicas no portal
+## Technical visits in the portal
 
-Só leitura e só da entidade gravada na conta (`portal_accounts.entity_id`);
-conta sem entidade não vê visita nenhuma. Mesma consulta e mesmo serializer do
-módulo `technical-visit` (`listVisitas`, `findVisita`, `serializeVisit`), com
-o recorte do que sai para fora em `buildVisitaDoCliente`: anexos do relatório,
-anotação de contato e ids de usuário não saem.
+Read-only and only for the entity stored on the account (`portal_accounts.entity_id`);
+an account without an entity sees no visit at all. Same query and same serializer
+as the `technical-visit` module (`listVisitas`, `findVisita`, `serializeVisit`),
+with the cut of what goes outside in `buildVisitaDoCliente`: report attachments,
+contact notes and user ids do not leave.
 
-| Situação     | Regra                                                          |
+| Status       | Rule                                                           |
 | ------------ | -------------------------------------------------------------- |
-| `abertas`    | não concluída nem cancelada, sem data ou de hoje em diante     |
-| `efetivadas` | concluída                                                      |
-| `vencidas`   | não concluída nem cancelada, marcada para antes de hoje         |
+| `abertas`    | not completed or cancelled, with no date or from today onward  |
+| `efetivadas` | completed                                                      |
+| `vencidas`   | not completed or cancelled, scheduled before today             |
 
-Cancelada nunca aparece. Resumo e conclusão só saem com a visita em
-"Aguardando Assinatura" ou "Concluída" (antes disso é rascunho da equipe). A
-página tem botão de imprimir.
+Cancelled never appears. Summary and conclusion only go out with the visit in
+"Aguardando Assinatura" (Awaiting Signature) or "Concluída" (Completed) (before
+that it is a team draft). The page has a print button.
 
-## Falar com o suporte
+## Talking to support
 
-O "Abrir solicitação" do portal já é o canal: nasce na triagem e avisa a
-Qualidade. Não há formulário separado.
+The portal's "Open request" is already the channel: it is born in triage and
+notifies Quality. There is no separate form.
 
-## Esqueci minha senha e sessão
+## Forgot my password and session
 
-O link vai por e-mail (configuração em _Configurações > E-mail (SMTP)_ ou nas
-variáveis `SMTP_*`) e abre a própria página: `/portal/?workspace=&conta=&redefinir=`.
-Vale uma vez, por 60 minutos, e só o hash fica gravado (`password_reset_tokens`,
-`kind = portal`: o token do Plane não serve aqui, nem o contrário). A resposta do
-pedido é a mesma para e-mail cadastrado ou não.
+The link goes by e-mail (configuration in _Settings > E-mail (SMTP)_ or in the
+`SMTP_*` variables) and opens the page itself: `/portal/?workspace=&conta=&redefinir=`.
+It is valid once, for 60 minutes, and only the hash is stored (`password_reset_tokens`,
+`kind = portal`: the Plane token does not work here, nor the other way around). The
+response to the request is the same for a registered e-mail or not.
 
-O token do portal leva a versão da sessão (`portal_accounts.token_updated_at`).
-Senha trocada pelo link ou pelo administrador derruba os tokens emitidos antes.
+The portal token carries the session version (`portal_accounts.token_updated_at`).
+A password changed through the link or by the administrator drops the tokens issued before.
 
-## Texto com formatação
+## Formatted text
 
-A caixa "O que está acontecendo" é um editor de verdade — negrito, itálico,
-sublinhado, lista, link — e não um `textarea`. É um `contenteditable` de umas
-poucas dezenas de linhas dentro da própria página, **não** o editor do produto
-(`packages/editor`): aquele é React + TipTap e traria bundle, etapa de build e o
-peso do app inteiro para uma página pública que o cliente abre duas vezes por
-mês.
+The "What is going on" box is a real editor — bold, italic, underline, list, link —
+and not a `textarea`. It is a `contenteditable` of a few dozen lines inside the page
+itself, **not** the product's editor (`packages/editor`): that one is React + TipTap
+and would bring a bundle, a build step and the weight of the whole app to a public
+page the client opens twice a month.
 
-**O HTML que chega do navegador do cliente não vale nada por si.** Ele passa por
-`modules/portal/texto-rico`, que trabalha com lista de permissão: sobrevivem
-parágrafo, quebra, negrito, itálico, sublinhado, tachado, lista, citação, código
-e link (`http`, `https`, `mailto`, sempre com `rel="noopener noreferrer
-nofollow"`). Atributo nenhum passa, `script`/`style`/`iframe` somem com o
-conteúdo junto, `div` vira parágrafo e `b`/`i` viram `strong`/`em` — que é o que
-o editor do produto entende quando a equipe abre o chamado. O texto é cortado em
-20 mil caracteres.
+**The HTML that arrives from the client's browser is worth nothing by itself.** It
+goes through `modules/portal/texto-rico`, which works with an allowlist: paragraph,
+break, bold, italic, underline, strikethrough, list, quote, code and link (`http`,
+`https`, `mailto`, always with `rel="noopener noreferrer nofollow"`) survive. No
+attribute passes, `script`/`style`/`iframe` disappear along with their content,
+`div` becomes a paragraph and `b`/`i` become `strong`/`em` — which is what the
+product's editor understands when the team opens the ticket. The text is cut at
+20 thousand characters.
 
-## Anexos
+## Attachments
 
-O anexo do portal é o **mesmo anexo do chamado**: `file_assets` para o binário
-(via `@utils/storage`, ou seja, o S3 configurado ou o disco) e `issue_attachments`
-para o vínculo. A equipe vê no painel de anexos de sempre, sem nada de especial
-para o portal. Regras em `modules/portal/anexos`:
+The portal attachment is the **same attachment as the ticket's**: `file_assets` for
+the binary (via `@utils/storage`, that is, the configured S3 or the disk) and
+`issue_attachments` for the link. The team sees it in the usual attachments panel,
+with nothing special for the portal. Rules in `modules/portal/anexos`:
 
-| Limite                   | Valor                                   |
+| Limit                    | Value                                   |
 | ------------------------ | --------------------------------------- |
-| Arquivos por solicitação | 5                                       |
-| Tamanho — vídeo          | 100 MB                                  |
-| Tamanho — o resto        | 25 MB                                   |
-| Envios por conta         | 20 a cada 10 minutos (`checkRateLimit`) |
+| Files per request        | 5                                       |
+| Size — video             | 100 MB                                  |
+| Size — everything else   | 25 MB                                   |
+| Uploads per account      | 20 every 10 minutes (`checkRateLimit`)  |
 
-Aceitos: imagem (png, jpg, gif, webp, heic, bmp), vídeo (mp4, mov, webm, mkv,
-3gp), áudio (mp3, ogg, wav, m4a), pdf, txt/log/csv e docx/xlsx. **SVG e HTML são
-recusados de propósito** — executam script no navegador de quem abrir —, assim
-como executável, `.doc`/`.xls` antigos e qualquer coisa com macro.
+Accepted: image (png, jpg, gif, webp, heic, bmp), video (mp4, mov, webm, mkv,
+3gp), audio (mp3, ogg, wav, m4a), pdf, txt/log/csv and docx/xlsx. **SVG and HTML
+are refused on purpose** — they run script in the browser of whoever opens them —,
+as are executables, old `.doc`/`.xls` and anything with a macro.
 
-Como quem envia é gente de fora, três coisas precisam contar a mesma história:
-a extensão, o tipo informado pelo navegador e os **primeiros bytes do arquivo**.
-O tipo gravado é sempre o nosso, nunca o do formulário, e o download sai com
-`Content-Disposition: attachment` e `nosniff` — nada do que o cliente manda é
-servido inline na nossa origem.
+Since the sender is an outside person, three things must tell the same story: the
+extension, the type reported by the browser and the **first bytes of the file**.
+The stored type is always ours, never the form's, and the download goes out with
+`Content-Disposition: attachment` and `nosniff` — nothing the client sends is
+served inline on our origin.
 
-O corpo grande demais é recusado **antes** de ser lido (`onRequest` em
-`modules/portal/index`), e o `location ~ ^/portal` do proxy leva
-`client_max_body_size 101M` — o padrão global de 50M cortaria vídeo.
+A body that is too large is refused **before** being read (`onRequest` in
+`modules/portal/index`), and the proxy's `location ~ ^/portal` carries
+`client_max_body_size 101M` — the global default of 50M would cut video.
 
-## Resposta ao cliente quando o chamado é concluído
+## Reply to the client when the ticket is completed
 
-Chamado que **nasceu no portal** não pode ser dado por encerrado em silêncio.
-Ao entrar num estado do grupo `completed`, ele passa a figurar na fila de
-respostas de quem trabalha nele, e a área de trabalho abre a janela pedindo o
-retorno (`apps/web/core/components/portal/resposta-ao-cliente-modal.tsx`).
+A ticket that **was born in the portal** cannot be closed silently. On entering a
+state of the `completed` group, it appears in the reply queue of whoever works on
+it, and the workspace opens the window asking for the follow-up
+(`apps/web/core/components/portal/resposta-ao-cliente-modal.tsx`).
 
-**A pendência é derivada, não carimbada.** Concluir acontece por muitos caminhos
-— arrastar no quadro, trocar o estado no detalhe, no peek, na planilha, pela
-triagem, pelo item de triagem, em massa, pela API. Nenhum deles precisa
-colaborar: a fila é uma consulta (origem portal + estado concluído + sem
-resposta + sem dispensa), então nenhum caminho fica de fora.
+**The pending item is derived, not stamped.** Completing happens through many
+paths — dragging on the board, changing the state in the detail, in the peek, in
+the spreadsheet, through triage, through the triage item, in bulk, through the
+API. None of them needs to cooperate: the queue is a query (portal origin +
+completed state + no reply + no dismissal), so no path is left out.
 
-**A resposta é opcional, de propósito.** Recusar a conclusão sem resposta faria
-o cartão voltar sozinho para a coluna anterior e travaria conclusão em massa e
-automação. A conclusão passa; a cobrança vem atrás e só sai da fila quando
-alguém responde ou clica em "concluir sem responder" — que fica gravado com
-autor e hora, e vai para a trilha LGPD como qualquer conteúdo que sai da
-aplicação.
+**The reply is optional, on purpose.** Refusing completion without a reply would
+make the card go back to the previous column by itself and would block bulk
+completion and automation. The completion goes through; the follow-up comes after
+it and only leaves the queue when someone replies or clicks "complete without
+replying" — which is recorded with author and time, and goes to the LGPD (Brazilian
+data protection law) trail like any content that leaves the application.
 
-**Onde a resposta mora, sem coluna nova.** A resposta é um comentário do próprio
-chamado, com `access = "EXTERNAL"` e `external_source = "portal_resposta"` — daí
-saem o texto, quem respondeu e quando, e a equipe lê no histórico o que foi dito
-para fora. A dispensa é um `issue_activities` com `field = "portal_resposta"` e
-`new_value = "dispensada"` (campo desconhecido não desenha nada na trilha da
-tela).
+**Where the reply lives, without a new column.** The reply is a comment on the
+ticket itself, with `access = "EXTERNAL"` and `external_source = "portal_resposta"` —
+from it come the text, who replied and when, and the team reads in the history what
+was said outwards. The dismissal is an `issue_activities` with `field = "portal_resposta"`
+and `new_value = "dispensada"` (an unknown field draws nothing in the screen's trail).
 
-| Rota (crachá do Plane)                        | O que faz                                    |
+| Route (Plane badge)                           | What it does                                 |
 | --------------------------------------------- | -------------------------------------------- |
-| `GET  /workspaces/:slug/portal-answers/pending/`     | o que este usuário precisa responder  |
-| `POST /workspaces/:slug/portal-answers/:issue_id/`   | `{ resposta }` ou `{ pular: true, motivo? }` |
+| `GET  /workspaces/:slug/portal-answers/pending/`     | what this user needs to reply to      |
+| `POST /workspaces/:slug/portal-answers/:issue_id/`   | `{ resposta }` or `{ pular: true, motivo? }` |
 
-## Situação mostrada ao cliente
+## Status shown to the client
 
-Recusada e duplicada são **desfecho da triagem**, não estado do chamado, e por
-isso vêm antes de se olhar o estado. O resto mostra o estado real do chamado
-(`Em Análise`, `Em Desenvolvimento`, `Concluído`…), com "Em triagem" enquanto
-ninguém decidiu.
+Declined and duplicate are the **outcome of triage**, not a ticket state, and that
+is why they come before the state is looked at. The rest shows the ticket's real
+state (`Em Análise`, `Em Desenvolvimento`, `Concluído`…), with "In triage" while
+nobody has decided.
 
-## Banco
+## Database
 
 Migration `20260821120000_portal_do_cliente`: `portal_accounts`,
-`portal_account_projects` e `portal_requests`.
+`portal_account_projects` and `portal_requests`.
 Migration `20260922201000_portal_avaliacao_do_cliente`: `portal_evaluations`.
 
-## Testes
+## Tests
 
 - `tests/unit/portal-situacao.test.ts`, `portal-token.test.ts`,
   `portal-pagina.test.ts`, `portal-texto-rico.test.ts`, `portal-anexos.test.ts`,
   `portal-regras-do-cliente.test.ts`, `portal-visitas.test.ts`,
-  `portal-contas.test.ts` — rodam sozinhos (`bun test tests/unit/portal-`).
-- `tests/contract/portal-interacoes.test.ts`, `portal-contas-admin.test.ts` e
-  `portal-visitas.test.ts` — API no ar, com `EMAIL_TRANSPORT=fake`,
-  `EMAIL_OUTBOX_DIR`, `SMTP_HOST` e `SMTP_FROM`. O limite de login do portal (10
-  por IP a cada 5 min) fica na memória: reinicie o servidor entre execuções.
+  `portal-contas.test.ts` — run on their own (`bun test tests/unit/portal-`).
+- `tests/contract/portal-interacoes.test.ts`, `portal-contas-admin.test.ts` and
+  `portal-visitas.test.ts` — API up, with `EMAIL_TRANSPORT=fake`,
+  `EMAIL_OUTBOX_DIR`, `SMTP_HOST` and `SMTP_FROM`. The portal login limit (10
+  per IP every 5 min) is kept in memory: restart the server between runs.
 - `tests/contract/portal-do-cliente.test.ts`,
-  `tests/contract/portal-resposta-ao-cliente.test.ts` e
-  `tests/contract/portal-anexos.test.ts` — precisam da API no ar contra o banco
-  de teste (ver o README da raiz).
+  `tests/contract/portal-resposta-ao-cliente.test.ts` and
+  `tests/contract/portal-anexos.test.ts` — need the API up against the test
+  database (see the root README).

@@ -1,25 +1,25 @@
 /**
- * Dados de demonstração para as capturas do manual.
+ * Demo data for the manual captures.
  *
- * Três coisas que a base real não fornece:
+ * Three things the real database does not provide:
  *
- *  1. **Conversas de atendimento em andamento.** Todo o histórico migrado do SAC
- *     entra como *encerrado*, então as abas "Ativas", "Na fila" e "Bot" abriam
- *     vazias e o manual não conseguia mostrar a interface funcionando.
- *  2. **Filas e menu do bot.** Também não vieram do legado.
- *  3. **Um chamado urgente em aberto**, sem o qual o banner de chamados
- *     críticos da página inicial nunca aparece.
+ *  1. **Ongoing support conversations.** All the history migrated from the SAC
+ *     comes in as *closed*, so the "Active", "Queued" and "Bot" tabs opened
+ *     empty and the manual could not show the interface working.
+ *  2. **Bot queues and menu.** These did not come from the legacy system either.
+ *  3. **An open urgent ticket**, without which the critical-tickets banner on
+ *     the home page never shows up.
  *
- * As conversas entram pelo MESMO caminho de uma mensagem real de WhatsApp (o
- * webhook da Z-API), para que o estado gerado seja legítimo — e não linhas
- * inventadas direto no banco.
+ * The conversations come in through the SAME path as a real WhatsApp message (the
+ * Z-API webhook), so that the generated state is legitimate, and not rows
+ * invented directly in the database.
  *
  *   node demo-dados.mjs criar
  *   node demo-dados.mjs apagar
  *
- * A remoção usa a LISTA EXATA de telefones e o identificador do chamado, nunca
- * prefixo: `5567999…` parece livre mas casa com centenas de contatos reais
- * migrados, e um `startsWith` levaria conversa de cliente junto.
+ * Removal uses the EXACT LIST of phone numbers and the ticket identifier, never
+ * a prefix: `5567999…` looks free but matches hundreds of real migrated
+ * contacts, and a `startsWith` would take client conversations along.
  */
 
 const BASE = process.env.BASE ?? "http://10.1.2.12";
@@ -28,73 +28,73 @@ const WS = process.env.WS ?? "quality";
 const EMAIL = process.env.EMAIL ?? "mateus@qualitysistemas.com.br";
 const SENHA = process.env.SENHA ?? "teste";
 
-/** DDD 99 não existe no Brasil: nenhum contato migrado usa esta faixa. */
+/** Area code 99 does not exist in Brazil: no migrated contact uses this range. */
 const TELEFONE = (n) => `559990010000${n}`;
 
 /**
- * Roteiro de cada conversa, na ordem em que o cliente digitaria.
+ * Script of each conversation, in the order the client would type it.
  *
- * O bot conduz: saúda, confirma o nome (o WhatsApp já manda `senderName`),
- * mostra o menu e encaminha para a fila. Mandar as mensagens fora dessa ordem
- * faz o bot tratar a segunda frase como se fosse o nome do contato — foi assim
- * que uma tentativa anterior gravou "Bom dia! O sistema não está gerando o
- * Anexo 14" como nome de contato.
+ * The bot leads: it greets, confirms the name (WhatsApp already sends
+ * `senderName`), shows the menu and routes to the queue. Sending the messages out
+ * of that order makes the bot treat the second phrase as if it were the contact
+ * name; that is how an earlier attempt saved "Good morning! The system is not
+ * generating Annex 14" as a contact name.
  */
 const CONVERSAS = [
   {
     telefone: TELEFONE(1),
     nome: "Prefeitura de Chapadão do Sul",
-    roteiro: ["Bom dia! O sistema não está gerando o Anexo 14 do balanço.", "sim", "1"],
-    /** Fica em atendimento (um atendente assume no fim do script). */
+    roteiro: ["Good morning! The system is not generating Annex 14 of the balance sheet.", "sim", "1"],
+    /** Stays in service (an agent takes it over at the end of the script). */
     destino: "ativa",
   },
   {
     telefone: TELEFONE(2),
     nome: "Câmara de Ribas do Rio Pardo",
-    roteiro: ["Boa tarde, preciso de ajuda com o fechamento da folha de novembro.", "sim", "2"],
+    roteiro: ["Good afternoon, I need help with the November payroll closing.", "sim", "2"],
     destino: "fila",
   },
   {
     telefone: TELEFONE(3),
     nome: "Instituto de Previdência de Camapuã",
-    roteiro: ["Olá! O relatório de despesas por elemento está trazendo valores duplicados.", "sim", "1"],
+    roteiro: ["Hello! The expense report by element is showing duplicated values.", "sim", "1"],
     destino: "fila",
   },
   {
     telefone: TELEFONE(4),
     nome: "Consórcio do Vale do Ivinhema",
-    roteiro: ["Preciso liberar acesso para uma servidora nova, como faço?"],
-    /** Fica no bot, para a aba "Bot" também ter conteúdo. */
+    roteiro: ["I need to give access to a new employee, how do I do it?"],
+    /** Stays with the bot, so the "Bot" tab also has content. */
     destino: "bot",
   },
 ];
 
 const FILAS = [
-  { name: "Contabilidade", description: "Dúvidas de escrituração, balanço e prestação de contas" },
-  { name: "Folha de Pagamento", description: "Cálculo, e-Social e fechamento mensal" },
-  { name: "Suporte Técnico", description: "Acesso, instalação e erros do sistema" },
+  { name: "Accounting", description: "Questions about bookkeeping, balance sheets and accountability reports" },
+  { name: "Payroll", description: "Calculation, e-Social and monthly closing" },
+  { name: "Technical Support", description: "Access, installation and system errors" },
 ];
 
 /**
- * Menu do bot. O `key` é o que o cliente digita — sem ele o bot imprime
- * ") Falar sobre Contabilidade" e responde "Opção inválida" a qualquer número.
- * `fila` liga a opção a uma das filas acima, que é o que faz a conversa sair do
- * bot e entrar na espera por atendente.
+ * Bot menu. The `key` is what the client types; without it the bot prints
+ * ") Talk about Accounting" and answers "Invalid option" to any number.
+ * `fila` links the option to one of the queues above, which is what takes the
+ * conversation out of the bot and into the wait for an agent.
  */
 const MENU = [
-  { key: "1", label: "Falar sobre Contabilidade", order: 1, action: "queue", fila: "Contabilidade" },
-  { key: "2", label: "Falar sobre Folha de Pagamento", order: 2, action: "queue", fila: "Folha de Pagamento" },
-  { key: "3", label: "Suporte técnico / acesso", order: 3, action: "queue", fila: "Suporte Técnico" },
-  { key: "4", label: "Outro assunto", order: 4, action: "queue", fila: "Suporte Técnico" },
+  { key: "1", label: "Talk about Accounting", order: 1, action: "queue", fila: "Accounting" },
+  { key: "2", label: "Talk about Payroll", order: 2, action: "queue", fila: "Payroll" },
+  { key: "3", label: "Technical support / access", order: 3, action: "queue", fila: "Technical Support" },
+  { key: "4", label: "Other subject", order: 4, action: "queue", fila: "Technical Support" },
 ];
 
 const CHAMADO_URGENTE = {
-  name: "[DEMONSTRAÇÃO] Sistema fora do ar na Prefeitura de Chapadão do Sul",
+  name: "[DEMO] System down at the Prefeitura de Chapadão do Sul",
   description:
-    "Nenhum usuário da prefeitura consegue entrar no sistema desde as 8h. O expediente está parado e o prazo do e-Sfinge vence hoje.",
+    "No user at the city hall has been able to sign in to the system since 8 am. Work is at a standstill and the e-Sfinge due date is today.",
 };
 
-// ── Utilidades ──────────────────────────────────────────────────────────────
+// ── Utilities ──────────────────────────────────────────────────────────────
 
 async function token() {
   const res = await fetch(`${BASE}/auth/sign-in/`, {
@@ -103,7 +103,7 @@ async function token() {
     body: JSON.stringify({ email: EMAIL, password: SENHA }),
   });
   const dados = await res.json();
-  if (!dados.token) throw new Error(`login falhou: ${JSON.stringify(dados).slice(0, 200)}`);
+  if (!dados.token) throw new Error(`login failed: ${JSON.stringify(dados).slice(0, 200)}`);
   return dados.token;
 }
 
@@ -128,11 +128,11 @@ const chatApi = async (jwt, caminho, opcoes = {}) => {
 };
 
 /**
- * A remoção fala SQL direto pelo cliente embutido do Bun.
+ * Removal talks SQL directly through Bun's built-in client.
  *
- * Nem Prisma (o client do chat precisa do adaptador `PrismaPg`, que teria de ser
- * remontado aqui fora) nem `pg` (esta pasta não tem `node_modules`): `Bun.sql`
- * resolve sem dependência nenhuma.
+ * Neither Prisma (the chat client needs the `PrismaPg` adapter, which would have
+ * to be rebuilt out here) nor `pg` (this folder has no `node_modules`): `Bun.sql`
+ * works with no dependency at all.
  */
 const conectar = () => new Bun.SQL(process.env.DATABASE_URL);
 
@@ -147,30 +147,30 @@ const sql = async (texto, valores = []) => {
 };
 
 /**
- * Expande uma lista em `$2,$3,…` para usar com `IN`.
- * `ANY($2)` não serve: o cliente do Bun manda o array como texto e o Postgres
- * responde "malformed array literal".
+ * Expands a list into `$2,$3,…` to use with `IN`.
+ * `ANY($2)` does not work: Bun's client sends the array as text and Postgres
+ * answers "malformed array literal".
  */
 const listaIn = (valores, aPartirDe = 2) => valores.map((_, i) => `$${aPartirDe + i}`).join(", ");
 
-// ── Criar ───────────────────────────────────────────────────────────────────
+// ── Create ───────────────────────────────────────────────────────────────────
 
 async function criar() {
-  // Limpa antes: rodar duas vezes duplicava filas e itens de menu, e as
-  // mensagens do segundo roteiro caíam no meio da conversa do primeiro.
+  // Clean up first: running twice duplicated queues and menu items, and the
+  // messages of the second script landed in the middle of the first conversation.
   await apagar();
   console.log("");
   const jwt = await token();
 
-  // 1. Provedor. Sem um registro ativo o webhook responde 200 e não faz nada —
-  //    foi o que fez a primeira tentativa "funcionar" sem criar conversa alguma.
-  //    A URL é inalcançável de propósito: a demonstração só precisa da ENTRADA.
-  console.log("→ provedor de WhatsApp (demonstração)");
+  // 1. Provider. Without an active record the webhook answers 200 and does nothing;
+  //    that is what made the first attempt "work" without creating any conversation.
+  //    The URL is unreachable on purpose: the demo only needs the INBOUND side.
+  console.log("→ WhatsApp provider (demo)");
   await chatApi(jwt, `/workspaces/${WS}/config/provider/`, {
     method: "PATCH",
-    // A API do chat fala snake_case: em camelCase o upsert grava a linha com
-    // tudo vazio e `is_active = false`, e o webhook passa a responder 200 sem
-    // criar conversa nenhuma.
+    // The chat API speaks snake_case: in camelCase the upsert writes the row with
+    // everything empty and `is_active = false`, and the webhook starts answering
+    // 200 without creating any conversation.
     body: JSON.stringify({
       provider: "zapi",
       instance_id: "demo-instance",
@@ -181,7 +181,7 @@ async function criar() {
     }),
   });
 
-  console.log("→ filas");
+  console.log("→ queues");
   const idPorFila = new Map();
   for (const fila of FILAS) {
     const criada = await chatApi(jwt, `/workspaces/${WS}/config/queues/`, {
@@ -192,7 +192,7 @@ async function criar() {
     console.log(`   ✅ ${fila.name}`);
   }
 
-  console.log("→ menu do bot");
+  console.log("→ bot menu");
   for (const item of MENU) {
     await chatApi(jwt, `/workspaces/${WS}/config/menu/`, {
       method: "POST",
@@ -207,7 +207,7 @@ async function criar() {
     console.log(`   ✅ ${item.key}) ${item.label}`);
   }
 
-  console.log("→ conversas");
+  console.log("→ conversations");
   for (const conversa of CONVERSAS) {
     for (const texto of conversa.roteiro) {
       await fetch(`${CHAT}/providers/zapi/webhook/${WS}/`, {
@@ -221,18 +221,18 @@ async function criar() {
           text: { message: texto },
         }),
       });
-      // O bot responde de forma assíncrona; sem a pausa a próxima mensagem
-      // chega antes de o estado avançar e o roteiro sai do lugar.
+      // The bot answers asynchronously; without the pause the next message
+      // arrives before the state advances and the script goes out of step.
       await new Promise((r) => setTimeout(r, 900));
     }
     console.log(`   ✅ ${conversa.nome} (${conversa.destino})`);
   }
 
-  // Uma conversa é assumida por um atendente para a aba "Ativas" também ter
-  // conteúdo — a transferência é o caminho que o produto usa para isso.
-  console.log("→ atendente assume uma conversa");
-  // A listagem devolve o campo como `client_phone`; pedir `status=queued`
-  // explicitamente evita depender do recorte padrão do endpoint.
+  // One conversation is taken over by an agent so the "Active" tab also has
+  // content; the transfer is the path the product uses for that.
+  console.log("→ agent takes over a conversation");
+  // The listing returns the field as `client_phone`; asking for `status=queued`
+  // explicitly avoids depending on the endpoint's default cut.
   const sessoes = await chatApi(jwt, `/workspaces/${WS}/sessions/?status=queued`);
   const lista = Array.isArray(sessoes) ? sessoes : (sessoes?.results ?? []);
   const alvo =
@@ -244,12 +244,12 @@ async function criar() {
       method: "POST",
       body: JSON.stringify({ to_user_id: eu.id }),
     }).catch((e) => console.log("   ⚠️ ", String(e).slice(0, 140)));
-    console.log("   ✅ conversa em atendimento");
+    console.log("   ✅ conversation in service");
   } else {
-    console.log("   ⚠️  conversa alvo não encontrada");
+    console.log("   ⚠️  target conversation not found");
   }
 
-  console.log("→ chamado urgente (banner da página inicial)");
+  console.log("→ urgent ticket (home page banner)");
   const projetos = await api(jwt, `/workspaces/${WS}/projects/`);
   const projeto = (Array.isArray(projetos) ? projetos : []).find((p) => p.name?.includes("Contabil")) ?? projetos[0];
   const criado = await api(jwt, `/workspaces/${WS}/projects/${projeto.id}/issues/`, {
@@ -261,10 +261,10 @@ async function criar() {
     }),
   });
   console.log(`   ✅ ${projeto.identifier}-${criado.sequence_id} em ${projeto.name}`);
-  console.log("\nDados de demonstração criados. Rode `apagar` depois das capturas.");
+  console.log("\nDemo data created. Run `apagar` after the captures.");
 }
 
-// ── Apagar ──────────────────────────────────────────────────────────────────
+// ── Delete ──────────────────────────────────────────────────────────────────
 
 async function apagar() {
   const jwt = await token();
@@ -300,16 +300,16 @@ async function apagar() {
   );
   await sql(`DELETE FROM chat_provider_config WHERE workspace_id = $1 AND instance_id = $2`, [WS, "demo-instance"]);
 
-  // Chamado de demonstração: identificado pelo prefixo no título.
+  // Demo ticket: identified by the prefix in the title.
   const busca = await api(jwt, `/workspaces/${WS}/issues/?cursor=100:0:0`);
-  const alvos = (busca.results ?? []).filter((i) => i.name?.startsWith("[DEMONSTRAÇÃO]"));
+  const alvos = (busca.results ?? []).filter((i) => i.name?.startsWith("[DEMO]"));
   for (const alvo of alvos) {
     await api(jwt, `/workspaces/${WS}/projects/${alvo.project_id}/issues/${alvo.id}/`, { method: "DELETE" });
   }
 
   console.log(
-    `Removidos: ${sessoes} conversa(s) (${conversas} mensagens), ${contatos} contato(s), ${filas} fila(s), ` +
-      `${menu} item(ns) de menu, ${alvos.length} chamado(s) e o provedor de demonstração.`
+    `Removed: ${sessoes} conversation(s) (${conversas} messages), ${contatos} contact(s), ${filas} queue(s), ` +
+      `${menu} menu item(s), ${alvos.length} ticket(s) and the demo provider.`
   );
 }
 
@@ -317,6 +317,6 @@ const acao = process.argv[2];
 if (acao === "criar") await criar();
 else if (acao === "apagar") await apagar();
 else {
-  console.error("uso: node demo-dados.mjs criar | apagar");
+  console.error("usage: node demo-dados.mjs criar | apagar");
   process.exit(1);
 }

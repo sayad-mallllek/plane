@@ -237,7 +237,7 @@ function serializeRecentProject(project: any) {
 
 async function workspaceDto(ws: any, memberRole?: number) {
   const adminMember = await prisma.workspaceMember.findFirst({
-    // permissao-estrutural: dono exibido no cabeçalho do espaço, não checagem de acesso.
+    // permissao-estrutural: owner shown in the workspace header, not an access check.
     where: { workspaceId: ws.id, role: { gte: 20 }, deletedAt: null },
     include: {
       member: {
@@ -317,7 +317,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const slug = (query.slug as string | undefined)?.toLowerCase();
     if (!slug) {
       set.status = 400;
-      return { error: "slug é obrigatório." };
+      return { error: "slug is required." };
     }
     const RESTRICTED = ["admin", "api", "auth", "plane", "god-mode", "spaces", "home", "login", "signup", "settings"];
     const taken = RESTRICTED.includes(slug) || (await prisma.workspace.findFirst({ where: { slug } })) !== null;
@@ -341,17 +341,17 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const b = body as any;
     if (!b.name) {
       set.status = 400;
-      return { detail: "O nome é obrigatório." };
+      return { detail: "The name is required." };
     }
     if (!b.slug) {
       set.status = 400;
-      return { detail: "O slug é obrigatório." };
+      return { detail: "The slug is required." };
     }
 
     const exists = await prisma.workspace.findFirst({ where: { slug: b.slug, deletedAt: null } });
     if (exists) {
       set.status = 409;
-      return { detail: "Já existe um workspace com este slug." };
+      return { detail: "A workspace with this slug already exists." };
     }
 
     const ws = await prisma.$transaction(async (tx) => {
@@ -361,8 +361,8 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
       await tx.workspaceMember.create({
         data: { workspaceId: w.id, memberId: user.id, role: 20, isActive: true },
       });
-      // O espaço nasce com as funções gravadas: sem elas a tela de Funções abre
-      // vazia e as regras de etapa caem nos padrões em memória.
+      // The workspace is born with the roles seeded: without them the Roles screen opens
+      // empty and the stage rules fall back to the in-memory defaults.
       await seedWorkflowRoles(tx, w.id);
       return w;
     });
@@ -689,18 +689,18 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     return visit;
   })
 
-  // ── Busca da paleta ⌘K ───────────────────────────────────────────────────
+  // ── Command palette search (⌘K) ───────────────────────────────────────────────
   //
-  // Mesma busca de `/global-search/` (ver `findChamados`), só que agrupada no
-  // formato antigo que a paleta consome. Esta rota tinha uma busca própria, curta
-  // — título e número legado, nada mais —, e por isso "ALMOXA-954" não achava o
-  // chamado que a outra rota devolvia em primeiro lugar.
+  // Same search as `/global-search/` (see `findChamados`), only grouped in the
+  // old format the palette consumes. This route had its own short search
+  // — title and legacy number, nothing else —, and so "ALMOXA-954" did not find the
+  // ticket the other route returned first.
 
   .get("/:slug/search/", async ({ params: { slug }, user, query }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);
-    // A interface mostra o número legado com "#" na frente ("#500-2026"), e é
-    // assim que a pessoa copia e cola. A coluna guarda o valor puro.
+    // The interface shows the legacy number with "#" in front ("#500-2026"), and that is
+    // how the person copies and pastes it. The column stores the bare value.
     const q = (((query as any).search ?? (query as any).query ?? "") as string).trim().replace(/^#/, "");
     if (!q)
       return { results: { issue: [], project: [], page: [], cycle: [], module: [], workspace: [], issue_view: [] } };
@@ -734,7 +734,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
           identifier: p.identifier,
           workspace__slug: ws.slug,
         })),
-        // Página sem sistema (`project_ids` vazio) é da wiki: a paleta abre /wiki/.
+        // Page without a system (`project_ids` empty) belongs to the wiki: the palette opens /wiki/.
         page: paginas.map((p) => ({
           id: p.id,
           name: p.name,
@@ -837,7 +837,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const slug = (query.slug as string | undefined)?.toLowerCase();
     if (!slug) {
       set.status = 400;
-      return { error: "slug é obrigatório." };
+      return { error: "slug is required." };
     }
     const RESTRICTED = ["admin", "api", "auth", "plane", "god-mode", "spaces", "home", "login", "signup", "settings"];
     const taken = RESTRICTED.includes(slug) || (await prisma.workspace.findFirst({ where: { slug } })) !== null;
@@ -852,7 +852,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const invite = await prisma.workspaceMemberInvite.findFirst({ where: { id: pk, workspaceId: ws.id } });
     if (!invite) {
       set.status = 404;
-      return { detail: "Não encontrado." };
+      return { detail: "Not found." };
     }
     return invite;
   })
@@ -872,11 +872,11 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const invite = await prisma.workspaceMemberInvite.findFirst({ where: { id: pk, workspaceId: ws.id } });
     if (!invite) {
       set.status = 400;
-      return { detail: "Convite inválido." };
+      return { detail: "Invalid invitation." };
     }
     if (invite.email !== user.email) {
       set.status = 400;
-      return { detail: "O convite não é para este e-mail." };
+      return { detail: "The invitation is not for this email." };
     }
 
     await prisma.$transaction(async (tx) => {
@@ -900,7 +900,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
       headers,
       metadata: { role: invite.role, por_convite: true },
     });
-    return { detail: "Você entrou no workspace." };
+    return { detail: "You joined the workspace." };
   })
 
   // ── Members: specific member management ────────────────────────────────────
@@ -943,7 +943,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     }));
   })
 
-  // `:pk` é o id do usuário. Ver membro-do-espaco.service.ts.
+  // `:pk` is the user id. See membro-do-espaco.service.ts.
   .get("/:slug/members/:pk/", async ({ params: { slug, pk }, user, set }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);
@@ -969,8 +969,8 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     if (!Number.isInteger(role)) {
       set.status = 400;
       return {
-        detail: "Escolha uma função válida.",
-        errors: [{ path: "role", message: "Escolha uma função válida." }],
+        detail: "Choose a valid role.",
+        errors: [{ path: "role", message: "Choose a valid role." }],
       };
     }
     if (antes.role !== role) {
@@ -1019,24 +1019,24 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     });
     if (!target?.member) {
       set.status = 404;
-      return { detail: "Membro não encontrado." };
+      return { detail: "Member not found." };
     }
     // A workspace admin must not reset an instance admin's password (only the
     // instance admin themselves can change it, via account settings).
     if (target.member.isInstanceAdmin && target.member.id !== user.id) {
       set.status = 403;
-      return { detail: "Não é possível redefinir a senha de um administrador da instância." };
+      return { detail: "Cannot reset the password of an instance administrator." };
     }
     const b = (body as any) ?? {};
     const newPassword = typeof b.password === "string" && b.password.trim().length > 0 ? b.password : "teste";
     if (newPassword.length < 4) {
       set.status = 400;
-      return { detail: "A senha precisa ter ao menos 4 caracteres." };
+      return { detail: "The password must be at least 4 characters." };
     }
     const hash = await Bun.password.hash(newPassword, { algorithm: "bcrypt", cost: 12 });
-    // Senha nova derruba as sessões abertas; usuário congelado continua congelado.
+    // A new password revokes open sessions; a frozen user stays frozen.
     await revokeUserSessions(pk, { password: hash, isPasswordAutoset: false, isActive: !target.member.frozenAt });
-    // A senha nunca entra na trilha: só o fato e quem fez.
+    // The password never enters the trail: only the fact and who did it.
     recordAudit({
       workspaceId: ws.id,
       entity: AUDIT_ENTITIES.USER,
@@ -1046,7 +1046,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
       headers,
       metadata: { por_admin: true },
     });
-    return { detail: "Senha redefinida com sucesso.", password: newPassword };
+    return { detail: "Password reset successfully.", password: newPassword };
   })
 
   .post("/:slug/members/leave/", async ({ params: { slug }, user, set, headers }) => {
@@ -1095,7 +1095,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const instance = await prisma.instance.findFirst();
     if (!instance) {
       set.status = 400;
-      return { detail: "Instância não configurada." };
+      return { detail: "Instance not configured." };
     }
     const configurations = (instance.configurations as any) ?? {};
     const current = (configurations.s3 ?? {}) as S3Config;
@@ -1118,16 +1118,16 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
 
     if (provider === "s3" && (!next.endpoint || !next.bucket || !next.access_key || !next.secret_key)) {
       set.status = 400;
-      return { detail: "Para usar S3 informe endpoint, bucket, access key e secret key." };
+      return { detail: "To use S3, provide endpoint, bucket, access key and secret key." };
     }
 
     configurations.s3 = next;
     await prisma.instance.update({ where: { id: instance.id }, data: { configurations } });
     invalidateStorageCache();
-    return { detail: "Configuração de armazenamento salva.", provider, is_configured: provider === "s3" };
+    return { detail: "Storage configuration saved.", provider, is_configured: provider === "s3" };
   })
 
-  // ── Print settings (logo/cabeçalho/rodapé usados na impressão) ─────────────
+  // ── Print settings (logo/header/footer used in printing) ─────────────
   // Persisted in the shared WorkspaceSetting key/value table under
   // `print_settings`. Any member reads it (every screen renders the print
   // header); only workspace admins change it.
@@ -1168,7 +1168,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const instance = await prisma.instance.findFirst();
     if (!instance) {
       set.status = 400;
-      return { detail: "Instância não configurada." };
+      return { detail: "Instance not configured." };
     }
     const configurations = (instance.configurations as any) ?? {};
     const current = (configurations.chat ?? {}) as any;
@@ -1178,7 +1178,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
       ws_url: b.ws_url !== undefined ? String(b.ws_url).trim() : (current.ws_url ?? ""),
     };
     await prisma.instance.update({ where: { id: instance.id }, data: { configurations } });
-    return { detail: "Configuração do chat salva.", ...configurations.chat };
+    return { detail: "Chat configuration saved.", ...configurations.chat };
   })
 
   .get("/:slug/workspace-members/me/", async ({ params: { slug }, user, set }) => {
@@ -1188,7 +1188,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     });
     if (!m) {
       set.status = 404;
-      return { detail: "Você não é membro." };
+      return { detail: "You are not a member." };
     }
     return {
       id: m.id,
@@ -1287,14 +1287,14 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
   // ── User issue properties (filters) ─────────────────────────────────────────
 
   /**
-   * Busca das menções e dos seletores do editor (`@` e `#`).
+   * Search for the mentions and pickers of the editor (`@` and `#`).
    *
-   * Ficou de fora da migração para TypeScript: o frontend chamava
-   * `/entity-search/` e levava 404, então digitar "@carlos" só dizia "No
-   * results". Uma consulta por tipo pedido, cada uma limitada por `count`.
+   * Left out of the TypeScript migration: the frontend called
+   * `/entity-search/` and got a 404, so typing "@carlos" only said "No
+   * results". One query per requested type, each limited by `count`.
    *
-   * As pessoas vêm dos membros do PROJETO quando `project_id` é informado —
-   * mencionar quem não participa do sistema só geraria notificação inútil.
+   * People come from the PROJECT members when `project_id` is given —
+   * mentioning someone who is not in the system would only generate a useless notification.
    */
   .get("/:slug/entity-search/", async ({ params: { slug }, query, user }) => {
     const ws = await getWorkspaceOrFail(slug);
@@ -1454,7 +1454,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
       const busca = BUSCA[tipo];
       if (!busca) continue;
       resposta[tipo] = await busca().catch((e) => {
-        console.error(`[entity-search] falhou para "${tipo}"`, e);
+        console.error(`[entity-search] failed for "${tipo}"`, e);
         return [];
       });
     }
@@ -1518,9 +1518,9 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
       include: { project: { select: { id: true, name: true, identifier: true } } },
       orderBy: { createdAt: "desc" },
     });
-    // Array puro em snake_case: `CycleService.getWorkspaceCycles` tipa o retorno
-    // como `ICycle[]` e o store percorre a resposta direto (fetchWorkspaceCycles).
-    // Mesma serialização das rotas de ciclo do projeto — ver @modules/cycle.
+    // Plain array in snake_case: `CycleService.getWorkspaceCycles` types the return
+    // as `ICycle[]` and the store walks the response directly (fetchWorkspaceCycles).
+    // Same serialization as the project cycle routes — see @modules/cycle.
     return serializarCiclos(cycles, ws.id, user.id);
   })
 
@@ -1567,7 +1567,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const b = body as any;
     const draft = await prisma.draftIssue.create({
       data: {
-        name: "Sem título",
+        name: "Untitled",
         priority: "none",
         descriptionHtml: "<p></p>",
         ...buildDraftData(b),
@@ -1586,7 +1586,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const draft = await prisma.draftIssue.findFirst({ where: { id: pk, workspaceId: ws.id, deletedAt: null } });
     if (!draft) {
       set.status = 404;
-      return { detail: "Não encontrado." };
+      return { detail: "Not found." };
     }
     return serializeDraftIssue(draft);
   })
@@ -1613,13 +1613,13 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const draft = await prisma.draftIssue.findFirst({ where: { id: draft_id, workspaceId: ws.id, deletedAt: null } });
     if (!draft) {
       set.status = 404;
-      return { detail: "Rascunho não encontrado." };
+      return { detail: "Draft not found." };
     }
 
     const project = await prisma.project.findFirst({ where: { id: draft.projectId, deletedAt: null } });
     if (!project) {
       set.status = 400;
-      return { detail: "Projeto não encontrado." };
+      return { detail: "Project not found." };
     }
 
     const issue = await prisma.$transaction(async (tx) => {
@@ -1912,14 +1912,14 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const b = body as any;
     if (!b.url) {
       set.status = 400;
-      return { error: "A URL é obrigatória." };
+      return { error: "The URL is required." };
     }
 
     const url = normalizeQuickLinkUrl(String(b.url));
     const quickLinks = await getWorkspaceQuickLinks(ws.id, user.id);
     if (quickLinks.some((link) => link.url === url)) {
       set.status = 400;
-      return { error: "Esta URL já existe para este workspace e proprietário" };
+      return { error: "This URL already exists for this workspace and owner" };
     }
 
     const newLink: QuickLinkRecord = {
@@ -1944,7 +1944,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const quickLink = quickLinks.find((link) => link.id === pk);
     if (!quickLink) {
       set.status = 404;
-      return { error: "Link rápido não encontrado." };
+      return { error: "Quick link not found." };
     }
     return serializeQuickLink(ws.slug, quickLink);
   })
@@ -1957,13 +1957,13 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const currentLink = quickLinks.find((link) => link.id === pk);
     if (!currentLink) {
       set.status = 404;
-      return { error: "Link rápido não encontrado." };
+      return { error: "Quick link not found." };
     }
 
     const nextUrl = b.url !== undefined ? normalizeQuickLinkUrl(String(b.url)) : currentLink.url;
     if (quickLinks.some((link) => link.id !== pk && link.url === nextUrl)) {
       set.status = 400;
-      return { error: "Esta URL já existe para este workspace e proprietário" };
+      return { error: "This URL already exists for this workspace and owner" };
     }
 
     const updatedLink: QuickLinkRecord = {
@@ -1985,7 +1985,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const nextLinks = quickLinks.filter((link) => link.id !== pk);
     if (nextLinks.length === quickLinks.length) {
       set.status = 404;
-      return { error: "Link rápido não encontrado." };
+      return { error: "Quick link not found." };
     }
     await saveWorkspaceQuickLinks(ws.id, user.id, nextLinks);
     set.status = 204;
@@ -2226,8 +2226,8 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
       perPage,
       transform: (linhas) => serializeTrilha(linhas, { id: ws.id, name: ws.name, slug: ws.slug }),
     });
-    // A aba Atividade pagina por `total_pages`/`count` (IUserActivityResponse);
-    // sem eles o botão "Carregar mais" nunca aparecia.
+    // The Activity tab paginates by `total_pages`/`count` (IUserActivityResponse);
+    // without them the "Load more" button never appeared.
     return {
       ...pagina,
       count: pagina.results.length,
@@ -2265,8 +2265,8 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
       labels: { where: { deletedAt: null }, select: { labelId: true } },
     };
 
-    // `order_by` chega no vocabulário do front (snake_case, Django) — a
-    // tradução para o Prisma é a mesma das demais listagens.
+    // `order_by` arrives in the front's vocabulary (snake_case, Django) — the
+    // translation to Prisma is the same as in the other listings.
     const ordenacao = resolverOrdenacao(orderBy, { updatedAt: "desc" });
 
     const [issues, totalCount] = await Promise.all([
@@ -2329,8 +2329,8 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     await requireWorkspaceMember(ws.id, user.id);
 
     // Limit to projects where user is an active member
-    // Os sistemas de que a pessoa participa: vínculo gravado ou, para admin e
-    // Gestor de Projeto, todos (isParticipanteDeTodoSistema).
+    // The systems the person participates in: stored link or, for admin and
+    // Project Manager, all (isParticipanteDeTodoSistema).
     const userProjectIds = await findMemberProjectIds(ws.id, user.id);
 
     const where: any = {
@@ -2361,9 +2361,9 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const perPage = Number(query.per_page ?? 100);
 
     // Calendar groups by target_date — keyed by YYYY-MM-DD. Done in JS since the
-    // set of dates is open-ended. A chave usa o dia do FUSO DO ESCRITÓRIO: com
-    // hora no vencimento, `toISOString()` jogaria o que vence às 23h de sexta
-    // na casinha de sábado. Ver @utils/prazo.
+    // set of dates is open-ended. The key uses the OFFICE TIMEZONE day: with
+    // a time on the due date, `toISOString()` would throw what is due at 11pm on Friday
+    // into Saturday's slot. See @utils/prazo.
     if (groupBy === "target_date") {
       const calIssues = await prisma.issue.findMany({
         where: { ...where, targetDate: { not: null } },
@@ -2399,13 +2399,13 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
 
     const SUPPORTED_GROUP_BY = ["state_id", "priority", "state__group", "state__name", "project_id"];
     if (groupBy && SUPPORTED_GROUP_BY.includes(groupBy)) {
-      // where.projectId é `{in: [...]}` no caso geral, mas vira string quando o
-      // pedido traz ?project_id= — ignorar essa forma fazia o agrupamento por
-      // projeto listar colunas fora do projeto escolhido.
+      // where.projectId is `{in: [...]}` in the general case, but becomes a string when
+      // the request carries ?project_id= — ignoring that form made grouping by
+      // project list columns outside the chosen project.
       const accessibleProjectIds =
         typeof where.projectId === "string" ? [where.projectId] : ((where.projectId?.in as string[]) ?? userProjectIds);
       let groupValues: (string | null)[] = [];
-      // Por etapa: a coluna é o nome, com os ids de todos os sistemas.
+      // By stage: the column is the name, with the ids of all the systems.
       const etapas = groupBy === "state__name" ? await findEtapasDoQuadro(accessibleProjectIds) : new Map();
       if (groupBy === "state__name") {
         groupValues = [...etapas.keys()];
@@ -2482,8 +2482,8 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);
 
-    // Os sistemas de que a pessoa participa: vínculo gravado ou, para admin e
-    // Gestor de Projeto, todos (isParticipanteDeTodoSistema).
+    // The systems the person participates in: stored link or, for admin and
+    // Project Manager, all (isParticipanteDeTodoSistema).
     const userProjectIds = await findMemberProjectIds(ws.id, user.id);
 
     const where: any = {
@@ -2525,12 +2525,12 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);
 
-    // Os sistemas de que a pessoa participa: vínculo gravado ou, para admin e
-    // Gestor de Projeto, todos (isParticipanteDeTodoSistema).
+    // The systems the person participates in: stored link or, for admin and
+    // Project Manager, all (isParticipanteDeTodoSistema).
     const userProjectIds = await findMemberProjectIds(ws.id, user.id);
 
-    // `status`: números de status e/ou `concluido`, separados por vírgula
-    // (ver @utils/situacao-da-solicitacao). Sem filtro, as pendentes.
+    // `status`: status numbers and/or `concluido`, comma-separated
+    // (see @utils/situacao-da-solicitacao). Without a filter, the pending ones.
     const filtroDaSituacao = buildFiltroDaSituacao(String((query as any).status || "-2").split(","));
 
     const perPage = Number((query as any).per_page ?? 50);
@@ -2578,7 +2578,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
         })
       : [];
     const projectMap = Object.fromEntries(projects.map((p: any) => [p.id, p]));
-    // Onde o pedido está e com quem: a dúvida de quem abriu (testes da nova intranet).
+    // Where the request is and with whom: the doubt of whoever opened it (new intranet tests).
     const setores = await findSetoresDosChamados(
       ws.id,
       intakeIssues

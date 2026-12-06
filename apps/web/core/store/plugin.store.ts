@@ -73,14 +73,14 @@ export class PluginStore {
     try {
       const plugin = await pluginService.upload(file);
       runInAction(() => {
-        // Versão nova de um plugin existente volta com o mesmo id: substitui a linha.
+        // A new version of an existing plugin comes back with the same id: it replaces the row.
         this.plugins = [plugin, ...this.plugins.filter((p) => p.id !== plugin.id)];
         this.isUploading = false;
       });
       return plugin;
     } catch (e: any) {
       runInAction(() => {
-        this.error = e?.response?.data?.detail ?? "Falha ao enviar o plugin.";
+        this.error = e?.response?.data?.detail ?? "Failed to upload the plugin.";
         this.isUploading = false;
       });
       throw e;

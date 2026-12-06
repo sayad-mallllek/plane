@@ -1,5 +1,5 @@
-# Padrões relativos à RAIZ DA TRANSFERÊNCIA do rsync.
-# Sempre sincronize a partir da raiz do repositório para que estes casem.
+# Patterns relative to the ROOT OF THE rsync TRANSFER.
+# Always sync from the repository root so that these match.
 .git/
 node_modules/
 .turbo/
@@ -7,14 +7,14 @@ node_modules/
 .next/
 coverage/
 apps/web/build/
-# Artefatos do `live` construídos NO SERVIDOR (dist + node_modules resolvido
-# por `pnpm deploy`). Sem estas linhas o rsync leva o build da máquina de
-# desenvolvimento — ou apaga o do servidor com --delete.
+# `live` artifacts built ON THE SERVER (dist + node_modules resolved
+# by `pnpm deploy`). Without these lines rsync carries over the build from the
+# development machine — or deletes the server's with --delete.
 apps/live/dist/
 apps/live/.deploy/
-# O .env da RAIZ guarda a configuração do servidor (credencial da IA, entre
-# outras). Sem esta linha o rsync --delete o apaga a cada deploy e o recurso
-# volta a ficar desligado sem ninguém entender por quê.
+# The ROOT .env holds the server configuration (AI credential, among
+# others). Without this line rsync --delete wipes it on every deploy and the feature
+# goes back to being off with nobody understanding why.
 .env
 apps/web/.env
 apps/admin/.env
@@ -25,12 +25,12 @@ apps/chat-backend/media/
 apps/chat-backend/generated/
 docs/manual/img/
 *.log
-# Worktrees dos agentes paralelos (git worktree): nunca vão para o servidor.
+# Parallel agents' worktrees (git worktree): never go to the server.
 .claude/worktrees/
-# dist dos pacotes do workspace (@plane/utils, constants, types, i18n...) é
-# gerado NO SERVIDOR pelo `turbo build --filter=web^...`. Levar o da máquina de
-# desenvolvimento quebrava o build do web com "X is not exported by
-# packages/utils/dist" sempre que o dist local estava velho.
+# dist of the workspace packages (@plane/utils, constants, types, i18n...) is
+# generated ON THE SERVER by `turbo build --filter=web^...`. Carrying the one from the
+# development machine broke the web build with "X is not exported by
+# packages/utils/dist" whenever the local dist was stale.
 packages/*/dist/
-# Anexos do api-ts moram no volume apimedia do servidor: a pasta local é de teste.
+# api-ts attachments live in the server's apimedia volume: the local folder is for testing.
 apps/api-ts/media/

@@ -76,7 +76,7 @@ export const WorkItemDetailQuickActions = observer(function WorkItemDetailQuickA
   const activeLayout = `${issuesFilter.issueFilters?.displayFilters?.layout} layout`;
   const stateDetails = getStateById(issue.state_id);
   const projectIdentifier = getProjectIdentifierById(issue?.project_id);
-  // auth: editar, arquivar e restaurar conferem issue.edit.* no sistema do chamado (a rota de arquivo também).
+  // auth: edit, archive and restore check issue.edit.* in the ticket's system (the archive route too).
   const canInIssueProject = (action: string) => canInProject(action, issue.project_id ?? undefined);
   const isEditingAllowed = isIssueEditAllowed(canInIssueProject) && !readOnly;
 
@@ -84,7 +84,7 @@ export const WorkItemDetailQuickActions = observer(function WorkItemDetailQuickA
   const isInArchivableGroup = !!stateDetails && ARCHIVABLE_STATE_GROUPS.includes(stateDetails?.group);
   const isRestoringAllowed = !!issue.archived_at && isEditingAllowed;
 
-  // Excluir: issue.delete.all, ou issue.delete.own para quem abriu o chamado.
+  // Delete: issue.delete.all, or issue.delete.own for whoever opened the ticket.
   const isDeletingAllowed =
     !readOnly && isIssueDeleteAllowed(canInIssueProject, issue.created_by === currentUser?.id);
 

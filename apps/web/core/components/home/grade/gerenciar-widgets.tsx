@@ -32,12 +32,12 @@ import { useMeusWidgets } from "@/hooks/use-meus-widgets";
 const BOTAO_DE_ICONE =
   "flex size-7 items-center justify-center rounded-md text-secondary hover:bg-layer-1 hover:text-primary disabled:pointer-events-none disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none";
 
-/** Selo ao lado do título: o nativo não tem; o instalado e o meu, sim. */
-const SELO_DA_ORIGEM: Partial<Record<TWidgetDaHome["origem"], string>> = { instalado: "Instalado", meu: "Meu" };
+/** Badge next to the title: the native one has none; the installed and my own do. */
+const SELO_DA_ORIGEM: Partial<Record<TWidgetDaHome["origem"], string>> = { instalado: "Installed", meu: "Mine" };
 
 const readMensagemDoErro = (erro: unknown) =>
   (erro as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
-  "Não foi possível concluir. Tente de novo.";
+  "Could not complete. Try again.";
 
 type TLinhaProps = {
   widget: TWidgetDaHome;
@@ -55,7 +55,7 @@ function LinhaDoWidget({ widget, item, indice, total, grade, onRemoveMeu }: TLin
       <div className="flex shrink-0 flex-col">
         <button
           type="button"
-          aria-label={`Subir ${widget.titulo}`}
+          aria-label={`Move up ${widget.titulo}`}
           disabled={indice === 0}
           onClick={() => salvar(moveWidgetBy(grade.layout, item.chave, -1))}
           className={BOTAO_DE_ICONE}
@@ -64,7 +64,7 @@ function LinhaDoWidget({ widget, item, indice, total, grade, onRemoveMeu }: TLin
         </button>
         <button
           type="button"
-          aria-label={`Descer ${widget.titulo}`}
+          aria-label={`Move down ${widget.titulo}`}
           disabled={indice === total - 1}
           onClick={() => salvar(moveWidgetBy(grade.layout, item.chave, 1))}
           className={BOTAO_DE_ICONE}
@@ -84,7 +84,7 @@ function LinhaDoWidget({ widget, item, indice, total, grade, onRemoveMeu }: TLin
         <p className="truncate text-12 text-tertiary">{widget.descricao}</p>
       </div>
       <select
-        aria-label={`Tamanho de ${widget.titulo}`}
+        aria-label={`Size of ${widget.titulo}`}
         value={item.tamanho}
         onChange={(evento) =>
           isTamanhoDeWidget(evento.target.value) && salvar(setTamanho(grade.layout, item.chave, evento.target.value))
@@ -99,13 +99,13 @@ function LinhaDoWidget({ widget, item, indice, total, grade, onRemoveMeu }: TLin
       </select>
       <ToggleSwitch
         value={item.ligado}
-        label={`Mostrar ${widget.titulo}`}
+        label={`Show ${widget.titulo}`}
         onChange={(ligado) => salvar(setLigado(grade.layout, item.chave, ligado))}
       />
       {widget.origem === "meu" && (
         <button
           type="button"
-          aria-label={`Remover ${widget.titulo}`}
+          aria-label={`Remove ${widget.titulo}`}
           onClick={() => onRemoveMeu(widget)}
           className={BOTAO_DE_ICONE}
         >
@@ -117,9 +117,9 @@ function LinhaDoWidget({ widget, item, indice, total, grade, onRemoveMeu }: TLin
 }
 
 /**
- * "Gerenciar widgets": todos os widgets (nativos e instalados) com ligar e
- * desligar, tamanho e ordem por setas. Cada mudança vale na hora; "Restaurar
- * padrão" volta ao layout do catálogo.
+ * "Manage widgets": all the widgets (native and installed) with on and
+ * off, size and order by arrows. Each change applies immediately; "Restore
+ * default" goes back to the catalog layout.
  */
 export const GerenciarWidgets = observer(function GerenciarWidgets({ workspaceSlug }: { workspaceSlug: string }) {
   const { showWidgetSettings, toggleWidgetSettings } = useHome();
@@ -134,22 +134,22 @@ export const GerenciarWidgets = observer(function GerenciarWidgets({ workspaceSl
       const widget = await meus.uploadMeuWidget(arquivo);
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Widget enviado",
-        message: `${widget.name} entrou no fim da sua página inicial.`,
+        title: "Widget uploaded",
+        message: `${widget.name} was added to the end of your home page.`,
       });
     } catch (erro) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Widget não enviado", message: readMensagemDoErro(erro) });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Widget not uploaded", message: readMensagemDoErro(erro) });
     }
   };
 
   const onRemoveMeu = async (widget: TWidgetDaHome) => {
     const id = readIdDeInstalado(widget.chave);
-    if (!id || !window.confirm(`Remover "${widget.titulo}" da sua página inicial?`)) return;
+    if (!id || !window.confirm(`Remove "${widget.titulo}" from your home page?`)) return;
     try {
       await meus.removeMeuWidget(id);
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Widget removido", message: `${widget.titulo} foi removido.` });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Widget removed", message: `${widget.titulo} was removed.` });
     } catch (erro) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Widget não removido", message: readMensagemDoErro(erro) });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Widget not removed", message: readMensagemDoErro(erro) });
     }
   };
 
@@ -158,12 +158,12 @@ export const GerenciarWidgets = observer(function GerenciarWidgets({ workspaceSl
       <div className="flex max-h-[80vh] flex-col">
         <header className="flex items-start justify-between gap-3 border-b border-subtle px-5 py-4">
           <div>
-            <h2 className="text-16 font-semibold text-primary">Gerenciar widgets</h2>
+            <h2 className="text-16 font-semibold text-primary">Manage widgets</h2>
             <p className="mt-0.5 text-12 text-tertiary">
-              Escolha o que aparece na sua página inicial. Na grade, arraste um widget pela alça para mudar de lugar.
+              Choose what appears on your home page. On the grid, drag a widget by its handle to move it.
             </p>
           </div>
-          <button type="button" aria-label="Fechar" onClick={fechar} className={BOTAO_DE_ICONE}>
+          <button type="button" aria-label="Close" onClick={fechar} className={BOTAO_DE_ICONE}>
             <X aria-hidden className="size-4" />
           </button>
         </header>
@@ -190,7 +190,7 @@ export const GerenciarWidgets = observer(function GerenciarWidgets({ workspaceSl
             onClick={() => void grade.restoreLayoutPadrao()}
             className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-13 text-secondary hover:bg-layer-1 hover:text-primary focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none"
           >
-            <RotateCcw aria-hidden className="size-3.5" /> Restaurar padrão
+            <RotateCcw aria-hidden className="size-3.5" /> Restore default
           </button>
           <div className="flex flex-wrap items-center gap-3">
             <input
@@ -207,24 +207,24 @@ export const GerenciarWidgets = observer(function GerenciarWidgets({ workspaceSl
               type="button"
               disabled={meus.isUploading}
               onClick={() => seletorDoZip.current?.click()}
-              title="O widget aparece só na sua página inicial."
+              title="The widget appears only on your home page."
               className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-13 text-secondary hover:bg-layer-1 hover:text-primary focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none disabled:opacity-50"
             >
-              <Upload aria-hidden className="size-3.5" /> {meus.isUploading ? "Enviando…" : "Enviar meu widget"}
+              <Upload aria-hidden className="size-3.5" /> {meus.isUploading ? "Uploading…" : "Upload my widget"}
             </button>
             <Link
               href={`/${workspaceSlug}/developers/widgets`}
               onClick={fechar}
               className="rounded text-13 text-accent-primary hover:underline focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none"
             >
-              Como criar um widget?
+              How to create a widget?
             </Link>
             <button
               type="button"
               onClick={fechar}
               className="rounded-md bg-accent-primary px-3 py-1.5 text-13 font-medium text-on-color focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none"
             >
-              Concluir
+              Complete
             </button>
           </div>
         </footer>

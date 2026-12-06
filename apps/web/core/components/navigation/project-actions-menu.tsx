@@ -18,14 +18,14 @@ type Props = {
   project: {
     id: string;
   };
-  /** Publicar o sistema é configuração dele (`project.settings`). */
+  /** Publishing the system is its configuration (`project.settings`). */
   canPublish: boolean;
   onCopyText: () => void;
   onLeaveProject: () => void;
   onPublishModal: () => void;
 };
 
-// Arquivados (leitura) e sair do sistema valem para todo membro do sistema.
+// Archived (read) and leaving the system apply to every member of the system.
 export function ProjectActionsMenu({
   workspaceSlug,
   project,

@@ -105,12 +105,12 @@ export const getGroupByColumns = ({
   isEpic = false,
   projectId,
 }: TGetGroupByColumns): IGroupByColumn[] | undefined => {
-  // Sem agrupamento: um único grupo que reúne tudo.
+  // No grouping: a single group that gathers everything.
   if (!groupBy && includeNone) {
     return [
       {
         id: "All Issues",
-        name: isEpic ? "Todas as épicas" : "Todos os chamados",
+        name: isEpic ? "All epics" : "All tickets",
         payload: {},
         icon: undefined,
       },
@@ -183,12 +183,12 @@ const getCycleColumns = (): IGroupByColumn[] | undefined => {
       icon: <CycleGroupIcon cycleGroup={cycleStatus} className="h-3.5 w-3.5" />,
       payload: { cycle_id: cycle.id },
       isDropDisabled,
-      dropErrorMessage: isDropDisabled ? "O chamado não pode ser movido para ciclos concluídos" : undefined,
+      dropErrorMessage: isDropDisabled ? "The ticket cannot be moved to completed cycles" : undefined,
     });
   });
   cycles.push({
     id: "None",
-    name: "Nenhum",
+    name: "None",
     icon: <CycleIcon className="h-3.5 w-3.5" />,
     payload: {},
   });
@@ -215,7 +215,7 @@ const getModuleColumns = (): IGroupByColumn[] | undefined => {
   });
   modules.push({
     id: "None",
-    name: "Nenhum",
+    name: "None",
     icon: <ModuleIcon className="h-3.5 w-3.5" />,
     payload: {},
   });
@@ -239,7 +239,7 @@ const getStateColumns = ({ projectId }: TGetColumns): IGroupByColumn[] | undefin
   }));
 };
 
-/** A Triagem não é um grupo de STATE_GROUPS, mas tem chamado: precisa de coluna. */
+/** Triagem is not a STATE_GROUPS group, but it has tickets: it needs a column. */
 const COLUNA_DA_TRIAGEM = { key: "triage", label: "Triagem" } as const;
 
 const ICONE_DO_GRUPO: Record<string, (grupo: string) => ReactNode> = {
@@ -263,9 +263,9 @@ const getStateGroupColumns = (): IGroupByColumn[] => {
 };
 
 /**
- * Etapa: uma coluna por NOME de estado, igual em todos os sistemas (o quadro de
- * "Todos os chamados"). A coluna não leva `state_id` no payload: cada sistema
- * tem o seu, e o arrastar resolve pelo sistema do chamado (handleGroupDragDrop).
+ * Stage: one column per state NAME, the same in all systems (the
+ * "All tickets" board). The column carries no `state_id` in the payload: each system
+ * has its own, and dragging resolves via the ticket's system (handleGroupDragDrop).
  */
 const getStateNameColumns = (): IGroupByColumn[] | undefined => {
   const estados = store.state.workspaceStates;
@@ -300,7 +300,7 @@ const getLabelsColumns = ({ isWorkspaceLevel }: TGetColumns): IGroupByColumn[] =
   // map labels to group by columns
   const labels = [
     ...(isWorkspaceLevel ? workspaceLabels || [] : projectLabels || []),
-    { id: "None", name: "Nenhuma", color: "#666" },
+    { id: "None", name: "None", color: "#666" },
   ];
   // map labels to group by columns
   return labels.map((label) => ({
@@ -333,7 +333,7 @@ const getAssigneeColumns = ({ isWorkspaceLevel, projectId }: TGetColumns): IGrou
     });
   });
   if (includeNone) {
-    assigneeColumns.push({ id: "None", name: "Nenhum", icon: <Avatar size="md" />, payload: {} });
+    assigneeColumns.push({ id: "None", name: "None", icon: <Avatar size="md" />, payload: {} });
   }
 
   return assigneeColumns;
@@ -550,9 +550,9 @@ const getGroupId = (groupId: string) => {
 };
 
 /**
- * Colunas cujo id não é o valor gravado no chamado. Na etapa, a coluna é o nome:
- * grava-se o estado de mesmo nome no sistema do chamado. Sistema sem a etapa
- * não recebe o cartão.
+ * Columns whose id is not the value stored on the ticket. In the stage, the column is the name:
+ * the state with the same name is stored in the ticket's system. A system without the stage
+ * does not receive the card.
  */
 const TRADUCAO_DA_COLUNA: Partial<
   Record<NonNullable<TIssueGroupByOptions>, (colunaDeDestino: string, issue: TIssue) => string | undefined>

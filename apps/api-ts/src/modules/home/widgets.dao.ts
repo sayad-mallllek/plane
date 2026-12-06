@@ -1,7 +1,7 @@
 /**
- * DAO das preferências da grade de widgets da home: só lê e grava o JSON de
- * `workspace_user_properties.display_filters`. A forma do que entra e sai é
- * regra de `widgets.rules.ts`.
+ * DAO for the home widget grid preferences: it only reads and writes the JSON in
+ * `workspace_user_properties.display_filters`. The shape of what goes in and out is
+ * the rule of `widgets.rules.ts`.
  */
 import prisma from "@db";
 import type { EscopoDaPessoa } from "@modules/home/painel.dao";

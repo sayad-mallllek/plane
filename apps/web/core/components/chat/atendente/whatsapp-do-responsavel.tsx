@@ -24,9 +24,9 @@ import { ChatService } from "@/services/chat.service";
 const chatService = new ChatService();
 
 /**
- * Abre (ou reencontra) a conversa de WhatsApp com o responsável. Já existindo
- * conversa aberta com o número, o servidor responde 409 com ela, e é essa que
- * o atendente passa a ver.
+ * Opens (or finds again) the WhatsApp conversation with the responsible person. If a
+ * conversation is already open with the number, the server answers 409 with it, and that is the one
+ * the agent gets to see.
  */
 async function startConversa(apiUrl: string, slug: string, dados: { entity_contact_id: string; message?: string }) {
   try {
@@ -39,8 +39,8 @@ async function startConversa(apiUrl: string, slug: string, dados: { entity_conta
 }
 
 /**
- * Bloco do "Novo atendimento": escolher o responsável no cadastro de
- * Responsáveis e iniciar a conversa já com entidade e sistema.
+ * "New service" block: pick the responsible person in the registry of
+ * responsible people and start the conversation already with entity and system.
  */
 export function IniciarPeloResponsavel({
   slug,
@@ -50,7 +50,7 @@ export function IniciarPeloResponsavel({
 }: {
   slug: string;
   apiUrl: string;
-  /** Mensagem inicial digitada no mesmo modal. */
+  /** Initial message typed in the same modal. */
   mensagem?: string;
   onCreated: (sessionId: string) => void;
 }) {
@@ -69,12 +69,12 @@ export function IniciarPeloResponsavel({
     setErro(recusa);
     if (sessionId) return onCreated(sessionId);
     if (!recusa?.errors?.length)
-      setToast({ type: TOAST_TYPE.ERROR, title: "Conversa não iniciada", message: recusa?.detail ?? "Tente de novo." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Conversation not started", message: recusa?.detail ?? "Try again." });
   };
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-12 font-medium text-secondary">Responsável (cadastro do cliente)</span>
+      <span className="text-12 font-medium text-secondary">Responsible person (customer record)</span>
       <SeletorDeContato
         workspaceSlug={slug}
         value={contato}
@@ -89,7 +89,7 @@ export function IniciarPeloResponsavel({
           className="text-sm flex items-center justify-center gap-2 rounded-xl bg-accent-primary px-4 py-2.5 font-medium text-on-color disabled:opacity-50"
         >
           {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}
-          Iniciar conversa com {contato.name}
+          Start conversation with {contato.name}
         </button>
       )}
     </div>
@@ -97,14 +97,14 @@ export function IniciarPeloResponsavel({
 }
 
 /**
- * Botão da tela de contatos: inicia a conversa de WhatsApp com o responsável e
- * abre o atendimento nela.
+ * Button of the contacts screen: starts the WhatsApp conversation with the responsible person and
+ * opens the service on it.
  */
 export function BotaoDeWhatsapp({ slug, contato }: { slug: string; contato: TEntityContact }) {
   const router = useAppRouter();
   const { can } = useMyWorkspaceActions(slug);
   const [enviando, setEnviando] = useState(false);
-  // Só quem atende no chat conversa; sem telefone, não há o que abrir.
+  // Only whoever serves in the chat converses; without a phone, there is nothing to open.
   if (!contato.phone || !can("chat.atender")) return null;
 
   const start = async () => {
@@ -113,9 +113,9 @@ export function BotaoDeWhatsapp({ slug, contato }: { slug: string; contato: TEnt
       const { api_url } = await chatService.getConfig(slug);
       const { sessionId, erro } = await startConversa(api_url, slug, { entity_contact_id: contato.id });
       if (sessionId) return router.push(`/${slug}/chat/?sessao=${sessionId}`);
-      setToast({ type: TOAST_TYPE.ERROR, title: "Conversa não iniciada", message: erro?.detail ?? "Tente de novo." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Conversation not started", message: erro?.detail ?? "Try again." });
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Conversa não iniciada", message: "O chat não está disponível." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Conversation not started", message: "The chat is not available." });
     } finally {
       setEnviando(false);
     }

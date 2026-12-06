@@ -1,12 +1,12 @@
 /**
- * Contato que o cliente informa no pré-chat do site: e-mail e telefone.
+ * Contact the client enters in the website pre-chat: email and phone.
  *
- * São obrigatórios porque é com eles que o atendente cadastra ou acha o
- * Responsável do cliente; sem eles o cadastro começava do zero. O telefone é
- * guardado como o do WhatsApp (só dígitos, com DDI): é esse o formato que
- * `entity_contacts.phone_digits` e o histórico do cliente comparam.
+ * They are required because the agent uses them to register or find the
+ * client's Responsável (contact); without them the record started from scratch. The phone is
+ * stored as the WhatsApp one (digits only, with country code): that is the format
+ * `entity_contacts.phone_digits` and the client history compare.
  *
- * Puro: não lê banco.
+ * Pure: does not read the database.
  */
 
 import { erro, finish, isBlank, type CampoComErro, type Resultado } from "@/ligacoes/payload";
@@ -14,9 +14,9 @@ import { telefoneWithDdi } from "@/responsaveis";
 
 export type ContatoDoPrechat = { email: string; phone: string };
 
-/** Mesma expressão do api-ts (`@utils/email-valido`): recusa só o que claramente não é endereço. */
+/** Same expression as api-ts (`@utils/email-valido`): rejects only what is clearly not an address. */
 const EMAIL = /^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/;
-/** DDI + DDD + número: 12 ou 13 dígitos no Brasil; até 15 pela regra internacional. */
+/** Country code + area code + number: 12 or 13 digits in Brazil; up to 15 by the international rule. */
 const DIGITOS_DO_TELEFONE = { min: 12, max: 15 };
 const LIMITE_DO_EMAIL = 254;
 
@@ -26,13 +26,13 @@ const isTelefoneValido = (digitos: string) =>
   digitos.length >= DIGITOS_DO_TELEFONE.min && digitos.length <= DIGITOS_DO_TELEFONE.max;
 
 function findErroDoEmail(valor: unknown): CampoComErro | null {
-  if (isBlank(valor)) return erro("email", "Informe o e-mail.");
-  return EMAIL.test(readEmail(valor)) ? null : erro("email", "E-mail inválido.");
+  if (isBlank(valor)) return erro("email", "Enter the email.");
+  return EMAIL.test(readEmail(valor)) ? null : erro("email", "Invalid email.");
 }
 
 function findErroDoTelefone(valor: unknown): CampoComErro | null {
-  if (isBlank(valor)) return erro("phone", "Informe o telefone.");
-  return isTelefoneValido(telefoneWithDdi(String(valor))) ? null : erro("phone", "Telefone inválido. Informe com DDD.");
+  if (isBlank(valor)) return erro("phone", "Enter the phone.");
+  return isTelefoneValido(telefoneWithDdi(String(valor))) ? null : erro("phone", "Invalid phone. Include the area code.");
 }
 
 export function parseContatoDoPrechat(corpo: { email?: unknown; phone?: unknown }): Resultado<ContatoDoPrechat> {

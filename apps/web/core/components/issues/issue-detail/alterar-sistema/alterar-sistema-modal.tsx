@@ -1,7 +1,7 @@
 /**
- * Modal do "Alterar sistema": escolhe o destino, confirma e leva a pessoa ao
- * chamado novo. O erro do servidor no campo do destino volta para baixo do
- * seletor, além do aviso.
+ * Modal of "Change system": chooses the destination, confirms and takes the person to the
+ * new ticket. The server error on the destination field goes back below the
+ * selector, in addition to the notice.
  */
 import { useState } from "react";
 import { observer } from "mobx-react";
@@ -62,14 +62,14 @@ export const AlterarSistemaModal = observer(function AlterarSistemaModal(props: 
     setErroDoDestino(doCampo?.message ?? null);
     setToast({
       type: TOAST_TYPE.ERROR,
-      title: "Não foi possível alterar o sistema",
-      message: erro?.detail ?? "Tente de novo.",
+      title: "Could not change the system",
+      message: erro?.detail ?? "Try again.",
     });
   };
 
   const onSubmit = async () => {
     if (!destinoId) {
-      setErroDoDestino("Escolha o sistema de destino.");
+      setErroDoDestino("Choose the destination system.");
       return;
     }
     setIsEnviando(true);
@@ -88,11 +88,11 @@ export const AlterarSistemaModal = observer(function AlterarSistemaModal(props: 
   return (
     <ModalCore isOpen={isOpen} handleClose={handleClose} position={EModalPosition.CENTER} width={EModalWidth.LG}>
       <div className="space-y-4 px-5 py-4">
-        <h3 className="text-18 font-medium">Alterar sistema</h3>
+        <h3 className="text-18 font-medium">Change system</h3>
         <div className="space-y-1">
           <CustomSearchSelect
             value={destinoId}
-            label={destino ? `${destino.name} (${destino.identifier})` : "Escolha o sistema de destino"}
+            label={destino ? `${destino.name} (${destino.identifier})` : "Choose the destination system"}
             options={options}
             onChange={(valor: string) => {
               setDestinoId(valor);
@@ -106,14 +106,14 @@ export const AlterarSistemaModal = observer(function AlterarSistemaModal(props: 
           {erroDoDestino && <p className="text-12 text-danger-primary">{erroDoDestino}</p>}
         </div>
         <p className="text-13 text-secondary">
-          Este chamado vai para Cancelados e um novo, com tudo o que ele tem, é aberto no sistema escolhido.
+          This ticket goes to Cancelados and a new one, with everything it has, is opened in the chosen system.
         </p>
         <div className="flex justify-end gap-2">
           <Button variant="secondary" size="lg" onClick={handleClose}>
-            Cancelar
+            Cancel
           </Button>
           <Button variant="primary" size="lg" onClick={onSubmit} loading={isEnviando} disabled={isEnviando}>
-            Alterar sistema
+            Change system
           </Button>
         </div>
       </div>

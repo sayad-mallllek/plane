@@ -1,6 +1,6 @@
 /**
- * Cabeçalho da wiki: trilha "Wiki / mães / página" e, com uma página aberta,
- * as mesmas ações das páginas de sistema (travar, favoritar, histórico...).
+ * Wiki header: "Wiki / parents / page" breadcrumb and, with a page open,
+ * the same actions as system pages (lock, favorite, history...).
  */
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
@@ -18,7 +18,7 @@ export const WikiHeader = observer(function WikiHeader() {
   const { workspaceSlug, pageId } = useParams();
   const slug = workspaceSlug?.toString() ?? "";
   const { treePages, getPageById } = usePageStore(WIKI_STORE);
-  // `usePage` exige id; no início da wiki não há página aberta.
+  // `usePage` requires an id; on the wiki home there is no open page.
   const page = pageId ? getPageById(pageId.toString()) : undefined;
   const ancestrais = page?.id ? getWikiPageAncestors(treePages, page.id) : [];
 

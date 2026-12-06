@@ -18,19 +18,19 @@ export interface ValidatedManifest {
   description: string;
   entry: string;
   permissions: string[];
-  /** Título do cartão na home; sem ele a home usa o `name`. */
+  /** Card title on the home; without it the home uses `name`. */
   title?: string;
-  /** Tamanho com que o widget entra na grade da home (fração da largura). */
+  /** Size with which the widget enters the home grid (fraction of the width). */
   defaultSize?: TamanhoDeWidget;
 }
 
 const TAMANHO_DO_TITULO = 80;
 
-/** Campos opcionais da grade da home: ausentes ficam de fora; tamanho inválido recusa o pacote. */
+/** Optional home grid fields: absent ones are left out; an invalid size rejects the package. */
 function readCamposDaHome(raw: Record<string, unknown>): Pick<ValidatedManifest, "title" | "defaultSize"> {
   if (raw.defaultSize !== undefined && !isTamanhoDeWidget(raw.defaultSize)) {
     throw Object.assign(
-      new Error(`manifest.json: "defaultSize" deve ser 1/3, 1/2, 2/3 ou 1/1; recebido "${String(raw.defaultSize)}".`),
+      new Error(`manifest.json: "defaultSize" must be 1/3, 1/2, 2/3 or 1/1; received "${String(raw.defaultSize)}".`),
       { status: 400 }
     );
   }
@@ -46,7 +46,7 @@ export function validateManifest(raw: Record<string, unknown>): ValidatedManifes
   for (const field of required) {
     if (!raw[field] || typeof raw[field] !== "string") {
       throw Object.assign(
-        new Error(`manifest.json: campo "${field}" ausente ou inválido.`),
+        new Error(`manifest.json: field "${field}" missing or invalid.`),
         { status: 400 }
       );
     }
@@ -55,7 +55,7 @@ export function validateManifest(raw: Record<string, unknown>): ValidatedManifes
   const version = raw.version as string;
   if (!SEMVER_RE.test(version)) {
     throw Object.assign(
-      new Error(`manifest.json: a versão deve seguir o padrão semver (major.minor.patch); recebido "${version}".`),
+      new Error(`manifest.json: the version must follow the semver pattern (major.minor.patch); received "${version}".`),
       { status: 400 }
     );
   }
@@ -64,7 +64,7 @@ export function validateManifest(raw: Record<string, unknown>): ValidatedManifes
   const invalid = permissions.filter((p) => !VALID_PERMISSIONS.has(p));
   if (invalid.length) {
     throw Object.assign(
-      new Error(`manifest.json: permissões desconhecidas: ${invalid.join(", ")}.`),
+      new Error(`manifest.json: unknown permissions: ${invalid.join(", ")}.`),
       { status: 400 }
     );
   }

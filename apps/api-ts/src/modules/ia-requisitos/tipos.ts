@@ -1,11 +1,11 @@
 /**
- * Vocabulário da IA de levantamento de requisitos.
+ * Vocabulary for the requirements-gathering AI.
  *
- * O formato do pedido e da resposta é o do contrato
- * (`.claude/CONTRATO_IA_REQUISITOS.md`) — o mesmo que a rota expõe ao frontend
- * e o mesmo que o provedor nativo (`aviao`) fala. Os demais provedores
- * traduzem de/para esta forma; nada fora de `provedores/` conhece o protocolo
- * de nenhum deles.
+ * The request and response format is the one in the contract
+ * (`.claude/CONTRATO_IA_REQUISITOS.md`) — the same one the route exposes to the frontend
+ * and the same one the native provider (`aviao`) speaks. The other providers
+ * translate to/from this shape; nothing outside `provedores/` knows the protocol
+ * of any of them.
  */
 
 export type CampoIa = "titulo" | "descricao" | "comentario";
@@ -13,22 +13,22 @@ export type CampoIa = "titulo" | "descricao" | "comentario";
 export type AnexoIa = {nome: string; texto_extraido: string};
 
 /**
- * O chamado em volta do texto.
+ * The ticket surrounding the text.
  *
- * `tipo`, `entidade`, `prioridade` e `prazo` são os **campos estruturados** da
- * modal de abrir chamado: neste produto eles são seletores, não parágrafos. O
- * checklist da Aula 18-3 é uma lista de papel e cobra os quatro do texto —
- * cobrar do texto o que já está preenchido no campo ao lado é pedir para digitar
- * duas vezes e derrubar a nota de um chamado correto. Eles viajam preenchidos
- * para o serviço dar o item por atendido; `null` é ausência de verdade.
+ * `tipo`, `entidade`, `prioridade` and `prazo` are the **structured fields** of the
+ * open-ticket modal: in this product they are selectors, not paragraphs. The
+ * Lesson 18-3 checklist is a paper list and demands all four from the text —
+ * demanding from the text what is already filled in the adjacent field means asking to type
+ * twice and lowering the score of a correct ticket. They travel filled in
+ * so the service counts the item as satisfied; `null` means truly absent.
  */
 export type ContextoIa = {
   tipo: string | null;
   projeto: string | null;
   entidade: string | null;
-  /** Rótulo em português (`Urgente`, `Alta`, `Média`, `Baixa`, `Nenhum`). */
+  /** Label in Portuguese (`Urgente`, `Alta`, `Média`, `Baixa`, `Nenhum`). */
   prioridade: string | null;
-  /** A data de vencimento (`target_date`) do chamado, em ISO 8601. */
+  /** The ticket's due date (`target_date`), in ISO 8601. */
   prazo: string | null;
   titulo?: string;
   descricao?: string;
@@ -43,7 +43,7 @@ export type PedidoIa = {
   contexto: ContextoIa;
 };
 
-/** Item do checklist de 8 blocos da Aula 18-3 que o chamado ainda não atende. */
+/** Item of the 8-block Lesson 18-3 checklist that the ticket does not yet meet. */
 export type ItemFaltando = {bloco: string; item: string};
 
 export type RespostaIa = {
@@ -52,12 +52,12 @@ export type RespostaIa = {
   confianca: number;
 };
 
-/** O que a rota devolve quando não há nada útil a dizer — sempre com 200. */
+/** What the route returns when there is nothing useful to say — always with 200. */
 export const RESPOSTA_VAZIA: RespostaIa = {sugestao: "", faltando: [], confianca: 0};
 
-// ── Análise no salvar (Parte 2 do contrato) ──────────────────────────────────
+// ── Analysis on save (Part 2 of the contract) ──────────────────────────────────
 
-/** O que está sendo salvo: o chamado inteiro ou só um comentário. */
+/** What is being saved: the whole ticket or just a comment. */
 export type CampoAnalise = "chamado" | "comentario";
 
 export type PedidoAnalise = {
@@ -68,19 +68,19 @@ export type PedidoAnalise = {
   contexto: ContextoIa;
 };
 
-/** Um dos 8 blocos do checklist de aceitação (Parte 9 da Aula 18-3). */
+/** One of the 8 blocks of the acceptance checklist (Part 9 of Lesson 18-3). */
 export type BlocoDaAnalise = {bloco: string; percentual: number; faltando: string[]};
 
 /**
- * O resultado da análise, como o frontend o consome.
+ * The analysis result, as the frontend consumes it.
  *
- * `aceitacao` é `null` — e não `0` — quando **não houve nota**: IA desligada,
- * fora do ar, com erro, lenta demais ou resposta que não deu para aproveitar.
- * A diferença é a regra mais importante do contrato: quem decide bloquear é a
- * tela, com base na nota que CHEGOU. Sem nota, não bloqueia, nem no modo
- * `exigir` — barrar o salvamento porque um serviço está fora seria pior que não
- * ter o recurso. `analisado` diz a mesma coisa por extenso, para a tela não
- * precisar distinguir `null` de `0` num `if`.
+ * `aceitacao` is `null` — not `0` — when **there was no score**: AI turned off,
+ * down, errored, too slow, or a response that could not be used.
+ * The difference is the most important rule of the contract: the screen decides
+ * whether to block, based on the score that ARRIVED. With no score, it does not block, not even in
+ * `exigir` mode — blocking the save because a service is down would be worse than not
+ * having the feature. `analisado` says the same thing explicitly, so the screen does not
+ * need to tell `null` from `0` in an `if`.
  */
 export type RespostaAnalise = {
   aceitacao: number | null;
@@ -90,7 +90,7 @@ export type RespostaAnalise = {
   sugestoes: string[];
 };
 
-/** Análise que não aconteceu. Sempre com 200 — a IA nunca impede de trabalhar. */
+/** Analysis that did not happen. Always with 200 — the AI never stops anyone from working. */
 export const ANALISE_VAZIA: RespostaAnalise = {
   aceitacao: null,
   blocos: [],
@@ -99,15 +99,15 @@ export const ANALISE_VAZIA: RespostaAnalise = {
   sugestoes: [],
 };
 
-// ── Melhorar o texto (o botão "Melhorar com IA") ─────────────────────────────
+// ── Improve the text (the "Improve with AI" button) ─────────────────────────────
 
-/** O que está sendo melhorado: a descrição do chamado ou um comentário. */
+/** What is being improved: the ticket description or a comment. */
 export type CampoMelhoria = "descricao" | "comentario";
 
 /**
- * O texto vai e volta em HTML porque é o que o editor produz e consome. Quem
- * sabe melhorar como requisito é o serviço: daqui saem o texto e o contexto,
- * nada de metodologia — no formato nativo ela mora no modelo.
+ * The text goes back and forth as HTML because that is what the editor produces and consumes. The
+ * service knows how to improve it as a requirement: from here only the text and the context go out,
+ * no methodology — in the native format it lives in the model.
  */
 export type PedidoMelhoria = {
   texto: string;
@@ -116,33 +116,33 @@ export type PedidoMelhoria = {
 };
 
 /**
- * Suspeitas da guarda do serviço: trechos do original que podem ter sumido da
- * proposta (`perdidos`) e trechos da proposta que podem não vir do original
+ * Suspicions from the service's guard: parts of the original that may have gone missing from
+ * the proposal (`perdidos`) and parts of the proposal that may not come from the original
  * (`inventados`).
  *
- * Elas **informam, não vetam** (Parte 3 do contrato). Vetar era o defeito que
- * se está corrigindo: a guarda lia os números `1.`, `2.`, `3.` das listas do
- * próprio template como dado fabricado e devolvia o texto intacto com um aviso
- * de sucesso. Quem decide o que fazer com a suspeita é quem escreveu o texto.
+ * They **inform, not veto** (Part 3 of the contract). Vetoing was the defect
+ * being fixed: the guard read the numbers `1.`, `2.`, `3.` of the template's own
+ * lists as fabricated data and returned the text untouched with a success
+ * notice. Whoever wrote the text decides what to do with the suspicion.
  */
 export type AvisosDaMelhoria = {perdidos: string[]; inventados: string[]};
 
 /**
- * A nota do checklist antes e depois da proposta — **referência, não veredito**.
- * Nenhum dos dois números decide se a proposta vale: ela é sempre entregue.
+ * The checklist score before and after the proposal — **a reference, not a verdict**.
+ * Neither number decides whether the proposal is worth it: it is always delivered.
  *
- * Cada lado é `null` quando o serviço não mandou aquele número, e o objeto
- * inteiro é `null` quando não mandou nenhum. Ausência é ausência: a tela sabe
- * não desenhar o medidor, e ninguém precisa distinguir isso de um zero.
+ * Each side is `null` when the service did not send that number, and the whole
+ * object is `null` when it sent neither. Absence is absence: the screen knows
+ * not to draw the gauge, and nobody needs to tell that apart from a zero.
  */
 export type AceitacaoDaMelhoria = {antes: number | null; depois: number | null};
 
 /**
- * A proposta da IA, como a tela do diff a consome.
+ * The AI's proposal, as the diff screen consumes it.
  *
- * `mudou` distingue "aqui está a proposta" de "não produzi nada" — e é só isso
- * que ele significa. Não é julgamento de qualidade nem permissão para aplicar:
- * quem decide é o autor, vendo o texto dele e o da IA lado a lado.
+ * `mudou` distinguishes "here is the proposal" from "I produced nothing" — and that is all
+ * it means. It is not a quality judgment nor permission to apply:
+ * the author decides, seeing their text and the AI's side by side.
  */
 export type RespostaMelhoria = {
   texto: string;
@@ -150,21 +150,21 @@ export type RespostaMelhoria = {
   avisos: AvisosDaMelhoria;
   aceitacao: AceitacaoDaMelhoria | null;
   /**
-   * Por que não houve proposta, nas palavras do serviço. Vazio quando houve — e
-   * também quando o serviço não sabe explicar, e aí vale a frase de reserva da
-   * rota. O caso que trouxe este campo: documento grande demais para o contexto
-   * do modelo, que é recusado com o tamanho e o limite em vez de virar uma
-   * proposta escrita sobre metade do texto.
+   * Why there was no proposal, in the service's words. Empty when there was — and
+   * also when the service cannot explain, in which case the route's fallback
+   * sentence applies. The case that brought this field: a document too large for the model's
+   * context, which is refused with the size and the limit instead of becoming a
+   * proposal written over half the text.
    */
   detail: string;
 };
 
-/** Sem suspeita nenhuma — e sempre um objeto novo, para ninguém mutar o vizinho. */
+/** No suspicion at all — and always a new object, so nobody mutates the neighbor. */
 export function semAvisos(): AvisosDaMelhoria {
   return {perdidos: [], inventados: []};
 }
 
-/** Melhoria que não aconteceu: quem chamou decide o que dizer a quem clicou. */
+/** Improvement that did not happen: the caller decides what to tell whoever clicked. */
 export const MELHORIA_VAZIA: RespostaMelhoria = {
   texto: "",
   mudou: false,
@@ -174,12 +174,12 @@ export const MELHORIA_VAZIA: RespostaMelhoria = {
 };
 
 /**
- * Um provedor de IA. Uma implementação por formato de protocolo; a fábrica em
- * `provedores/index.ts` resolve qual usar pelo nome vindo da configuração.
+ * An AI provider. One implementation per protocol format; the factory in
+ * `provedores/index.ts` resolves which one to use by the name coming from the configuration.
  *
- * Nenhum dos três métodos **lança**: serviço fora do ar, resposta estranha ou
- * tempo estourado viram resposta vazia, porque escrever chamado não pode
- * depender da IA estar de pé.
+ * None of the three methods **throws**: a service that is down, a strange response or
+ * a timeout become an empty response, because writing a ticket cannot
+ * depend on the AI being up.
  */
 export interface ProvedorDeIa {
   readonly formato: string;
@@ -203,9 +203,9 @@ export function normalizarCampoDeAnalise(valor: unknown): CampoAnalise | null {
 const CAMPOS_DE_MELHORIA: CampoMelhoria[] = ["descricao", "comentario"];
 
 /**
- * O botão "Melhorar com IA" existe nos dois lugares e a tela ainda não diz de
- * qual deles veio o clique. Sem essa informação vale o caso mais comum e o mais
- * seguro — a caixa de comentário —, que só acrescenta contexto ao pedido.
+ * The "Improve with AI" button exists in both places and the screen does not yet say which
+ * one the click came from. Without that information the most common and safest
+ * case applies — the comment box —, which only adds context to the request.
  */
 export function normalizarCampoDeMelhoria(valor: unknown): CampoMelhoria {
   return CAMPOS_DE_MELHORIA.find((c) => c === valor) ?? "comentario";

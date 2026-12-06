@@ -5,14 +5,14 @@ import { APIService } from "@/services/api.service";
 export type { TEntity };
 
 const ENTITY_TYPE_LABELS: Record<number, string> = {
-  0: "Prefeitura",
-  1: "Câmara",
-  2: "Outros",
-  3: "Escola",
-  4: "Autarquia",
+  0: "City Hall",
+  1: "Council",
+  2: "Other",
+  3: "School",
+  4: "Public agency",
   5: "RPPS",
   6: "SAAE",
-  7: "Consórcio",
+  7: "Consortium",
 };
 
 export function entityTypeLabel(type?: number | null): string {
@@ -37,7 +37,7 @@ export class EntityService extends APIService {
       .catch(() => []);
   }
 
-  /** Todas as entidades, ativas ou não: é o que a tela de cadastro lista. */
+  /** All entities, active or not: this is what the registration screen lists. */
   async listAll(workspaceSlug: string): Promise<TEntity[]> {
     return this.get(`/api/workspaces/${workspaceSlug}/entities/?cursor=5000:0:0`)
       .then((res) => readResults(res?.data))

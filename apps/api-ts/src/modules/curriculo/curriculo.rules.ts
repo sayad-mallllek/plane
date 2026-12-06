@@ -1,7 +1,7 @@
 /**
- * Regras puras dos currículos: o PDF aceito, os dados que o robô manda, os
- * filtros da tela, as marcações de lido e entrevistado e o prazo de guarda da
- * LGPD. Nada aqui toca o banco nem o storage.
+ * Pure résumé rules: the accepted PDF, the data the bot sends, the
+ * screen filters, the read and interviewed flags and the LGPD
+ * retention period. Nothing here touches the database or storage.
  */
 import type { Prisma } from "@prisma/client";
 import { isEmailValido } from "@utils/email-valido";
@@ -13,22 +13,22 @@ const RETENCAO_MAXIMA = 3650;
 const TAMANHO_MAXIMO = 10 * 1024 * 1024;
 const DIA_MS = 24 * 60 * 60 * 1000;
 
-const NAO_E_PDF = "O arquivo enviado não é um PDF. Envie o currículo em PDF.";
+const NAO_E_PDF = "The uploaded file is not a PDF. Send the résumé as a PDF.";
 
 /**
- * Confere o tipo declarado E a assinatura `%PDF-` do conteúdo: o tipo sozinho
- * é o que o remetente diz, e qualquer executável pode chegar dizendo ser PDF.
+ * Checks the declared type AND the `%PDF-` signature of the content: the type alone
+ * is whatever the sender claims, and any executable can arrive claiming to be a PDF.
  */
 export async function validatePdf(arquivo: Blob | null | undefined): Promise<FieldErrorItem[]> {
-  if (!arquivo || !arquivo.size) return [{ path: "file", message: "Envie o currículo em PDF." }];
+  if (!arquivo || !arquivo.size) return [{ path: "file", message: "Send the résumé as a PDF." }];
   const assinatura = new TextDecoder().decode(await arquivo.slice(0, 5).arrayBuffer());
   if (!arquivo.type.startsWith("application/pdf") || assinatura !== "%PDF-")
     return [{ path: "file", message: NAO_E_PDF }];
-  if (arquivo.size > TAMANHO_MAXIMO) return [{ path: "file", message: "O PDF pode ter até 10 MB." }];
+  if (arquivo.size > TAMANHO_MAXIMO) return [{ path: "file", message: "The PDF can be at most 10 MB." }];
   return [];
 }
 
-/** De onde o currículo veio. Objeto `as const` no lugar de enum. */
+/** Where the résumé came from. `as const` object instead of an enum. */
 export const CURRICULO_ORIGEM = { CHAT: "chat", SITE: "site" } as const;
 export type CurriculoOrigem = (typeof CURRICULO_ORIGEM)[keyof typeof CURRICULO_ORIGEM];
 
@@ -49,8 +49,8 @@ const text = (valor: unknown) => (typeof valor === "string" ? valor.trim() : "")
 const optionalText = (valor: unknown, max: number) => text(valor).slice(0, max) || null;
 
 const OBRIGATORIOS: Array<[path: string, message: string]> = [
-  ["name", "Informe o nome."],
-  ["position", "Informe a vaga de interesse."],
+  ["name", "Enter the name."],
+  ["position", "Enter the position of interest."],
 ];
 
 export function validateCurriculoInput(body: Record<string, unknown>): {
@@ -75,7 +75,7 @@ export function validateCurriculoInput(body: Record<string, unknown>): {
   };
 }
 
-/** Campo isca: invisível na tela, preenchido só por robô de formulário. */
+/** Honeypot field: hidden on screen, filled in only by form bots. */
 export const ISCA = "sobrenome";
 
 export const isRoboNaIsca = (body: Record<string, unknown>): boolean => !!text(body[ISCA]);
@@ -86,18 +86,18 @@ const isAceiteLgpd = (valor: unknown) => valor === true || ACEITES.has(text(valo
 
 const onlyDigitos = (valor: string) => valor.replace(/\D/g, "");
 
-/** Campo do formulário público → como recusá-lo. A ordem é a das mensagens. */
+/** Public form field → how to reject it. The order is that of the messages. */
 const CAMPOS_DO_SITE: Array<[path: string, message: string, isValido: (valor: string) => boolean]> = [
-  ["name", "Informe seu nome.", (valor) => !!valor],
-  ["email", "Informe um e-mail válido.", (valor) => isEmailValido(valor)],
-  ["phone", "Informe o telefone com DDD.", (valor) => onlyDigitos(valor).length >= 10],
-  ["position", "Informe a vaga de interesse.", (valor) => !!valor],
-  ["city", "Informe a cidade onde mora.", (valor) => !!valor],
+  ["name", "Enter your name.", (valor) => !!valor],
+  ["email", "Enter a valid email.", (valor) => isEmailValido(valor)],
+  ["phone", "Enter the phone number with area code.", (valor) => onlyDigitos(valor).length >= 10],
+  ["position", "Enter the position of interest.", (valor) => !!valor],
+  ["city", "Enter the city where you live.", (valor) => !!valor],
 ];
 
 /**
- * Inscrição da página pública: mesmos campos do robô mais e-mail, cidade e o
- * aceite da LGPD, que é obrigatório (sem ele não se guarda dado de ninguém).
+ * Public page sign-up: same fields as the bot plus email, city and the
+ * LGPD consent, which is mandatory (without it no one's data is stored).
  */
 export function validateInscricaoDoSite(
   body: Record<string, unknown>,
@@ -108,7 +108,7 @@ export function validateInscricaoDoSite(
     message,
   }));
   const isAceito = isAceiteLgpd(body.aceite_lgpd);
-  if (!isAceito) errors.push({ path: "aceite_lgpd", message: "É preciso aceitar a guarda dos seus dados." });
+  if (!isAceito) errors.push({ path: "aceite_lgpd", message: "You must consent to the storage of your data." });
   return {
     errors,
     data: {
@@ -152,7 +152,7 @@ const MARCACOES: Array<[campo: string, quando: "readAt" | "interviewedAt", quem:
   ["is_interviewed", "interviewedAt", "interviewedById"],
 ];
 
-/** `is_read`/`is_interviewed` true grava quem e quando; false limpa os dois. */
+/** `is_read`/`is_interviewed` true records who and when; false clears both. */
 export function buildMarcacao(body: Record<string, unknown>, userId: string, agora: Date): Marcacao {
   return Object.fromEntries(
     MARCACOES.filter(([campo]) => typeof body[campo] === "boolean").flatMap(([campo, quando, quem]) => {
@@ -174,5 +174,5 @@ export const inicioDaRetencao = (retencaoDias: number, agora: Date) =>
 export function validateRetencao(valor: unknown): FieldErrorItem[] {
   const dias = Number(valor);
   if (Number.isInteger(dias) && dias >= RETENCAO_MINIMA && dias <= RETENCAO_MAXIMA) return [];
-  return [{ path: "retention_days", message: `Informe um prazo entre ${RETENCAO_MINIMA} e ${RETENCAO_MAXIMA} dias.` }];
+  return [{ path: "retention_days", message: `Enter a period between ${RETENCAO_MINIMA} and ${RETENCAO_MAXIMA} days.` }];
 }

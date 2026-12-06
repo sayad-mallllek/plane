@@ -35,7 +35,7 @@ function LiteTextEditor(props: ILiteTextEditorProps) {
       }),
     ];
 
-    // O comentário não tem "/" de formatação: ele aparece só para os itens a mais.
+    // The comment has no formatting "/": it shows only for the extra items.
     if (editable && slashCommandAdditionalOptions?.length) {
       resolvedExtensions.push(
         SlashCommands({

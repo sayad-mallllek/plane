@@ -1,10 +1,10 @@
 /**
- * O que todo provedor compartilha: a ida à rede que não lança, a instrução com
- * a metodologia e a leitura da resposta.
+ * What every provider shares: the network call that does not throw, the instruction with
+ * the methodology and the reading of the response.
  *
- * Só o provedor nativo (`aviao`) recebe a metodologia embutida no modelo. Os
- * demais formatos são LLMs genéricos: para eles a régua da Aula 18-3 viaja no
- * prompt, e a resposta em JSON é extraída aqui.
+ * Only the native provider (`aviao`) gets the methodology built into the model. The
+ * other formats are generic LLMs: for them the Lesson 18-3 yardstick travels in the
+ * prompt, and the JSON response is extracted here.
  */
 
 import {
@@ -25,8 +25,8 @@ import {
 } from "@modules/ia-requisitos/tipos";
 
 /**
- * `fetch` que devolve o JSON ou `null`. Nunca lança — inclui o estouro do tempo
- * limite (`AbortSignal.timeout` → `TimeoutError`), que é o caso mais provável.
+ * `fetch` that returns the JSON or `null`. Never throws — including the timeout
+ * (`AbortSignal.timeout` → `TimeoutError`), which is the most likely case.
  */
 export async function postarJson(opcoes: {
   url: string;
@@ -43,51 +43,51 @@ export async function postarJson(opcoes: {
       signal: AbortSignal.timeout(opcoes.tempoLimiteMs),
     });
     if (!res.ok) {
-      console.warn(`[ia-requisitos] ${opcoes.destino} respondeu ${res.status}; seguindo sem sugestão.`);
+      console.warn(`[ia-requisitos] ${opcoes.destino} responded ${res.status}; continuing without a suggestion.`);
       return null;
     }
     return await res.json();
   } catch (e: any) {
-    console.warn(`[ia-requisitos] falha ao consultar ${opcoes.destino}:`, e?.message ?? e);
+    console.warn(`[ia-requisitos] failed to query ${opcoes.destino}:`, e?.message ?? e);
     return null;
   }
 }
 
 /**
- * O checklist da aula é uma lista de papel; aqui parte dele virou campo.
+ * The lesson's checklist is a paper list; here part of it became a field.
  *
- * Entidade, prioridade, prazo e tipo são seletores da modal de abrir chamado.
- * Cobrar do texto o que já está preenchido no campo ao lado é pedir para digitar
- * duas vezes — e derruba a nota de um chamado que está correto.
+ * Entity, priority, due date and type are selectors in the open-ticket modal.
+ * Demanding from the text what is already filled in the adjacent field means asking to type
+ * twice — and lowers the score of a ticket that is correct.
  */
 const CAMPOS_ESTRUTURADOS = [
-  "Tipo, entidade, prioridade e prazo são CAMPOS do chamado, preenchidos em seletores da modal, e chegam no contexto acima.",
-  "Quando vierem preenchidos, o item correspondente do checklist está atendido: não os cobre do texto nem os liste como falta.",
+  "Type, entity, priority and due date are ticket FIELDS, filled in through modal selectors, and they arrive in the context above.",
+  "When they arrive filled in, the corresponding checklist item is satisfied: do not demand them from the text nor list them as missing.",
 ].join("\n");
 
 /**
- * A régua é a Aula 18-3 do nivelamento: o modelo não inventa metodologia,
- * aplica aquela. Vai resumida porque o teto de latência é de 2 s e prompt
- * longo custa tempo de geração.
+ * The yardstick is Lesson 18-3 of the leveling course: the model does not invent a methodology,
+ * it applies that one. It is condensed because the latency ceiling is 2 s and a long
+ * prompt costs generation time.
  */
 const METODOLOGIA = [
-  "Você é especialista em levantamento de requisitos e ajuda a escrever um chamado de suporte, em português do Brasil.",
-  "Aplique ESTA metodologia (Aula 18-3), sem inventar outra:",
-  "- Problema ≠ requisito ≠ solução. Requisito descreve comportamento; sugestão de solução vem separada e marcada, e o requisito continua de pé sem ela.",
-  '- Forma canônica: "o sistema deve …", voz ativa, positivo, um comportamento por requisito.',
-  "- Todo requisito precisa ser necessário, único, não ambíguo, completo, consistente, verificável, viável e rastreável (fonte da regra).",
-  "- Sempre um exemplo numérico mostrando a conta, com arredondamento, zero e vazio definidos.",
-  "- Critérios de aceite em DADO / QUANDO / ENTÃO: o DADO tem entrada, o QUANDO tem uma ação só, o ENTÃO tem valor verificável, e há pelo menos um cenário de exceção.",
-  "- Checklist de aceitação em 8 blocos: Identificação, Contexto, Reprodução, Requisito, Números, Critérios de aceite, Escopo, Prioridade.",
+  "You are a requirements-gathering specialist and you help write a support ticket, in English.",
+  "Apply THIS methodology (Lesson 18-3), without inventing another:",
+  "- Problem ≠ requirement ≠ solution. A requirement describes behavior; a solution suggestion comes separate and marked, and the requirement still stands without it.",
+  '- Canonical form: "the system must …", active voice, positive, one behavior per requirement.',
+  "- Every requirement must be necessary, unique, unambiguous, complete, consistent, verifiable, feasible and traceable (source of the rule).",
+  "- Always a numeric example showing the calculation, with rounding, zero and empty defined.",
+  "- Acceptance criteria in GIVEN / WHEN / THEN: the GIVEN has input, the WHEN has a single action, the THEN has a verifiable value, and there is at least one exception scenario.",
+  "- Acceptance checklist in 8 blocks: Identification, Context, Reproduction, Requirement, Numbers, Acceptance criteria, Scope, Priority.",
   "",
   CAMPOS_ESTRUTURADOS,
   "",
-  "Regras da sugestão:",
-  "- NUNCA reescreva o que já foi digitado: a sugestão CONTINUA o texto a partir do cursor.",
-  "- Se não houver nada de útil a dizer, devolva sugestão vazia. Calar é melhor que atrapalhar quem digita.",
-  "- Em `faltando`, liste itens do checklist que o chamado ainda não atende, cada um com o bloco a que pertence.",
+  "Suggestion rules:",
+  "- NEVER rewrite what has already been typed: the suggestion CONTINUES the text from the cursor.",
+  "- If there is nothing useful to say, return an empty suggestion. Staying silent is better than getting in the way of whoever is typing.",
+  "- In `faltando`, list checklist items the ticket does not yet meet, each with the block it belongs to.",
   "",
-  'Responda SOMENTE com JSON, nesta forma: {"sugestao": "texto", "faltando": [{"bloco": "Números", "item": "Falta um exemplo numérico com a conta."}]}',
+  'Respond ONLY with JSON, in this form: {"sugestao": "text", "faltando": [{"bloco": "Numbers", "item": "Missing a numeric example with the calculation."}]}',
 ].join("\n");
 
 export function instrucaoDoSistema(): string {
@@ -95,46 +95,46 @@ export function instrucaoDoSistema(): string {
 }
 
 /**
- * O chamado em texto corrido — a parte que os dois pedidos compartilham.
+ * The ticket as running text — the part the two requests share.
  *
- * Tipo, entidade, prioridade e prazo são campos estruturados da modal. Eles vêm
- * como linha própria justamente para o modelo NÃO os cobrar do texto: no
- * formato nativo quem sabe disso é o serviço, aqui é o prompt que precisa dizer.
+ * Type, entity, priority and due date are structured modal fields. They come
+ * as their own line precisely so the model does NOT demand them from the text: in the
+ * native format the service knows this, here the prompt has to say it.
  */
 function linhasDoContexto(c: PedidoIa["contexto"]): string[] {
   const linhas = [
-    `Tipo do chamado: ${c.tipo ?? "não classificado"}`,
-    `Projeto: ${c.projeto ?? "não informado"}`,
-    `Entidade: ${c.entidade ?? "não informada"}`,
-    `Prioridade: ${c.prioridade ?? "não informada"}`,
-    `Prazo: ${c.prazo ?? "não informado"}`,
+    `Ticket type: ${c.tipo ?? "not classified"}`,
+    `Project: ${c.projeto ?? "not provided"}`,
+    `Entity: ${c.entidade ?? "not provided"}`,
+    `Priority: ${c.prioridade ?? "not provided"}`,
+    `Due date: ${c.prazo ?? "not provided"}`,
   ];
-  if (c.titulo) linhas.push(`Título do chamado: ${c.titulo}`);
-  if (c.descricao) linhas.push(`Descrição do chamado: ${c.descricao}`);
-  if (c.comentarios.length) linhas.push(`Comentários recentes:\n- ${c.comentarios.join("\n- ")}`);
+  if (c.titulo) linhas.push(`Ticket title: ${c.titulo}`);
+  if (c.descricao) linhas.push(`Ticket description: ${c.descricao}`);
+  if (c.comentarios.length) linhas.push(`Recent comments:\n- ${c.comentarios.join("\n- ")}`);
   if (c.anexos.length) {
     const anexos = c.anexos.map((a) => `${a.nome}${a.texto_extraido ? `: ${a.texto_extraido}` : ""}`);
-    linhas.push(`Anexos (texto extraído):\n- ${anexos.join("\n- ")}`);
+    linhas.push(`Attachments (extracted text):\n- ${anexos.join("\n- ")}`);
   }
   return linhas;
 }
 
-/** O chamado e o ponto em que a pessoa parou de digitar, em texto corrido. */
+/** The ticket and the point where the person stopped typing, as running text. */
 export function instrucaoDoUsuario(pedido: PedidoIa): string {
-  const linhas = [`Campo em edição: ${pedido.campo}`, ...linhasDoContexto(pedido.contexto)];
+  const linhas = [`Field being edited: ${pedido.campo}`, ...linhasDoContexto(pedido.contexto)];
 
   const antes = pedido.texto_atual.slice(0, pedido.cursor);
   const depois = pedido.texto_atual.slice(pedido.cursor);
-  linhas.push("", `Texto já digitado até o cursor:\n${antes || "(vazio)"}`);
-  if (depois) linhas.push(`Texto que vem depois do cursor:\n${depois}`);
-  linhas.push("", "Continue o texto a partir do cursor.");
+  linhas.push("", `Text already typed up to the cursor:\n${antes || "(empty)"}`);
+  if (depois) linhas.push(`Text that comes after the cursor:\n${depois}`);
+  linhas.push("", "Continue the text from the cursor.");
 
   return linhas.join("\n");
 }
 
 /**
- * Recorta o primeiro objeto JSON do texto. Modelos genéricos costumam embrulhar
- * a resposta em cerca de código ou em prosa, mesmo mandados calar.
+ * Cuts out the first JSON object from the text. Generic models tend to wrap
+ * the response in a code fence or in prose, even when told to be quiet.
  */
 function recortarJson(texto: string): string | null {
   const inicio = texto.indexOf("{");
@@ -152,9 +152,9 @@ function listaDeFaltando(bruto: unknown): ItemFaltando[] {
 }
 
 /**
- * Normaliza a resposta NATIVA (formato `aviao`). Nada do que vem de fora é
- * confiável: o que não tiver a forma esperada é descartado em silêncio, porque
- * devolver lixo ao editor é pior do que não sugerir nada.
+ * Normalizes the NATIVE response (`aviao` format). Nothing coming from outside is
+ * trustworthy: whatever lacks the expected shape is silently discarded, because
+ * returning junk to the editor is worse than suggesting nothing.
  */
 export function sanitizarRespostaNativa(bruto: unknown): RespostaIa {
   if (!bruto || typeof bruto !== "object") return RESPOSTA_VAZIA;
@@ -168,9 +168,9 @@ export function sanitizarRespostaNativa(bruto: unknown): RespostaIa {
 }
 
 /**
- * Lê a resposta de um provedor GENÉRICO, que devolve texto livre e não
- * `faltando` pronto. Se o modelo não colaborar com o JSON pedido, a sugestão
- * sai em branco: sugestão em branco vale mais que sugestão errada.
+ * Reads the response of a GENERIC provider, which returns free text and not a ready
+ * `faltando`. If the model does not cooperate with the requested JSON, the suggestion
+ * comes out blank: a blank suggestion is worth more than a wrong one.
  */
 export function interpretarTextoDoModelo(texto: unknown): RespostaIa {
   if (typeof texto !== "string" || !texto.trim()) return RESPOSTA_VAZIA;
@@ -179,85 +179,85 @@ export function interpretarTextoDoModelo(texto: unknown): RespostaIa {
   try {
     return sanitizarRespostaNativa(JSON.parse(json));
   } catch {
-    console.warn("[ia-requisitos] o modelo não devolveu JSON válido; sugestão descartada.");
+    console.warn("[ia-requisitos] the model did not return valid JSON; suggestion discarded.");
     return RESPOSTA_VAZIA;
   }
 }
 
-// ── Análise no salvar ────────────────────────────────────────────────────────
+// ── Analysis on save ────────────────────────────────────────────────────────
 
-/** Os 8 blocos do checklist de aceitação, na ordem da Parte 9 da aula. */
+/** The 8 blocks of the acceptance checklist, in the order of Part 9 of the lesson. */
 export const BLOCOS_DO_CHECKLIST = [
-  "Identificação",
-  "Contexto",
-  "Reprodução",
-  "Requisito",
-  "Números",
-  "Critérios de aceite",
-  "Escopo",
-  "Prioridade",
+  "Identification",
+  "Context",
+  "Reproduction",
+  "Requirement",
+  "Numbers",
+  "Acceptance criteria",
+  "Scope",
+  "Priority",
 ] as const;
 
 /**
- * A régua da análise. Mais longa que a da sugestão porque aqui não há teto de
- * digitação a respeitar: a análise roda uma vez, ao salvar, e quem espera já
- * está vendo o botão carregando.
+ * The analysis yardstick. Longer than the suggestion's because here there is no typing
+ * ceiling to respect: the analysis runs once, on save, and whoever is waiting is already
+ * watching the button load.
  */
 const METODOLOGIA_DE_ANALISE = [
-  "Você é especialista em levantamento de requisitos e revisa um chamado de suporte, em português do Brasil.",
-  "Aplique ESTA metodologia (Aula 18-3), sem inventar outra.",
+  "You are a requirements-gathering specialist and you review a support ticket, in English.",
+  "Apply THIS methodology (Lesson 18-3), without inventing another.",
   "",
-  "Checklist de aceitação, na ordem — qualquer item não atendido é levantamento que falta:",
-  "1. Identificação: título com módulo, o que acontece e em que situação; classificado como correção ou melhoria; a classificação se sustenta; um problema só; não é duplicata.",
-  "2. Contexto: ambiente, entidade, versão, módulo e caminho da tela, perfil do usuário.",
-  "3. Reprodução (correções): problema reproduzido e não só relatado; passo a passo numerado, uma ação por linha, com os dados usados; se acontece sempre ou às vezes; desde quando; evidência (print, texto do erro, data e hora).",
-  '4. Requisito: descreve o comportamento esperado, na forma "o sistema deve …"; sugestão de solução separada e marcada, com o requisito de pé sem ela; três pessoas entenderiam a mesma coisa; nada que só foi dito em reunião; não contradiz outra regra; a fonte da regra está informada.',
-  "5. Números: pelo menos um exemplo numérico; o exemplo mostra a conta, não só o resultado; arredondamento definido quando há divisão; o que acontece com zero e com vazio.",
-  "6. Critérios de aceite: escritos em DADO / QUANDO / ENTÃO; o DADO tem os dados de entrada; o QUANDO tem uma ação só; o ENTÃO tem valor verificável; pelo menos um cenário de exceção; duas pessoas chegariam à mesma conclusão sobre passou ou não.",
-  "7. Escopo (melhorias): a dor escrita, não só o pedido; como a pessoa resolve isso hoje; o que entra e o que NÃO entra no escopo; impacto nos dados existentes; quem valida a entrega.",
-  "8. Prioridade: quantos clientes e usuários são afetados; se trava a operação; se existe contorno; se há prazo legal ou comercial.",
+  "Acceptance checklist, in order — any item not met is missing requirements gathering:",
+  "1. Identification: title with module, what happens and in what situation; classified as fix or improvement; the classification holds up; a single problem; not a duplicate.",
+  "2. Context: environment, entity, version, module and screen path, user profile.",
+  "3. Reproduction (fixes): problem reproduced and not just reported; numbered step by step, one action per line, with the data used; whether it always or sometimes happens; since when; evidence (screenshot, error text, date and time).",
+  '4. Requirement: describes the expected behavior, in the form "the system must …"; solution suggestion separate and marked, with the requirement standing without it; three people would understand the same thing; nothing that was only said in a meeting; does not contradict another rule; the source of the rule is stated.',
+  "5. Numbers: at least one numeric example; the example shows the calculation, not just the result; rounding defined when there is division; what happens with zero and with empty.",
+  "6. Acceptance criteria: written in GIVEN / WHEN / THEN; the GIVEN has the input data; the WHEN has a single action; the THEN has a verifiable value; at least one exception scenario; two people would reach the same conclusion about pass or fail.",
+  "7. Scope (improvements): the pain written down, not just the request; how the person solves this today; what is in and what is NOT in scope; impact on existing data; who validates the delivery.",
+  "8. Priority: how many customers and users are affected; whether it blocks operations; whether a workaround exists; whether there is a legal or commercial deadline.",
   "",
   CAMPOS_ESTRUTURADOS,
-  "Prioridade preenchida no campo atende o bloco 8; entidade preenchida atende a parte de entidade do bloco 2.",
+  "Priority filled in the field satisfies block 8; entity filled in satisfies the entity part of block 2.",
   "",
-  "Cinco porquês: quando a causa raiz não estiver clara, encadeie até cinco perguntas partindo do sintoma relatado, cada uma questionando a resposta anterior, para chegar ao comportamento real. Quando a causa já estiver clara, devolva a lista vazia.",
+  "Five whys: when the root cause is not clear, chain up to five questions starting from the reported symptom, each one questioning the previous answer, to reach the real behavior. When the cause is already clear, return an empty list.",
   "",
-  "Regras da resposta:",
-  "- Um item em `blocos` para CADA um dos 8 blocos, na ordem acima, sempre.",
-  "- `percentual` é quanto daquele bloco o chamado atende, de 0 a 100.",
-  "- `faltando` traz frases curtas dizendo o que falta naquele bloco; bloco atendido vem com lista vazia.",
-  "- `feedback` é curto e direto, dizendo o que melhorar; nada de elogio nem de rodeio.",
-  "- `sugestoes` são trechos prontos para colar no chamado, já escritos na forma da metodologia.",
-  "- NÃO invente fato que não está no chamado. Se falta informação, o lugar disso é `faltando`, não `sugestoes`.",
+  "Response rules:",
+  "- One item in `blocos` for EACH of the 8 blocks, in the order above, always.",
+  "- `percentual` is how much of that block the ticket meets, from 0 to 100.",
+  "- `faltando` brings short sentences saying what is missing in that block; a satisfied block comes with an empty list.",
+  "- `feedback` is short and direct, saying what to improve; no praise and no beating around the bush.",
+  "- `sugestoes` are ready-to-paste snippets for the ticket, already written in the form of the methodology.",
+  "- Do NOT invent facts that are not in the ticket. If information is missing, it belongs in `faltando`, not `sugestoes`.",
   "",
-  "Responda SOMENTE com JSON, nesta forma:",
-  '{"blocos": [{"bloco": "Identificação", "percentual": 100, "faltando": []}, {"bloco": "Números", "percentual": 0, "faltando": ["Falta um exemplo numérico mostrando a conta."]}],',
-  ' "porques": ["Por que o total sai errado? …"], "feedback": "texto curto", "sugestoes": ["trecho pronto para colar"]}',
+  "Respond ONLY with JSON, in this form:",
+  '{"blocos": [{"bloco": "Identification", "percentual": 100, "faltando": []}, {"bloco": "Numbers", "percentual": 0, "faltando": ["Missing a numeric example showing the calculation."]}],',
+  ' "porques": ["Why does the total come out wrong? …"], "feedback": "short text", "sugestoes": ["ready-to-paste snippet"]}',
 ].join("\n");
 
 export function instrucaoDeAnaliseSistema(): string {
   return METODOLOGIA_DE_ANALISE;
 }
 
-/** O chamado inteiro, do jeito que ele será salvo. */
+/** The whole ticket, the way it will be saved. */
 export function instrucaoDeAnaliseUsuario(pedido: PedidoAnalise): string {
   const linhas = [
-    pedido.campo === "chamado" ? "Analise o chamado abaixo." : "Analise o comentário abaixo, no contexto do chamado.",
+    pedido.campo === "chamado" ? "Analyze the ticket below." : "Analyze the comment below, in the context of the ticket.",
     ...linhasDoContexto(pedido.contexto),
   ];
-  if (pedido.titulo) linhas.push("", `Título a salvar:\n${pedido.titulo}`);
-  if (pedido.descricao) linhas.push("", `Descrição a salvar:\n${pedido.descricao}`);
-  if (pedido.comentario) linhas.push("", `Comentário a salvar:\n${pedido.comentario}`);
+  if (pedido.titulo) linhas.push("", `Title to save:\n${pedido.titulo}`);
+  if (pedido.descricao) linhas.push("", `Description to save:\n${pedido.descricao}`);
+  if (pedido.comentario) linhas.push("", `Comment to save:\n${pedido.comentario}`);
   return linhas.join("\n");
 }
 
 /**
- * Nota de 0 a 100, ou `null` quando não há nota.
+ * Score from 0 to 100, or `null` when there is no score.
  *
- * O tipo é conferido antes da conversão de propósito: `Number(null)` e
- * `Number("")` valem 0, e um serviço que diz "não tenho nota" com `null` viraria
- * zero — que na tela, no modo `exigir`, é a diferença entre não bloquear e
- * bloquear.
+ * The type is checked before the conversion on purpose: `Number(null)` and
+ * `Number("")` are 0, and a service that says "I have no score" with `null` would become
+ * zero — which on the screen, in `exigir` mode, is the difference between not blocking and
+ * blocking.
  */
 function inteiroDeZeroACem(valor: unknown): number | null {
   if (typeof valor !== "number" && typeof valor !== "string") return null;
@@ -277,8 +277,8 @@ function listaDeTexto(bruto: unknown, limite: number): string[] {
 }
 
 /**
- * Blocos do checklist. O modelo pode esquecer o `percentual`; nesse caso o bloco
- * vale pelo que ele mesmo disse que falta — lista vazia é bloco atendido.
+ * Checklist blocks. The model may forget the `percentual`; in that case the block
+ * counts by what the model itself said is missing — an empty list is a satisfied block.
  */
 function listaDeBlocos(bruto: unknown): BlocoDaAnalise[] {
   if (!Array.isArray(bruto)) return [];
@@ -296,19 +296,19 @@ function listaDeBlocos(bruto: unknown): BlocoDaAnalise[] {
     .slice(0, BLOCOS_DO_CHECKLIST.length);
 }
 
-/** Média simples dos blocos — a nota não pode contradizer o que está na tela. */
+/** Simple average of the blocks — the score cannot contradict what is on the screen. */
 function aceitacaoDosBlocos(blocos: BlocoDaAnalise[]): number | null {
   if (!blocos.length) return null;
   return Math.round(blocos.reduce((soma, b) => soma + b.percentual, 0) / blocos.length);
 }
 
 /**
- * Normaliza a análise NATIVA (formato `aviao`). A nota vem do checklist
- * determinístico do serviço (`checklist.py`) — nota precisa ser reproduzível,
- * então ela é respeitada como veio; só a forma é conferida aqui.
+ * Normalizes the NATIVE analysis (`aviao` format). The score comes from the service's
+ * deterministic checklist (`checklist.py`) — a score must be reproducible,
+ * so it is respected as it came; only the shape is checked here.
  *
- * Resposta sem nada aproveitável vira análise vazia: mostrar medidor zerado
- * porque o modelo devolveu lixo é pior do que não mostrar medidor nenhum.
+ * A response with nothing usable becomes an empty analysis: showing a zeroed gauge
+ * because the model returned junk is worse than showing no gauge at all.
  */
 export function sanitizarAnaliseNativa(bruto: unknown): RespostaAnalise {
   if (!bruto || typeof bruto !== "object") return ANALISE_VAZIA;
@@ -334,12 +334,12 @@ export function sanitizarAnaliseNativa(bruto: unknown): RespostaAnalise {
 }
 
 /**
- * Lê a análise de um provedor GENÉRICO, que devolve texto livre.
+ * Reads the analysis of a GENERIC provider, which returns free text.
  *
- * Aqui a nota **não** é pedida ao modelo: ela sai da média dos blocos que ele
- * mesmo devolveu, para o número bater com o que a tela lista. Se o modelo não
- * colaborar com o JSON pedido, a análise sai vazia — análise vazia vale mais
- * que análise inventada.
+ * Here the score is **not** requested from the model: it comes from the average of the blocks it
+ * itself returned, so the number matches what the screen lists. If the model does not
+ * cooperate with the requested JSON, the analysis comes out empty — an empty analysis is worth more
+ * than an invented one.
  */
 export function interpretarAnaliseDoModelo(texto: unknown): RespostaAnalise {
   if (typeof texto !== "string" || !texto.trim()) return ANALISE_VAZIA;
@@ -349,57 +349,57 @@ export function interpretarAnaliseDoModelo(texto: unknown): RespostaAnalise {
     const bruto = JSON.parse(json) as Record<string, unknown>;
     return sanitizarAnaliseNativa({...bruto, aceitacao: undefined});
   } catch {
-    console.warn("[ia-requisitos] o modelo não devolveu JSON válido; análise descartada.");
+    console.warn("[ia-requisitos] the model did not return valid JSON; analysis discarded.");
     return ANALISE_VAZIA;
   }
 }
 
-// ── Melhorar o texto ─────────────────────────────────────────────────────────
+// ── Improve the text ─────────────────────────────────────────────────────────
 
 /**
- * A régua da melhoria, para os formatos genéricos.
+ * The improvement yardstick, for the generic formats.
  *
- * Reescrever não é escrever no lugar de alguém: o texto sai mais claro e na
- * forma da metodologia, mas nada que o chamado não diga entra nele. O que falta
- * continua faltando — quem aponta a falta é a análise, não a melhoria.
+ * Rewriting is not writing in someone's place: the text comes out clearer and in the
+ * form of the methodology, but nothing the ticket does not say gets into it. What is missing
+ * stays missing — it is the analysis that points out what is missing, not the improvement.
  */
 const METODOLOGIA_DE_MELHORIA = [
-  "Você reescreve o texto de um chamado de suporte, em português do Brasil, aplicando a metodologia de levantamento de requisitos da Aula 18-3 — sem inventar outra.",
+  "You rewrite the text of a support ticket, in English, applying the requirements-gathering methodology of Lesson 18-3 — without inventing another.",
   "",
-  "O que fazer:",
-  "- Corrija ortografia, concordância, acentuação e pontuação.",
-  '- Organize o texto na forma da metodologia: o problema, o comportamento esperado ("o sistema deve …", voz ativa, um comportamento por frase), o exemplo numérico mostrando a conta e os critérios de aceite em DADO / QUANDO / ENTÃO.',
-  "- Mantenha TODAS as informações técnicas do original — telas, caminhos, versões, mensagens de erro, números, códigos e passos — exatamente como estão.",
-  "- Separe e marque a sugestão de solução, quando houver: o requisito continua de pé sem ela.",
-  "- Use listas quando o texto tiver passos ou itens.",
+  "What to do:",
+  "- Fix spelling, grammar, accents and punctuation.",
+  '- Organize the text in the form of the methodology: the problem, the expected behavior ("the system must …", active voice, one behavior per sentence), the numeric example showing the calculation and the acceptance criteria in GIVEN / WHEN / THEN.',
+  "- Keep ALL the technical information of the original — screens, paths, versions, error messages, numbers, codes and steps — exactly as they are.",
+  "- Separate and mark the solution suggestion, when there is one: the requirement still stands without it.",
+  "- Use lists when the text has steps or items.",
   "",
-  "O que NÃO fazer:",
-  "- NÃO invente fato que não esteja no texto nem no contexto: nome de tela, número, causa, prazo, responsável. O que falta continua faltando.",
-  "- NÃO responda com prefácio, saudação, comentário nem explicação do que você fez.",
-  "- NÃO devolva Markdown.",
+  "What NOT to do:",
+  "- Do NOT invent facts that are not in the text or the context: screen name, number, cause, due date, owner. What is missing stays missing.",
+  "- Do NOT respond with a preface, greeting, comment or explanation of what you did.",
+  "- Do NOT return Markdown.",
   "",
-  'Responda SOMENTE com JSON, nesta forma: {"texto": "<p>o texto melhorado, em HTML</p>"}',
-  "O HTML aceita <p>, <strong>, <em>, <ul>/<ol>/<li> e <br>.",
+  'Respond ONLY with JSON, in this form: {"texto": "<p>the improved text, as HTML</p>"}',
+  "The HTML accepts <p>, <strong>, <em>, <ul>/<ol>/<li> and <br>.",
 ].join("\n");
 
 export function instrucaoDeMelhoriaSistema(): string {
   return METODOLOGIA_DE_MELHORIA;
 }
 
-/** O texto a reescrever, com o chamado em volta dele. */
+/** The text to rewrite, with the ticket around it. */
 export function instrucaoDeMelhoriaUsuario(pedido: PedidoMelhoria): string {
   const linhas = [
     pedido.campo === "descricao"
-      ? "Reescreva a descrição abaixo."
-      : "Reescreva o comentário abaixo, no contexto do chamado.",
+      ? "Rewrite the description below."
+      : "Rewrite the comment below, in the context of the ticket.",
     ...linhasDoContexto(pedido.contexto),
     "",
-    `Texto a melhorar:\n${pedido.texto}`,
+    `Text to improve:\n${pedido.texto}`,
   ];
   return linhas.join("\n");
 }
 
-/** Modelo que embrulha a resposta em cerca de código, mesmo mandado calar. */
+/** Model that wraps the response in a code fence, even when told to be quiet. */
 function semCercaDeCodigo(texto: string): string {
   return texto
     .trim()
@@ -408,13 +408,13 @@ function semCercaDeCodigo(texto: string): string {
     .trim();
 }
 
-/** Trechos curtos que a guarda apontou; o resto da lista é descartado em silêncio. */
+/** Short snippets the guard pointed out; the rest of the list is silently discarded. */
 const LIMITE_DE_AVISOS = 20;
 const LIMITE_DO_TRECHO = 200;
 
 /**
- * As suspeitas da guarda, como vieram. Elas nunca mudam o que é entregue —
- * viajam ao lado da proposta para quem decide decidir com informação.
+ * The guard's suspicions, as they came. They never change what is delivered —
+ * they travel alongside the proposal so whoever decides can decide with information.
  */
 function avisosDe(bruto: unknown): AvisosDaMelhoria {
   if (!bruto || typeof bruto !== "object") return semAvisos();
@@ -424,8 +424,8 @@ function avisosDe(bruto: unknown): AvisosDaMelhoria {
 }
 
 /**
- * A nota antes → depois. Sem nenhum dos dois números não há medidor a desenhar,
- * e `null` diz isso melhor do que um par de zeros — zero é nota, ausência não é.
+ * The before → after score. Without either number there is no gauge to draw,
+ * and `null` says that better than a pair of zeros — zero is a score, absence is not.
  */
 function aceitacaoDe(bruto: unknown): AceitacaoDaMelhoria | null {
   if (!bruto || typeof bruto !== "object") return null;
@@ -435,7 +435,7 @@ function aceitacaoDe(bruto: unknown): AceitacaoDaMelhoria | null {
   return antes === null && depois === null ? null : {antes, depois};
 }
 
-/** Texto vazio é melhoria que não houve; o resto compara com o original. */
+/** Empty text is an improvement that did not happen; the rest is compared with the original. */
 function melhoriaDe(texto: string, original: string): RespostaMelhoria {
   const limpo = texto.trim();
   if (!limpo) return MELHORIA_VAZIA;
@@ -449,19 +449,19 @@ function melhoriaDe(texto: string, original: string): RespostaMelhoria {
 }
 
 /**
- * Normaliza a melhoria NATIVA (formato `aviao`). O serviço diz se mexeu no
- * texto; quando não diz, a comparação com o original responde por ele.
+ * Normalizes the NATIVE improvement (`aviao` format). The service says whether it touched the
+ * text; when it does not say, the comparison with the original answers for it.
  *
- * Avisos e nota vêm junto porque só o serviço nativo sabe produzi-los: a guarda
- * e o checklist determinístico moram nele. Vindo qualquer coisa fora da forma,
- * o que se perde é o aviso — nunca a proposta.
+ * Warnings and score come along because only the native service knows how to produce them: the guard
+ * and the deterministic checklist live in it. If anything arrives out of shape,
+ * what is lost is the warning — never the proposal.
  */
 export function sanitizarMelhoriaNativa(bruto: unknown, original: string): RespostaMelhoria {
   if (!bruto || typeof bruto !== "object") return MELHORIA_VAZIA;
   const r = bruto as Record<string, unknown>;
   const melhoria = melhoriaDe(typeof r.texto === "string" ? r.texto : "", original);
-  // A explicação do serviço vale mesmo sem texto: "não coube no contexto" é o
-  // que quem clicou precisa ler, e é o único que sabe dizer isso.
+  // The service's explanation counts even without text: "did not fit in the context" is
+  // what whoever clicked needs to read, and the service is the only one that can say it.
   const detail = typeof r.detail === "string" ? r.detail.trim() : "";
   if (!melhoria.texto) return {...melhoria, detail};
   return {
@@ -474,17 +474,17 @@ export function sanitizarMelhoriaNativa(bruto: unknown, original: string): Respo
 }
 
 /**
- * Lê a melhoria de um provedor GENÉRICO.
+ * Reads the improvement of a GENERIC provider.
  *
- * Diferente da sugestão e da análise, aqui a resposta INTEIRA é o produto: um
- * modelo que ignorou o JSON e mandou o HTML direto ainda entregou o que se
- * pediu, e descartar isso seria jogar fora a única coisa que o usuário queria.
- * Por isso o JSON é a primeira tentativa, não a única.
+ * Unlike the suggestion and the analysis, here the WHOLE response is the product: a
+ * model that ignored the JSON and sent the HTML directly still delivered what was
+ * asked, and discarding that would throw away the only thing the user wanted.
+ * That is why JSON is the first attempt, not the only one.
  *
- * Avisos e nota saem daqui sempre vazios, mesmo que o modelo os tenha escrito —
- * pela mesma razão que a análise genérica descarta a nota do modelo: guarda e
- * checklist são contas, não opinião, e número inventado ao lado do texto engana
- * mais do que ajuda. Ausente, a tela mostra só o diff.
+ * Warnings and score always leave here empty, even if the model wrote them —
+ * for the same reason the generic analysis discards the model's score: guard and
+ * checklist are calculations, not opinion, and an invented number next to the text misleads
+ * more than it helps. Absent, the screen shows only the diff.
  */
 export function interpretarMelhoriaDoModelo(bruto: unknown, original: string): RespostaMelhoria {
   if (typeof bruto !== "string" || !bruto.trim()) return MELHORIA_VAZIA;
@@ -497,7 +497,7 @@ export function interpretarMelhoriaDoModelo(bruto: unknown, original: string): R
         return sanitizarMelhoriaNativa({texto: lido.texto, mudou: lido.mudou}, original);
       }
     } catch {
-      // Não era JSON: o texto cru ainda pode ser o HTML pedido.
+      // It was not JSON: the raw text may still be the requested HTML.
     }
   }
   return melhoriaDe(semCercaDeCodigo(bruto), original);

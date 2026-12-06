@@ -1,11 +1,11 @@
 /**
- * Gerenciador de conversas: filtros e paginação da consulta de gestão sobre o
- * histórico INTEIRO do espaço (a lista do atendente continua recortada no dia).
+ * Conversation manager: filters and pagination of the management query over the
+ * ENTIRE history of the space (the agent list stays limited to the day).
  * Legado: `sac_chatGer_lista.php` e `popImprimeChatLista.php`.
  *
- * O `where` é montado em pedaços que se compõem num `AND`: cada filtro sabe ler
- * o seu parâmetro e devolve o seu pedaço, ou nada quando veio vazio/inválido.
- * Filtro novo = uma linha em `PEDACOS`. Puro.
+ * The `where` is built in pieces composed into an `AND`: each filter knows how to read
+ * its parameter and returns its piece, or nothing when it came empty/invalid.
+ * New filter = one line in `PEDACOS`. Pure.
  */
 
 import { parseChannelFilter } from "@/canais";
@@ -35,7 +35,7 @@ const readData = (valor: unknown): string | null => (typeof valor === "string" &
 const somarUmDia = (data: string): string =>
   new Date(Date.parse(`${data}T12:00:00Z`) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-/** `from`/`to` em AAAA-MM-DD, no fuso da empresa; o dia final entra inteiro. */
+/** `from`/`to` in YYYY-MM-DD, in the company time zone; the final day is included whole. */
 function porPeriodo(query: ConsultaDoGerenciador, fuso: string) {
   const de = readData(query.from);
   const ate = readData(query.to);
@@ -56,7 +56,7 @@ function porStatus(query: ConsultaDoGerenciador) {
   return status.length ? { status: { in: status } } : null;
 }
 
-/** Número de telefone, protocolo (inclusive o de conversa anterior) ou nome do cliente. */
+/** Phone number, protocol (including that of a previous conversation) or customer name. */
 function porBusca(query: ConsultaDoGerenciador) {
   const termo = readText(query.q, 100);
   if (!termo) return null;

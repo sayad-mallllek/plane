@@ -1,18 +1,18 @@
 /**
- * A conversa da solicitação no portal: o que o cliente escreveu e o que a
- * equipe respondeu para ele.
+ * The request conversation in the portal: what the customer wrote and what the
+ * team replied to them.
  *
- * Tudo mora em `issue_comments`, sem tabela nova, separado dos comentários
- * internos pela marca de origem (`external_source`):
+ * Everything lives in `issue_comments`, with no new table, separated from internal
+ * comments by the origin mark (`external_source`):
  *
- *  - `portal_cliente`: o cliente escreveu (resposta, motivo da reabertura ou
- *    recado ao encerrar). `external_id` guarda o tipo. `actor_id` fica nulo:
- *    a conta do portal não é usuário do Plane.
- *  - `portal_resposta` e `portal_resposta_anterior`: a resposta da equipe ao
- *    concluir (ver `@modules/portal/resposta`).
+ *  - `portal_cliente`: the customer wrote it (reply, reopening reason or
+ *    note on closing). `external_id` stores the type. `actor_id` stays null:
+ *    the portal account is not a Plane user.
+ *  - `portal_resposta` and `portal_resposta_anterior`: the team's reply on
+ *    completion (see `@modules/portal/resposta`).
  *
- * Comentário interno da equipe NUNCA entra aqui, qualquer que seja o `access`
- * dele: o portal só mostra o que foi escrito para o cliente.
+ * An internal team comment NEVER enters here, whatever its `access`
+ * is: the portal only shows what was written for the customer.
  */
 
 import prisma from "@db";
@@ -53,15 +53,15 @@ type Comentario = {
   actor: { displayName: string; firstName: string; lastName: string } | null;
 };
 
-const EQUIPE = "Equipe de atendimento";
+const EQUIPE = "Support team";
 
 function nomeDaEquipe(actor: Comentario["actor"]): string {
   if (!actor) return EQUIPE;
   return actor.displayName || `${actor.firstName} ${actor.lastName}`.trim() || EQUIPE;
 }
 
-/** Nome que a EQUIPE vê no comentário do cliente, dentro do Plane. */
-export const buildNomeDoClienteNoChamado = (nomeDaConta: string) => `${nomeDaConta} (cliente)`;
+/** Name the TEAM sees on the customer's comment, inside Plane. */
+export const buildNomeDoClienteNoChamado = (nomeDaConta: string) => `${nomeDaConta} (customer)`;
 
 export function serializarInteracao(c: Comentario, nomeDaConta: string) {
   const doCliente = c.externalSource === MARCA_DO_CLIENTE;
@@ -79,12 +79,12 @@ export function serializarConversa(comentarios: Comentario[] | undefined, nomeDa
   return (comentarios ?? []).map((c) => serializarInteracao(c, nomeDaConta));
 }
 
-/** A resposta vigente da equipe, a mais recente primeiro (formato de `serializarResposta`). */
+/** The current team reply, most recent first (format of `serializarResposta`). */
 export function filterRespostaVigente(comentarios: Comentario[] | undefined): Comentario[] {
   return (comentarios ?? []).filter((c) => c.externalSource === MARCA_DA_RESPOSTA).toReversed();
 }
 
-/** A resposta do cliente naquele chamado, para amarrar o anexo que sobe junto. */
+/** The customer's reply on that ticket, to tie in the attachment uploaded with it. */
 export async function isInteracaoDoChamado(issueId: string, interacaoId: string): Promise<boolean> {
   const comentario = await prisma.issueComment.findFirst({
     where: { id: interacaoId, issueId, externalSource: MARCA_DO_CLIENTE, deletedAt: null },

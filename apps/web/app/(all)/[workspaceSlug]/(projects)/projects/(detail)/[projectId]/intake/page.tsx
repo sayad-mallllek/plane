@@ -38,7 +38,7 @@ function ProjectInboxPage({ params }: Route.ComponentProps) {
   const { currentProjectDetails } = useProject();
   const { canInProject } = useMyWorkspaceActions(workspaceSlug);
   // derived values
-  // O botão leva aos recursos do sistema, para ligar a triagem: project.settings.
+  // The button leads to the system features, to turn on triage: project.settings.
   const canPerformEmptyStateActions = canInProject("project.settings", projectId);
   const resolvedPath = resolvedTheme === "light" ? lightIntakeAsset : darkIntakeAsset;
 

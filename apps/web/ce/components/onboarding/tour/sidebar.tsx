@@ -17,27 +17,27 @@ const sidebarOptions: {
 }[] = [
   {
     key: "work-items",
-    label: "Chamados",
+    label: "Tickets",
     Icon: WorkItemsIcon,
   },
   {
     key: "cycles",
-    label: "Ciclos",
+    label: "Cycles",
     Icon: CycleIcon,
   },
   {
     key: "modules",
-    label: "Módulos",
+    label: "Modules",
     Icon: ModuleIcon,
   },
   {
     key: "views",
-    label: "Visualizações",
+    label: "Views",
     Icon: ViewsIcon,
   },
   {
     key: "pages",
-    label: "Páginas",
+    label: "Pages",
     Icon: PageIcon,
   },
 ];
@@ -53,7 +53,7 @@ export function TourSidebar({ step, setStep }: Props) {
       <h3 className="text-16 font-medium">
         Let{"'"}s get started!
         <br />
-        Aproveite mais o Avião.
+        Get more out of Avião.
       </h3>
       <div className="mt-8 space-y-5">
         {sidebarOptions.map((option) => (

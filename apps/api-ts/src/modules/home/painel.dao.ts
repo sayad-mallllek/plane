@@ -1,10 +1,10 @@
 /**
- * DAO do painel da página inicial: só acesso a dados. Toda regra (janela,
- * ranking, tipo do evento) vive em `painel.rules.ts` e a orquestração em
+ * DAO of the home page panel: data access only. Every rule (window,
+ * ranking, event type) lives in `painel.rules.ts` and orchestration in
  * `painel.service.ts`.
  *
- * "Do usuário" é sempre responsável OU criador (`chamadosDaPessoa`), numa
- * definição só, para a série, os sistemas e a atividade contarem a mesma coisa.
+ * "User's" always means assignee OR creator (`chamadosDaPessoa`), in a
+ * single definition, so the series, the systems and the activity count the same thing.
  */
 import prisma from "@db";
 import { Prisma } from "@prisma/client";
@@ -49,20 +49,20 @@ const chamadosDaPessoa = ({ workspaceId, userId }: EscopoDaPessoa): Prisma.Issue
   OR: [{ createdById: userId }, doResponsavel(userId)],
 });
 
-/** Encerrado de verdade: está numa etapa de conclusão e tem a data gravada. */
+/** Truly closed: in a completion stage and has the date recorded. */
 const encerradosNa = (janela: Janela): Prisma.IssueWhereInput => ({
   state: { group: "completed" },
   completedAt: { gte: janela.inicio, lte: janela.fim },
 });
 
-/** O mesmo recorte de `chamadosDaPessoa`, em SQL, para as contagens por dia. */
+/** The same cut as `chamadosDaPessoa`, in SQL, for the per-day counts. */
 const sqlDaPessoa = ({ workspaceId, userId }: EscopoDaPessoa) => Prisma.sql`
   i.workspace_id = ${workspaceId}::uuid AND i.deleted_at IS NULL AND i.is_draft = false AND i.archived_at IS NULL
   AND (i.created_by_id = ${userId}::uuid OR EXISTS (
     SELECT 1 FROM issue_assignees a WHERE a.issue_id = i.id AND a.assignee_id = ${userId}::uuid AND a.deleted_at IS NULL
   ))`;
 
-/** `YYYY-MM-DD` no fuso do escritório; as colunas são `timestamp` gravado em UTC. */
+/** `YYYY-MM-DD` in the office time zone; the columns are `timestamp` stored in UTC. */
 const diaLocal = (coluna: Prisma.Sql) =>
   Prisma.sql`to_char((${coluna} AT TIME ZONE 'UTC') AT TIME ZONE ${FUSO}, 'YYYY-MM-DD')`;
 
@@ -108,7 +108,7 @@ export const painelDao = {
       },
     }),
 
-  /** Primeira etapa de conclusão de cada sistema, onde o checkbox da tarefa leva o chamado. */
+  /** First completion stage of each system, where the task checkbox sends the ticket. */
   findEtapasDeConclusao: (projectIds: string[]) =>
     prisma.state.findMany({
       where: { projectId: { in: projectIds }, group: "completed", deletedAt: null },
@@ -117,8 +117,8 @@ export const painelDao = {
     }),
 
   /**
-   * Função da pessoa no sistema, com as exceções dela: a mesma que o PATCH do
-   * chamado resolve. Quem não participa do sistema não tem função ali (`null`).
+   * The person's role in the system, with their exceptions: the same one the ticket
+   * PATCH resolves. Whoever does not take part in the system has no role there (`null`).
    */
   findFuncaoNoSistema: ({ workspaceId, userId }: EscopoDaPessoa, projectId: string): Promise<EffectiveRole | null> =>
     resolveProjectMember(workspaceId, projectId, userId).then(
@@ -130,13 +130,13 @@ export const painelDao = {
 
   readRegrasDeTransicao: (funcao: EffectiveRole) => readTransitionRules(funcao),
 
-  /** Sistemas ativos do espaço, para saber se a pessoa atua em todos. */
+  /** Active workspace systems, to know whether the person works on all of them. */
   countSistemasAtivos: (workspaceId: string) =>
     prisma.project.count({ where: { workspaceId, deletedAt: null, archivedAt: null } }),
 
   /**
-   * Chamados movimentados no período por pessoa, no espaço inteiro: etapa
-   * mudada (trilha `state`) ou comentário. O mesmo chamado conta uma vez.
+   * Tickets moved in the period per person, across the whole workspace: stage
+   * changed (`state` trail) or comment. The same ticket counts once.
    */
   countMovimentadosPorPessoa: async (workspaceId: string, janela: Janela): Promise<ContagemPorPessoa[]> => {
     const linhas = await prisma.$queryRaw<{ pessoa_id: string; total: bigint }[]>`
@@ -172,7 +172,7 @@ export const painelDao = {
       where: { ...baseDoEspaco(workspaceId), ...doResponsavel(userId), state: { group: { in: GRUPOS_ABERTOS } } },
     }),
 
-  /** Encerrados no período por responsável, no espaço inteiro: a base do ranking. */
+  /** Closed in the period per assignee, across the whole workspace: the base of the ranking. */
   countEncerradosPorPessoa: async (workspaceId: string, janela: Janela): Promise<ContagemPorPessoa[]> => {
     const grupos = await prisma.issueAssignee.groupBy({
       by: ["assigneeId"],
@@ -230,7 +230,7 @@ export const painelDao = {
       orderBy: { project: { name: "asc" } },
     }),
 
-  /** Último login registrado na trilha LGPD (o login é auditado no primeiro espaço da pessoa). */
+  /** Last login recorded in the LGPD trail (login is audited in the person's first workspace). */
   findUltimoLogin: async (userId: string) =>
     (
       await prisma.auditLog.findFirst({
@@ -270,7 +270,7 @@ export const painelDao = {
       },
     }),
 
-  /** Grupo das etapas por (sistema, nome): a trilha guarda o NOME da etapa, não o id. */
+  /** Stage group by (system, name): the trail stores the stage NAME, not the id. */
   findGruposDasEtapas: (projectIds: string[], nomes: string[]) =>
     prisma.state.findMany({
       where: { projectId: { in: projectIds }, name: { in: nomes }, deletedAt: null },

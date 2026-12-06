@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-// Ligações do FreePBX no chat-backend: detalhe, assumir, concluir, vincular
-// chamado, histórico do cliente, configuração de telefonia e relatório.
+// FreePBX calls in the chat-backend: detail, take over, conclude, link
+// ticket, customer history, telephony configuration and report.
 // Contrato em .claude/ligacoes-freepbx.md.
 
 import { chatRequest, type ChatSession } from "@/services/chat.service";
@@ -76,7 +76,7 @@ export type RelatorioDeLigacoes = {
   by_system: Contagem[];
 };
 
-/** Erro do chat-backend: `detail` para o aviso e `errors` para os campos. */
+/** chat-backend error: `detail` for the notice and `errors` for the fields. */
 export type ErroDaLigacao = { detail?: string; errors?: { path: string; message: string }[] };
 
 const jsonInit = (method: string, data?: unknown): RequestInit => ({

@@ -1,8 +1,8 @@
-/** DAO das horas analíticas: os lançamentos de tempo do filtro, com o chamado de cada um. */
+/** DAO of analytic hours: the time entries matching the filter, with each one's ticket. */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
 
-/** Teto de linhas: o relatório é para leitura e impressão, não exportação em massa. */
+/** Row cap: the report is for reading and printing, not bulk export. */
 export const LIMITE_DE_LANCAMENTOS = 5000;
 
 export async function findLancamentos(where: Prisma.IssueTimeLogWhereInput) {

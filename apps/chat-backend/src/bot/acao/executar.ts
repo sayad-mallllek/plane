@@ -1,11 +1,11 @@
 /**
- * Execução do passo "ação": pergunta cada campo que falta, valida a
- * resposta, chama o destino e trata o resultado.
+ * Execution of the "action" step: asks each missing field, validates the
+ * answer, calls the destination and handles the result.
  *
- * O estado vive no `flowState` da conversa, junto das respostas dos passos
- * "ask": `__step` é o índice do passo, `__acao` o campo que espera resposta,
- * `__arquivos` a mensagem que trouxe cada arquivo. Nada aqui toca o banco
- * direto; o motor (`engine.ts`) injeta envio, gravação e busca do arquivo.
+ * State lives in the conversation's `flowState`, alongside the answers of the
+ * "ask" steps: `__step` is the step index, `__acao` the field awaiting an answer,
+ * `__arquivos` the message that brought each file. Nothing here touches the database
+ * directly; the engine (`engine.ts`) injects sending, storing and file fetching.
  */
 import type {
   AcaoStep,
@@ -23,7 +23,7 @@ export type AcaoDeps = {
   send: (sessao: SessaoDoRobo, texto: string) => Promise<void>;
   /** Grava o `flowState` e deixa a conversa esperando a resposta (`in_flow`). */
   saveEstado: (sessao: SessaoDoRobo, flowId: string, estado: Estado) => Promise<void>;
-  /** Arquivo da última mensagem do cliente (a que respondeu o campo). */
+  /** File of the customer's last message (the one that answered the field). */
   findArquivo: (sessionId: string) => Promise<ArquivoDaMensagem | null>;
 };
 
@@ -84,7 +84,7 @@ export function createAcaoRunner({ destinos, send, saveEstado, findArquivo }: Ac
     },
   };
 
-  /** Pergunta o próximo campo que falta; sem nenhum, chama o destino. */
+  /** Asks the next missing field; with none, calls the destination. */
   const advance = async (ctx: Ctx, destino: Destino, estado: Estado): Promise<ResultadoDoPasso> => {
     const faltando = destino.campos.find((c) => !isRespondido(c, estado));
     if (faltando) return ask(ctx, faltando, estado);

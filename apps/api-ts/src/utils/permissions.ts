@@ -1,27 +1,27 @@
-// Funções configuráveis e matriz de ações (modelo de permissões v2).
+// Configurable roles and action matrix (permissions model v2).
 //
-// FONTE ÚNICA: `ACTION_CATALOG`. Cada ação é UMA linha com chave, rótulo pt-BR,
-// grupo da tela, escopo e as funções de sistema que a recebem por padrão. Dela
-// saem `EProjectAction`, `ALL_ACTIONS`, `DEFAULT_ROLES`, o catálogo que a tela de
-// Funções desenha (`GET /roles/actions/`) e as ações novas que entram nas funções
-// já gravadas no boot (`mergeNewActions`). Como adicionar uma ação:
+// SINGLE SOURCE: `ACTION_CATALOG`. Each action is ONE line with key, pt-BR label,
+// screen group, scope and the system roles that receive it by default. From it
+// come `EProjectAction`, `ALL_ACTIONS`, `DEFAULT_ROLES`, the catalog the Roles
+// screen draws (`GET /roles/actions/`) and the new actions that enter the roles
+// already stored at boot (`mergeNewActions`). How to add an action:
 // `.claude/permissoes-v2.md`.
 //
-// Isto é só o PADRÃO. A configuração viva mora em `workflow_roles.permissions`
-// (editável pela tela) e nas exceções por pessoa de `workspace_members`
-// (`granted_actions` / `revoked_actions`). A checagem em runtime fica em
-// `utils/permission-checks.ts`; este módulo não importa o `@db` para que os
-// scripts de seed e o chat (nos testes) possam importá-lo.
+// This is only the DEFAULT. The live configuration lives in `workflow_roles.permissions`
+// (editable on screen) and in the per-person exceptions of `workspace_members`
+// (`granted_actions` / `revoked_actions`). The runtime check lives in
+// `utils/permission-checks.ts`; this module does not import `@db` so that the
+// seed scripts and the chat (in tests) can import it.
 //
-// As ações de um módulo com tela própria (o chat) moram no módulo e entram aqui
-// por espalhamento: continua uma linha por ação, só que escrita lá.
+// Actions of a module with its own screen (the chat) live in the module and enter here
+// by spreading: still one line per action, just written there.
 //
-// Visibilidade: NÃO existe recorte por papel. Quem participa do projeto vê todos
-// os chamados; o que a função controla é o que a pessoa pode FAZER e MOVER.
+// Visibility: there is NO per-role cut. Whoever takes part in the project sees all
+// tickets; what the role controls is what the person can DO and MOVE.
 
 import {ACOES_DO_CHAT} from "@utils/acoes-do-chat";
 
-/** Funções de sistema. O admin recebe TODA ação, sem precisar ser citado. */
+/** System roles. The admin receives EVERY action, without needing to be listed. */
 export type SystemRoleKey = "guest" | "atendimento" | "qualidade" | "ti" | "member" | "gestor_projeto" | "admin";
 
 export type ActionScope = "project" | "workspace";
@@ -29,12 +29,12 @@ export type ActionScope = "project" | "workspace";
 export type ActionDef = {
   key: string;
   label: string;
-  /** Explicação curta que a tela de Funções mostra abaixo do rótulo (opcional). */
+  /** Short explanation the Roles screen shows below the label (optional). */
   description?: string;
   group: string;
-  /** `project`: lida da associação ao sistema; `workspace`: da associação ao espaço. */
+  /** `project`: read from the system membership; `workspace`: from the workspace membership. */
   scope: ActionScope;
-  /** Funções de sistema que recebem a ação por padrão (o admin sempre recebe). */
+  /** System roles that receive the action by default (the admin always receives it). */
   roles: readonly Exclude<SystemRoleKey, "admin">[];
 };
 
@@ -46,104 +46,104 @@ const GESTOR = ["gestor_projeto"] as const;
 const SO_ADMIN = [] as const;
 
 const G = {
-  CHAMADOS: "Chamados",
-  RESPONSAVEIS: "Responsáveis, etapas e prioridade",
-  COMENTARIOS: "Comentários",
-  ANEXOS: "Anexos",
-  SOLICITACOES: "Solicitações",
-  ORGANIZACAO: "Organização do trabalho",
-  SISTEMA: "Administração do sistema",
-  ESPACO: "Espaço de trabalho",
-  CADASTROS: "Cadastros e integrações",
-  OUVIDORIA: "Ouvidoria, denúncias e currículos",
+  CHAMADOS: "Tickets",
+  RESPONSAVEIS: "Assignees, stages and priority",
+  COMENTARIOS: "Comments",
+  ANEXOS: "Attachments",
+  SOLICITACOES: "Requests",
+  ORGANIZACAO: "Work organization",
+  SISTEMA: "System administration",
+  ESPACO: "Workspace",
+  CADASTROS: "Records and integrations",
+  OUVIDORIA: "Ombudsman, anonymous reports and résumés",
   WIKI: "Wiki",
-  POS_ATENDIMENTO: "Pós-atendimento",
+  POS_ATENDIMENTO: "After-service follow-up",
 } as const;
 
-// UMA LINHA POR AÇÃO. A ordem é a ordem em que a tela de Funções desenha.
+// ONE LINE PER ACTION. The order is the order in which the Roles screen draws them.
 export const ACTION_CATALOG = {
-  ISSUE_VIEW: {key: "issue.view", label: "Visualizar chamados", group: G.CHAMADOS, scope: "project", roles: TODOS},
-  ISSUE_CREATE: {key: "issue.create", label: "Criar chamados", group: G.CHAMADOS, scope: "project", roles: ESCREVEM},
-  ISSUE_EDIT_OWN: {key: "issue.edit.own", label: "Editar os próprios chamados", group: G.CHAMADOS, scope: "project", roles: ESCREVEM},
-  ISSUE_EDIT_ALL: {key: "issue.edit.all", label: "Editar qualquer chamado", group: G.CHAMADOS, scope: "project", roles: ESCREVEM},
-  ISSUE_DELETE_OWN: {key: "issue.delete.own", label: "Excluir os próprios chamados", group: G.CHAMADOS, scope: "project", roles: MEMBRO_E_GESTOR},
-  ISSUE_DELETE_ALL: {key: "issue.delete.all", label: "Excluir qualquer chamado", group: G.CHAMADOS, scope: "project", roles: GESTOR},
-  // Move o chamado para outro sistema (@modules/issue/alterar-sistema.service):
-  // o antigo vai para Cancelados e um novo nasce no destino com tudo dele.
-  ISSUE_CHANGE_SYSTEM: {key: "issue.change_system", label: "Alterar o sistema do chamado", description: "Leva o chamado para outro sistema. O atual vai para Cancelados e um novo é aberto no destino.", group: G.CHAMADOS, scope: "project", roles: ["ti", "gestor_projeto"]},
-  // Ação de OBRIGAÇÃO: marcada, a pessoa comenta no chamado antes de mudar a
-  // etapa (@modules/issue/movimentacao.rules). Vem marcada para todas para nada
-  // mudar em silêncio; desmarcar é o que dispensa.
-  ISSUE_REQUIRE_COMMENT_TO_MOVE: {key: "issue.require_comment_to_move", label: "Precisa comentar antes de mudar a etapa", description: "Marcada, a pessoa só muda a etapa do chamado depois de comentar nele.", group: G.CHAMADOS, scope: "project", roles: TODOS},
-  ISSUE_ASSIGN_SELF: {key: "issue.assign.self", label: "Atribuir-se a um chamado", group: G.RESPONSAVEIS, scope: "project", roles: ESCREVEM},
-  ISSUE_ASSIGN_OTHERS: {key: "issue.assign.others", label: "Atribuir outros usuários", group: G.RESPONSAVEIS, scope: "project", roles: ["ti", "member", "gestor_projeto"]},
-  STATE_MOVE_UNRESTRICTED: {key: "state.unrestricted", label: "Mover para qualquer etapa", group: G.RESPONSAVEIS, scope: "project", roles: GESTOR},
-  ISSUE_PRIORITY: {key: "issue.priority", label: "Alterar a prioridade do chamado", group: G.RESPONSAVEIS, scope: "project", roles: GESTOR},
-  COMMENT_READ: {key: "comment.read", label: "Ler comentários", group: G.COMENTARIOS, scope: "project", roles: TODOS},
-  COMMENT_CREATE: {key: "comment.create", label: "Comentar", group: G.COMENTARIOS, scope: "project", roles: OPERAM},
-  COMMENT_EDIT_OWN: {key: "comment.edit.own", label: "Editar os próprios comentários", group: G.COMENTARIOS, scope: "project", roles: OPERAM},
-  COMMENT_DELETE_OWN: {key: "comment.delete.own", label: "Excluir os próprios comentários", group: G.COMENTARIOS, scope: "project", roles: OPERAM},
-  COMMENT_DELETE_ALL: {key: "comment.delete.all", label: "Excluir comentários de outros", group: G.COMENTARIOS, scope: "project", roles: GESTOR},
-  ATTACHMENT_VIEW: {key: "attachment.view", label: "Visualizar anexos", group: G.ANEXOS, scope: "project", roles: TODOS},
-  ATTACHMENT_UPLOAD: {key: "attachment.upload", label: "Enviar anexos", group: G.ANEXOS, scope: "project", roles: OPERAM},
-  ATTACHMENT_DELETE_OWN: {key: "attachment.delete.own", label: "Remover os próprios anexos", group: G.ANEXOS, scope: "project", roles: OPERAM},
-  ATTACHMENT_DELETE_ALL: {key: "attachment.delete.all", label: "Remover qualquer anexo", group: G.ANEXOS, scope: "project", roles: GESTOR},
-  INTAKE_CREATE: {key: "intake.create", label: "Abrir pedido de chamado", group: G.SOLICITACOES, scope: "project", roles: OPERAM},
-  INTAKE_REVIEW: {key: "intake.review", label: "Triar pedidos (aceitar ou recusar)", group: G.SOLICITACOES, scope: "project", roles: ["qualidade", "member", "gestor_projeto"]},
-  // A faixa de urgentes leva à solicitação com aceitar e recusar. Vem para todas
-  // as funções por pedido do dono (23/11/2026); a tela de Funções ajusta.
-  INTAKE_REVIEW_URGENT: {key: "intake.review_urgent", label: "Aceitar ou recusar pedido urgente", description: "Vale para o pedido marcado como urgente, mesmo sem triar os demais.", group: G.SOLICITACOES, scope: "project", roles: TODOS},
-  CYCLE_MANAGE: {key: "cycle.manage", label: "Gerenciar ciclos", group: G.ORGANIZACAO, scope: "project", roles: ["ti", "member", "gestor_projeto"]},
-  MODULE_MANAGE: {key: "module.manage", label: "Gerenciar módulos", group: G.ORGANIZACAO, scope: "project", roles: ["ti", "member", "gestor_projeto"]},
-  LABEL_MANAGE: {key: "label.manage", label: "Gerenciar etiquetas", group: G.ORGANIZACAO, scope: "project", roles: MEMBRO_E_GESTOR},
-  ESTIMATE_MANAGE: {key: "estimate.manage", label: "Gerenciar estimativas", group: G.ORGANIZACAO, scope: "project", roles: MEMBRO_E_GESTOR},
-  VIEW_CREATE: {key: "view.create", label: "Criar visualizações salvas", group: G.ORGANIZACAO, scope: "project", roles: ESCREVEM},
-  PAGE_CREATE: {key: "page.create", label: "Criar páginas", group: G.ORGANIZACAO, scope: "project", roles: MEMBRO_E_GESTOR},
-  MEMBER_MANAGE: {key: "member.manage", label: "Gerenciar membros do sistema", group: G.SISTEMA, scope: "project", roles: GESTOR},
-  STATE_MANAGE: {key: "state.manage", label: "Gerenciar etapas do sistema", group: G.SISTEMA, scope: "project", roles: MEMBRO_E_GESTOR},
-  STATE_DELETE: {key: "state.delete", label: "Excluir etapas do sistema", group: G.SISTEMA, scope: "project", roles: SO_ADMIN},
-  PROJECT_SETTINGS: {key: "project.settings", label: "Configurações do sistema", group: G.SISTEMA, scope: "project", roles: MEMBRO_E_GESTOR},
-  PROJECT_DELETE: {key: "project.delete", label: "Excluir o sistema", group: G.SISTEMA, scope: "project", roles: SO_ADMIN},
-  // O chat registra as próprias ações (@utils/acoes-do-chat).
+  ISSUE_VIEW: {key: "issue.view", label: "View tickets", group: G.CHAMADOS, scope: "project", roles: TODOS},
+  ISSUE_CREATE: {key: "issue.create", label: "Create tickets", group: G.CHAMADOS, scope: "project", roles: ESCREVEM},
+  ISSUE_EDIT_OWN: {key: "issue.edit.own", label: "Edit own tickets", group: G.CHAMADOS, scope: "project", roles: ESCREVEM},
+  ISSUE_EDIT_ALL: {key: "issue.edit.all", label: "Edit any ticket", group: G.CHAMADOS, scope: "project", roles: ESCREVEM},
+  ISSUE_DELETE_OWN: {key: "issue.delete.own", label: "Delete own tickets", group: G.CHAMADOS, scope: "project", roles: MEMBRO_E_GESTOR},
+  ISSUE_DELETE_ALL: {key: "issue.delete.all", label: "Delete any ticket", group: G.CHAMADOS, scope: "project", roles: GESTOR},
+  // Moves the ticket to another system (@modules/issue/alterar-sistema.service):
+  // the old one goes to Canceled and a new one is born at the destination with everything.
+  ISSUE_CHANGE_SYSTEM: {key: "issue.change_system", label: "Change the ticket system", description: "Moves the ticket to another system. The current one goes to Canceled and a new one is opened at the destination.", group: G.CHAMADOS, scope: "project", roles: ["ti", "gestor_projeto"]},
+  // OBLIGATION action: when checked, the person comments on the ticket before changing the
+  // stage (@modules/issue/movimentacao.rules). It comes checked for everyone so nothing
+  // changes silently; unchecking is what waives it.
+  ISSUE_REQUIRE_COMMENT_TO_MOVE: {key: "issue.require_comment_to_move", label: "Must comment before changing the stage", description: "When checked, the person can only change the ticket stage after commenting on it.", group: G.CHAMADOS, scope: "project", roles: TODOS},
+  ISSUE_ASSIGN_SELF: {key: "issue.assign.self", label: "Assign self to a ticket", group: G.RESPONSAVEIS, scope: "project", roles: ESCREVEM},
+  ISSUE_ASSIGN_OTHERS: {key: "issue.assign.others", label: "Assign other users", group: G.RESPONSAVEIS, scope: "project", roles: ["ti", "member", "gestor_projeto"]},
+  STATE_MOVE_UNRESTRICTED: {key: "state.unrestricted", label: "Move to any stage", group: G.RESPONSAVEIS, scope: "project", roles: GESTOR},
+  ISSUE_PRIORITY: {key: "issue.priority", label: "Change the ticket priority", group: G.RESPONSAVEIS, scope: "project", roles: GESTOR},
+  COMMENT_READ: {key: "comment.read", label: "Read comments", group: G.COMENTARIOS, scope: "project", roles: TODOS},
+  COMMENT_CREATE: {key: "comment.create", label: "Comment", group: G.COMENTARIOS, scope: "project", roles: OPERAM},
+  COMMENT_EDIT_OWN: {key: "comment.edit.own", label: "Edit own comments", group: G.COMENTARIOS, scope: "project", roles: OPERAM},
+  COMMENT_DELETE_OWN: {key: "comment.delete.own", label: "Delete own comments", group: G.COMENTARIOS, scope: "project", roles: OPERAM},
+  COMMENT_DELETE_ALL: {key: "comment.delete.all", label: "Delete others' comments", group: G.COMENTARIOS, scope: "project", roles: GESTOR},
+  ATTACHMENT_VIEW: {key: "attachment.view", label: "View attachments", group: G.ANEXOS, scope: "project", roles: TODOS},
+  ATTACHMENT_UPLOAD: {key: "attachment.upload", label: "Upload attachments", group: G.ANEXOS, scope: "project", roles: OPERAM},
+  ATTACHMENT_DELETE_OWN: {key: "attachment.delete.own", label: "Remove own attachments", group: G.ANEXOS, scope: "project", roles: OPERAM},
+  ATTACHMENT_DELETE_ALL: {key: "attachment.delete.all", label: "Remove any attachment", group: G.ANEXOS, scope: "project", roles: GESTOR},
+  INTAKE_CREATE: {key: "intake.create", label: "Open a ticket request", group: G.SOLICITACOES, scope: "project", roles: OPERAM},
+  INTAKE_REVIEW: {key: "intake.review", label: "Triage requests (accept or refuse)", group: G.SOLICITACOES, scope: "project", roles: ["qualidade", "member", "gestor_projeto"]},
+  // The urgent strip leads to the request with accept and refuse. It comes to all
+  // roles at the owner's request (23/11/2026); the Roles screen adjusts.
+  INTAKE_REVIEW_URGENT: {key: "intake.review_urgent", label: "Accept or refuse urgent request", description: "Applies to the request marked as urgent, even without triaging the others.", group: G.SOLICITACOES, scope: "project", roles: TODOS},
+  CYCLE_MANAGE: {key: "cycle.manage", label: "Manage cycles", group: G.ORGANIZACAO, scope: "project", roles: ["ti", "member", "gestor_projeto"]},
+  MODULE_MANAGE: {key: "module.manage", label: "Manage modules", group: G.ORGANIZACAO, scope: "project", roles: ["ti", "member", "gestor_projeto"]},
+  LABEL_MANAGE: {key: "label.manage", label: "Manage labels", group: G.ORGANIZACAO, scope: "project", roles: MEMBRO_E_GESTOR},
+  ESTIMATE_MANAGE: {key: "estimate.manage", label: "Manage estimates", group: G.ORGANIZACAO, scope: "project", roles: MEMBRO_E_GESTOR},
+  VIEW_CREATE: {key: "view.create", label: "Create saved views", group: G.ORGANIZACAO, scope: "project", roles: ESCREVEM},
+  PAGE_CREATE: {key: "page.create", label: "Create pages", group: G.ORGANIZACAO, scope: "project", roles: MEMBRO_E_GESTOR},
+  MEMBER_MANAGE: {key: "member.manage", label: "Manage system members", group: G.SISTEMA, scope: "project", roles: GESTOR},
+  STATE_MANAGE: {key: "state.manage", label: "Manage system stages", group: G.SISTEMA, scope: "project", roles: MEMBRO_E_GESTOR},
+  STATE_DELETE: {key: "state.delete", label: "Delete system stages", group: G.SISTEMA, scope: "project", roles: SO_ADMIN},
+  PROJECT_SETTINGS: {key: "project.settings", label: "System settings", group: G.SISTEMA, scope: "project", roles: MEMBRO_E_GESTOR},
+  PROJECT_DELETE: {key: "project.delete", label: "Delete the system", group: G.SISTEMA, scope: "project", roles: SO_ADMIN},
+  // The chat registers its own actions (@utils/acoes-do-chat).
   ...ACOES_DO_CHAT,
-  PROJECT_CREATE: {key: "project.create", label: "Criar sistemas", group: G.ESPACO, scope: "workspace", roles: GESTOR},
-  REPORT_VIEW: {key: "report.view", label: "Ver relatórios e análises", group: G.ESPACO, scope: "workspace", roles: MEMBRO_E_GESTOR},
-  WORKSPACE_INVITE: {key: "workspace.invite", label: "Convidar pessoas", group: G.ESPACO, scope: "workspace", roles: MEMBRO_E_GESTOR},
-  WORKSPACE_MEMBERS: {key: "workspace.members", label: "Gerenciar membros do espaço", group: G.ESPACO, scope: "workspace", roles: SO_ADMIN},
-  ROLE_MANAGE: {key: "role.manage", label: "Gerenciar funções e permissões", group: G.ESPACO, scope: "workspace", roles: GESTOR},
-  WORKSPACE_SETTINGS: {key: "workspace.settings", label: "Configurar o espaço de trabalho", group: G.ESPACO, scope: "workspace", roles: SO_ADMIN},
-  AUDIT_VIEW: {key: "audit.view", label: "Consultar a auditoria", group: G.ESPACO, scope: "workspace", roles: SO_ADMIN},
-  PAGE_MANAGE_ALL: {key: "page.manage.all", label: "Travar, arquivar e excluir páginas de outros", group: G.ESPACO, scope: "workspace", roles: SO_ADMIN},
-  MURAL_PUBLISH: {key: "mural.publish", label: "Publicar recados no mural", group: G.ESPACO, scope: "workspace", roles: GESTOR},
-  LABEL_SLA: {key: "label.sla", label: "Configurar o prazo das etiquetas", group: G.ESPACO, scope: "workspace", roles: GESTOR},
-  PANEL_MANAGE: {key: "panel.manage", label: "Gerenciar as chaves dos painéis de TV", group: G.ESPACO, scope: "workspace", roles: SO_ADMIN},
-  ENTITY_MANAGE: {key: "entity.manage", label: "Cadastrar entidades", group: G.CADASTROS, scope: "workspace", roles: MEMBRO_E_GESTOR},
-  ENTITY_FREEZE: {key: "entity.freeze", label: "Congelar e descongelar entidades", group: G.CADASTROS, scope: "workspace", roles: SO_ADMIN},
-  VISIT_MANAGE: {key: "visit.manage", label: "Registrar visitas técnicas", group: G.CADASTROS, scope: "workspace", roles: OPERAM},
-  VISIT_MANAGE_ALL: {key: "visit.manage.all", label: "Trocar técnico e data, cancelar e editar qualquer visita técnica", group: G.CADASTROS, scope: "workspace", roles: GESTOR},
-  ISSUE_TYPE_MANAGE: {key: "issue.type.manage", label: "Gerenciar tipos e propriedades de chamado", group: G.CADASTROS, scope: "workspace", roles: MEMBRO_E_GESTOR},
-  IMPORT_MANAGE: {key: "import.manage", label: "Importar dados", group: G.CADASTROS, scope: "workspace", roles: MEMBRO_E_GESTOR},
-  INTEGRATION_MANAGE: {key: "integration.manage", label: "Gerenciar integrações e webhooks", group: G.CADASTROS, scope: "workspace", roles: MEMBRO_E_GESTOR},
-  AI_CONFIG: {key: "ai.config", label: "Configurar provedores de IA", group: G.CADASTROS, scope: "workspace", roles: MEMBRO_E_GESTOR},
-  PLUGIN_MANAGE: {key: "plugin.manage", label: "Instalar e remover plugins", group: G.CADASTROS, scope: "workspace", roles: SO_ADMIN},
-  PORTAL_MANAGE: {key: "portal.manage", label: "Gerenciar contas do portal do cliente", group: G.CADASTROS, scope: "workspace", roles: SO_ADMIN},
-  // W44: cortes que a tela fazia por nível e não tinham ação. Padrão = o corte de antes.
-  ISSUE_EXPORT: {key: "issue.export", label: "Exportar chamados", group: G.CADASTROS, scope: "workspace", roles: ["member"]},
-  EXTENSION_UPLOAD: {key: "extension.upload", label: "Enviar plugins e widgets", group: G.CADASTROS, scope: "workspace", roles: ["ti"]},
-  CONTATO_EXPORT: {key: "contato.export", label: "Gerar e exportar a lista de e-mails dos responsáveis", group: G.CADASTROS, scope: "workspace", roles: GESTOR},
-  OUVIDORIA_READ: {key: "ouvidoria.read", label: "Ler a ouvidoria", group: G.OUVIDORIA, scope: "workspace", roles: GESTOR},
-  OUVIDORIA_CRIAR_SOLICITACAO: {key: "ouvidoria.criar_solicitacao", label: "Criar solicitação a partir da ouvidoria", description: "Cria a solicitação e atribui alguém do Atendimento; a ouvidoria mostra o processo.", group: G.OUVIDORIA, scope: "workspace", roles: GESTOR},
-  DENUNCIA_READ: {key: "denuncia.read", label: "Ler as denúncias", group: G.OUVIDORIA, scope: "workspace", roles: GESTOR},
-  CURRICULO_READ: {key: "curriculo.read", label: "Ver e gerenciar currículos", group: G.OUVIDORIA, scope: "workspace", roles: GESTOR},
-  WIKI_VIEW: {key: "wiki.view", label: "Ler a wiki", group: G.WIKI, scope: "workspace", roles: TODOS},
-  WIKI_EDIT: {key: "wiki.edit", label: "Escrever e organizar páginas da wiki", group: G.WIKI, scope: "workspace", roles: ESCREVEM},
-  POSATENDIMENTO_RECORD: {key: "posatendimento.record", label: "Registrar pós-atendimento", group: G.POS_ATENDIMENTO, scope: "workspace", roles: ["atendimento", "qualidade", "gestor_projeto"]},
-  POSATENDIMENTO_VERIFY: {key: "posatendimento.verify", label: "Verificar pós-atendimento", group: G.POS_ATENDIMENTO, scope: "workspace", roles: ["qualidade", "gestor_projeto"]},
+  PROJECT_CREATE: {key: "project.create", label: "Create systems", group: G.ESPACO, scope: "workspace", roles: GESTOR},
+  REPORT_VIEW: {key: "report.view", label: "View reports and analytics", group: G.ESPACO, scope: "workspace", roles: MEMBRO_E_GESTOR},
+  WORKSPACE_INVITE: {key: "workspace.invite", label: "Invite people", group: G.ESPACO, scope: "workspace", roles: MEMBRO_E_GESTOR},
+  WORKSPACE_MEMBERS: {key: "workspace.members", label: "Manage workspace members", group: G.ESPACO, scope: "workspace", roles: SO_ADMIN},
+  ROLE_MANAGE: {key: "role.manage", label: "Manage roles and permissions", group: G.ESPACO, scope: "workspace", roles: GESTOR},
+  WORKSPACE_SETTINGS: {key: "workspace.settings", label: "Configure the workspace", group: G.ESPACO, scope: "workspace", roles: SO_ADMIN},
+  AUDIT_VIEW: {key: "audit.view", label: "View the audit log", group: G.ESPACO, scope: "workspace", roles: SO_ADMIN},
+  PAGE_MANAGE_ALL: {key: "page.manage.all", label: "Lock, archive and delete others' pages", group: G.ESPACO, scope: "workspace", roles: SO_ADMIN},
+  MURAL_PUBLISH: {key: "mural.publish", label: "Post notes on the message board", group: G.ESPACO, scope: "workspace", roles: GESTOR},
+  LABEL_SLA: {key: "label.sla", label: "Configure label due dates", group: G.ESPACO, scope: "workspace", roles: GESTOR},
+  PANEL_MANAGE: {key: "panel.manage", label: "Manage TV panel keys", group: G.ESPACO, scope: "workspace", roles: SO_ADMIN},
+  ENTITY_MANAGE: {key: "entity.manage", label: "Register entities", group: G.CADASTROS, scope: "workspace", roles: MEMBRO_E_GESTOR},
+  ENTITY_FREEZE: {key: "entity.freeze", label: "Freeze and unfreeze entities", group: G.CADASTROS, scope: "workspace", roles: SO_ADMIN},
+  VISIT_MANAGE: {key: "visit.manage", label: "Record technical visits", group: G.CADASTROS, scope: "workspace", roles: OPERAM},
+  VISIT_MANAGE_ALL: {key: "visit.manage.all", label: "Change technician and date, cancel and edit any technical visit", group: G.CADASTROS, scope: "workspace", roles: GESTOR},
+  ISSUE_TYPE_MANAGE: {key: "issue.type.manage", label: "Manage ticket types and properties", group: G.CADASTROS, scope: "workspace", roles: MEMBRO_E_GESTOR},
+  IMPORT_MANAGE: {key: "import.manage", label: "Import data", group: G.CADASTROS, scope: "workspace", roles: MEMBRO_E_GESTOR},
+  INTEGRATION_MANAGE: {key: "integration.manage", label: "Manage integrations and webhooks", group: G.CADASTROS, scope: "workspace", roles: MEMBRO_E_GESTOR},
+  AI_CONFIG: {key: "ai.config", label: "Configure AI providers", group: G.CADASTROS, scope: "workspace", roles: MEMBRO_E_GESTOR},
+  PLUGIN_MANAGE: {key: "plugin.manage", label: "Install and remove plugins", group: G.CADASTROS, scope: "workspace", roles: SO_ADMIN},
+  PORTAL_MANAGE: {key: "portal.manage", label: "Manage client portal accounts", group: G.CADASTROS, scope: "workspace", roles: SO_ADMIN},
+  // W44: cuts the screen made by level that had no action. Default = the previous cut.
+  ISSUE_EXPORT: {key: "issue.export", label: "Export tickets", group: G.CADASTROS, scope: "workspace", roles: ["member"]},
+  EXTENSION_UPLOAD: {key: "extension.upload", label: "Upload plugins and widgets", group: G.CADASTROS, scope: "workspace", roles: ["ti"]},
+  CONTATO_EXPORT: {key: "contato.export", label: "Generate and export the assignee e-mail list", group: G.CADASTROS, scope: "workspace", roles: GESTOR},
+  OUVIDORIA_READ: {key: "ouvidoria.read", label: "Read the ombudsman", group: G.OUVIDORIA, scope: "workspace", roles: GESTOR},
+  OUVIDORIA_CRIAR_SOLICITACAO: {key: "ouvidoria.criar_solicitacao", label: "Create request from the ombudsman", description: "Creates the request and assigns someone from Support; the ombudsman shows the process.", group: G.OUVIDORIA, scope: "workspace", roles: GESTOR},
+  DENUNCIA_READ: {key: "denuncia.read", label: "Read anonymous reports", group: G.OUVIDORIA, scope: "workspace", roles: GESTOR},
+  CURRICULO_READ: {key: "curriculo.read", label: "View and manage résumés", group: G.OUVIDORIA, scope: "workspace", roles: GESTOR},
+  WIKI_VIEW: {key: "wiki.view", label: "Read the wiki", group: G.WIKI, scope: "workspace", roles: TODOS},
+  WIKI_EDIT: {key: "wiki.edit", label: "Write and organize wiki pages", group: G.WIKI, scope: "workspace", roles: ESCREVEM},
+  POSATENDIMENTO_RECORD: {key: "posatendimento.record", label: "Record after-service follow-up", group: G.POS_ATENDIMENTO, scope: "workspace", roles: ["atendimento", "qualidade", "gestor_projeto"]},
+  POSATENDIMENTO_VERIFY: {key: "posatendimento.verify", label: "Verify after-service follow-up", group: G.POS_ATENDIMENTO, scope: "workspace", roles: ["qualidade", "gestor_projeto"]},
 } as const satisfies Record<string, ActionDef>;
 
 type Catalog = typeof ACTION_CATALOG;
 
-/** Nome de cada ação no código (`EProjectAction.ISSUE_VIEW` → `"issue.view"`). */
+/** Name of each action in code (`EProjectAction.ISSUE_VIEW` → `"issue.view"`). */
 export const EProjectAction = Object.fromEntries(
   Object.entries(ACTION_CATALOG).map(([nome, def]) => [nome, def.key]),
 ) as {readonly [K in keyof Catalog]: Catalog[K]["key"]};
@@ -156,10 +156,10 @@ const ACTION_KEYS = new Set<string>(ALL_ACTIONS);
 export const isKnownAction = (key: unknown): key is EProjectAction => typeof key === "string" && ACTION_KEYS.has(key);
 
 /**
- * Ações cuja distribuição padrão já valia antes do catálogo (as 28 originais,
- * menos `state.manage` e `project.settings`, que passaram a chegar ao Membro).
- * Função gravada sem `known_actions` é tratada como quem já conhecia estas:
- * o que o admin tirou dela não volta; o resto entra uma vez.
+ * Actions whose default distribution already applied before the catalog (the 28 originals,
+ * minus `state.manage` and `project.settings`, which now reach the Member).
+ * A stored role without `known_actions` is treated as one that already knew these:
+ * what the admin removed from it does not come back; the rest enters once.
  */
 export const BASELINE_KNOWN_ACTIONS: string[] = [
   "issue.view", "comment.read", "attachment.view", "issue.create", "issue.edit.own", "issue.edit.all",
@@ -172,7 +172,7 @@ export const BASELINE_KNOWN_ACTIONS: string[] = [
 export type DefaultRole = {
   key: SystemRoleKey;
   name: string;
-  level: number; // espelha o `role` Int legado (EUserPermissions)
+  level: number; // mirrors the legacy `role` Int (EUserPermissions)
   permissions: EProjectAction[];
 };
 
@@ -183,25 +183,25 @@ const actionsOfRole = (key: SystemRoleKey): EProjectAction[] =>
         .filter((a) => (a.roles as readonly string[]).includes(key))
         .map((a) => a.key);
 
-// 7 funções de sistema. `member` fica em 15 (espelha EUserPermissions.MEMBER):
-// com 10 nenhuma associação role=15 casava e o workflow inteiro era burlado.
+// 7 system roles. `member` stays at 15 (mirrors EUserPermissions.MEMBER):
+// with 10 no role=15 membership matched and the whole workflow was bypassed.
 export const DEFAULT_ROLES: DefaultRole[] = (
   [
-    ["guest", "Visualizador", 5],
-    ["atendimento", "Atendimento", 6],
-    ["qualidade", "Qualidade", 8],
-    ["member", "Membro", 15],
+    ["guest", "Viewer", 5],
+    ["atendimento", "Support", 6],
+    ["qualidade", "Quality", 8],
+    ["member", "Member", 15],
     ["ti", "TI", 12],
-    ["gestor_projeto", "Gestor de Projeto", 18],
-    ["admin", "Administrador", 20],
+    ["gestor_projeto", "Project Manager", 18],
+    ["admin", "Administrator", 20],
   ] as const
 ).map(([key, name, level]) => ({key, name, level, permissions: actionsOfRole(key)}));
 
 const asStringList = (raw: unknown): string[] => (Array.isArray(raw) ? raw.filter((v): v is string => typeof v === "string") : []);
 
 /**
- * Permissões efetivas de uma pessoa: as da função, mais o que foi concedido a
- * ela, menos o que foi negado. A negação vence. Chave fora do catálogo some.
+ * Effective permissions of a person: those of the role, plus what was granted to
+ * them, minus what was denied. Denial wins. A key outside the catalog is dropped.
  */
 export function applyMemberOverrides(rolePermissions: readonly string[], overrides: {granted: unknown; revoked: unknown}): string[] {
   const negadas = new Set(asStringList(overrides.revoked));
@@ -210,8 +210,8 @@ export function applyMemberOverrides(rolePermissions: readonly string[], overrid
 }
 
 /**
- * Leva ações NOVAS do catálogo a uma função já gravada sem desfazer o que o admin
- * editou: só entra o que a função ainda não conhecia e está no seu padrão.
+ * Brings NEW catalog actions to an already stored role without undoing what the admin
+ * edited: only what the role did not yet know and is in its default gets in.
  */
 export function mergeNewActions(
   role: {permissions: unknown; knownActions: unknown},
@@ -237,14 +237,14 @@ export const STATE = {
 
 export type TransitionRule = {fromGroup: string; fromStateName?: string | null; toGroup: string; toStateName?: string | null};
 
-// Default transition matrix for non-unrestricted roles. Admin/Gestor move freely.
+// Default transition matrix for non-unrestricted roles. Admin/Manager move freely.
 export const DEFAULT_TRANSITIONS: Record<string, TransitionRule[]> = {
   qualidade: [
-    {fromGroup: "triage", toGroup: "unstarted", toStateName: STATE.A_FAZER}, // aprova intake → A Fazer
-    {fromGroup: "unstarted", fromStateName: STATE.A_FAZER, toGroup: "started", toStateName: STATE.EM_ANALISE}, // envia para análise
+    {fromGroup: "triage", toGroup: "unstarted", toStateName: STATE.A_FAZER}, // approves intake → A Fazer
+    {fromGroup: "unstarted", fromStateName: STATE.A_FAZER, toGroup: "started", toStateName: STATE.EM_ANALISE}, // sends to analysis
     {fromGroup: "started", fromStateName: STATE.EM_ANALISE, toGroup: "started", toStateName: STATE.EM_DESENVOLVIMENTO},
-    {fromGroup: "started", fromStateName: STATE.EM_TESTE, toGroup: "started", toStateName: STATE.EM_DESENVOLVIMENTO}, // devolução
-    {fromGroup: "started", fromStateName: STATE.EM_TESTE, toGroup: "completed"}, // conclui após teste
+    {fromGroup: "started", fromStateName: STATE.EM_TESTE, toGroup: "started", toStateName: STATE.EM_DESENVOLVIMENTO}, // return
+    {fromGroup: "started", fromStateName: STATE.EM_TESTE, toGroup: "completed"}, // completes after testing
     {fromGroup: "triage", toGroup: "cancelled"},
     {fromGroup: "started", toGroup: "cancelled"},
     {fromGroup: "unstarted", toGroup: "cancelled"},
@@ -252,17 +252,17 @@ export const DEFAULT_TRANSITIONS: Record<string, TransitionRule[]> = {
   ti: [
     {fromGroup: "unstarted", fromStateName: STATE.A_FAZER, toGroup: "started", toStateName: STATE.EM_DESENVOLVIMENTO},
     {fromGroup: "started", fromStateName: STATE.EM_ANALISE, toGroup: "started", toStateName: STATE.EM_DESENVOLVIMENTO},
-    // TI can also park work back in "A Fazer" (own to-do lane) from development.
+    // IT can also park work back in "A Fazer" (own to-do lane) from development.
     {fromGroup: "started", fromStateName: STATE.EM_DESENVOLVIMENTO, toGroup: "unstarted", toStateName: STATE.A_FAZER},
     {fromGroup: "started", fromStateName: STATE.EM_DESENVOLVIMENTO, toGroup: "started", toStateName: STATE.EM_TESTE},
-    // Concluir é da Qualidade: o TI entrega em "Em Teste" e para por aí. A
-    // linha "Em Teste → concluído" existia aqui e deixava o TI fechar o próprio
-    // trabalho, que é justamente o que a separação de setores quer evitar.
+    // Completing belongs to Quality: IT hands over in "Em Teste" and stops there. The
+    // "Em Teste → completed" line existed here and let IT close its own
+    // work, which is exactly what the separation of departments wants to avoid.
     {fromGroup: "started", toGroup: "cancelled"},
     {fromGroup: "unstarted", toGroup: "cancelled"},
   ],
   atendimento: [
-    {fromGroup: "triage", toGroup: "triage"}, // só mantém em triagem
+    {fromGroup: "triage", toGroup: "triage"}, // only keeps in triage
   ],
   member: [
     {fromGroup: "triage", toGroup: "unstarted"},
@@ -277,7 +277,7 @@ export const DEFAULT_TRANSITIONS: Record<string, TransitionRule[]> = {
     {fromGroup: "unstarted", toGroup: "cancelled"},
     {fromGroup: "started", toGroup: "cancelled"},
   ],
-  // guest: nenhuma transição
+  // guest: no transitions
 };
 
 // ── Runtime helpers (read live config from the DB) ────────────────────────────
@@ -290,14 +290,14 @@ export type EffectiveRole = {
 };
 
 /**
- * Papel padrão correspondente a um nível legado (o maior papel cujo `level` não
- * ultrapassa o informado).
+ * Default role matching a legacy level (the highest role whose `level` does not
+ * exceed the given one).
  *
- * DEFAULT_ROLES NÃO está ordenado por nível (member=15 aparece antes de ti=12),
- * então varrer a lista invertida devolvia "ti" para uma associação role=15 —
- * membros eram vinculados ao papel de TI no seed e recebiam as permissões de TI
- * em workspaces ainda não semeados. Ordenar por nível decrescente evita depender
- * da ordem de declaração.
+ * DEFAULT_ROLES is NOT ordered by level (member=15 appears before ti=12),
+ * so scanning the reversed list returned "ti" for a role=15 membership —
+ * members were linked to the IT role in the seed and received IT permissions
+ * in workspaces not yet seeded. Sorting by descending level avoids depending on
+ * declaration order.
  */
 export function defaultRoleForLevel(level: number): DefaultRole {
   const byLevelDesc = [...DEFAULT_ROLES].sort((a, b) => b.level - a.level);
@@ -305,12 +305,12 @@ export function defaultRoleForLevel(level: number): DefaultRole {
 }
 
 /**
- * O que sincronizar numa função de sistema já gravada, a cada boot.
+ * What to sync on an already stored system role, at every boot.
  *
- * `level` é estrutural (resolveRole casa o `role` Int da associação por ele) e
- * sempre volta ao padrão. Permissões são do admin: só recebem as ações NOVAS do
- * catálogo (`mergeNewActions`), a não ser que RESEED_WORKFLOW=true force o padrão
- * do código de volta.
+ * `level` is structural (resolveRole matches the membership `role` Int by it) and
+ * always goes back to the default. Permissions belong to the admin: they only receive the NEW actions of the
+ * catalog (`mergeNewActions`), unless RESEED_WORKFLOW=true forces the code
+ * default back.
  */
 function buildSystemRoleSync(role: {permissions: unknown; knownActions?: unknown}, def: DefaultRole, reseed: boolean) {
   const merged = mergeNewActions({permissions: role.permissions, knownActions: role.knownActions ?? null}, def.permissions);
@@ -390,9 +390,9 @@ export function roleCan(role: EffectiveRole, action: EProjectAction): boolean {
 }
 
 /**
- * A ação vale para o registro: a de "todos" vale sempre; a de "os próprios",
- * só para o autor. Regra pura de `requireOwnOrAll`, que a home também usa para
- * saber, sem lançar, se a pessoa pode mexer no chamado.
+ * The action applies to the record: the "all" one always applies; the "own" one,
+ * only to the author. Pure rule of `requireOwnOrAll`, which the home also uses to
+ * know, without throwing, whether the person can touch the ticket.
  */
 export function canOwnOrAll(role: EffectiveRole, isOwner: boolean, ownAction: EProjectAction, allAction: EProjectAction): boolean {
   return roleCan(role, allAction) || (isOwner && roleCan(role, ownAction));
@@ -401,9 +401,9 @@ export function canOwnOrAll(role: EffectiveRole, isOwner: boolean, ownAction: EP
 export type EtapaDaTransicao = {group: string; name: string};
 
 /**
- * A função pode levar o chamado de uma etapa a outra? Regra pura de
- * `canTransition` (que só busca as regras gravadas da função); o quadro e o
- * checkbox de concluir da home decidem pelas mesmas linhas.
+ * Can the role take the ticket from one stage to another? Pure rule of
+ * `canTransition` (which only fetches the role stored rules); the board and the home
+ * complete checkbox decide by the same rows.
  */
 export function isTransitionAllowed(role: EffectiveRole, regras: TransitionRule[], from: EtapaDaTransicao, to: EtapaDaTransicao): boolean {
   if (roleCan(role, EProjectAction.STATE_MOVE_UNRESTRICTED)) return true;
@@ -418,14 +418,14 @@ export function isTransitionAllowed(role: EffectiveRole, regras: TransitionRule[
 }
 
 /**
- * Deixa os vínculos de projeto de um membro coerentes com a função que ele tem
- * no espaço de trabalho.
+ * Keeps a member's project links consistent with the role they have
+ * in the workspace.
  *
- * São DUAS colunas, e as duas importam: `role` (o nível) e `workflowRoleId` (o
- * vínculo explícito com a função configurável). Quem decide é o vínculo — ele
- * tem prioridade em `resolveRole` —, então mexer só no nível não muda nada na
- * prática. Era esse o buraco: pessoas marcadas como TI seguiam apontando para
- * "Gestor de Projeto" e por isso concluíam chamado e devolviam para a Triagem.
+ * There are TWO columns, and both matter: `role` (the level) and `workflowRoleId` (the
+ * explicit link to the configurable role). The link decides — it
+ * has priority in `resolveRole` —, so changing only the level changes nothing in
+ * practice. That was the hole: people marked as IT kept pointing to
+ * "Project Manager" and so they completed tickets and sent them back to Triage.
  */
 export async function syncFuncaoNosProjetos(
   db: {

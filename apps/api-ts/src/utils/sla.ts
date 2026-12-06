@@ -3,10 +3,10 @@
 // target_date = base + max(label.slaHours) + priorityAdjustment(priority)
 // All in CALENDAR hours.
 //
-// O instante calculado aqui sempre teve hora — o que o descartava era a
-// serialização, que recortava `target_date` na data. Agora ele chega inteiro à
-// tela: uma etiqueta de 4h aberta às 9h vence às 13h do MESMO dia, e não mais
-// "hoje" sem hora. Ver @utils/prazo. Returns null when no label carries an SLA (nothing to
+// The instant computed here always had a time — what discarded it was the
+// serialization, which cut `target_date` down to the date. Now it arrives whole at the
+// screen: a 4h label opened at 9am is due at 1pm the SAME day, and no longer
+// "today" without a time. See @utils/prazo. Returns null when no label carries an SLA (nothing to
 // auto-fill). Priority adjustment is read from Instance.configurations.priority_sla
 // (a map priority → +/- hours; negative shortens the deadline) and is only
 // applied when there is a label SLA to adjust.

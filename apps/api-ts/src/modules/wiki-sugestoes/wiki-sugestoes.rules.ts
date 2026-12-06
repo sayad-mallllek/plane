@@ -1,34 +1,35 @@
 /**
- * Regras puras das sugestões da wiki da Quality ao abrir solicitação: o texto
- * livre do problema vira consulta para a IA da Quality, cada resultado vira
- * sugestão (endereço na wiki, sistema, trecho), as páginas do sistema escolhido
- * sobem, e a resposta da IA é lida e cortada no tamanho de um aviso.
- * Sem banco, sem rede.
+ * Pure rules for the Quality wiki suggestions when opening a request: the free
+ * text of the problem becomes a query for the Quality AI, each result becomes a
+ * suggestion (wiki address, system, excerpt), the pages of the chosen system
+ * move up, and the AI answer is read and trimmed to the size of a notice.
+ * No database, no network.
  */
 
-/** Termos que vão para a consulta. Texto de atendimento é longo; o começo diz o assunto. */
+/** Terms that go into the query. Service text is long; the beginning gives the subject. */
 export const LIMITE_DE_TERMOS_DA_WIKI = 8;
 
-/** Páginas devolvidas, e também o teto das que viajam para a IA como referência. */
+/** Pages returned, and also the cap on those sent to the AI as reference. */
 export const LIMITE_DE_PAGINAS_DA_WIKI = 5;
 
-/** Teto da sugestão mostrada no modal: um parágrafo curto, não um manual. */
+/** Cap on the suggestion shown in the modal: a short paragraph, not a manual. */
 export const LIMITE_DA_SUGESTAO = 600;
 
-/** Teto do trecho de cada página na lista do modal. */
+/** Cap on each page's excerpt in the modal list. */
 export const LIMITE_DO_TRECHO = 300;
 
-/** Teto do problema que sai para a IA; o corpo vem do navegador. */
+/** Cap on the problem text sent to the AI; the body comes from the browser. */
 export const LIMITE_DO_TEXTO_DO_PROBLEMA = 4000;
 
-/** Palavras com menos letras que isto não ajudam a achar página (de, o, a, 12). */
+/** Words with fewer letters than this do not help find a page (de, o, a, 12). */
 const TAMANHO_MINIMO_DO_TERMO = 3;
 
 /**
- * Palavras que aparecem em quase todo relato e não distinguem uma página da
- * outra. Escritas sem acento: a comparação é feita no texto já sem acento.
- * Além das palavras vazias do português, entram as muletas do atendimento
- * ("o cliente não consegue…") e os operadores que a pessoa possa digitar.
+ * Words that appear in almost every report and do not distinguish one page from
+ * another. Written without accents: the comparison is made on text already stripped of accents.
+ * Besides Portuguese stop words, the service filler phrases are included
+ * ("o cliente não consegue…") and the operators a person might type.
+ * Portuguese on purpose: it matches the Portuguese text customers write.
  */
 const PALAVRAS_VAZIAS = new Set([
   "que",
@@ -168,17 +169,17 @@ const PALAVRAS_VAZIAS = new Set([
 
 const withoutAcento = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "");
 
-/** Chave de comparação: sem acento, sem caixa. */
+/** Comparison key: no accents, no case. */
 const buildChaveDoTermo = (termo: string) => withoutAcento(termo.toLowerCase());
 
 const isTermoUtil = (termo: string) =>
   termo.length >= TAMANHO_MINIMO_DO_TERMO && !PALAVRAS_VAZIAS.has(buildChaveDoTermo(termo));
 
 /**
- * Os termos do texto, em minúsculas e COM acento, sem repetição, na ordem em
- * que foram escritos. O acento fica porque a busca da wiki da Quality o
- * distingue ("emissao" não acha "emissão"); a repetição e as palavras vazias
- * são comparadas sem ele.
+ * The terms of the text, lowercase and WITH accents, without repetition, in the order
+ * they were written. The accent stays because the Quality wiki search
+ * distinguishes it ("emissao" does not find "emissão"); repetition and stop words
+ * are compared without it.
  */
 export const extractTermosDaWiki = (texto: string): string[] => {
   const termos = texto
@@ -190,22 +191,22 @@ export const extractTermosDaWiki = (texto: string): string[] => {
 };
 
 /**
- * A consulta para `GET /api/wiki/search`: os termos ligados por OU. A busca da
- * wiki da Quality liga palavras soltas por E, e um relato de três frases não
- * acharia página nenhuma. Os termos só têm letras e números, então nada do que
- * a pessoa digitou vira operador.
+ * The query for `GET /api/wiki/search`: the terms joined by OR. The Quality
+ * wiki search joins loose words with AND, and a three-sentence report would
+ * find no page at all. The terms only have letters and digits, so nothing the
+ * person typed becomes an operator.
  */
 export const buildConsultaDaWiki = (texto: string): string => extractTermosDaWiki(texto).join(" or ");
 
-// ── Resultado da busca ───────────────────────────────────────────────────────
+// ── Search result ───────────────────────────────────────────────────────
 
-/** Uma página da wiki da Quality, como a busca da IA da Quality devolve. */
+/** A Quality wiki page, as the Quality AI search returns it. */
 export type PaginaDaIaDaQuality = { id: string; title: string; path: string; tags: string[]; summary: string };
 
-/** O que o modal recebe por página. */
+/** What the modal receives per page. */
 export type SugestaoDaWiki = { id: string; name: string; trecho: string; url: string; sistema: string };
 
-/** O sistema escolhido no modal, para dar prioridade às páginas dele. */
+/** The system chosen in the modal, to prioritize its pages. */
 export type SistemaDaBusca = { identifier: string; name: string };
 
 const readTextoSolto = (valor: unknown) => (typeof valor === "string" ? valor.trim() : "");
@@ -228,7 +229,7 @@ const readPagina = (bruto: unknown): PaginaDaIaDaQuality => {
 
 const isPaginaCompleta = (pagina: PaginaDaIaDaQuality) => !!(pagina.id && pagina.title && pagina.path);
 
-/** O corpo de `/api/wiki/search`, conferido: o que não é página vira nada. */
+/** The body of `/api/wiki/search`, checked: whatever is not a page becomes nothing. */
 export const readPaginasDaBusca = (corpo: unknown): PaginaDaIaDaQuality[] => {
   const resultados = (corpo as { results?: unknown } | null)?.results;
   if (!Array.isArray(resultados)) return [];
@@ -237,19 +238,19 @@ export const readPaginasDaBusca = (corpo: unknown): PaginaDaIaDaQuality[] => {
 
 const withoutBarrasNasPontas = (path: string) => path.replace(/^\/+|\/+$/g, "");
 
-/** Endereço público da página na wiki da Quality. */
+/** Public address of the page in the Quality wiki. */
 export const buildUrlDaWiki = (urlDaWiki: string, path: string): string =>
   `${urlDaWiki}/${withoutBarrasNasPontas(path).split("/").map(encodeURIComponent).join("/")}`;
 
 /**
- * Endereço do documento no informe da Quality: é lá que o atendimento lê a
- * página (pedido de 16/11/2026). O informe abre qualquer documento da wiki
- * pelo id, não pelo caminho.
+ * Address of the document in the Quality report: that is where Service reads the
+ * page (request from 11/16/2026). The report opens any wiki document
+ * by id, not by path.
  */
 export const buildUrlDoInforme = (urlDoInforme: string, id: string): string =>
   `${urlDoInforme}/document/${encodeURIComponent(id)}`;
 
-/** O corpo de `/api/wiki/documents`: o id de cada caminho, para achar no informe a página citada pela IA. */
+/** The body of `/api/wiki/documents`: the id of each path, to find in the report the page cited by the AI. */
 export const readIdsPorCaminho = (corpo: unknown): Map<string, string> => {
   const documentos = (corpo as { documents?: unknown } | null)?.documents;
   if (!Array.isArray(documentos)) return new Map();
@@ -260,8 +261,8 @@ export const readIdsPorCaminho = (corpo: unknown): Map<string, string> => {
 export type EnderecosDaWiki = { urlDoInforme: string; urlDaWiki: string };
 
 /**
- * O endereço de uma página citada só pelo caminho (a IA não devolve o id): no
- * informe quando o id é conhecido; senão na wiki, para o link não quebrar.
+ * The address of a page cited only by path (the AI does not return the id): in the
+ * report when the id is known; otherwise in the wiki, so the link does not break.
  */
 export const buildReadUrlDaPagina =
   (enderecos: EnderecosDaWiki, idsPorCaminho: Map<string, string>) =>
@@ -270,26 +271,26 @@ export const buildReadUrlDaPagina =
     return id ? buildUrlDoInforme(enderecos.urlDoInforme, id) : buildUrlDaWiki(enderecos.urlDaWiki, path);
   };
 
-/** O caminho começa pelo sistema: `siart/...`, `Planejar/...`, `web/...`. */
+/** The path starts with the system: `siart/...`, `Planejar/...`, `web/...`. */
 export const readSistemaDoPath = (path: string): string => withoutBarrasNasPontas(path).split("/")[0];
 
-/** Rótulo comparável: sem acento, sem caixa, sublinhado e hífen como espaço. */
+/** Comparable label: no accents, no case, underscore and hyphen as space. */
 const normalizeRotulo = (texto: string) =>
   buildChaveDoTermo(texto)
     .replace(/[\s_-]+/g, " ")
     .trim();
 
 /**
- * A página é do sistema quando um pedaço do caminho (`siart/...`,
- * `web/SIART/...`), ou uma das tags, é o identificador ou o nome dele.
- * Pedaço inteiro: `siartweb` não é `siart`.
+ * The page belongs to the system when a piece of the path (`siart/...`,
+ * `web/SIART/...`), or one of the tags, is its identifier or name.
+ * Whole piece: `siartweb` is not `siart`.
  */
 export const isPaginaDoSistema = (path: string, tags: string[], sistema: SistemaDaBusca): boolean => {
   const nomesDoSistema = new Set([sistema.identifier, sistema.name].map(normalizeRotulo).filter(Boolean));
   return [...path.split("/"), ...tags].map(normalizeRotulo).some((rotulo) => nomesDoSistema.has(rotulo));
 };
 
-/** As páginas do sistema escolhido primeiro; dentro de cada grupo, a ordem da busca. */
+/** Pages of the chosen system first; within each group, the search order. */
 export const prioritizePaginasDoSistema = (
   paginas: PaginaDaIaDaQuality[],
   sistema: SistemaDaBusca | null
@@ -299,7 +300,7 @@ export const prioritizePaginasDoSistema = (
   return [...paginas.filter(isDoSistema), ...paginas.filter((pagina) => !isDoSistema(pagina))];
 };
 
-/** Corta no fim de uma palavra, com reticências. */
+/** Cuts at the end of a word, with an ellipsis. */
 const limitTexto = (texto: string, limite: number): string => {
   const limpo = texto.trim();
   if (limpo.length <= limite) return limpo;
@@ -318,8 +319,8 @@ const ENTIDADES: Record<string, string> = {
 };
 
 /**
- * O começo do texto da página, em texto puro: sem os títulos (o primeiro
- * repete o nome da página), sem marcas e sem entidades.
+ * The beginning of the page text, as plain text: without headings (the first
+ * repeats the page name), without markup and without entities.
  */
 export const buildTrechoDoConteudo = (html: string): string =>
   limitTexto(
@@ -332,8 +333,8 @@ export const buildTrechoDoConteudo = (html: string): string =>
   );
 
 /**
- * Uma página como o modal mostra. O trecho é o resumo da busca; sem ele, o
- * começo do conteúdo; sem conteúdo, as tags.
+ * A page as the modal shows it. The excerpt is the search summary; without it, the
+ * beginning of the content; without content, the tags.
  */
 export const mapSugestaoDaWiki = (
   pagina: PaginaDaIaDaQuality,
@@ -347,14 +348,14 @@ export const mapSugestaoDaWiki = (
   sistema: readSistemaDoPath(pagina.path),
 });
 
-// ── Sugestão de solução ──────────────────────────────────────────────────────
+// ── Suggested solution ──────────────────────────────────────────────────────
 
-/** Corta a resposta da IA no tamanho do aviso do modal. */
+/** Trims the AI reply to the size of the modal notice. */
 export const limitSugestao = (texto: string): string => limitTexto(texto, LIMITE_DA_SUGESTAO);
 
 export type PedidoDeResolucao = { texto: string; paginaIds: string[] };
 
-/** Id de página da wiki da Quality: número. Nada que mude o caminho da chamada. */
+/** Quality wiki page id: a number. Nothing that changes the call path. */
 const isIdDaWiki = (id: string) => /^\d{1,12}$/.test(id);
 
 const readPaginaIds = (valor: unknown): string[] => {
@@ -362,7 +363,7 @@ const readPaginaIds = (valor: unknown): string[] => {
   return [...new Set(valor.map(readId).filter(isIdDaWiki))].slice(0, LIMITE_DE_PAGINAS_DA_WIKI);
 };
 
-/** O corpo de `POST .../wiki/sugestoes/resolver/`, conferido campo a campo. */
+/** The body of `POST .../wiki/sugestoes/resolver/`, checked field by field. */
 export const readPedidoDeResolucao = (corpo: unknown): PedidoDeResolucao => {
   const bruto = (corpo ?? {}) as { texto?: unknown; paginas?: unknown };
   return {
@@ -372,24 +373,24 @@ export const readPedidoDeResolucao = (corpo: unknown): PedidoDeResolucao => {
 };
 
 /**
- * A pergunta para `POST /api/ai/query`. A IA da Quality busca sozinha na base
- * de conhecimento; os títulos das páginas que o modal já achou ajudam essa
- * busca a cair no mesmo assunto.
+ * The question for `POST /api/ai/query`. The Quality AI searches the knowledge
+ * base on its own; the titles of the pages the modal already found help that
+ * search land on the same subject.
  */
 export const buildPerguntaDeResolucao = (texto: string, titulos: string[]): string =>
   [
-    "Sou do atendimento de suporte e o cliente relatou o problema abaixo.",
-    "O que devo fazer para resolver? Responda em português, em poucas frases, com o passo a passo da wiki.",
+    "I am on the support service team and the customer reported the problem below.",
+    "What should I do to resolve it? Answer in English, in a few sentences, with the step-by-step from the wiki.",
     "",
-    `Problema: ${texto}`,
-    ...(titulos.length ? ["", `Páginas da wiki que podem ajudar: ${titulos.join("; ")}.`] : []),
+    `Problem: ${texto}`,
+    ...(titulos.length ? ["", `Wiki pages that may help: ${titulos.join("; ")}.`] : []),
   ].join("\n");
 
 export type PaginaConsultada = { name: string; url: string };
 
 export type RespostaDaIa = { sugestao: string; paginas_consultadas: PaginaConsultada[] };
 
-/** As páginas que a IA usou, sem repetir (ela devolve um item por trecho achado). */
+/** The pages the AI used, without repeats (it returns one item per excerpt found). */
 const readPaginasConsultadas = (valor: unknown, readUrl: (path: string) => string): PaginaConsultada[] => {
   const paginas = Array.isArray(valor) ? valor.map(readPagina) : [];
   const unicas = new Map(paginas.filter((p) => p.title && p.path).map((p) => [p.path, p]));
@@ -397,9 +398,9 @@ const readPaginasConsultadas = (valor: unknown, readUrl: (path: string) => strin
 };
 
 /**
- * A resposta de `/api/ai/query`, ou `null` quando não há o que mostrar. O
- * serviço devolve o próprio erro com status 200 (`source_info.source = "Error"`
- * e um pedido de desculpas em `response`): isso não é sugestão.
+ * The response of `/api/ai/query`, or `null` when there is nothing to show. The
+ * service returns its own error with status 200 (`source_info.source = "Error"`
+ * and an apology in `response`): that is not a suggestion.
  */
 export const readRespostaDaIa = (corpo: unknown, readUrl: (path: string) => string): RespostaDaIa | null => {
   const bruto = (corpo ?? {}) as { response?: unknown; source_info?: { source?: unknown; pages_consulted?: unknown } };
@@ -409,10 +410,10 @@ export const readRespostaDaIa = (corpo: unknown, readUrl: (path: string) => stri
 };
 
 /**
- * Por que não houve sugestão. Texto de tela: a pessoa lê e segue com as
- * páginas que já estão no modal.
+ * Why there was no suggestion. Screen text: the person reads it and carries on with the
+ * pages already in the modal.
  */
 export const MOTIVO_DA_SUGESTAO = {
-  semTexto: "Descreva o problema para receber uma sugestão.",
-  semIa: "A IA da Quality não respondeu agora.",
+  semTexto: "Describe the problem to get a suggestion.",
+  semIa: "The Quality AI did not respond right now.",
 } as const;

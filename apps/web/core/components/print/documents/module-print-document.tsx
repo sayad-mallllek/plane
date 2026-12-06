@@ -24,7 +24,7 @@ type Props = {
   moduleId: string;
 };
 
-/** Visão geral de um módulo + chamados atualmente listados. */
+/** Overview of a module + the tickets currently listed. */
 export const ModulePrintDocument = observer(function ModulePrintDocument(props: Props) {
   const { moduleId } = props;
   const { getModuleById } = useModule();
@@ -35,7 +35,7 @@ export const ModulePrintDocument = observer(function ModulePrintDocument(props: 
   const moduleDetails = getModuleById(moduleId);
   if (!moduleDetails) return null;
 
-  const title = `Módulo — ${moduleDetails.name}`;
+  const title = `Module — ${moduleDetails.name}`;
   const memberNames = (moduleDetails.member_ids ?? [])
     .map((id) => getUserDetails(id)?.display_name)
     .filter(Boolean)
@@ -45,30 +45,30 @@ export const ModulePrintDocument = observer(function ModulePrintDocument(props: 
     <>
       <PrintButton documentTitle={title} auditEntity="module" auditEntityId={moduleId} />
       <PrintDocument title={title} subtitle={getProjectById(moduleDetails.project_id)?.name}>
-        <PrintSection title="Visão geral">
+        <PrintSection title="Overview">
           <PrintFields
             items={[
               {
-                label: "Início",
+                label: "Start",
                 value: moduleDetails.start_date ? renderFormattedDate(moduleDetails.start_date) : "—",
               },
               {
-                label: "Término",
+                label: "End",
                 value: moduleDetails.target_date ? renderFormattedDate(moduleDetails.target_date) : "—",
               },
-              { label: "Líder", value: getUserDetails(moduleDetails.lead_id ?? "")?.display_name ?? "—" },
+              { label: "Lead", value: getUserDetails(moduleDetails.lead_id ?? "")?.display_name ?? "—" },
               { label: "Membros", value: memberNames || "—" },
               { label: "Total de chamados", value: String(moduleDetails.total_issues ?? 0) },
-              { label: "Concluídos", value: String(moduleDetails.completed_issues ?? 0) },
+              { label: "Completed", value: String(moduleDetails.completed_issues ?? 0) },
               { label: "Em andamento", value: String(moduleDetails.started_issues ?? 0) },
-              { label: "Não iniciados", value: String(moduleDetails.unstarted_issues ?? 0) },
+              { label: "Not started", value: String(moduleDetails.unstarted_issues ?? 0) },
               { label: "Backlog", value: String(moduleDetails.backlog_issues ?? 0) },
             ]}
           />
         </PrintSection>
 
-        <PrintSection title="Descrição">
-          <PrintHtml html={moduleDetails.description_html} fallback={moduleDetails.description || "Sem descrição."} />
+        <PrintSection title="Description">
+          <PrintHtml html={moduleDetails.description_html} fallback={moduleDetails.description || "No description."} />
         </PrintSection>
 
         <PrintSection title={`Chamados (${issues.length})`}>

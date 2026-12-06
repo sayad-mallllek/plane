@@ -1,12 +1,12 @@
 /**
- * Rotas do ciclo de vida da conversa, cada uma com a sua ação da matriz:
- * encerrar com classificação (`chat.encerrar`), pausar e retomar
- * (`chat.pausar`), vincular o chamado aberto a partir da conversa
- * (`chat.abrir_chamado`), reenviar mensagem que falhou e ler o catálogo de
- * motivos (`chat.atender`).
+ * Lifecycle routes of the conversation, each with its matrix action:
+ * close with classification (`chat.encerrar`), pause and resume
+ * (`chat.pausar`), link the ticket opened from the conversation
+ * (`chat.abrir_chamado`), resend a failed message and read the reason
+ * catalog (`chat.atender`).
  *
- * Toda rota confere que a conversa é do espaço da URL: o `workspaceId` do chat
- * é o slug, e sem essa conferência o id de outra conversa bastaria.
+ * Every route checks that the conversation belongs to the URL space: the chat `workspaceId`
+ * is the slug, and without that check the id of another conversation would suffice.
  */
 
 import { Elysia } from "elysia";
@@ -23,7 +23,7 @@ import { withoutAvaliacao, serializeSession } from "@/sessoes";
 
 type Set = { status?: number | string };
 
-const NAO_ENCONTRADO = { detail: "Atendimento não encontrado." };
+const NAO_ENCONTRADO = { detail: "Conversation not found." };
 
 function deny(set: Set, status: number, body: unknown) {
   set.status = status;
@@ -36,7 +36,7 @@ const isDoEspaco = async (sessionId: string, slug: string) =>
 const readSessao = async (id: string) =>
   withoutAvaliacao(serializeSession(await prisma.chatSession.findUniqueOrThrow({ where: { id } })));
 
-/** Pausar/retomar: 409 quando a conversa não está na situação de partida. */
+/** Pause/resume: 409 when the conversation is not in the starting state. */
 const changePausa =
   (mudar: (id: string) => Promise<boolean>, conflito: string) =>
   async ({
@@ -71,9 +71,9 @@ export const cicloDeVidaModule = new Elysia()
 
   .post(
     "/workspaces/:slug/sessions/:id/pause/",
-    changePausa(pauseAtendimento, "Só é possível pausar uma conversa em atendimento.")
+    changePausa(pauseAtendimento, "It is only possible to pause a conversation in service.")
   )
-  .post("/workspaces/:slug/sessions/:id/resume/", changePausa(resumeAtendimento, "Esta conversa não está em pausa."))
+  .post("/workspaces/:slug/sessions/:id/resume/", changePausa(resumeAtendimento, "This conversation is not paused."))
 
   .post("/workspaces/:slug/messages/:id/resend/", async ({ params: { slug, id }, headers, set }) => {
     const acesso = await authorizeChat(slug, headers, CHAT_ACTION.ATENDER);
@@ -82,9 +82,9 @@ export const cicloDeVidaModule = new Elysia()
       where: { id, session: { workspaceId: slug } },
       select: { id: true },
     });
-    if (!mensagem) return deny(set, 404, { detail: "Mensagem não encontrada." });
+    if (!mensagem) return deny(set, 404, { detail: "Message not found." });
     const reenviada = await resendMessage(id);
-    if (!reenviada) return deny(set, 409, { detail: "Só é possível reenviar mensagem que falhou." });
+    if (!reenviada) return deny(set, 409, { detail: "Only a failed message can be resent." });
     return serializeMessage(reenviada, { full: true });
   })
 
@@ -94,7 +94,7 @@ export const cicloDeVidaModule = new Elysia()
     if (!(await isDoEspaco(id, slug))) return deny(set, 404, NAO_ENCONTRADO);
     const issueId = String((body as { issue_id?: unknown } | null)?.issue_id ?? "");
     const vinculada = issueId ? await linkChamado(id, issueId) : null;
-    if (!vinculada) return deny(set, 404, { detail: "Chamado não encontrado para esta conversa." });
+    if (!vinculada) return deny(set, 404, { detail: "Ticket not found for this conversation." });
     return readSessao(id);
   })
 

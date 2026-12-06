@@ -1,7 +1,7 @@
 /**
- * Operações da árvore da wiki: criar página (na raiz ou como filha), mover para
- * outra mãe, subir/descer entre as irmãs, arquivar e restaurar. A posição
- * (`sort_order`) é calculada por `getSortOrderBetween` de `@plane/utils`.
+ * Wiki tree operations: create a page (at the root or as a child), move to
+ * another parent, move up/down among siblings, archive and restore. The position
+ * (`sort_order`) is computed by `getSortOrderBetween` from `@plane/utils`.
  */
 import { useCallback, useMemo } from "react";
 import { EPageAccess } from "@plane/constants";
@@ -16,7 +16,7 @@ export type TWikiDirecao = "up" | "down";
 
 const bySortOrder = (a: TWorkspacePage, b: TWorkspacePage) => (a.sort_order ?? 0) - (b.sort_order ?? 0);
 
-/** Nova posição para subir ou descer uma casa entre as irmãs (já ordenadas). */
+/** New position to move up or down one slot among the siblings (already sorted). */
 const POSICAO_POR_DIRECAO: Record<TWikiDirecao, (irmas: TWorkspacePage[], indice: number) => number | undefined> = {
   up: (irmas, indice) =>
     indice < 1 ? undefined : getSortOrderBetween(irmas[indice - 2]?.sort_order, irmas[indice - 1]?.sort_order),
@@ -26,7 +26,7 @@ const POSICAO_POR_DIRECAO: Record<TWikiDirecao, (irmas: TWorkspacePage[], indice
       : getSortOrderBetween(irmas[indice + 1]?.sort_order, irmas[indice + 2]?.sort_order),
 };
 
-const showErro = (message: string) => setToast({ type: TOAST_TYPE.ERROR, title: "Erro!", message });
+const showErro = (message: string) => setToast({ type: TOAST_TYPE.ERROR, title: "Error!", message });
 
 export function useWikiOperations(workspaceSlug: string) {
   const router = useAppRouter();
@@ -43,13 +43,13 @@ export function useWikiOperations(workspaceSlug: string) {
         const page = await createPage({ parent_id: parentId, access: EPageAccess.PUBLIC });
         if (page?.id) router.push(`/${workspaceSlug}/wiki/${page.id}`);
       } catch {
-        showErro("Não foi possível criar a página. Tente novamente.");
+        showErro("Could not create the page. Please try again.");
       }
     },
     [createPage, router, workspaceSlug]
   );
 
-  /** Vai para o fim das filhas da nova mãe (`null` é a raiz da wiki). */
+  /** Goes to the end of the new parent's children (`null` is the wiki root). */
   const movePagina = useCallback(
     async (pageId: string, parentId: string | null) => {
       const ultima = getIrmas(parentId)
@@ -61,7 +61,7 @@ export function useWikiOperations(workspaceSlug: string) {
           sort_order: getSortOrderBetween(ultima?.sort_order, undefined),
         });
       } catch {
-        showErro("Não foi possível mover a página. Tente novamente.");
+        showErro("Could not move the page. Please try again.");
       }
     },
     [getIrmas, movePageInTree]
@@ -79,13 +79,13 @@ export function useWikiOperations(workspaceSlug: string) {
       try {
         await movePageInTree(page.id, { parent_id: page.parent_id ?? null, sort_order: sortOrder });
       } catch {
-        showErro("Não foi possível reordenar a página. Tente novamente.");
+        showErro("Could not reorder the page. Please try again.");
       }
     },
     [getIrmas, movePageInTree]
   );
 
-  /** Arquivar leva as filhas junto (a API arquiva a subárvore); a árvore é recarregada. */
+  /** Archiving takes the children along (the API archives the subtree); the tree is reloaded. */
   const archivePagina = useCallback(
     async (page: TWorkspacePage) => {
       await page.archive({});
@@ -100,7 +100,7 @@ export function useWikiOperations(workspaceSlug: string) {
         await page.restore({});
         await Promise.all([fetchTree(workspaceSlug), fetchArchived(workspaceSlug)]);
       } catch {
-        showErro("Não foi possível restaurar a página. Tente novamente.");
+        showErro("Could not restore the page. Please try again.");
       }
     },
     [fetchArchived, fetchTree, workspaceSlug]

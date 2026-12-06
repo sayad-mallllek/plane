@@ -1,14 +1,14 @@
 /**
- * Formas de saída do registro de plugins. O contrato da API é snake_case (ver
- * .claude/plugins.md): devolver o objeto cru do Prisma quebraria os tipos do
- * frontend, que leem `entry_file`, `created_at` e companhia.
+ * Output shapes of the plugin registry. The API contract is snake_case (see
+ * .claude/plugins.md): returning the raw Prisma object would break the
+ * frontend types, which read `entry_file`, `created_at` and so on.
  */
 import type { PluginConfigField, PluginDefinedPermission } from "@utils/plugin-manifest";
 
 const manifestOf = (p: { manifest?: unknown }): Record<string, unknown> =>
   (p.manifest && typeof p.manifest === "object" ? p.manifest : {}) as Record<string, unknown>;
 
-/** Permissões que o manifesto DECLARA (a grade papel × permissão da tela). */
+/** Permissions the manifest DECLARES (the role × permission grid of the screen). */
 export function readDefinedPermissions(p: { manifest?: unknown }): PluginDefinedPermission[] {
   const raw = manifestOf(p).definedPermissions;
   if (!Array.isArray(raw)) return [];
@@ -22,7 +22,7 @@ export function readDefinedPermissions(p: { manifest?: unknown }): PluginDefined
     }));
 }
 
-/** Campos chave/valor que o manifesto declara (o formulário de configuração). */
+/** Key/value fields the manifest declares (the configuration form). */
 export function readConfigSchema(p: { manifest?: unknown }): PluginConfigField[] {
   const raw = manifestOf(p).configSchema;
   return Array.isArray(raw) ? (raw as PluginConfigField[]) : [];
@@ -49,9 +49,9 @@ export function serializePlugin(p: any) {
 }
 
 /**
- * O que a tela de Configurações > Plugins desenha por linha. Sem o manifesto
- * bruto nem a chave de armazenamento: a lista não precisa deles, e o manifesto
- * de um plugin com backend traz a URL interna do serviço.
+ * What the Settings > Plugins screen draws per row. Without the raw manifest
+ * or the storage key: the list does not need them, and the manifest
+ * of a plugin with a backend carries the internal URL of the service.
  */
 export function serializePluginDaGestao(p: any) {
   return {

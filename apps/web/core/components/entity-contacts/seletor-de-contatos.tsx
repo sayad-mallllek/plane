@@ -17,16 +17,16 @@ import { ContatoFormModal } from "./contato-form-modal";
 
 type Props = {
   workspaceSlug: string;
-  /** Entidade da visita; sem ela não há de quem escolher. */
+  /** Visit entity; without it there is nobody to choose from. */
   entityId: string | null | undefined;
   value: string[];
   onChange: (contactIds: string[]) => void;
   /**
-   * Pessoas já vinculadas à visita (`contact_records`). Entram na lista mesmo
-   * que a entidade tenha mudado depois, para o nome não sumir da tela.
+   * People already linked to the visit (`contact_records`). They enter the list even
+   * if the entity changed later, so the name does not vanish from the screen.
    */
   contatosConhecidos?: TEntityContact[];
-  /** Texto solto do SAC. Continua na tela: não dá para reconstituir em pessoas. */
+  /** Free text from the service desk. It stays on screen: it cannot be reconstituted into people. */
   textoLegado?: string | null;
   disabled?: boolean;
 };
@@ -38,9 +38,9 @@ function unirPorId(...listas: TEntityContact[][]): TEntityContact[] {
 }
 
 /**
- * Escolhe quem recebeu o técnico. Substitui o antigo campo de texto livre, mas
- * cadastra na hora: quem abre a porta na prefeitura raramente já está no
- * sistema.
+ * Chooses who received the technician. Replaces the old free-text field, but
+ * registers on the spot: whoever opens the door at the city hall is rarely already in the
+ * system.
  */
 export const SeletorDeContatos = observer(function SeletorDeContatos(props: Props) {
   const { workspaceSlug, entityId, value, onChange, contatosConhecidos, textoLegado, disabled = false } = props;
@@ -79,11 +79,11 @@ export const SeletorDeContatos = observer(function SeletorDeContatos(props: Prop
   };
 
   const rotuloBotao = () => {
-    if (!entityId) return "Selecione a entidade primeiro";
-    if (isLoading && disponiveis.length === 0) return "Carregando contatos...";
-    if (selecionados.length === 0) return "Selecionar quem recebeu o técnico";
-    if (selecionados.length === 1) return "1 responsável selecionado";
-    return `${selecionados.length} responsáveis selecionados`;
+    if (!entityId) return "Select the entity first";
+    if (isLoading && disponiveis.length === 0) return "Loading contacts...";
+    if (selecionados.length === 0) return "Select who received the technician";
+    if (selecionados.length === 1) return "1 assignee selected";
+    return `${selecionados.length} assignees selected`;
   };
 
   return (
@@ -98,7 +98,7 @@ export const SeletorDeContatos = observer(function SeletorDeContatos(props: Prop
         className="w-full"
         buttonClassName="w-full bg-surface-2 text-13"
         optionsClassName="w-72"
-        noResultsMessage="Nenhum contato encontrado nesta entidade."
+        noResultsMessage="No contacts found for this entity."
         label={<span className="truncate text-left">{rotuloBotao()}</span>}
         footerOption={
           <button
@@ -108,7 +108,7 @@ export const SeletorDeContatos = observer(function SeletorDeContatos(props: Prop
             className="mx-2 mt-2 flex w-[calc(100%-1rem)] items-center gap-1.5 rounded-sm border-t border-subtle px-1 pt-2 text-11 text-accent-primary hover:bg-layer-transparent-hover disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
-            Cadastrar contato
+            Register contact
           </button>
         }
       />
@@ -126,7 +126,7 @@ export const SeletorDeContatos = observer(function SeletorDeContatos(props: Prop
                 <button
                   type="button"
                   onClick={() => remover(contact.id)}
-                  title={`Remover ${contact.name}`}
+                  title={`Remove ${contact.name}`}
                   className="rounded p-px hover:bg-surface-3"
                 >
                   <X className="h-2.5 w-2.5" />
@@ -139,7 +139,7 @@ export const SeletorDeContatos = observer(function SeletorDeContatos(props: Prop
 
       {textoLegado && (
         <p className="rounded border border-subtle bg-surface-2 px-3 py-2 text-11 text-secondary">
-          <span className="font-medium text-secondary-text">Contatos registrados no sistema antigo: </span>
+          <span className="font-medium text-secondary-text">Contacts recorded in the old system: </span>
           {textoLegado}
         </p>
       )}

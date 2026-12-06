@@ -1,9 +1,9 @@
 /**
- * Ganchos do painel de backups interativo: os filtros (que vivem na URL, para o
- * painel poder ser compartilhado por link), o histórico de uma célula entidade
- * × sistema e o atalho para o plugin de backup, quando o espaço o tem.
+ * Hooks of the interactive backups panel: the filters (which live in the URL, so the
+ * panel can be shared by link), the history of an entity
+ * × system cell and the shortcut to the backup plugin, when the workspace has it.
  *
- * As regras puras ficam em `backups-helpers.ts`; aqui só há React e rede.
+ * The pure rules stay in `backups-helpers.ts`; here there is only React and network.
  */
 import { useCallback, useMemo, useState } from "react";
 import useSWR from "swr";
@@ -15,14 +15,14 @@ import {
   type THistoricoDeBackups,
 } from "./backups-helpers";
 
-/** A mesma janela que a rota aceita. */
+/** The same window the route accepts. */
 const DIAS_MAXIMO = 30;
 
 export type CelulaDoBackup = { entidadeId: string; entidade: string; sistema: number | null };
 
 /**
- * Os filtros e a janela de dias, guardados na URL. `replaceState` em vez de
- * navegação: a TV não pode ganhar histórico de navegador a cada clique.
+ * The filters and the day window, kept in the URL. `replaceState` instead of
+ * navigation: the TV must not gain browser history on every click.
  */
 export function useFiltrosDeBackup(diasDaUrl: number | null) {
   const [busca, setBusca] = useState(() => (typeof window === "undefined" ? "" : window.location.search));
@@ -52,7 +52,7 @@ export function useFiltrosDeBackup(diasDaUrl: number | null) {
   return { filtros, dias, aplicar, trocarDias };
 }
 
-/** O histórico da célula aberta. Só busca quando há célula escolhida. */
+/** The history of the open cell. Only fetches when a cell is chosen. */
 export function useHistoricoDeBackups(workspaceSlug: string, chave: string | null, celula: CelulaDoBackup | null) {
   const { data, error, isLoading } = useSWR<THistoricoDeBackups, ErroDoPainel>(
     celula ? ["PAINEL_TV_HISTORICO", workspaceSlug, celula.entidadeId, celula.sistema ?? "todos"] : null,
@@ -67,7 +67,7 @@ export function useHistoricoDeBackups(workspaceSlug: string, chave: string | nul
   return { historico: data, error, isLoading };
 }
 
-/** O plugin de backup do espaço, quando quem está olhando pode vê-lo. */
+/** The workspace backup plugin, when whoever is looking can see it. */
 export function usePluginDeBackup(logado: boolean) {
   const { data } = useSWR(logado ? "PAINEL_TV_PLUGIN_BACKUP" : null, findPluginDeBackup, {
     revalidateOnFocus: false,

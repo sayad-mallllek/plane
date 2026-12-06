@@ -128,7 +128,7 @@ export const TabNavigationRoot = observer(function TabNavigationRoot(props: TTab
   if (allNavigationItems.length === 0) return null;
   if (!project) return null;
 
-  // Publicar o sistema é configuração dele: a mesma ação que a rota de publicação confere.
+  // Publishing the system is its configuration: the same action the publish route checks.
   const canPublish = canInProject("project.settings", project.id);
 
   return (

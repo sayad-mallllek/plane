@@ -23,7 +23,7 @@ type Props = {
   cycleId: string;
 };
 
-/** Visão geral de um ciclo + chamados atualmente listados. */
+/** Overview of a cycle + the tickets currently listed. */
 export const CyclePrintDocument = observer(function CyclePrintDocument(props: Props) {
   const { cycleId } = props;
   const { getCycleById } = useCycle();
@@ -40,16 +40,16 @@ export const CyclePrintDocument = observer(function CyclePrintDocument(props: Pr
     <>
       <PrintButton documentTitle={title} auditEntity="cycle" auditEntityId={cycleId} />
       <PrintDocument title={title} subtitle={getProjectById(cycle.project_id)?.name}>
-        <PrintSection title="Visão geral">
+        <PrintSection title="Overview">
           <PrintFields
             items={[
-              { label: "Início", value: cycle.start_date ? renderFormattedDate(cycle.start_date) : "—" },
-              { label: "Término", value: cycle.end_date ? renderFormattedDate(cycle.end_date) : "—" },
-              { label: "Responsável", value: getUserDetails(cycle.owned_by_id)?.display_name ?? "—" },
+              { label: "Start", value: cycle.start_date ? renderFormattedDate(cycle.start_date) : "—" },
+              { label: "End", value: cycle.end_date ? renderFormattedDate(cycle.end_date) : "—" },
+              { label: "Owner", value: getUserDetails(cycle.owned_by_id)?.display_name ?? "—" },
               { label: "Total de chamados", value: String(cycle.total_issues ?? 0) },
-              { label: "Concluídos", value: String(cycle.completed_issues ?? 0) },
+              { label: "Completed", value: String(cycle.completed_issues ?? 0) },
               { label: "Em andamento", value: String(cycle.started_issues ?? 0) },
-              { label: "Não iniciados", value: String(cycle.unstarted_issues ?? 0) },
+              { label: "Not started", value: String(cycle.unstarted_issues ?? 0) },
               { label: "Backlog", value: String(cycle.backlog_issues ?? 0) },
               { label: "Cancelados", value: String(cycle.cancelled_issues ?? 0) },
             ]}
@@ -57,7 +57,7 @@ export const CyclePrintDocument = observer(function CyclePrintDocument(props: Pr
         </PrintSection>
 
         {cycle.description && (
-          <PrintSection title="Descrição">
+          <PrintSection title="Description">
             <p>{cycle.description}</p>
           </PrintSection>
         )}

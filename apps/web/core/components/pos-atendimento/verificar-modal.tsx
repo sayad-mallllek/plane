@@ -1,6 +1,6 @@
 /**
- * Verificação da Qualidade: mostra o pós registrado e marca como verificado, com
- * comentário opcional. Sem `posatendimento.verify`, ou já verificado, só mostra.
+ * Quality verification: shows the recorded follow-up and marks it as verified, with
+ * an optional comment. Without `posatendimento.verify`, or if already verified, it only shows.
  */
 import { useState } from "react";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
@@ -27,13 +27,13 @@ export function VerificarPosModal({ workspaceSlug, pos, titulo, canVerify, onClo
     setSaving(true);
     try {
       await posAtendimentoService.verify(workspaceSlug, pos.id, comentario);
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Pós-atendimento verificado." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "After-service follow-up verified." });
       void refreshPosAtendimento();
       onClose();
     } catch (erro) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Não foi possível verificar.",
+        title: "Could not verify.",
         message: (erro as TPosApiError)?.detail,
       });
     } finally {
@@ -45,7 +45,7 @@ export function VerificarPosModal({ workspaceSlug, pos, titulo, canVerify, onClo
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="shadow-xl max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-surface-1 p-6">
         <div className="mb-1 flex items-center gap-2">
-          <h2 className="text-base font-semibold">Pós-atendimento</h2>
+          <h2 className="text-base font-semibold">After-service follow-up</h2>
           <PosSituacaoBadge situacao={pos.situacao} label={pos.situacao_label} />
         </div>
         <p className="mb-4 text-12 text-secondary">{titulo}</p>
@@ -53,7 +53,7 @@ export function VerificarPosModal({ workspaceSlug, pos, titulo, canVerify, onClo
         {isVerificavel && (
           <div className="mt-4">
             <label htmlFor="pos-comentario" className="mb-1 block text-12 font-medium text-secondary">
-              Comentário da verificação (opcional)
+              Verification comment (optional)
             </label>
             <textarea
               id="pos-comentario"
@@ -70,7 +70,7 @@ export function VerificarPosModal({ workspaceSlug, pos, titulo, canVerify, onClo
             onClick={onClose}
             className="rounded px-3 py-1.5 text-13 text-secondary hover:text-primary"
           >
-            Fechar
+            Close
           </button>
           {isVerificavel && (
             <button

@@ -1,5 +1,5 @@
 /**
- * Fila do pós-atendimento. Quem registra ou verifica vê; a API confere de novo.
+ * After-service follow-up queue. Whoever records or verifies sees it; the API checks again.
  */
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
@@ -10,7 +10,7 @@ import { useWorkspace } from "@/hooks/store/use-workspace";
 function PosAtendimentoPage() {
   const { workspaceSlug } = useParams();
   const { currentWorkspace } = useWorkspace();
-  const titulo = currentWorkspace?.name ? `${currentWorkspace.name} - Pós-atendimento` : "Pós-atendimento";
+  const titulo = currentWorkspace?.name ? `${currentWorkspace.name} - After-service follow-up` : "After-service follow-up";
 
   return (
     <>

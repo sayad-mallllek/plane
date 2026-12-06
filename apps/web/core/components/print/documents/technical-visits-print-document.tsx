@@ -18,7 +18,7 @@ import { PrintDocument } from "../print-document";
 import { PrintHtml } from "../print-html";
 import { PrintFields, PrintSection } from "../print-section";
 
-/** Mantido pelo nome antigo: é o mesmo contrato da API. */
+/** Kept under the old name: it is the same API contract. */
 export type TTechnicalVisitRecord = TTechnicalVisit;
 
 const CELL = "border border-neutral-300 px-2 py-1 align-top";
@@ -26,10 +26,10 @@ const CELL = "border border-neutral-300 px-2 py-1 align-top";
 const formatDateTime = (value?: string | null) => (value ? new Date(value).toLocaleString("pt-BR") : "—");
 const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString("pt-BR") : "—");
 
-const buildTitulo = (visit: Pick<TTechnicalVisit, "visit_number">, prefixo = "Visita técnica") =>
-  `${prefixo} ${visit.visit_number ? `nº ${visit.visit_number}` : ""}`.trim();
+const buildTitulo = (visit: Pick<TTechnicalVisit, "visit_number">, prefixo = "Technical visit") =>
+  `${prefixo} ${visit.visit_number ? `no. ${visit.visit_number}` : ""}`.trim();
 
-/** Nomes dos responsáveis cadastrados. O texto do SAC é impresso à parte. */
+/** Names of the registered contacts. The service desk text is printed separately. */
 const contactNames = (visit: TTechnicalVisit) =>
   (visit.contact_records ?? []).map((contact) => contact.name).join(", ");
 
@@ -47,31 +47,31 @@ type ListProps = {
   statusLabel?: string;
 };
 
-/** Documento de impressão da listagem de visitas técnicas. */
+/** Print document for the technical visits list. */
 export const TechnicalVisitsPrintDocument = function TechnicalVisitsPrintDocument(props: ListProps) {
   const { visits, subtitle, statusLabel } = props;
 
   return (
     <PrintDocument
-      title="Visitas técnicas"
+      title="Technical visits"
       subtitle={subtitle}
       meta={[
-        { label: "Situação", value: statusLabel },
-        { label: "Total", value: `${visits.length} visita(s)` },
+        { label: "Status", value: statusLabel },
+        { label: "Total", value: `${visits.length} visit(s)` },
       ]}
     >
       {visits.length === 0 ? (
-        <p className="text-xs py-4">Nenhuma visita técnica encontrada.</p>
+        <p className="text-xs py-4">No technical visits found.</p>
       ) : (
         <table className="w-full border-collapse text-[10px]">
           <thead>
             <tr className="bg-neutral-100 text-left">
-              <th className={CELL}>Nº</th>
-              <th className={CELL}>Entidade</th>
-              <th className={CELL}>Cidade</th>
-              <th className={CELL}>Técnico</th>
-              <th className={CELL}>Agendada para</th>
-              <th className={CELL}>Situação</th>
+              <th className={CELL}>No.</th>
+              <th className={CELL}>Entity</th>
+              <th className={CELL}>City</th>
+              <th className={CELL}>Technician</th>
+              <th className={CELL}>Scheduled for</th>
+              <th className={CELL}>Status</th>
             </tr>
           </thead>
           <tbody>
@@ -97,7 +97,7 @@ export const TechnicalVisitsPrintDocument = function TechnicalVisitsPrintDocumen
 
 type DetailProps = {
   visit: TTechnicalVisit;
-  /** A página monta os dois documentos da visita e imprime só o escolhido. */
+  /** The page mounts both visit documents and prints only the chosen one. */
   skip?: boolean;
 };
 
@@ -114,14 +114,14 @@ function SignatureLines({ labels }: { labels: string[] }) {
   );
 }
 
-/** Anexos de imagem da visita, no corpo do relatório. */
+/** Image attachments of the visit, in the report body. */
 function FotosDaVisita({ visit }: { visit: TTechnicalVisit }) {
   const { workspaceSlug } = useParams();
   const fotos = findFotosDaVisita(visit.attachments);
   if (!fotos.length) return null;
 
   return (
-    <PrintSection title="Fotos">
+    <PrintSection title="Photos">
       <div className="grid grid-cols-2 gap-3">
         {fotos.map((foto) => (
           <figure key={foto.id} className="print-avoid-break m-0">
@@ -138,7 +138,7 @@ function FotosDaVisita({ visit }: { visit: TTechnicalVisit }) {
   );
 }
 
-/** Relatório de viagem da visita, com campo de assinatura (o que volta assinado e conclui a visita). */
+/** Visit trip report, with a signature field (what comes back signed and completes the visit). */
 export const TechnicalVisitPrintDocument = function TechnicalVisitPrintDocument(props: DetailProps) {
   const { visit, skip } = props;
 
@@ -146,46 +146,46 @@ export const TechnicalVisitPrintDocument = function TechnicalVisitPrintDocument(
     <PrintDocument
       title={buildTitulo(visit)}
       subtitle={visit.entity?.name}
-      meta={[{ label: "Situação", value: visit.status_label }]}
+      meta={[{ label: "Status", value: visit.status_label }]}
       skip={skip}
     >
-      <PrintSection title="Relatório de viagem">
+      <PrintSection title="Trip report">
         <PrintFields
           items={[
-            { label: "Entidade", value: visit.entity?.name ?? "—" },
-            { label: "Município", value: visit.city ?? "—" },
-            { label: "Técnico(s)", value: buildTechnicianNames(visit) || "—" },
-            { label: "Sistema(s)", value: joinNames(visit.projects) || "—" },
-            { label: "Funcionalidades", value: joinNames(visit.modules) || "—" },
-            { label: "Período", value: visit.period ?? "—" },
-            { label: "Agendada para", value: formatDateTime(visit.scheduled_date) },
-            { label: "Chegada", value: formatDateTime(visit.started_at) },
-            { label: "Partida", value: formatDateTime(visit.finished_at) },
-            { label: "Motivos", value: buildMotivos(visit) || "—" },
-            { label: "Responsáveis", value: contactNames(visit) || "—" },
-            ...(visit.contacts ? [{ label: "Contatos (sistema antigo)", value: visit.contacts }] : []),
+            { label: "Entity", value: visit.entity?.name ?? "—" },
+            { label: "City", value: visit.city ?? "—" },
+            { label: "Technician(s)", value: buildTechnicianNames(visit) || "—" },
+            { label: "System(s)", value: joinNames(visit.projects) || "—" },
+            { label: "Features", value: joinNames(visit.modules) || "—" },
+            { label: "Period", value: visit.period ?? "—" },
+            { label: "Scheduled for", value: formatDateTime(visit.scheduled_date) },
+            { label: "Arrival", value: formatDateTime(visit.started_at) },
+            { label: "Departure", value: formatDateTime(visit.finished_at) },
+            { label: "Reasons", value: buildMotivos(visit) || "—" },
+            { label: "Contacts", value: contactNames(visit) || "—" },
+            ...(visit.contacts ? [{ label: "Contacts (old system)", value: visit.contacts }] : []),
           ]}
         />
       </PrintSection>
 
-      <PrintSection title="Resumo (situação da entidade antes da visita)">
-        <PrintHtml html={visit.summary} fallback="Sem resumo." />
+      <PrintSection title="Summary (entity status before the visit)">
+        <PrintHtml html={visit.summary} fallback="No summary." />
       </PrintSection>
 
-      <PrintSection title="Conclusão (situação da entidade depois da visita)">
-        <PrintHtml html={visit.conclusion} fallback="Sem conclusão." />
+      <PrintSection title="Conclusion (entity status after the visit)">
+        <PrintHtml html={visit.conclusion} fallback="No conclusion." />
       </PrintSection>
 
       <FotosDaVisita visit={visit} />
 
-      <PrintSection title="Chamados vinculados">
+      <PrintSection title="Linked tickets">
         {visit.issues?.length ? (
           <table className="w-full border-collapse text-[10px]">
             <thead>
               <tr className="bg-neutral-100 text-left">
-                <th className={CELL}>Chamado</th>
-                <th className={CELL}>Título</th>
-                <th className={CELL}>Etapa</th>
+                <th className={CELL}>Ticket</th>
+                <th className={CELL}>Title</th>
+                <th className={CELL}>Stage</th>
               </tr>
             </thead>
             <tbody>
@@ -199,23 +199,23 @@ export const TechnicalVisitPrintDocument = function TechnicalVisitPrintDocument(
             </tbody>
           </table>
         ) : (
-          <p>Nenhum chamado vinculado.</p>
+          <p>No linked tickets.</p>
         )}
       </PrintSection>
 
-      <SignatureLines labels={["Técnico de suporte", "Responsável do setor"]} />
+      <SignatureLines labels={["Support technician", "Department head"]} />
     </PrintDocument>
   );
 };
 
-/** Lista de presença do treinamento: uma folha por sistema da visita. */
+/** Training attendance sheet: one sheet per system of the visit. */
 export const TechnicalVisitTrainingPrintDocument = function TechnicalVisitTrainingPrintDocument(props: DetailProps) {
   const { visit, skip } = props;
   const folhas = buildTrainingSheets(visit);
 
   return (
     <PrintDocument
-      title={buildTitulo(visit, "Lista de presença do treinamento")}
+      title={buildTitulo(visit, "Training attendance sheet")}
       subtitle={visit.entity?.name}
       skip={skip}
     >
@@ -223,26 +223,26 @@ export const TechnicalVisitTrainingPrintDocument = function TechnicalVisitTraini
         <section key={folha.sistema ?? "sem-sistema"} className={indice > 0 ? "print-break-before pt-2" : "pt-2"}>
           <PrintFields
             items={[
-              { label: "Entidade", value: visit.entity?.name ?? "—" },
-              { label: "Município", value: visit.city ?? "—" },
-              { label: "Data", value: formatDate(visit.started_at ?? visit.scheduled_date) },
-              { label: "Sistema", value: folha.sistema ?? "Todos os sistemas utilizados" },
-              { label: "Técnico(s)", value: buildTechnicianNames(visit) || "—" },
-              { label: "Funcionalidades", value: folha.funcionalidades.join(", ") || "—" },
+              { label: "Entity", value: visit.entity?.name ?? "—" },
+              { label: "City", value: visit.city ?? "—" },
+              { label: "Date", value: formatDate(visit.started_at ?? visit.scheduled_date) },
+              { label: "System", value: folha.sistema ?? "All systems used" },
+              { label: "Technician(s)", value: buildTechnicianNames(visit) || "—" },
+              { label: "Features", value: folha.funcionalidades.join(", ") || "—" },
             ]}
           />
           <p className="mt-3 text-[11px] leading-snug">
-            Declaramos que recebemos o treinamento do sistema {folha.sistema ?? "indicado acima"} em suas
-            funcionalidades de cadastros, lançamentos, consultas e relatórios, e que estamos aptos a utilizá-lo nas
-            tarefas do setor.
+            We declare that we received training on the system {folha.sistema ?? "indicated above"} in its
+            features for records, entries, queries and reports, and that we are able to use it in the
+            tasks of the department.
           </p>
           <table className="mt-3 w-full border-collapse text-[11px]">
             <thead>
               <tr className="bg-neutral-100 text-left">
-                <th className={`${CELL} w-8`}>Nº</th>
-                <th className={CELL}>Nome</th>
-                <th className={`${CELL} w-40`}>Cargo ou setor</th>
-                <th className={`${CELL} w-56`}>Assinatura</th>
+                <th className={`${CELL} w-8`}>No.</th>
+                <th className={CELL}>Name</th>
+                <th className={`${CELL} w-40`}>Position or department</th>
+                <th className={`${CELL} w-56`}>Signature</th>
               </tr>
             </thead>
             <tbody>
@@ -256,7 +256,7 @@ export const TechnicalVisitTrainingPrintDocument = function TechnicalVisitTraini
               ))}
             </tbody>
           </table>
-          <SignatureLines labels={["Técnico de suporte", "Responsável do setor"]} />
+          <SignatureLines labels={["Support technician", "Department head"]} />
         </section>
       ))}
     </PrintDocument>

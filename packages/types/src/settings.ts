@@ -11,7 +11,7 @@ export type TWorkspaceSettingsItem = {
   key: TWorkspaceSettingsTabs;
   i18n_label: string;
   href: string;
-  /** Ação da matriz que a tela exige (lista = qualquer uma libera). Sem ação, todo membro do espaço. */
+  /** Matrix action the screen requires (list = any one grants access). No action: every member of the workspace. */
   action?: string | readonly string[];
   highlight: (pathname: string, baseUrl: string) => boolean;
 };
@@ -33,7 +33,7 @@ export type TProjectSettingsItem = {
   key: TProjectSettingsTabs;
   i18n_label: string;
   href: string;
-  /** Ação da matriz que a tela exige (lista = qualquer uma libera). Sem ação, todo membro do sistema. */
+  /** Matrix action the screen requires (list = any one grants access). No action: every member of the system. */
   action?: string | readonly string[];
   highlight: (pathname: string, baseUrl: string) => boolean;
 };

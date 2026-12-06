@@ -11,15 +11,15 @@ import type { TMuralRecado } from "@/services/mural.service";
 
 type Props = { recado: TMuralRecado; onOpen: (recado: TMuralRecado) => void };
 
-/** Selos do recado, na ordem em que aparecem. */
+/** Message badges, in the order they appear. */
 const SELOS: { isVisivel: (r: TMuralRecado) => boolean; rotulo: string; className: string }[] = [
-  { isVisivel: (r) => !r.is_read, rotulo: "Novo", className: "bg-accent-primary/15 text-accent-primary" },
-  { isVisivel: (r) => r.is_required, rotulo: "Obrigatório", className: "bg-orange-500/15 text-orange-600" },
-  { isVisivel: (r) => r.is_expired, rotulo: "Vencido", className: "bg-layer-1 text-tertiary" },
-  { isVisivel: (r) => !r.is_active, rotulo: "Inativo", className: "bg-red-500/15 text-red-600" },
+  { isVisivel: (r) => !r.is_read, rotulo: "New", className: "bg-accent-primary/15 text-accent-primary" },
+  { isVisivel: (r) => r.is_required, rotulo: "Mandatory", className: "bg-orange-500/15 text-orange-600" },
+  { isVisivel: (r) => r.is_expired, rotulo: "Expired", className: "bg-layer-1 text-tertiary" },
+  { isVisivel: (r) => !r.is_active, rotulo: "Inactive", className: "bg-red-500/15 text-red-600" },
 ];
 
-/** Linha de recado da home e do histórico. Não lido fica em destaque. */
+/** Message row on the home and in the history. Unread is highlighted. */
 export function MuralRecadoCard({ recado, onOpen }: Props) {
   return (
     <button

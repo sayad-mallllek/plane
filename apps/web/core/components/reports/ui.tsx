@@ -1,6 +1,6 @@
 /**
- * Componentes de UI reutilizáveis pelos relatórios: KPIs, listas-barra, tabelas
- * e títulos de seção. Estilo alinhado ao restante do app (tokens surface e subtle).
+ * Reusable UI components for the reports: KPIs, bar lists, tables
+ * and section titles. Style aligned with the rest of the app (surface and subtle tokens).
  */
 import type { ReactNode } from "react";
 import { cn } from "@plane/utils";
@@ -50,7 +50,7 @@ export function SectionTitle({ children, hint }: { children: ReactNode; hint?: s
   );
 }
 
-// ── Bar list (distribuição horizontal) ──────────────────────────────────────────
+// ── Bar list (horizontal distribution) ──────────────────────────────────────────
 export type BarItem = { label: string; value: number; color?: string; sub?: string };
 
 export function BarList({ items, unit }: { items: BarItem[]; unit?: string }) {
@@ -143,10 +143,10 @@ export function ReportTable<T extends Record<string, any>>({
 }
 
 export function EmptyHint({ label }: { label?: string }) {
-  return <p className="rounded-lg border border-dashed border-subtle px-4 py-6 text-center text-12 text-tertiary">{label ?? "Sem dados para o período/filtros selecionados."}</p>;
+  return <p className="rounded-lg border border-dashed border-subtle px-4 py-6 text-center text-12 text-tertiary">{label ?? "No data for the selected period/filters."}</p>;
 }
 
-// ── Palette helper para barras de distribuição ───────────────────────────────
+// ── Palette helper for distribution bars ───────────────────────────────
 export const PRIORITY_COLORS: Record<string, string> = {
   urgent: "#ef4444",
   high: "#f97316",

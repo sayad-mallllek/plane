@@ -27,31 +27,31 @@ const svc = new CustomWebhookService();
 // ── Default JS template ──────────────────────────────────────────────────────
 
 const DEFAULT_JS = `/**
- * Integração customizada — função principal
- * Variáveis disponíveis: body, headers, sourceIp
- * Funções disponíveis:
+ * Custom integration — main function
+ * Available variables: body, headers, sourceIp
+ * Available functions:
  *   executePrismaAction({ table, operation, data?, options? })
- *   makeLog()  — registra este webhook no log de auditoria (obrigatório no final)
- *   importModule('node:crypto')  — importa módulos built-in do Node.js
+ *   makeLog()  — logs this webhook in the audit log (required at the end)
+ *   importModule('node:crypto')  — imports built-in Node.js modules
  *
- * Operações: 'retrieve' | 'insert' | 'update' | 'delete'
+ * Operations: 'retrieve' | 'insert' | 'update' | 'delete'
  */
 async function action() {
-  // Exemplo: extrair número do chamado do corpo do webhook
+  // Example: extract the ticket number from the webhook body
   const chamadoNumero = body?.chamado_numero ?? body?.numero;
   if (!chamadoNumero) {
     await makeLog();
     return;
   }
 
-  // Validar formato (ex: 1234-2026)
+  // Validate format (e.g. 1234-2026)
   const match = String(chamadoNumero).match(/^(\\d+)-(\\d{4})$/);
   if (!match) {
     await makeLog();
     return;
   }
 
-  // Buscar work item pelo número legado
+  // Look up the work item by its legacy number
   const issues = await executePrismaAction({
     table: 'issue',
     operation: 'retrieve',
@@ -68,15 +68,15 @@ async function action() {
 
   const issue = issues[0];
 
-  // Atualizar algum campo no work item
+  // Update a field on the work item
   // await executePrismaAction({
   //   table: 'issue',
   //   operation: 'update',
-  //   data: { /* campos a atualizar */ },
+  //   data: { /* fields to update */ },
   //   options: { id: issue.id },
   // });
 
-  // Sempre chamar makeLog no final
+  // Always call makeLog at the end
   await makeLog();
 }
 `;
@@ -98,37 +98,37 @@ function WebhookFormModal({ initial, onSave, onClose }: { initial?: any; onSave:
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div className="flex h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-surface-1 shadow-2xl">
         <div className="flex items-center justify-between border-b border-subtle px-5 py-4">
-          <h2 className="text-15 font-semibold">{initial ? "Editar Integração" : "Nova Integração Customizada"}</h2>
+          <h2 className="text-15 font-semibold">{initial ? "Edit Integration" : "New Custom Integration"}</h2>
           <button onClick={onClose} className="text-tertiary hover:text-primary">✕</button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
           <div className="flex gap-4 border-b border-subtle px-5 py-3">
             <div className="flex-1">
-              <label className="mb-1 block text-12 font-medium text-secondary">Nome *</label>
+              <label className="mb-1 block text-12 font-medium text-secondary">Name *</label>
               <input required value={form.name} onChange={e => setForm((f: any) => ({...f, name: e.target.value}))}
                 className="w-full rounded-lg border border-subtle bg-surface-2 px-3 py-1.5 text-13 outline-none focus:border-accent-primary"
-                placeholder="Ex: Integração com ERP" />
+                placeholder="E.g. ERP integration" />
             </div>
             <div className="flex-1">
-              <label className="mb-1 block text-12 font-medium text-secondary">Descrição</label>
+              <label className="mb-1 block text-12 font-medium text-secondary">Description</label>
               <input value={form.description} onChange={e => setForm((f: any) => ({...f, description: e.target.value}))}
                 className="w-full rounded-lg border border-subtle bg-surface-2 px-3 py-1.5 text-13 outline-none focus:border-accent-primary"
-                placeholder="Descreva o propósito desta integração" />
+                placeholder="Describe the purpose of this integration" />
             </div>
             <div className="flex items-end pb-1">
               <label className="flex cursor-pointer items-center gap-2 text-13">
                 <input type="checkbox" checked={form.is_active} onChange={e => setForm((f: any) => ({...f, is_active: e.target.checked}))} />
-                Ativo
+                Active
               </label>
             </div>
           </div>
 
           <div className="flex flex-1 flex-col overflow-hidden px-5 py-3">
             <div className="mb-1 flex items-center justify-between">
-              <label className="text-12 font-medium text-secondary">Código JavaScript *</label>
+              <label className="text-12 font-medium text-secondary">JavaScript code *</label>
               <a href="/settings/integrations-custom/docs" target="_blank" className="flex items-center gap-1 text-11 text-accent-primary hover:underline">
-                <ExternalLink className="h-3 w-3" /> Ver guia de integração
+                <ExternalLink className="h-3 w-3" /> View integration guide
               </a>
             </div>
             <textarea
@@ -139,14 +139,14 @@ function WebhookFormModal({ initial, onSave, onClose }: { initial?: any; onSave:
               spellCheck={false}
             />
             <p className="mt-1 text-11 text-tertiary">
-              A função <code>async function action()</code> é obrigatória e deve chamar <code>await makeLog()</code> no final.
+              The <code>async function action()</code> function is required and must call <code>await makeLog()</code> at the end.
             </p>
           </div>
 
           <div className="flex justify-end gap-2 border-t border-subtle px-5 py-3">
-            <button type="button" onClick={onClose} className="rounded px-3 py-1.5 text-13 text-secondary hover:text-primary">Cancelar</button>
+            <button type="button" onClick={onClose} className="rounded px-3 py-1.5 text-13 text-secondary hover:text-primary">Cancel</button>
             <button type="submit" disabled={saving} className="rounded bg-accent-primary px-4 py-1.5 text-13 font-medium text-white disabled:opacity-50">
-              {saving ? "Salvando..." : "Salvar"}
+              {saving ? "Saving..." : "Save"}
             </button>
           </div>
         </form>
@@ -162,11 +162,11 @@ function LogsModal({ logs, onClose }: { logs: any[]; onClose: () => void }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div className="flex h-[70vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-surface-1 shadow-2xl">
         <div className="flex items-center justify-between border-b border-subtle px-5 py-4">
-          <h2 className="text-15 font-semibold">Log de Execuções</h2>
+          <h2 className="text-15 font-semibold">Execution Log</h2>
           <button onClick={onClose} className="text-tertiary hover:text-primary">✕</button>
         </div>
         <div className="flex-1 overflow-y-auto p-5 space-y-2">
-          {logs.length === 0 && <p className="text-center text-13 text-secondary py-8">Nenhuma execução registrada.</p>}
+          {logs.length === 0 && <p className="text-center text-13 text-secondary py-8">No executions recorded.</p>}
           {logs.map((l) => (
             <div key={l.id} className={cn("rounded-lg border p-3", l.status === "success" ? "border-green-200 bg-green-50" : "border-red-200 bg-red-50")}>
               <div className="flex items-center justify-between">
@@ -174,7 +174,7 @@ function LogsModal({ logs, onClose }: { logs: any[]; onClose: () => void }) {
                 <div className="flex items-center gap-3 text-11 text-tertiary">
                   {l.execution_ms != null && <span>{l.execution_ms}ms</span>}
                   <span>{l.source_ip}</span>
-                  <span>{new Date(l.created_at).toLocaleString("pt-BR")}</span>
+                  <span>{new Date(l.created_at).toLocaleString("en-US")}</span>
                 </div>
               </div>
               {l.error && <p className="mt-1 text-12 text-red-700">{l.error}</p>}
@@ -208,14 +208,14 @@ function CustomIntegrationsPage() {
       }
       load();
       setModal(null);
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Integração salva com sucesso." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Integration saved successfully." });
     } catch (e: any) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: e?.detail ?? "Não foi possível salvar." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: e?.detail ?? "Could not save." });
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Remover esta integração?")) return;
+    if (!confirm("Remove this integration?")) return;
     await svc.remove(slug, id);
     setHooks(h => h.filter(x => x.id !== id));
   };
@@ -228,33 +228,33 @@ function CustomIntegrationsPage() {
   const copyReceiveUrl = (hook: any) => {
     const url = `${window.location.origin}/api/v1/webhooks/receive/${slug}/${hook.id}/`;
     navigator.clipboard.writeText(url);
-    setToast({ type: TOAST_TYPE.INFO, title: "Copiado", message: "URL copiada para a área de transferência." });
+    setToast({ type: TOAST_TYPE.INFO, title: "Copied", message: "URL copied to the clipboard." });
   };
 
   return (
     <div className="flex h-full w-full flex-col overflow-y-auto">
-      <PageHead title="Integrações Customizadas" />
+      <PageHead title="Custom Integrations" />
       <div className="mx-auto w-full max-w-3xl px-6 py-8">
         <div className="mb-6 flex items-start justify-between">
           <div>
-            <h1 className="text-xl font-semibold">Integrações Customizadas</h1>
+            <h1 className="text-xl font-semibold">Custom Integrations</h1>
             <p className="mt-1 text-13 text-secondary">
-              Crie webhooks com lógica JavaScript personalizada. Quando um sistema externo chamar a URL da integração,
-              seu código JS será executado podendo ler/escrever no banco de dados.
+              Create webhooks with custom JavaScript logic. When an external system calls the integration URL,
+              your JS code runs and can read/write the database.
             </p>
           </div>
           <button onClick={() => setModal({ type: "form" })}
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-2 text-13 font-medium text-white hover:bg-accent-primary/90">
-            <Plus className="h-4 w-4" /> Nova Integração
+            <Plus className="h-4 w-4" /> New Integration
           </button>
         </div>
 
         {loading && <div className="space-y-3">{[1,2].map(i => <div key={i} className="h-20 animate-pulse rounded-xl border border-subtle bg-surface-2" />)}</div>}
         {!loading && hooks.length === 0 && (
           <div className="rounded-xl border-2 border-dashed border-subtle py-16 text-center">
-            <p className="text-13 text-secondary">Nenhuma integração customizada criada.</p>
+            <p className="text-13 text-secondary">No custom integrations created.</p>
             <button onClick={() => setModal({ type: "form" })} className="mt-3 text-13 text-accent-primary hover:underline">
-              Criar primeira integração
+              Create first integration
             </button>
           </div>
         )}
@@ -266,7 +266,7 @@ function CustomIntegrationsPage() {
                   <div className="flex items-center gap-2">
                     <span className="text-14 font-semibold">{hook.name}</span>
                     <span className={cn("rounded-full px-2 py-0.5 text-11 font-medium", hook.is_active ? "bg-green-100 text-green-700" : "bg-surface-2 text-tertiary")}>
-                      {hook.is_active ? "Ativo" : "Inativo"}
+                      {hook.is_active ? "Active" : "Inactive"}
                     </span>
                   </div>
                   {hook.description && <p className="mt-0.5 text-13 text-secondary">{hook.description}</p>}

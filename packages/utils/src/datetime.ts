@@ -14,30 +14,29 @@ import {
   parseISO,
   setDefaultOptions,
 } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { enUS } from "date-fns/locale";
 import { isNumber } from "lodash-es";
 
 /**
- * O produto é pt-BR. Sem isto o date-fns usa o inglês embutido e a interface
- * mostrava "May 08, 2008" e "about 18 years ago" no meio de telas traduzidas.
- * `setDefaultOptions` vale para TODO o date-fns do bundle, inclusive as chamadas
- * feitas fora deste arquivo — por isso mora aqui, no módulo que todos importam.
+ * The product is English. Setting the locale explicitly keeps date formatting
+ * consistent across the app. `setDefaultOptions` applies to ALL date-fns usage in the bundle,
+ * including calls made outside this file — that is why it lives here, in the module everyone imports.
  */
-setDefaultOptions({ locale: ptBR });
+setDefaultOptions({ locale: enUS });
 
-/** Ordem brasileira: dia, mês abreviado, ano. */
+/** Day, abbreviated month, year. */
 const FORMATO_DATA = "dd MMM yyyy";
-/** Mesma ordem, sem o ano (usado em intervalos dentro do mesmo ano). */
+/** Same order, without the year (used in ranges within the same year). */
 const FORMATO_DATA_SEM_ANO = "dd MMM";
 
 // Format Date Helpers
 /**
- * @returns {string | undefined} data formatada no token pedido ou no padrão pt-BR (dd MMM yyyy)
+ * @returns {string | undefined} date formatted with the requested token or the default (dd MMM yyyy)
  * @description Returns date in the formatted format
  * @param {Date | string} date
- * @param {string} formatToken (opcional) // padrão dd MMM yyyy
+ * @param {string} formatToken (optional) // default dd MMM yyyy
  * @example renderFormattedDate("2024-01-01", "dd/MM/yyyy") // 01/01/2024
- * @example renderFormattedDate("2024-01-01") // 01 jan 2024
+ * @example renderFormattedDate("2024-01-01") // 01 Jan 2024
  */
 export const renderFormattedDate = (
   date: string | Date | undefined | null,
@@ -51,10 +50,10 @@ export const renderFormattedDate = (
   if (!isValid(parsedDate)) return; // Return null for invalid dates
   let formattedDate;
   try {
-    // Formata no token pedido
+    // Format with the requested token
     formattedDate = format(parsedDate, formatToken);
   } catch (_e) {
-    // Token inválido: cai no padrão
+    // Invalid token: fall back to the default
     formattedDate = format(parsedDate, FORMATO_DATA);
   }
   return formattedDate;
@@ -63,7 +62,7 @@ export const renderFormattedDate = (
 /**
  * @returns {string} data sem o ano (dd MMM)
  * @param {string | Date} date
- * @example renderFormattedDateWithoutYear("2024-01-01") // 01 jan
+ * @example renderFormattedDateWithoutYear("2024-01-01") // 01 Jan
  */
 export const renderFormattedDateWithoutYear = (date: string | Date): string => {
   // Parse the date to check if it is valid
@@ -321,37 +320,37 @@ export const getDate = (date: string | Date | undefined | null): Date | undefine
 };
 
 /**
- * Um prazo chega do backend de duas formas: data pura ("2026-09-30") ou instante
- * ISO em UTC ("2026-09-30T17:00:00Z"). Só a segunda carrega hora.
+ * A due date arrives from the backend in two forms: a plain date ("2026-09-30") or an ISO
+ * instant in UTC ("2026-09-30T17:00:00Z"). Only the second carries a time.
  */
 const PADRAO_COM_HORA = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
 
 /**
- * Horários que o produto lê como "no dia", não como horário marcado. Um prazo
- * às 23:59 ou à meia-noite é o jeito antigo de dizer "até o fim daquele dia";
- * mostrar "30 set 2026 · 23:59" em cada cartão só polui a tela.
+ * Times the product reads as "on the day", not as a scheduled time. A due date
+ * at 23:59 or at midnight is the old way of saying "until the end of that day";
+ * showing "30 Sep 2026 · 23:59" on every card only clutters the screen.
  */
 const HORAS_SEM_SIGNIFICADO = new Set(["00:00", "23:59"]);
 
 /**
- * Irmão do {@link getDate} que PRESERVA a hora.
+ * Sibling of {@link getDate} that PRESERVES the time.
  *
- * `getDate` corta a string em 10 caracteres de propósito: campos só-data não
- * podem sofrer deslocamento de fuso. Para campos que têm hora de verdade isso
- * joga fora justamente a informação que interessa, então aqui o instante ISO é
- * lido inteiro — o browser converte de UTC para o fuso local, que é o mesmo
- * fuso em que todo o resto do app formata datas.
+ * `getDate` cuts the string to 10 characters on purpose: date-only fields
+ * must not suffer a time zone shift. For fields that have a real time that
+ * throws away exactly the information that matters, so here the ISO instant is
+ * read in full — the browser converts from UTC to the local time zone, which is the same
+ * time zone the rest of the app uses to format dates.
  *
- * @example getDateTime("2026-09-30") // 30/09/2026 00:00 local
- * @example getDateTime("2026-09-30T17:00:00Z") // 30/09/2026 14:00 em UTC-3
+ * @example getDateTime("2026-09-30") // 09/30/2026 00:00 local
+ * @example getDateTime("2026-09-30T17:00:00Z") // 09/30/2026 14:00 in UTC-3
  */
 export const getDateTime = (date: string | Date | undefined | null): Date | undefined => {
   try {
     if (!date || date === "") return undefined;
-    // Date já é um instante; só string precisa de interpretação.
+    // A Date is already an instant; only a string needs interpretation.
     if (typeof date !== "string") return getDate(date);
 
-    // Sem parte de hora o comportamento antigo continua valendo (meia-noite local).
+    // Without a time part the old behavior still applies (local midnight).
     if (!PADRAO_COM_HORA.test(date)) return getDate(date);
 
     const parsedDate = parseISO(date);
@@ -362,10 +361,10 @@ export const getDateTime = (date: string | Date | undefined | null): Date | unde
 };
 
 /**
- * @description informa se a hora do valor merece aparecer na interface
- * @example hasSignificantTime("2026-09-30") // false — não tem hora
- * @example hasSignificantTime("2026-09-30T02:59:00Z") // false — 23:59 em UTC-3
- * @example hasSignificantTime("2026-09-30T17:00:00Z") // true — 14:00 em UTC-3
+ * @description tells whether the time of the value deserves to appear in the UI
+ * @example hasSignificantTime("2026-09-30") // false — has no time
+ * @example hasSignificantTime("2026-09-30T02:59:00Z") // false — 23:59 in UTC-3
+ * @example hasSignificantTime("2026-09-30T17:00:00Z") // true — 14:00 in UTC-3
  */
 export const hasSignificantTime = (date: string | Date | undefined | null): boolean => {
   const parsedDate = getDateTime(date);
@@ -374,20 +373,20 @@ export const hasSignificantTime = (date: string | Date | undefined | null): bool
 };
 
 /**
- * A convenção do produto para dizer "este dia, nesta hora": `data · hora`.
- * Mora num único lugar para que o rótulo de uma data solta e o de um intervalo
- * terminem do mesmo jeito — quem já leu "30 set 2026 · 14:00" num cartão não
- * precisa aprender outra notação no cartão do lado.
+ * The product convention for saying "this day, at this time": `date · time`.
+ * It lives in a single place so that the label of a loose date and that of a range
+ * end the same way — whoever has read "30 Sep 2026 · 14:00" on a card does not
+ * need to learn another notation on the next card.
  *
- * Hora burocrática (ver {@link hasSignificantTime}) devolve o rótulo intacto.
+ * A bureaucratic time (see {@link hasSignificantTime}) returns the label untouched.
  */
 const withSignificantTime = (label: string, date: Date): string =>
   hasSignificantTime(date) ? `${label} · ${format(date, "HH:mm")}` : label;
 
 /**
- * @description formata a data e acrescenta a hora só quando ela for significativa
- * @example renderFormattedDateTime("2026-09-30") // 30 set 2026
- * @example renderFormattedDateTime("2026-09-30T17:00:00Z") // 30 set 2026 · 14:00 (UTC-3)
+ * @description formats the date and adds the time only when it is significant
+ * @example renderFormattedDateTime("2026-09-30") // 30 Sep 2026
+ * @example renderFormattedDateTime("2026-09-30T17:00:00Z") // 30 Sep 2026 · 14:00 (UTC-3)
  */
 export const renderFormattedDateTime = (
   date: string | Date | undefined | null,
@@ -407,11 +406,11 @@ export const renderFormattedDateTime = (
 };
 
 /**
- * @description serializa um prazo para o payload preservando a hora escolhida
+ * @description serializes a due date for the payload, preserving the chosen time
  *
- * Sem hora marcada continua saindo "yyyy-MM-dd", o contrato que o resto do
- * sistema (gantt, layout de calendário, filtros) já entende. Com hora sai o
- * instante ISO em UTC, que é o que o backend espera.
+ * Without a scheduled time it still comes out as "yyyy-MM-dd", the contract the rest of the
+ * system (gantt, calendar layout, filters) already understands. With a time it comes out as the
+ * ISO instant in UTC, which is what the backend expects.
  *
  * @example renderFormattedPayloadDateTime(new Date(2026, 8, 30)) // "2026-09-30"
  * @example renderFormattedPayloadDateTime(new Date(2026, 8, 30, 14)) // "2026-09-30T17:00:00.000Z" (UTC-3)
@@ -609,11 +608,11 @@ export const checkDateCriteria = (dateToCheck: Date | null, filterDate: Date, ty
 };
 
 /**
- * Só os dias do intervalo, encurtando o que se repete entre início e fim.
- * - Data única:                 "24 jan 2025"
- * - Mesmo mês e ano:            "24 - 28 jan 2025"
- * - Mesmo ano, meses distintos: "24 jan - 06 fev 2025"
- * - Anos distintos:             "28 dez 2024 - 04 jan 2025"
+ * Only the days of the range, shortening what repeats between start and end.
+ * - Single date:                "24 Jan 2025"
+ * - Same month and year:        "24 - 28 Jan 2025"
+ * - Same year, different months: "24 Jan - 06 Feb 2025"
+ * - Different years:            "28 Dec 2024 - 04 Jan 2025"
  */
 const formatDayRange = (
   parsedStartDate: Date | null | undefined,
@@ -665,24 +664,24 @@ const formatDayRange = (
 };
 
 /**
- * Intervalo "início - prazo" para a pílula compacta dos cartões.
+ * "start - due date" range for the compact pill on cards.
  *
- * Os dias saem condensados por {@link formatDayRange}; a hora, quando existe,
- * entra como sufixo do rótulo inteiro — "24 - 28 jan 2025 · 14:00".
+ * The days come out condensed by {@link formatDayRange}; the time, when there is one,
+ * goes in as a suffix of the whole label — "24 - 28 Jan 2025 · 14:00".
  *
- * Por que sufixo, e não colada ao dia do fim ("24 jan - 28 jan 14:00")?
- * 1. A condensação existe justamente para fundir o que os dois dias têm em
- *    comum; enfiar a hora no meio desfaz essa fusão e alonga a pílula.
- * 2. Num intervalo só o fim pode ter hora — o início é sempre meia-noite —,
- *    então não há ambiguidade sobre a quem a hora pertence.
- * 3. É o mesmo `data · hora` que a data solta já usa: a pílula de intervalo e a
- *    de vencimento terminam iguais.
+ * Why a suffix, and not attached to the end day ("24 Jan - 28 Jan 14:00")?
+ * 1. The condensing exists precisely to merge what the two days have in
+ *    common; sticking the time in the middle undoes that merge and lengthens the pill.
+ * 2. In a range only the end can have a time — the start is always midnight —,
+ *    so there is no ambiguity about whom the time belongs to.
+ * 3. It is the same `date · time` that the loose date already uses: the range pill and the
+ *    due-date pill end the same way.
  *
- * Sem hora marcada (ou nas 00:00/23:59 burocráticas) a saída é byte a byte a de
- * antes — ciclos e módulos, que nunca têm hora, não mudam de aparência.
+ * Without a scheduled time (or at the bureaucratic 00:00/23:59) the output is byte for byte the same as
+ * before — cycles and modules, which never have a time, do not change appearance.
  *
- * @example formatDateRange(24/01/2025, 28/01/2025) // "24 - 28 jan 2025"
- * @example formatDateRange(24/01/2025, 28/01/2025 14:00) // "24 - 28 jan 2025 · 14:00"
+ * @example formatDateRange(24/01/2025, 28/01/2025) // "24 - 28 Jan 2025"
+ * @example formatDateRange(24/01/2025, 28/01/2025 14:00) // "24 - 28 Jan 2025 · 14:00"
  */
 export const formatDateRange = (
   parsedStartDate: Date | null | undefined,

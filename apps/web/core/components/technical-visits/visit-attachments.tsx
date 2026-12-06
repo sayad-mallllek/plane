@@ -1,6 +1,6 @@
 /**
- * Anexos do relatório da visita. Em "Aguardando Assinatura" o arquivo enviado é
- * o relatório assinado e a API conclui a visita ao recebê-lo.
+ * Visit report attachments. In "Awaiting Signature" the uploaded file is
+ * the signed report and the API completes the visit on receiving it.
  */
 import { useRef, useState } from "react";
 import { Download, Paperclip, Trash2, Upload } from "lucide-react";
@@ -15,7 +15,7 @@ type Props = {
   visit: TTechnicalVisit;
   editable: boolean;
   onChange: (visit: TTechnicalVisit) => void;
-  /** Recusa ao concluir pelo anexo: cada campo que falta volta para a tela. */
+  /** Refusal when completing via attachment: each missing field goes back to the screen. */
   onErrors: (errors: Record<string, string>) => void;
 };
 
@@ -49,14 +49,14 @@ export function VisitAttachments({ workspaceSlug, visit, editable, onChange, onE
         type: TOAST_TYPE.SUCCESS,
         title:
           atualizada.status === VISIT_STATUS.CONCLUIDA && aguardandoAssinatura
-            ? "Visita concluída."
-            : "Arquivo anexado.",
+            ? "Visit completed."
+            : "File attached.",
       });
     } catch (falha) {
       const campos = mapVisitErrors(falha);
       setErro(campos.file);
       onErrors(campos);
-      setToast({ type: TOAST_TYPE.ERROR, title: "Arquivo não anexado.", message: (falha as TVisitApiError)?.detail });
+      setToast({ type: TOAST_TYPE.ERROR, title: "File not attached.", message: (falha as TVisitApiError)?.detail });
     } finally {
       setEnviando(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -67,28 +67,28 @@ export function VisitAttachments({ workspaceSlug, visit, editable, onChange, onE
     technicalVisitService
       .downloadAttachment(workspaceSlug, visit.id, anexo.id)
       .then((blob) => saveBlob(blob, anexo.name))
-      .catch(() => setToast({ type: TOAST_TYPE.ERROR, title: "Não foi possível baixar o arquivo." }));
+      .catch(() => setToast({ type: TOAST_TYPE.ERROR, title: "Could not download the file." }));
 
   const onRemove = (anexo: TVisitAttachment) =>
     technicalVisitService
       .removeAttachment(workspaceSlug, visit.id, anexo.id)
       .then(() => onChange({ ...visit, attachments: anexos.filter((a) => a.id !== anexo.id) }))
       .catch((falha) =>
-        setToast({ type: TOAST_TYPE.ERROR, title: "Arquivo não removido.", message: (falha as TVisitApiError)?.detail })
+        setToast({ type: TOAST_TYPE.ERROR, title: "File not removed.", message: (falha as TVisitApiError)?.detail })
       );
 
   return (
     <section>
       <div className="mb-3 flex items-center gap-2 text-13 font-medium">
         <Paperclip className="h-4 w-4 text-secondary" />
-        Anexos do relatório
+        Report attachments
       </div>
       {aguardandoAssinatura && editable && (
         <p className="mb-2 rounded bg-warning-subtle px-3 py-2 text-12 text-warning-primary">
-          Anexe o relatório assinado para concluir a visita.
+          Attach the signed report to complete the visit.
         </p>
       )}
-      {anexos.length === 0 && <p className="text-12 text-tertiary">Nenhum arquivo anexado.</p>}
+      {anexos.length === 0 && <p className="text-12 text-tertiary">No files attached.</p>}
       <ul className="divide-y divide-subtle rounded border border-subtle">
         {anexos.map((anexo) => (
           <li key={anexo.id} className="flex items-center gap-3 px-3 py-2 text-13">
@@ -109,7 +109,7 @@ export function VisitAttachments({ workspaceSlug, visit, editable, onChange, onE
                 type="button"
                 onClick={() => onRemove(anexo)}
                 className="shrink-0 rounded p-1 text-tertiary hover:text-danger-primary"
-                aria-label={`Remover ${anexo.name}`}
+                aria-label={`Remove ${anexo.name}`}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -128,7 +128,7 @@ export function VisitAttachments({ workspaceSlug, visit, editable, onChange, onE
             className="hover:border-accent-primary mt-3 inline-flex items-center gap-2 rounded border border-subtle px-3 py-1.5 text-13 text-secondary hover:text-accent-primary disabled:opacity-50"
           >
             <Upload className="h-4 w-4" />
-            {enviando ? "Enviando..." : aguardandoAssinatura ? "Anexar relatório assinado" : "Anexar arquivo"}
+            {enviando ? "Uploading..." : aguardandoAssinatura ? "Attach signed report" : "Attach file"}
           </button>
         </>
       )}

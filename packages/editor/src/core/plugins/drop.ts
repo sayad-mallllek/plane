@@ -19,9 +19,9 @@ type Props = {
 };
 
 /**
- * Arquivo solto ou colado no editor: imagem vira bloco de imagem e qualquer
- * outro arquivo (vídeo, PDF, planilha, compactado) vira anexo. Não há lista de
- * tipos aceitos: antes o que ficava fora dela sumia sem aviso.
+ * File dropped or pasted into the editor: an image becomes an image block and any
+ * other file (video, PDF, spreadsheet, archive) becomes an attachment. There is no list of
+ * accepted types: before, what fell outside it vanished without notice.
  */
 export const DropHandlerPlugin = (props: Props): Plugin => {
   const { disabledExtensions, flaggedExtensions, editor } = props;

@@ -20,7 +20,7 @@ export const SeletorDeSistemas = observer(function SeletorDeSistemas({ value, on
   const projects = (workspaceProjectIds ?? [])
     .map((id) => getProjectById(id))
     .filter((project): project is NonNullable<typeof project> => Boolean(project))
-    // O lib do TypeScript do web não tem `toSorted`; o array é novo (saiu do map/filter).
+    // The web's TypeScript lib has no `toSorted`; the array is new (came out of map/filter).
     // oxlint-disable-next-line unicorn/no-array-sort
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
@@ -30,7 +30,7 @@ export const SeletorDeSistemas = observer(function SeletorDeSistemas({ value, on
   return (
     <div>
       <div className="max-h-36 overflow-y-auto rounded border border-subtle bg-surface-2 p-2">
-        {projects.length === 0 && <p className="text-12 text-secondary">Nenhum sistema cadastrado.</p>}
+        {projects.length === 0 && <p className="text-12 text-secondary">No systems registered.</p>}
         {projects.map((project) => (
           <label key={project.id} className="flex items-center gap-2 py-0.5 text-13 text-primary">
             <input

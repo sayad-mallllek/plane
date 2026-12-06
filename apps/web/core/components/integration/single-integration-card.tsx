@@ -35,13 +35,13 @@ type Props = {
 const integrationDetails: { [key: string]: any } = {
   github: {
     logo: GithubLogo,
-    installed: "Ative o GitHub em projetos individuais para sincronizar com repositórios específicos.",
-    notInstalled: "Conecte o GitHub ao seu espaço de trabalho do Avião para sincronizar os chamados do sistema.",
+    installed: "Enable GitHub in individual projects to sync with specific repositories.",
+    notInstalled: "Connect GitHub to your Avião workspace to sync the system's tickets.",
   },
   slack: {
     logo: SlackLogo,
-    installed: "Ative o Slack em projetos individuais para sincronizar com canais específicos.",
-    notInstalled: "Conecte o Slack ao seu espaço de trabalho do Avião para sincronizar os chamados do sistema.",
+    installed: "Enable Slack in individual projects to sync with specific channels.",
+    notInstalled: "Connect Slack to your Avião workspace to sync the system's tickets.",
   },
 };
 
@@ -88,8 +88,8 @@ export const SingleIntegrationCard = observer(function SingleIntegrationCard({ i
 
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Excluído com sucesso!",
-          message: `Integração ${integration.title} removida com sucesso.`,
+          title: "Deleted successfully!",
+          message: `Integration ${integration.title} removed successfully.`,
         });
       })
       .catch(() => {
@@ -97,8 +97,8 @@ export const SingleIntegrationCard = observer(function SingleIntegrationCard({ i
 
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: `Não foi possível remover a integração ${integration.title}. Tente novamente.`,
+          title: "Error!",
+          message: `Could not remove the ${integration.title} integration. Please try again.`,
         });
       });
   };
@@ -127,7 +127,7 @@ export const SingleIntegrationCard = observer(function SingleIntegrationCard({ i
               ? isInstalled
                 ? integrationDetails[integration.provider].installed
                 : integrationDetails[integration.provider].notInstalled
-              : "Carregando..."}
+              : "Loading..."}
           </p>
         </div>
       </div>
@@ -137,7 +137,7 @@ export const SingleIntegrationCard = observer(function SingleIntegrationCard({ i
           <Tooltip
             isMobile={isMobile}
             disabled={canManageIntegrations}
-            tooltipContent={!canManageIntegrations ? "Você não tem permissão para executar esta ação" : null}
+            tooltipContent={!canManageIntegrations ? "You do not have permission to perform this action" : null}
           >
             <Button
               className={`${!canManageIntegrations ? "hover:cursor-not-allowed" : ""}`}
@@ -156,7 +156,7 @@ export const SingleIntegrationCard = observer(function SingleIntegrationCard({ i
           <Tooltip
             isMobile={isMobile}
             disabled={canManageIntegrations}
-            tooltipContent={!canManageIntegrations ? "Você não tem permissão para executar esta ação" : null}
+            tooltipContent={!canManageIntegrations ? "You do not have permission to perform this action" : null}
           >
             <Button
               className={`${!canManageIntegrations ? "hover:cursor-not-allowed" : ""}`}

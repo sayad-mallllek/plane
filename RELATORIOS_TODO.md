@@ -1,79 +1,79 @@
-# Plano de Ação — Módulo de Relatórios Gerenciais (SAC / Plane TS)
+# Action Plan — Managerial Reports Module (Service Desk / Plane TS)
 
-> Objetivo: entregar um conjunto rico de **relatórios gerenciais** sobre chamados, visitas
-> técnicas, sistemas, entidades, usuários, tempo gasto, prioridade e interações — todos
-> **visíveis em tela** na aplicação e com opção de **gerar PDF para impressão**.
+> Goal: deliver a rich set of **managerial reports** on tickets, technical visits, systems,
+> entities, users, time spent, priority and interactions — all **visible on screen** in the
+> application, with an option to **generate a PDF for printing**.
 >
 > Stack: Backend `apps/api-ts` (Bun + Elysia + Prisma 7). Frontend `apps/web` (React Router + MobX).
-> Toda nova funcionalidade é **exclusivamente TypeScript** (Django em `api/` é somente leitura).
+> All new features are **TypeScript only** (Django in `api/` is read-only).
 
 ---
 
-## 0. Contexto de domínio (mapeamento SAC → Plane)
+## 0. Domain context (service desk → Plane mapping)
 
-| Conceito SAC          | Modelo Plane        | Observação |
-|-----------------------|---------------------|------------|
-| Chamado               | `Issue`             | `priority`, `stateId` (group), `entityId`, `legacyTicketNumber`, `completedAt`, `createdAt` |
-| Sistema               | `Project`           | 1 sistema = 1 projeto |
-| Entidade / Cliente    | `Entity`            | workspace-scoped (`name`, `city`, `state`, `entityType`) |
-| Assunto / Tipo        | `Label`             | usado p/ tipo de atividade (correção/melhoria/projeto/dúvida) |
-| Mensagem / Interação  | `IssueComment`      | contagem por chamado/usuário |
-| Tempo gasto           | `IssueTimeLog`      | `durationMinutes`, `loggedDate`, `memberId` |
-| Técnico / Atendente   | `User` / `IssueAssignee` | |
-| Visita técnica        | `TechnicalVisit`    | `status` 0-5, motivos `mot_*`, `technicianId`, `entityId`, `city`, datas |
-| Status do chamado     | `State.group`       | backlog / unstarted / started / completed / cancelled |
-| Prioridade            | `Issue.priority`    | urgent / high / medium / low / none |
+| Service desk concept  | Plane model         | Note |
+|-----------------------|---------------------|------|
+| Ticket                | `Issue`             | `priority`, `stateId` (group), `entityId`, `legacyTicketNumber`, `completedAt`, `createdAt` |
+| System                | `Project`           | 1 system = 1 project |
+| Entity / Client       | `Entity`            | workspace-scoped (`name`, `city`, `state`, `entityType`) |
+| Subject / Type        | `Label`             | used for the activity type (fix/improvement/project/question) |
+| Message / Interaction | `IssueComment`      | count per ticket/user |
+| Time spent            | `IssueTimeLog`      | `durationMinutes`, `loggedDate`, `memberId` |
+| Technician / Agent    | `User` / `IssueAssignee` | |
+| Technical visit       | `TechnicalVisit`    | `status` 0-5, reasons `mot_*`, `technicianId`, `entityId`, `city`, dates |
+| Ticket status         | `State.group`       | backlog / unstarted / started / completed / cancelled |
+| Priority              | `Issue.priority`    | urgent / high / medium / low / none |
 
 ---
 
-## 1. Catálogo de Relatórios
+## 1. Report catalog
 
-Cada relatório tem: **visão em tela** (cards de KPI + tabelas + barras) e **exportação PDF/impressão**.
-Todos aceitam filtros de período (`date_from`, `date_to`), projeto(s) e entidade quando aplicável.
+Each report has: an **on-screen view** (KPI cards + tables + bars) and **PDF/print export**.
+All of them accept period filters (`date_from`, `date_to`), project(s) and entity where applicable.
 
-### A. Chamados
-1. **Visão Geral de Chamados** (`tickets-overview`)
-   - KPIs: total, abertos, em andamento, concluídos, cancelados, taxa de conclusão, tempo médio de resolução (dias), tempo médio de primeira resposta.
-   - Distribuições: por prioridade, por status (group), por tipo de atividade (label).
-2. **Chamados por Sistema** (`by-system`)
-   - Ranking de sistemas (projetos) com mais chamados, % do total, abertos vs concluídos, tempo médio de resolução por sistema, prioridade predominante.
-3. **Chamados por Entidade** (`by-entity`)
-   - Ranking de entidades/clientes, total de chamados, abertos/fechados, tempo médio, distribuição de prioridade, cidade/UF.
-4. **Chamados por Prioridade / Urgência** (`by-priority`)
-   - Distribuição por prioridade, tempo médio de resolução por prioridade, urgentes/altos **em aberto há mais tempo** (lista crítica com idade em dias).
-5. **Chamados por Tipo de Atividade** (`by-type`)
-   - Correção / Melhoria / Projeto / Dúvida (via labels), volume e tempo médio por tipo.
+### A. Tickets
+1. **Tickets Overview** (`tickets-overview`)
+   - KPIs: total, open, in progress, completed, cancelled, completion rate, average resolution time (days), average first response time.
+   - Distributions: by priority, by status (group), by activity type (label).
+2. **Tickets by System** (`by-system`)
+   - Ranking of systems (projects) with the most tickets, % of total, open vs completed, average resolution time per system, predominant priority.
+3. **Tickets by Entity** (`by-entity`)
+   - Ranking of entities/clients, total tickets, open/closed, average time, priority distribution, city/state.
+4. **Tickets by Priority / Urgency** (`by-priority`)
+   - Distribution by priority, average resolution time by priority, urgent/high tickets **open the longest** (critical list with age in days).
+5. **Tickets by Activity Type** (`by-type`)
+   - Fix / Improvement / Project / Question (via labels), volume and average time per type.
 
-### B. Produtividade & Pessoas
-6. **Produtividade por Usuário/Técnico** (`productivity`)
-   - Por responsável: chamados atribuídos, resolvidos, taxa de resolução, tempo médio de resolução, tempo total registrado (h), nº de interações.
-7. **Tempo Gasto (Time Tracking)** (`time-tracking`)
-   - Horas registradas por usuário, por sistema e por entidade no período; total geral; média por chamado; ranking de chamados que mais consumiram tempo.
-8. **Interações / Mensagens** (`interactions`)
-   - Total de interações, média por chamado, chamados com mais interações (possível gargalo), interações por usuário, por sistema.
+### B. Productivity & People
+6. **Productivity per User/Technician** (`productivity`)
+   - Per assignee: tickets assigned, resolved, resolution rate, average resolution time, total time logged (h), number of interactions.
+7. **Time Spent (Time Tracking)** (`time-tracking`)
+   - Hours logged per user, per system and per entity in the period; grand total; average per ticket; ranking of the tickets that consumed the most time.
+8. **Interactions / Messages** (`interactions`)
+   - Total interactions, average per ticket, tickets with the most interactions (possible bottleneck), interactions per user, per system.
 
-### C. Visitas Técnicas
-9. **Visão Geral de Visitas** (`visits-overview`)
-   - Total e distribuição por status, por motivo (atualização/correção/treinamento/melhoria/comercial/outros), por técnico, por entidade, por cidade; duração média (início→fim); visitas agendadas no período.
+### C. Technical Visits
+9. **Visits Overview** (`visits-overview`)
+   - Total and distribution by status, by reason (update/fix/training/improvement/sales/other), by technician, by entity, by city; average duration (start→end); visits scheduled in the period.
 
-### D. Gerencial / Temporal
-10. **Tendência Temporal** (`trends`)
-    - Série mensal/semanal: chamados criados vs concluídos; evolução do backlog; sazonalidade.
+### D. Managerial / Temporal
+10. **Time Trend** (`trends`)
+    - Monthly/weekly series: tickets created vs completed; backlog evolution; seasonality.
 11. **Backlog Aging** (`backlog-aging`)
-    - Chamados abertos por faixa de idade: 0-7d, 8-30d, 31-90d, 90+d; por sistema/entidade; chamados "envelhecidos" críticos.
-12. **SLA / Tempo de Resolução** (`sla`)
-    - Distribuição de tempos de resolução (faixas), % resolvidos em ≤24h / ≤72h / ≤7d / >7d, por prioridade.
-13. **Dashboard Executivo** (`executive`)
-    - Consolidação dos principais KPIs em uma só tela para a gerência (saúde geral, top sistemas, top entidades, alertas de urgentes/backlog).
+    - Open tickets by age bracket: 0-7d, 8-30d, 31-90d, 90+d; by system/entity; critical "aged" tickets.
+12. **SLA / Resolution Time** (`sla`)
+    - Distribution of resolution times (brackets), % resolved in ≤24h / ≤72h / ≤7d / >7d, by priority.
+13. **Executive Dashboard** (`executive`)
+    - Consolidation of the main KPIs on a single screen for management (overall health, top systems, top entities, urgent/backlog alerts).
 
 ---
 
 ## 2. Backend — `apps/api-ts/src/modules/reports/index.ts`
 
-- Prefixo: `/workspaces/:slug/reports`.
-- Padrão dos módulos existentes: `new Elysia({ prefix }).use(authPlugin)`, `getWorkspaceOrFail`, `requireWorkspaceMember`.
-- Filtros comuns parseados em helper `buildBaseWhere(query, wsId)`: `project_ids`, `entity_id`, `date_from`, `date_to`.
-- Usar `prisma.groupBy`, `count`, e `$queryRaw` para médias temporais (EXTRACT EPOCH) como já feito em `analytics`.
+- Prefix: `/workspaces/:slug/reports`.
+- Pattern of the existing modules: `new Elysia({ prefix }).use(authPlugin)`, `getWorkspaceOrFail`, `requireWorkspaceMember`.
+- Common filters parsed in the helper `buildBaseWhere(query, wsId)`: `project_ids`, `entity_id`, `date_from`, `date_to`.
+- Use `prisma.groupBy`, `count`, and `$queryRaw` for time averages (EXTRACT EPOCH) as already done in `analytics`.
 - Endpoints (GET):
   - [ ] `/tickets-overview/`
   - [ ] `/by-system/`
@@ -88,72 +88,72 @@ Todos aceitam filtros de período (`date_from`, `date_to`), projeto(s) e entidad
   - [ ] `/backlog-aging/`
   - [ ] `/sla/`
   - [ ] `/executive/`
-  - Novos (W14): `/milestones-by-user/`, `/returned/`, `/weekly-summary/`, `/balance/`,
-    `/ticket-log/`, `/tv-panel/` em `rotas-de-chamados.ts` (um service e um DAO por relatório).
-- [ ] Registrar `reportsModule` em `apps/api-ts/src/index.ts`.
+  - New (W14): `/milestones-by-user/`, `/returned/`, `/weekly-summary/`, `/balance/`,
+    `/ticket-log/`, `/tv-panel/` in `rotas-de-chamados.ts` (one service and one DAO per report).
+- [ ] Register `reportsModule` in `apps/api-ts/src/index.ts`.
 
 ## 3. Frontend — `apps/web`
 
-- [ ] Serviço `reports.service.ts` (estende `APIService`) com 1 método por endpoint.
-- [ ] Rota `:workspaceSlug/reports` e `:workspaceSlug/reports/:reportId` em `app/routes/core.ts`.
-- [ ] Páginas em `app/(all)/[workspaceSlug]/(projects)/reports/`.
-- [ ] Entrada no sidebar: item `reports` em `packages/constants/src/workspace.ts` + ícone em `ce/.../sidebar/helper.tsx` + label i18n `sidebar.reports`.
-- [ ] Landing de relatórios: grade de cards por categoria com descrição e link.
-- [ ] Componentes reutilizáveis: `ReportShell` (cabeçalho + filtros + botão "Gerar PDF / Imprimir"), `KpiCard`, `BarList`, `ReportTable`.
-- [ ] Filtros de período/projeto/entidade na barra de cada relatório.
+- [ ] Service `reports.service.ts` (extends `APIService`) with 1 method per endpoint.
+- [ ] Route `:workspaceSlug/reports` and `:workspaceSlug/reports/:reportId` in `app/routes/core.ts`.
+- [ ] Pages in `app/(all)/[workspaceSlug]/(projects)/reports/`.
+- [ ] Sidebar entry: `reports` item in `packages/constants/src/workspace.ts` + icon in `ce/.../sidebar/helper.tsx` + i18n label `sidebar.reports`.
+- [ ] Reports landing: grid of cards per category with description and link.
+- [ ] Reusable components: `ReportShell` (header + filters + "Generate PDF / Print" button), `KpiCard`, `BarList`, `ReportTable`.
+- [ ] Period/project/entity filters in each report's bar.
 
-## 4. Exportação PDF / Impressão
+## 4. PDF / Print export
 
-- [ ] Abordagem: **impressão nativa do navegador** (`window.print()`) com folha de estilo `@media print`
-      que oculta sidebar/chrome e formata o relatório (cabeçalho com logo + período + data de geração).
-      Permite "Salvar como PDF" de forma confiável para qualquer relatório (tabelas longas, várias páginas).
-- [ ] Componente `PrintableReport` que envolve o conteúdo, injeta cabeçalho/rodapé de impressão e dispara `print()`.
-- [ ] (Opcional futuro) export branded via `@react-pdf/renderer` (já é dependência) para download direto `.pdf`.
+- [ ] Approach: **native browser printing** (`window.print()`) with an `@media print` stylesheet
+      that hides the sidebar/chrome and formats the report (header with logo + period + generation date).
+      It allows a reliable "Save as PDF" for any report (long tables, multiple pages).
+- [ ] `PrintableReport` component that wraps the content, injects the print header/footer and triggers `print()`.
+- [ ] (Optional, future) branded export via `@react-pdf/renderer` (already a dependency) for a direct `.pdf` download.
 
-## 5. Validação
+## 5. Validation
 
-- [ ] `pnpm --filter web typecheck` / build do `api-ts`.
-- [ ] Testar cada endpoint com workspace de exemplo.
-- [ ] Conferir impressão (layout A4, quebras de página).
+- [ ] `pnpm --filter web typecheck` / `api-ts` build.
+- [ ] Test each endpoint with a sample workspace.
+- [ ] Check printing (A4 layout, page breaks).
 
 ---
 
-## Progresso
+## Progress
 
-- [x] Exploração da arquitetura
-- [x] Plano escrito (este arquivo)
-- [x] Backend: módulo reports — 13 endpoints (`apps/api-ts/src/modules/reports/index.ts`)
-- [x] Backend: registro no index (`apps/api-ts/src/index.ts`)
-- [x] Frontend: serviço (`reports.service.ts`) + rotas (`app/routes/core.ts`) + sidebar (`constants/workspace.ts`, `helper.tsx`, `sidebar-item.tsx`) + i18n
-- [x] Frontend: landing (`reports/page.tsx`) + 13 relatórios (`components/reports/{catalog,ui,renderers}`) + detalhe (`reports/[reportId]/page.tsx`)
-- [x] Frontend: PDF/impressão (botão "Gerar PDF / Imprimir" + `@media print` na página de detalhe)
-- [x] Validação: typecheck dos arquivos novos sem erros (backend e frontend)
+- [x] Architecture exploration
+- [x] Plan written (this file)
+- [x] Backend: reports module — 13 endpoints (`apps/api-ts/src/modules/reports/index.ts`)
+- [x] Backend: registration in the index (`apps/api-ts/src/index.ts`)
+- [x] Frontend: service (`reports.service.ts`) + routes (`app/routes/core.ts`) + sidebar (`constants/workspace.ts`, `helper.tsx`, `sidebar-item.tsx`) + i18n
+- [x] Frontend: landing (`reports/page.tsx`) + 13 reports (`components/reports/{catalog,ui,renderers}`) + detail (`reports/[reportId]/page.tsx`)
+- [x] Frontend: PDF/print (button "Generate PDF / Print" + `@media print` on the detail page)
+- [x] Validation: typecheck of the new files with no errors (backend and frontend)
 
-### Próximos passos sugeridos
-- [ ] Testar endpoints com workspace real e ajustar performance (índices) para grandes volumes.
-- [ ] (Opcional) Export branded em `.pdf` via `@react-pdf/renderer` além do print nativo.
-- [x] Filtro de vários sistemas na tela (`project_ids` em csv; `ProjectDropdownBase` múltiplo).
-- [ ] (Opcional) Gráficos (linhas/pizza) com biblioteca de charts no lugar das barras.
-- [x] Testes do módulo `reports`: `tests/unit/relatorio-*.test.ts` e
-      `tests/contract/relatorios-de-chamados.test.ts` (os 14 antigos seguem sem contrato próprio).
+### Suggested next steps
+- [ ] Test endpoints with a real workspace and tune performance (indexes) for large volumes.
+- [ ] (Optional) Branded `.pdf` export via `@react-pdf/renderer` in addition to native print.
+- [x] Multi-system filter on screen (`project_ids` as csv; multiple `ProjectDropdownBase`).
+- [ ] (Optional) Charts (lines/pie) with a chart library in place of the bars.
+- [x] Tests for the `reports` module: `tests/unit/relatorio-*.test.ts` and
+      `tests/contract/relatorios-de-chamados.test.ts` (the 14 old ones still have no contract of their own).
 
-## 6. Lacunas da intranet (W14, 2026-09-22)
+## 6. Intranet gaps (W14, 2026-09-22)
 
-Detalhes, regras dos marcos e decisões: `.claude/relatorios.md`.
+Details, milestone rules and decisions: `.claude/relatorios.md`.
 
-- [x] Motor de marcos por etapa sobre `issue_activities` (atribuído, finalizado TI, homologado,
-      encerrado, devolvido), reaproveitado pelo `time-in-state`.
-- [x] Chamados por usuário com os marcos (`milestones-by-user`): por responsável ou por quem homologou.
-- [x] Chamados devolvidos por período (`returned`).
-- [x] Sintético semanal responsável × sistema × tipo (`weekly-summary`).
-- [x] Por sistema com pendente / em andamento / a homologar / concluído e cruzamento com o tipo;
-      por tipo com a matriz sistema × tipo.
-- [x] Balanço mensal e anual com saldo acumulado e período livre (`balance`); `trends` respeita o período.
-- [x] Visitas: `by_system`, filtros UF, cidade e sistema (tela e impressão).
-- [x] Log consolidado de chamados (`ticket-log`) com etapa, função, pessoa, período e sistema.
-- [x] Impressão da auditoria filtrada por usuário (Configurações > Auditoria).
-- [x] Impressão do chamado com número anual, encerramento e histórico.
-- [x] Horas analíticas por analista, com os lançamentos (`time-tracking.by_analyst`).
-- [x] Painel de TV do TI e da Qualidade (`/:workspace/painel/:setor`, `tv-panel`): SSE e alerta de urgente.
-- [x] `completed_at` gravado por gatilho em todo caminho de mudança de etapa, com backfill pelo histórico
-      (as médias de resolução dos relatórios antigos passam a contar os chamados concluídos pela tela).
+- [x] Stage milestone engine over `issue_activities` (assigned, IT finished, approved,
+      closed, returned), reused by `time-in-state`.
+- [x] Tickets per user with the milestones (`milestones-by-user`): by assignee or by who approved.
+- [x] Tickets returned per period (`returned`).
+- [x] Weekly summary assignee × system × type (`weekly-summary`).
+- [x] By system with pending / in progress / awaiting approval / completed and cross-tab with type;
+      by type with the system × type matrix.
+- [x] Monthly and yearly balance with running total and free period (`balance`); `trends` respects the period.
+- [x] Visits: `by_system`, state, city and system filters (screen and print).
+- [x] Consolidated ticket log (`ticket-log`) with stage, role, person, period and system.
+- [x] Print of the audit filtered by user (Settings > Audit).
+- [x] Ticket print with annual number, closing and history.
+- [x] Analytical hours per analyst, with the entries (`time-tracking.by_analyst`).
+- [x] IT and Quality TV panel (`/:workspace/painel/:setor`, `tv-panel`): SSE and urgent alert.
+- [x] `completed_at` written by a trigger on every stage-change path, with backfill from the history
+      (the resolution averages of the old reports now count tickets completed through the UI).

@@ -15,13 +15,13 @@ export function SomethingWentWrongError() {
           <div className="grid h-32 w-32 place-items-center">
             <img
               src={SomethingWentWrongImage}
-              alt="Ops! Algo deu errado"
+              alt="Oops! Something went wrong"
               className="h-full w-full object-contain"
             />
           </div>
         </div>
-        <h1 className="mt-12 text-24 font-semibold">Ops! Algo deu errado.</h1>
-        <p className="mt-4 text-tertiary">O quadro público não existe. Verifique a URL.</p>
+        <h1 className="mt-12 text-24 font-semibold">Oops! Something went wrong.</h1>
+        <p className="mt-4 text-tertiary">The public board does not exist. Check the URL.</p>
       </div>
     </div>
   );

@@ -48,7 +48,7 @@ function ProjectPagesPage({ params }: Route.ComponentProps) {
   // derived values
   const project = getProjectById(projectId);
   const pageTitle = project?.name ? `${project?.name} - Pages` : undefined;
-  // O botão leva à tela de recursos do sistema, onde se ligam as páginas.
+  // The button leads to the system features screen, where pages are enabled.
   const canEditProjectFeatures = canInProject("project.settings", projectId);
   const resolvedPath = resolvedTheme === "light" ? lightPagesAsset : darkPagesAsset;
   const pageType = getPageType(type);

@@ -30,7 +30,7 @@ import {
 import { AvisoDeRepetido } from "./aviso-de-repetido";
 import { SeletorDeSistemas } from "./seletor-de-sistemas";
 
-/** `phone_digits` é derivado no servidor — o cliente nunca o envia. */
+/** `phone_digits` is derived on the server — the client never sends it. */
 function buildPayload(form: TFormulario): TEntityContactPayload {
   return {
     name: form.name.trim(),
@@ -50,20 +50,20 @@ type Props = {
   open: boolean;
   onClose: () => void;
   workspaceSlug: string;
-  /** Ausente cria; presente edita. */
+  /** Absent creates; present edits. */
   contact?: TEntityContact | null;
-  /** Entidade pré-selecionada — trava o campo quando o modal nasce dentro dela. */
+  /** Pre-selected entity — locks the field when the modal is born inside it. */
   entityId?: string | null;
   travarEntidade?: boolean;
-  /** Nome já digitado em outra tela (busca do seletor da visita). */
+  /** Name already typed on another screen (the visit selector search). */
   nomeInicial?: string;
   /**
-   * Telefone já conhecido (o número do WhatsApp de quem está no atendimento).
-   * Sem ele o contato nasce sem telefone e a próxima conversa do mesmo número
-   * volta a não identificar ninguém.
+   * Phone already known (the WhatsApp number of whoever is in the conversation).
+   * Without it the contact is born without a phone and the next conversation from the same number
+   * goes back to not identifying anyone.
    */
   telefoneInicial?: string;
-  /** E-mail já conhecido (o que o cliente informou no chat do site). */
+  /** Email already known (what the client entered in the site chat). */
   emailInicial?: string;
   onSaved: (contact: TEntityContact) => void;
 };
@@ -110,12 +110,12 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
 
   const salvar = async () => {
     if (!form.name.trim()) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "O nome é obrigatório." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Name is required." });
       return;
     }
     const erroDeTelefone = telefoneInvalido(form.phone);
     if (erroDeTelefone) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Telefone inválido", message: erroDeTelefone });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Invalid phone", message: erroDeTelefone });
       return;
     }
     setSalvando(true);
@@ -126,8 +126,8 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
         : await entityContactService.create(workspaceSlug, payload);
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: contact ? "Salvo" : "Cadastrado",
-        message: contact ? "Contato atualizado." : "Contato cadastrado.",
+        title: contact ? "Saved" : "Registered",
+        message: contact ? "Contact updated." : "Contact registered.",
       });
       onSaved(salvo);
       onClose();
@@ -135,9 +135,9 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
       const message = applyApiFieldErrors(
         erro,
         (path, texto) => path === "project_ids" && setErroDeSistemas(texto),
-        "Falha ao salvar o contato."
+        "Failed to save the contact."
       );
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message });
     } finally {
       setSalvando(false);
     }
@@ -153,7 +153,7 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
       <Dialog.Panel width={EDialogWidth.LG}>
         <div className="p-6">
           <div className="mb-5 flex items-center justify-between">
-            <Dialog.Title>{contact ? "Editar contato" : "Novo contato"}</Dialog.Title>
+            <Dialog.Title>{contact ? "Edit contact" : "New contact"}</Dialog.Title>
             <button
               type="button"
               onClick={onClose}
@@ -165,19 +165,19 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
 
           <div className="space-y-3">
             <div>
-              <label className={rotulo}>Nome *</label>
+              <label className={rotulo}>Name *</label>
               <input
                 autoFocus
                 value={form.name}
                 onChange={(e) => alterar("name", e.target.value)}
                 className={campoTexto}
-                placeholder="Nome completo"
+                placeholder="Full name"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={rotulo}>Entidade</label>
+                <label className={rotulo}>Entity</label>
                 <SelectPesquisavel
                   value={form.entity_id}
                   onChange={(valor) => alterar("entity_id", valor)}
@@ -186,42 +186,42 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
                     label: entidade.name,
                     descricao: [entidade.city, entidade.state].filter(Boolean).join("/"),
                   }))}
-                  opcaoVazia={{ value: "", label: "Sem entidade" }}
+                  opcaoVazia={{ value: "", label: "No entity" }}
                   disabled={travarEntidade}
                 />
               </div>
               <div>
-                <label className={rotulo}>Tipo</label>
+                <label className={rotulo}>Type</label>
                 <SelectPesquisavel
                   value={form.type_id}
                   onChange={(valor) => alterar("type_id", valor)}
                   opcoes={types.map((tipo) => ({ value: tipo.id, label: tipo.name }))}
-                  opcaoVazia={{ value: "", label: "Sem tipo" }}
+                  opcaoVazia={{ value: "", label: "No type" }}
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={rotulo}>E-mail</label>
+                <label className={rotulo}>Email</label>
                 <input
                   type="email"
                   value={form.email}
                   onChange={(e) => alterar("email", e.target.value)}
                   className={campoTexto}
-                  placeholder="fulano@prefeitura.gov.br"
+                  placeholder="jane@cityhall.gov.br"
                 />
               </div>
               <div>
-                <label className={rotulo}>Telefone</label>
+                <label className={rotulo}>Phone</label>
                 <input
                   value={form.phone}
                   onChange={(e) => alterar("phone", formatTelefone(e.target.value))}
                   className={campoTexto}
                   placeholder="(67) 99999-0000"
                   inputMode="tel"
-                  // 15 = "(67) 99999-0000". A máscara já corta em 11 dígitos;
-                  // isto só impede a colagem de um texto enorme.
+                  // 15 = "(67) 99999-0000". The mask already cuts at 11 digits;
+                  // this only prevents pasting a huge text.
                   maxLength={15}
                 />
                 {telefoneInvalido(form.phone) && (
@@ -231,7 +231,7 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
             </div>
 
             <div>
-              <label className={rotulo}>Data de nascimento</label>
+              <label className={rotulo}>Date of birth</label>
               <input
                 type="date"
                 value={form.birth_date}
@@ -248,7 +248,7 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
             />
 
             <div>
-              <span className={rotulo}>Sistemas de que cuida</span>
+              <span className={rotulo}>Systems they look after</span>
               <SeletorDeSistemas
                 value={form.project_ids}
                 onChange={(ids) => {
@@ -260,13 +260,13 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
             </div>
 
             <div>
-              <label className={rotulo}>Observações</label>
+              <label className={rotulo}>Notes</label>
               <textarea
                 value={form.notes}
                 onChange={(e) => alterar("notes", e.target.value)}
                 rows={3}
                 className={campoTexto}
-                placeholder="Horário de atendimento, ramal, preferências de contato..."
+                placeholder="Service hours, extension, contact preferences..."
               />
             </div>
 
@@ -278,7 +278,7 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
                   onChange={(e) => alterar("is_active", e.target.checked)}
                   className="accent-accent-primary h-4 w-4 rounded"
                 />
-                Ativo
+                Active
               </label>
               <label className="text-sm flex items-center gap-2 text-primary">
                 <input
@@ -287,17 +287,17 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
                   onChange={(e) => alterar("receive_messages", e.target.checked)}
                   className="accent-accent-primary h-4 w-4 rounded"
                 />
-                Recebe mensagens
+                Receives messages
               </label>
             </div>
           </div>
 
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="secondary" size="lg" onClick={onClose}>
-              Cancelar
+              Cancel
             </Button>
             <Button variant="primary" size="lg" onClick={salvar} loading={salvando}>
-              {salvando ? "Salvando..." : "Salvar"}
+              {salvando ? "Saving..." : "Save"}
             </Button>
           </div>
         </div>

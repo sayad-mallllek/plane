@@ -25,7 +25,7 @@ function ProjectSettingsPage({ params }: Route.ComponentProps) {
   const { currentProjectDetails } = useProject();
   const { canInProject } = useMyWorkspaceActions(workspaceSlug);
   // derived values
-  // Todo membro do sistema lê a tela; editar e arquivar é `project.settings`.
+  // Every system member can read the screen; editing and archiving is `project.settings`.
   const canEditProject = canInProject("project.settings", projectId);
 
   const pageTitle = currentProjectDetails?.name ? `${currentProjectDetails?.name} - General Settings` : undefined;

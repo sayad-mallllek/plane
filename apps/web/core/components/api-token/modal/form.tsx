@@ -90,8 +90,8 @@ export function CreateApiTokenForm(props: Props) {
     if (!neverExpires && (!data.expired_at || (data.expired_at === "custom" && !customDate)))
       return setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: "Selecione uma data de expiração.",
+        title: "Error!",
+        message: "Select an expiry date.",
       });
 
     const payload: Partial<IApiToken> = {
@@ -192,7 +192,7 @@ export function CreateApiTokenForm(props: Props) {
                             ? "Custom date"
                             : selectedOption
                               ? selectedOption.label
-                              : "Definir data de expiração"}
+                              : "Set expiry date"}
                         </div>
                       }
                       value={value}
@@ -227,10 +227,10 @@ export function CreateApiTokenForm(props: Props) {
               <span className="text-11 text-placeholder">
                 {expiredAt === "custom"
                   ? customDate
-                    ? `Expira em ${renderFormattedDate(customDateFormatted ?? "")} às ${renderFormattedTime(customDateFormatted ?? "")}`
+                    ? `Expires on ${renderFormattedDate(customDateFormatted ?? "")} at ${renderFormattedTime(customDateFormatted ?? "")}`
                     : null
                   : expiredAt
-                    ? `Expira em ${renderFormattedDate(expiryDate ?? "")} às ${renderFormattedTime(expiryDate ?? "")}`
+                    ? `Expires on ${renderFormattedDate(expiryDate ?? "")} at ${renderFormattedTime(expiryDate ?? "")}`
                     : null}
               </span>
             )}

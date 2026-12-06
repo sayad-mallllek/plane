@@ -100,7 +100,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
     updateIssue && (await updateIssue(issue.project_id, issue.id, payload));
   };
 
-  // Mover e redimensionar no gantt edita o chamado: issue.edit.all ou issue.edit.own, no sistema aberto.
+  // Moving and resizing in the gantt edits the ticket: issue.edit.all or issue.edit.own, in the open system.
   const isAllowed = isIssueEditAllowed((action) => canInProject(action, projectId?.toString()));
   const isCreatingAllowed = canInProject("issue.create", projectId?.toString());
   const updateBlockDates = useCallback(
@@ -115,7 +115,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
         setToast({
           type: TOAST_TYPE.ERROR,
           title: t("toast.error"),
-          message: "Erro ao atualizar as datas do chamado. Tente novamente mais tarde.",
+          message: "Failed to update the ticket dates. Please try again later.",
         });
       }),
     [issues, projectId, workspaceSlug],

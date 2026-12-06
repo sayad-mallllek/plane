@@ -89,13 +89,13 @@ export function PowerKModalSearchMenu(props: Props) {
               "animate-pulse": isSearching,
             })}
           >
-            Resultados para{" "}
+            Results for{" "}
             <span className="font-medium">
               {'"'}
               {searchTerm}
               {'"'}
             </span>{" "}
-            {isWorkspaceLevel ? "no espaço de trabalho" : "no sistema"}:
+            {isWorkspaceLevel ? "in the workspace" : "in the system"}:
           </h5>
         </div>
       )}

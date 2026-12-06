@@ -1,16 +1,16 @@
 /**
- * Sugestões da wiki da Quality ao abrir solicitação pelo atendimento. A fonte
- * é o serviço "IA da Quality" (`IA_DA_QUALITY_URL`), não as páginas do Plane.
+ * Quality wiki suggestions when opening a request through service. The source
+ * is the "Quality AI" service (`IA_DA_QUALITY_URL`), not Plane's pages.
  *
  * `GET  /workspaces/:slug/wiki/sugestoes/?q=<texto>&project_id=<opcional>`
- *   Até 5 páginas parecidas com o problema: `{ id, name, trecho, url, sistema }`,
- *   as do sistema escolhido primeiro. Serviço fora do ar: `[]`.
+ *   Up to 5 pages similar to the problem: `{ id, name, trecho, url, sistema }`,
+ *   those of the chosen system first. Service down: `[]`.
  * `POST /workspaces/:slug/wiki/sugestoes/resolver/` `{ texto, paginas: [ids] }`
- *   `{ sugestao, paginas_consultadas }` respondido pela IA da Quality, ou
+ *   `{ sugestao, paginas_consultadas }` answered by the Quality AI, or
  *   `{ sugestao: null, motivo }`.
  *
- * Quem pode: qualquer membro do espaço com `intake.create` (o mesmo que abre a
- * solicitação).
+ * Who can: any workspace member with `intake.create` (the same one who opens the
+ * request).
  */
 import { Elysia } from "elysia";
 import { authPlugin } from "@middleware/auth";
@@ -34,7 +34,7 @@ export const wikiSugestoesModule = new Elysia({ prefix: "/workspaces/:slug/wiki/
         projectId: readParametro(query.project_id),
       });
     },
-    { detail: { tags: ["Wiki"], summary: "Páginas da wiki da Quality parecidas com o problema descrito" } }
+    { detail: { tags: ["Wiki"], summary: "Quality wiki pages similar to the described problem" } }
   )
   .post(
     "/resolver/",
@@ -43,5 +43,5 @@ export const wikiSugestoesModule = new Elysia({ prefix: "/workspaces/:slug/wiki/
       await requireWorkspaceAction(ws.id, user.id, EProjectAction.INTAKE_CREATE);
       return resolveSugestaoDaWiki({ espaco: ws, user, headers, pedido: readPedidoDeResolucao(body) });
     },
-    { detail: { tags: ["Wiki"], summary: "O que fazer com o problema, respondido pela IA da Quality" } }
+    { detail: { tags: ["Wiki"], summary: "What to do about the problem, answered by the Quality AI" } }
   );

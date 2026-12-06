@@ -1,6 +1,6 @@
 /**
- * Chamados vinculados à visita, com busca para vincular. A busca é a mesma da
- * paleta (`/search/`): acha por título, número do SAC e `ESIC-12`.
+ * Tickets linked to the visit, with search to link more. The search is the same as the
+ * palette (`/search/`): it finds by title, service desk number, and `ESIC-12`.
  */
 import { useState } from "react";
 import Link from "next/link";
@@ -49,7 +49,7 @@ export function VisitLinkedIssues({ workspaceSlug, visit, editable, error, onCha
         onChange(atualizada);
         return setTermo("");
       })
-      .catch(onErro("Não foi possível vincular o chamado."));
+      .catch(onErro("Could not link the ticket."));
 
   const onUnlink = (issueId: string) =>
     technicalVisitService
@@ -61,7 +61,7 @@ export function VisitLinkedIssues({ workspaceSlug, visit, editable, error, onCha
           issue_ids: visit.issue_ids.filter((id) => id !== issueId),
         })
       )
-      .catch(onErro("Não foi possível desvincular o chamado."));
+      .catch(onErro("Could not unlink the ticket."));
 
   return (
     <section>
@@ -69,7 +69,7 @@ export function VisitLinkedIssues({ workspaceSlug, visit, editable, error, onCha
         <Link2 className="h-4 w-4 text-secondary" />
         Chamados vinculados
       </div>
-      {visit.issues.length === 0 && <p className="text-12 text-tertiary">Nenhum chamado vinculado.</p>}
+      {visit.issues.length === 0 && <p className="text-12 text-tertiary">No linked tickets.</p>}
       <ul className="divide-y divide-subtle rounded border border-subtle">
         {visit.issues.map((issue) => (
           <li key={issue.id} className="flex items-center gap-3 px-3 py-2 text-13">
@@ -81,7 +81,7 @@ export function VisitLinkedIssues({ workspaceSlug, visit, editable, error, onCha
             </Link>
             <span className="min-w-0 flex-1 truncate">{issue.name}</span>
             <span className={cn("shrink-0 text-11", issue.is_open ? "text-warning-primary" : "text-success-primary")}>
-              {issue.state?.name ?? (issue.is_open ? "Aberto" : "Concluído")}
+              {issue.state?.name ?? (issue.is_open ? "Open" : "Done")}
             </span>
             {editable && (
               <button
@@ -104,13 +104,13 @@ export function VisitLinkedIssues({ workspaceSlug, visit, editable, error, onCha
             className={cn(INPUT_CLASS, "pl-9")}
             value={termo}
             onChange={(e) => setTermo(e.target.value)}
-            placeholder="Buscar chamado para vincular"
+            placeholder="Search ticket to link"
           />
           {busca.trim().length >= 2 && (
             <ul className="shadow-lg absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded border border-subtle bg-surface-1">
               {isLoading && <li className="px-3 py-2 text-12 text-tertiary">Buscando...</li>}
               {!isLoading && encontrados.length === 0 && (
-                <li className="px-3 py-2 text-12 text-tertiary">Nenhum chamado encontrado.</li>
+                <li className="px-3 py-2 text-12 text-tertiary">No tickets found.</li>
               )}
               {encontrados
                 .filter((issue) => !vinculados.has(issue.id))

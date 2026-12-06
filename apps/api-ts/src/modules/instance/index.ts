@@ -17,7 +17,7 @@ function clearCookieHeader(): string {
   return `plane_auth=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 }
 
-/** Usuário da sessão atual; sessão revogada ou usuário congelado não passam. */
+/** User of the current session; a revoked session or a frozen user does not pass. */
 async function resolveUser(headers: Record<string, string | undefined>) {
   return findSessionUser(readRawSessionToken(headers));
 }
@@ -68,7 +68,7 @@ function isTruthy(v: string | undefined): boolean {
 }
 
 // Derive the IInstanceConfig object (used by the main web app) from stored admin configs
-/** SMTP vale quando a tela de configuração ou as variáveis SMTP_* definem servidor e remetente. */
+/** SMTP counts when the settings screen or the SMTP_* variables define a server and sender. */
 function isSmtpConfigured(saved: Record<string, unknown>): boolean {
   if (isTruthy(saved.IS_SMTP_CONFIGURED as string | undefined)) return true;
   return resolveSmtpConfig(saved.smtp as SmtpConfig | undefined, process.env).origin !== "none";
@@ -144,12 +144,12 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     const instance = await prisma.instance.findFirst();
     if (!instance) {
       set.status = 400;
-      return { error: "Instância não encontrada" };
+      return { error: "Instance not found" };
     }
     const data = body as Record<string, any>;
     return prisma.instance.update({
@@ -168,7 +168,7 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const instance = await prisma.instance.findFirst();
     if (!instance) {
       set.status = 400;
-      return { error: "A instância não está configurada" };
+      return { error: "The instance is not configured" };
     }
     await prisma.instance.update({ where: { id: instance.id }, data: { isSignupScreenVisited: true } });
     set.status = 204;
@@ -181,26 +181,26 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const instance = await prisma.instance.findFirst();
     if (!instance) {
       set.status = 400;
-      return { error: "A instância não está configurada." };
+      return { error: "The instance is not configured." };
     }
 
     const alreadyHasAdmin = await prisma.user.findFirst({ where: { isInstanceAdmin: true } });
     if (alreadyHasAdmin) {
       set.status = 400;
-      return { error: "Já existe um administrador da instância." };
+      return { error: "An instance administrator already exists." };
     }
 
     const b = body as any;
     if (!b.email || !b.password || !b.first_name) {
       set.status = 400;
-      return { error: "email, password e first_name são obrigatórios." };
+      return { error: "email, password and first_name are required." };
     }
 
     const email = String(b.email).toLowerCase().trim();
     const exists = await prisma.user.findUnique({ where: { email } });
     if (exists) {
       set.status = 400;
-      return { error: "Já existe um usuário com este e-mail." };
+      return { error: "A user with this email already exists." };
     }
 
     const hash = await Bun.password.hash(b.password, { algorithm: "bcrypt", cost: 12 });
@@ -237,14 +237,14 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
   // ── Admin sign-in ─────────────────────────────────────────────────────────────
 
   /**
-   * Entrada do god-mode.
+   * God-mode sign-in.
    *
-   * O formulário é um POST de HTML puro (herança do Django, que respondia com
-   * redirecionamento). Devolver JSON para ele jogava o administrador numa
-   * página com o token cru na tela em vez de entrar no painel — a conta tinha
-   * acesso e mesmo assim parecia não funcionar. Quando quem chama é um
-   * navegador, a resposta volta a ser um redirecionamento; cliente de API que
-   * pede JSON continua recebendo JSON.
+   * The form is a plain HTML POST (inherited from Django, which responded with
+   * a redirect). Returning JSON for it dropped the administrator on a
+   * page with the raw token on screen instead of entering the panel — the account had
+   * access and still seemed not to work. When the caller is a
+   * browser, the response goes back to being a redirect; API clients that
+   * ask for JSON keep receiving JSON.
    */
   .post("/admins/sign-in/", async ({ body, set, headers }) => {
     const doNavegador = String(headers.accept ?? "").includes("text/html");
@@ -256,38 +256,38 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const instance = await prisma.instance.findFirst();
     if (!instance) {
       set.status = 400;
-      return { error: "A instância não está configurada." };
+      return { error: "The instance is not configured." };
     }
 
     const b = body as any;
     if (!b.email || !b.password) {
-      if (doNavegador) return paraOPainel("email e password são obrigatórios.");
+      if (doNavegador) return paraOPainel("email and password are required.");
       set.status = 400;
-      return { error: "email e password são obrigatórios." };
+      return { error: "email and password are required." };
     }
 
     const email = String(b.email).toLowerCase().trim();
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !user.password) {
-      if (doNavegador) return paraOPainel("Credenciais inválidas.");
+      if (doNavegador) return paraOPainel("Invalid credentials.");
       set.status = 403;
-      return { error: "Credenciais inválidas." };
+      return { error: "Invalid credentials." };
     }
     if (!user.isActive) {
-      if (doNavegador) return paraOPainel("Esta conta está desativada.");
+      if (doNavegador) return paraOPainel("This account is deactivated.");
       set.status = 403;
-      return { error: "Esta conta está desativada." };
+      return { error: "This account is deactivated." };
     }
     if (!user.isInstanceAdmin) {
-      if (doNavegador) return paraOPainel("É necessário ser administrador da instância.");
+      if (doNavegador) return paraOPainel("You must be an instance administrator.");
       set.status = 403;
-      return { error: "É necessário ser administrador da instância." };
+      return { error: "You must be an instance administrator." };
     }
 
     const valid = await Bun.password.verify(b.password, user.password);
     if (!valid) {
       set.status = 403;
-      return { error: "Credenciais inválidas." };
+      return { error: "Invalid credentials." };
     }
 
     const token = await signSessionToken(user);
@@ -301,7 +301,7 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
   .post("/admins/sign-out/", async ({ set }) => {
     set.headers["Set-Cookie"] = clearCookieHeader();
     set.status = 200;
-    return { detail: "Sessão encerrada." };
+    return { detail: "Signed out." };
   })
 
   // ── Admin session check ───────────────────────────────────────────────────────
@@ -318,11 +318,11 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const user = await resolveUser(headers as any);
     if (!user) {
       set.status = 401;
-      return { detail: "Não autenticado." };
+      return { detail: "Not authenticated." };
     }
     if (!user.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     return userDto(user);
   })
@@ -333,7 +333,7 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     const admins = await prisma.user.findMany({
       where: { isInstanceAdmin: true },
@@ -358,21 +358,21 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     const b = body as any;
     if (!b.email) {
       set.status = 400;
-      return { detail: "email é obrigatório." };
+      return { detail: "email is required." };
     }
     const user = await prisma.user.findUnique({ where: { email: String(b.email).toLowerCase().trim() } });
     if (!user) {
       set.status = 404;
-      return { detail: "Usuário não encontrado." };
+      return { detail: "User not found." };
     }
     if (user.isInstanceAdmin) {
       set.status = 400;
-      return { detail: "O usuário já é administrador da instância." };
+      return { detail: "The user is already an instance administrator." };
     }
     const updated = await prisma.user.update({ where: { id: user.id }, data: { isInstanceAdmin: true } });
     set.status = 201;
@@ -386,11 +386,11 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     if (caller.id === params.pk) {
       set.status = 400;
-      return { detail: "Você não pode remover a si mesmo." };
+      return { detail: "You cannot remove yourself." };
     }
     await prisma.user.update({ where: { id: params.pk }, data: { isInstanceAdmin: false } });
     set.status = 204;
@@ -403,7 +403,7 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     const instance = await prisma.instance.findFirst();
     const saved = (instance?.configurations as Record<string, string>) ?? {};
@@ -414,12 +414,12 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     const instance = await prisma.instance.findFirst();
     if (!instance) {
       set.status = 400;
-      return { detail: "Instância não encontrada." };
+      return { detail: "Instance not found." };
     }
 
     const incoming = body as Record<string, unknown>;
@@ -444,7 +444,7 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     const instance = await prisma.instance.findFirst({ select: { configurations: true } });
     const cfg = (instance?.configurations as any)?.priority_sla;
@@ -457,12 +457,12 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     const instance = await prisma.instance.findFirst();
     if (!instance) {
       set.status = 400;
-      return { detail: "Instância não encontrada." };
+      return { detail: "Instance not found." };
     }
     const incoming = (body as any)?.priority_sla ?? body;
     const existing = (instance.configurations as any) ?? {};
@@ -484,9 +484,9 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
-    return { detail: "Recurso de e-mail desativado." };
+    return { detail: "Email feature disabled." };
   })
 
   // ── Email credential check ────────────────────────────────────────────────────
@@ -495,10 +495,10 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     set.status = 400;
-    return { error: "O SMTP não está configurado nesta instalação." };
+    return { error: "SMTP is not configured in this installation." };
   })
 
   // ── Workspace slug availability ───────────────────────────────────────────────
@@ -507,12 +507,12 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     const slug = query.slug as string | undefined;
     if (!slug) {
       set.status = 400;
-      return { error: "slug é obrigatório." };
+      return { error: "slug is required." };
     }
     const RESTRICTED = ["admin", "api", "auth", "plane", "god-mode", "spaces", "home", "login", "signup", "settings"];
     const taken =
@@ -527,7 +527,7 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     return paginate({
       query: async (skip, take) =>
@@ -557,7 +557,7 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
       cursor: query.cursor as string | undefined,
       transform: (workspaces) =>
         workspaces.map((workspace: any) => {
-          // permissao-estrutural: dono exibido na lista do god mode, não checagem de acesso.
+          // permissao-estrutural: owner shown in the god mode list, not an access check.
           const ownerMember = workspace.members.find((member: any) => member.role >= 20) ?? workspace.members[0];
 
           return {
@@ -595,17 +595,17 @@ export const instanceModule = new Elysia({ prefix: "/instances" })
     const caller = await resolveUser(headers as any);
     if (!caller?.isInstanceAdmin) {
       set.status = 403;
-      return { detail: "É necessário ser administrador da instância." };
+      return { detail: "You must be an instance administrator." };
     }
     const b = body as any;
     if (!b.name || !b.slug) {
       set.status = 400;
-      return { error: "name e slug são obrigatórios." };
+      return { error: "name and slug are required." };
     }
     const existing = await prisma.workspace.findFirst({ where: { slug: b.slug } });
     if (existing) {
       set.status = 409;
-      return { error: "Já existe um workspace com este slug." };
+      return { error: "A workspace with this slug already exists." };
     }
     const workspace = await prisma.$transaction(async (tx) => {
       const w = await tx.workspace.create({

@@ -43,14 +43,14 @@ const InstanceGitlabAuthenticationPage = observer(function InstanceGitlabAuthent
     const updateConfigPromise = updateInstanceConfigurations(payload);
 
     setPromiseToast(updateConfigPromise, {
-      loading: "Saving Configuration",
+      loading: "Saving configuration",
       success: {
-        title: "Configuração salva",
+        title: "Configuration saved",
         message: () => `GitLab authentication is now ${value === "1" ? "active" : "disabled"}.`,
       },
       error: {
-        title: "Erro",
-        message: () => "Falha ao salvar a configuração",
+        title: "Error",
+        message: () => "Failed to save the configuration",
       },
     });
 
@@ -68,8 +68,8 @@ const InstanceGitlabAuthenticationPage = observer(function InstanceGitlabAuthent
       customHeader={
         <AuthenticationMethodCard
           name="GitLab"
-          description="Permita que membros entrem ou se cadastrem no Avião com suas contas do GitLab."
-          icon={<img src={GitlabLogo} height={24} width={24} alt="Logo do GitLab" />}
+          description="Allow members to sign in or sign up to Avião with their GitLab accounts."
+          icon={<img src={GitlabLogo} height={24} width={24} alt="GitLab logo" />}
           config={
             <ToggleSwitch
               value={Boolean(parseInt(enableGitlabConfig))}
@@ -104,6 +104,6 @@ const InstanceGitlabAuthenticationPage = observer(function InstanceGitlabAuthent
   );
 });
 
-export const meta: Route.MetaFunction = () => [{ title: "Autenticação GitLab - God Mode" }];
+export const meta: Route.MetaFunction = () => [{ title: "GitLab Authentication - God Mode" }];
 
 export default InstanceGitlabAuthenticationPage;

@@ -92,12 +92,12 @@ export function GptAssistantPopover(props: Props) {
     const error = err?.data?.error;
     const errorMessage =
       err?.status === 429
-        ? error || "Você atingiu o limite máximo de 50 solicitações por mês por usuário."
-        : error || "Ocorreu um erro. Tente novamente.";
+        ? error || "You have reached the maximum limit of 50 requests per month per user."
+        : error || "An error occurred. Please try again.";
 
     setToast({
       type: TOAST_TYPE.ERROR,
-      title: "Erro!",
+      title: "Error!",
       message: errorMessage,
     });
 
@@ -123,8 +123,8 @@ export function GptAssistantPopover(props: Props) {
   const handleInvalidTask = () => {
     setToast({
       type: TOAST_TYPE.ERROR,
-      title: "Erro!",
-      message: "Insira alguma tarefa para obter assistência da IA.",
+      title: "Error!",
+      message: "Enter a task to get AI assistance.",
     });
   };
 
@@ -185,7 +185,7 @@ export function GptAssistantPopover(props: Props) {
         onClose();
       }}
     >
-      Usar esta resposta
+      Use this response
     </Button>
   );
 
@@ -268,7 +268,7 @@ export function GptAssistantPopover(props: Props) {
                 onChange={onChange}
                 ref={ref}
                 placeholder={`${
-                  prompt && prompt !== "" ? "Diga à IA o que fazer com este conteúdo..." : "Ask AI anything..."
+                  prompt && prompt !== "" ? "Tell the AI what to do with this content..." : "Ask AI anything..."
                 }`}
                 className="w-full"
                 autoFocus
@@ -282,13 +282,13 @@ export function GptAssistantPopover(props: Props) {
               <>
                 <div className="flex items-start justify-center gap-2 text-13 text-accent-primary">
                   <AlertCircle className="h-4 w-4" />
-                  <p>Ao usar este recurso, você concorda em compartilhar a mensagem com um serviço de terceiros. </p>
+                  <p>By using this feature, you agree to share the message with a third-party service. </p>
                 </div>
               </>
             )}
             <div className="flex items-center gap-2">
               <Button variant="secondary" onClick={onClose}>
-                Fechar
+                Close
               </Button>
               <Button variant="primary" onClick={handleSubmit(handleAIResponse)} loading={isSubmitting}>
                 {generateResponseButtonText}

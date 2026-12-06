@@ -40,24 +40,24 @@ import { useWorkItemFilterInstance } from "@/hooks/store/work-item-filters/use-w
 import type { IWorkItemFilterInstance } from "@plane/shared-state";
 
 /**
- * Quais colunas o quadro mostra quando se agrupa por etapa.
+ * Which columns the board shows when grouping by stage.
  *
- * São duas necessidades que parecem opostas e não são:
+ * These are two needs that seem opposed and are not:
  *
- *   - **etapa vazia continua na tela**, porque não se arrasta um cartão para
- *     uma coluna que não foi renderizada — com "Em Teste" escondido por estar
- *     vazio, a Qualidade não tinha para onde levar o chamado;
- *   - **etapa excluída pelo filtro some**, senão aplicar o modelo do setor
- *     deixava "Triagem 0, Pendências 0, Em Análise 0" ocupando a tela.
+ *   - **an empty stage stays on screen**, because you cannot drag a card to
+ *     a column that was not rendered — with "Em Teste" hidden for being
+ *     empty, Quality had nowhere to take the ticket;
+ *   - **a stage excluded by the filter disappears**, otherwise applying the department
+ *     template left "Triagem 0, Pendências 0, Em Análise 0" filling the screen.
  *
- * A regra que atende as duas: mostra o que o filtro PERMITE, mesmo sem itens.
- * Sem filtro de etapa, permite tudo.
+ * The rule that serves both: show what the filter ALLOWS, even without items.
+ * Without a stage filter, allow everything.
  */
 const AGRUPAMENTOS_DE_ETAPA = ["state", "state_detail.group", "state_detail.name"];
 
 /**
- * As colunas que o filtro de estado deixa aparecer: pelo id do estado no quadro
- * do sistema, pelo nome da etapa no de "Todos os chamados".
+ * The columns the state filter lets appear: by state id on the system's board,
+ * by stage name on the "All tickets" one.
  */
 const COLUNAS_PERMITIDAS_PELO_FILTRO: Record<
   string,
@@ -130,7 +130,7 @@ export const BaseKanBanRoot = observer(function BaseKanBanRoot(props: IBaseKanBa
 
   const { isDragging } = useKanbanView();
 
-  // No quadro de "Todos os chamados" o filtro é da visão, não de um sistema.
+  // On the "All tickets" board the filter belongs to the view, not to a system.
   const filtroDeTrabalho = useWorkItemFilterInstance(
     storeType as never,
     isWorkspaceLevel(storeType) ? viewId : projectId?.toString()
@@ -179,7 +179,7 @@ export const BaseKanBanRoot = observer(function BaseKanBanRoot(props: IBaseKanBa
   const [draggedIssueId, setDraggedIssueId] = useState<string | undefined>(undefined);
   const [deleteIssueModal, setDeleteIssueModal] = useState(false);
 
-  // Editar no quadro: issue.edit.all ou issue.edit.own, participando do sistema aberto.
+  // Edit on the board: issue.edit.all or issue.edit.own, being in the open system.
   const isEditingAllowed = isIssueEditAllowed((action) => canInProject(action, projectId?.toString()));
   const isCreatingAllowed = canInProject("issue.create", projectId?.toString());
 
@@ -312,7 +312,7 @@ export const BaseKanBanRoot = observer(function BaseKanBanRoot(props: IBaseKanBa
             isDragOverDelete ? "bg-danger-primary blur-2xl" : ""
           } transition duration-300`}
         >
-          Solte aqui para excluir o chamado.
+          Drop here to delete the ticket.
         </div>
       </div>
       <IssueLayoutHOC layout={EIssueLayoutTypes.KANBAN}>

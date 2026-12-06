@@ -1,6 +1,6 @@
 /**
- * Dados do pós-atendimento via SWR. A tela não chama o serviço para ler: usa estes
- * hooks e, depois de gravar, `refreshPosAtendimento()` revalida fila, painel e relatório.
+ * After-service follow-up data via SWR. The screen does not call the service to read: it uses these
+ * hooks and, after saving, `refreshPosAtendimento()` revalidates queue, panel and report.
  */
 import useSWR, { mutate as mutateGlobal } from "swr";
 import { POS_ACTIONS, buildPosFilaParams, buildSatisfacaoParams } from "@/components/pos-atendimento/helpers";
@@ -16,10 +16,10 @@ const SWR_OPTIONS = { revalidateOnFocus: false, keepPreviousData: true } as cons
 
 const isChaveDoPos = (key: unknown) => Array.isArray(key) && key[0] === PREFIXO;
 
-/** Revalida tudo do pós-atendimento (fila, painéis, relatório) depois de uma escrita. */
+/** Revalidates everything in the after-service follow-up (queue, panels, report) after a write. */
 export const refreshPosAtendimento = () => mutateGlobal(isChaveDoPos);
 
-/** `posatendimento.record` registra, `.verify` verifica, `report.view` abre o relatório. */
+/** `posatendimento.record` records, `.verify` verifies, `report.view` opens the report. */
 export function usePosPermissions(workspaceSlug: string | undefined) {
   const { can, isLoading } = useMyWorkspaceActions(workspaceSlug);
   const canRecord = can(POS_ACTIONS.RECORD);
@@ -38,8 +38,8 @@ export function usePosFila(workspaceSlug: string | undefined, filtros: TPosFiltr
 }
 
 /**
- * Painel do detalhe. `versao` entra na chave (ex.: a etapa do chamado) para o
- * painel reler quando o chamado é concluído.
+ * Detail panel. `versao` goes into the key (e.g. the ticket's stage) so the
+ * panel rereads when the ticket is concluded.
  */
 export function usePosPainel(
   workspaceSlug: string | undefined,
@@ -65,7 +65,7 @@ export function useSatisfacao(workspaceSlug: string | undefined, filtros: TPosFi
   return { data, error, isLoading, isFetching: isValidating, refetch: mutate };
 }
 
-/** Lista por nota (`classificacao` = "3", "2", "1" ou "none"). Até 1000, para caber na impressão. */
+/** List by rating (`classificacao` = "3", "2", "1" or "none"). Up to 1000, to fit in the printout. */
 export function useSatisfacaoItens(
   workspaceSlug: string | undefined,
   filtros: TPosFiltros,

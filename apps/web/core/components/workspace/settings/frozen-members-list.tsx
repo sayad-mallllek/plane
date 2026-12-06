@@ -17,8 +17,8 @@ import { useMember } from "@/hooks/store/use-member";
 import { useFrozenMembers } from "@/hooks/use-freeze";
 
 /**
- * Membros congelados. A lista comum de membros não mostra quem está inativo;
- * é aqui que o administrador vê o motivo e descongela.
+ * Frozen members. The regular member list does not show who is inactive;
+ * this is where the administrator sees the reason and unfreezes.
  */
 export const FrozenMembersList = observer(function FrozenMembersList({ workspaceSlug }: { workspaceSlug: string }) {
   const { members, refetch } = useFrozenMembers(workspaceSlug);

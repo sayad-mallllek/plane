@@ -17,19 +17,19 @@ type Props = {
 
 /**
  * Formats merged date range display with smart formatting
- * - Single date: "24 jan 2025"
- * - Same year, same month: "24 - 28 jan 2025"
- * - Same year, different month: "24 jan - 06 fev 2025"
- * - Different year: "28 dez 2024 - 04 jan 2025"
- * - Fim com hora marcada: "24 - 28 jan 2025 · 14:00"
+ * - Single date: "24 Jan 2025"
+ * - Same year, same month: "24 - 28 Jan 2025"
+ * - Same year, different month: "24 Jan - 06 Feb 2025"
+ * - Different year: "28 Dec 2024 - 04 Jan 2025"
+ * - End with a set time: "24 - 28 Jan 2025 · 14:00"
  */
 export const MergedDateDisplay = observer(function MergedDateDisplay(props: Props) {
   const { startDate, endDate, className = "" } = props;
 
-  // `getDateTime`, e não `getDate`: este último corta a string em 10 caracteres,
-  // o que além de jogar a hora fora erra o dia quando o prazo é um instante UTC
-  // (30/09 23:59 em UTC-3 chega como "2026-10-01T02:59:00Z" e virava 1º/10).
-  // Valores só-data — os de ciclos e módulos — caem no mesmo caminho de antes.
+  // `getDateTime`, not `getDate`: the latter cuts the string at 10 characters,
+  // which besides throwing the time away gets the day wrong when the due date is a UTC instant
+  // (Sep 30 23:59 in UTC-3 arrives as "2026-10-01T02:59:00Z" and became Oct 1).
+  // Date-only values — those of cycles and modules — take the same path as before.
   const parsedStartDate = getDateTime(startDate);
   const parsedEndDate = getDateTime(endDate);
 

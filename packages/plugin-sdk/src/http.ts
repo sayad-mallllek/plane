@@ -3,9 +3,9 @@ let _pluginId = "";
 let _workspaceSlug: string | undefined;
 
 /**
- * `workspaceSlug` é o workspace em que o plugin está aberto. Ele vai em toda
- * chamada ao gateway como `workspace_slug` (a não ser que a chamada informe outro):
- * as rotas de dados e a config de workspace exigem esse parâmetro.
+ * `workspaceSlug` is the workspace the plugin is open in. It goes in every
+ * call to the gateway as `workspace_slug` (unless the call specifies another):
+ * the data routes and the workspace config require this parameter.
  */
 export function configureHttp(baseUrl: string, pluginId: string, workspaceSlug?: string) {
   _baseUrl = baseUrl.replace(/\/$/, "");

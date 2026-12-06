@@ -12,7 +12,7 @@ import { botaoSecundario, campoFiltro } from "@/components/ouvidoria/comum";
 // hooks
 import { useConfigDeCurriculos } from "@/hooks/use-ouvidoria";
 
-/** Prazo de guarda dos currículos (LGPD): passado o prazo, o currículo é apagado. */
+/** Résumé retention period (LGPD): once the period has passed, the résumé is deleted. */
 export function RetencaoDeCurriculos({ slug }: { slug: string }) {
   const { data, save } = useConfigDeCurriculos(slug, true);
   const [dias, setDias] = useState<string | null>(null);
@@ -24,16 +24,16 @@ export function RetencaoDeCurriculos({ slug }: { slug: string }) {
     try {
       await save({ retention_days: Number(valor) });
       setDias(null);
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Prazo de guarda atualizado." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Retention period updated." });
     } catch (e) {
-      setErro(getFieldErrors(e).retention_days ?? "Não foi possível salvar o prazo.");
+      setErro(getFieldErrors(e).retention_days ?? "Could not save the period.");
     }
   };
 
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex items-center gap-2 text-12 text-secondary">
-        <label htmlFor="retencao-curriculos">Guardar por</label>
+        <label htmlFor="retencao-curriculos">Keep for</label>
         <input
           id="retencao-curriculos"
           type="number"
@@ -43,9 +43,9 @@ export function RetencaoDeCurriculos({ slug }: { slug: string }) {
           onChange={(e) => setDias(e.target.value)}
           className={`${campoFiltro} w-20`}
         />
-        <span>dias</span>
+        <span>days</span>
         <button type="button" className={botaoSecundario} onClick={() => void onSave()} disabled={dias === null}>
-          Salvar
+          Save
         </button>
       </div>
       {erro && <p className="text-red-500 text-12">{erro}</p>}

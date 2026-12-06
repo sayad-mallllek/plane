@@ -23,17 +23,17 @@ import { useMember } from "@/hooks/store/use-member";
 import entityService from "@/services/entity.service";
 
 export const ENTITY_TYPES: { value: number; label: string }[] = [
-  { value: 0, label: "Prefeitura" },
-  { value: 1, label: "Câmara" },
-  { value: 2, label: "Outros" },
-  { value: 3, label: "Escola" },
-  { value: 4, label: "Autarquia" },
+  { value: 0, label: "City Hall" },
+  { value: 1, label: "Council" },
+  { value: 2, label: "Other" },
+  { value: 3, label: "School" },
+  { value: 4, label: "Public agency" },
   { value: 5, label: "RPPS" },
   { value: 6, label: "SAAE" },
-  { value: 7, label: "Consórcio" },
+  { value: 7, label: "Consortium" },
 ];
 
-// Campos de texto do formulário, na ordem da API.
+// Form text fields, in the API order.
 const TEXT_FIELDS = [
   "name",
   "cnpj",
@@ -174,7 +174,7 @@ export const EntityFormModal = observer(function EntityFormModal(props: Props) {
 
   const submit = async () => {
     if (!form.name.trim()) {
-      setErrors({ name: "Informe o nome." });
+      setErrors({ name: "Enter the name." });
       return;
     }
     setSaving(true);
@@ -186,8 +186,8 @@ export const EntityFormModal = observer(function EntityFormModal(props: Props) {
       await save;
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Salvo",
-        message: entity ? "Entidade atualizada." : "Entidade criada.",
+        title: "Saved",
+        message: entity ? "Entity updated." : "Entity created.",
       });
       onSaved();
       onClose();
@@ -198,10 +198,10 @@ export const EntityFormModal = observer(function EntityFormModal(props: Props) {
         (path, text) => {
           fieldErrors[path as keyof TEntityForm] = text;
         },
-        "Não foi possível salvar a entidade."
+        "Could not save the entity."
       );
       setErrors(fieldErrors);
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message });
     } finally {
       setSaving(false);
     }
@@ -214,7 +214,7 @@ export const EntityFormModal = observer(function EntityFormModal(props: Props) {
       <Dialog.Panel width={EDialogWidth.XXL}>
         <div className="max-h-[85vh] overflow-y-auto p-6">
           <div className="mb-5 flex items-center justify-between">
-            <Dialog.Title>{entity ? "Editar entidade" : "Nova entidade"}</Dialog.Title>
+            <Dialog.Title>{entity ? "Edit entity" : "New entity"}</Dialog.Title>
             <button type="button" onClick={onClose} className="rounded p-1 text-secondary hover:bg-surface-2">
               <X className="h-4 w-4" />
             </button>
@@ -223,24 +223,24 @@ export const EntityFormModal = observer(function EntityFormModal(props: Props) {
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <TextInput field="name" label="Nome *" placeholder="Nome da entidade" {...textProps} />
+                <TextInput field="name" label="Name *" placeholder="Entity name" {...textProps} />
               </div>
               <div>
-                <span className="mb-1 block text-12 font-medium text-secondary">Tipo</span>
+                <span className="mb-1 block text-12 font-medium text-secondary">Type</span>
                 <SelectPesquisavel
                   value={form.entity_type ?? ""}
                   onChange={(value) => update("entity_type", value !== "" ? Number(value) : null)}
                   opcoes={ENTITY_TYPES}
-                  opcaoVazia={{ value: "", label: "Selecione o tipo" }}
+                  opcaoVazia={{ value: "", label: "Select the type" }}
                 />
               </div>
             </div>
 
             <fieldset className="space-y-3 rounded border border-subtle p-3">
-              <legend className="px-1 text-12 font-medium text-secondary">Dados cadastrais</legend>
+              <legend className="px-1 text-12 font-medium text-secondary">Registration details</legend>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <TextInput field="cnpj" label="CNPJ" placeholder="00.000.000/0001-00" {...textProps} />
-                <TextInput field="state_registration" label="Inscrição estadual" {...textProps} />
+                <TextInput field="state_registration" label="State registration" {...textProps} />
               </div>
               <label className="flex items-center gap-2 text-13 text-primary">
                 <input
@@ -249,56 +249,56 @@ export const EntityFormModal = observer(function EntityFormModal(props: Props) {
                   onChange={(e) => update("uses_third_party_cnpj", e.target.checked)}
                   className="accent-accent-primary h-4 w-4 rounded"
                 />
-                Usa o CNPJ da entidade responsável
+                Uses the CNPJ of the parent entity
               </label>
               <div>
-                <span className="mb-1 block text-12 font-medium text-secondary">Entidade responsável</span>
+                <span className="mb-1 block text-12 font-medium text-secondary">Responsible entity</span>
                 <SelectPesquisavel
                   value={form.related_entity_id}
                   onChange={(value) => update("related_entity_id", value)}
                   opcoes={relatedOptions}
-                  opcaoVazia={{ value: null, label: "Nenhuma" }}
+                  opcaoVazia={{ value: null, label: "None" }}
                 />
                 <FieldError message={errors.related_entity_id} />
               </div>
             </fieldset>
 
             <fieldset className="space-y-3 rounded border border-subtle p-3">
-              <legend className="px-1 text-12 font-medium text-secondary">Endereço</legend>
+              <legend className="px-1 text-12 font-medium text-secondary">Address</legend>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
                 <div className="sm:col-span-3">
-                  <TextInput field="street" label="Logradouro" {...textProps} />
+                  <TextInput field="street" label="Street" {...textProps} />
                 </div>
-                <TextInput field="address_number" label="Número" maxLength={20} {...textProps} />
+                <TextInput field="address_number" label="Number" maxLength={20} {...textProps} />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <TextInput field="complement" label="Complemento" {...textProps} />
-                <TextInput field="district" label="Bairro" {...textProps} />
+                <TextInput field="complement" label="Complement" {...textProps} />
+                <TextInput field="district" label="District" {...textProps} />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
                 <TextInput field="zip_code" label="CEP" placeholder="00000-000" maxLength={9} {...textProps} />
                 <div className="sm:col-span-2">
-                  <TextInput field="city" label="Cidade" {...textProps} />
+                  <TextInput field="city" label="City" {...textProps} />
                 </div>
                 <TextInput field="state" label="UF" maxLength={2} {...textProps} />
               </div>
             </fieldset>
 
             <fieldset className="space-y-3 rounded border border-subtle p-3">
-              <legend className="px-1 text-12 font-medium text-secondary">Contato</legend>
+              <legend className="px-1 text-12 font-medium text-secondary">Contact</legend>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <TextInput field="email" label="E-mail" placeholder="contato@entidade.gov.br" {...textProps} />
-                <TextInput field="website" label="Site" placeholder="https://" {...textProps} />
-                <TextInput field="phone" label="Telefone" placeholder="(67) 3XXX-XXXX" {...textProps} />
+                <TextInput field="email" label="E-mail" placeholder="contact@entity.gov.br" {...textProps} />
+                <TextInput field="website" label="Website" placeholder="https://" {...textProps} />
+                <TextInput field="phone" label="Phone" placeholder="(67) 3XXX-XXXX" {...textProps} />
                 <TextInput field="fax" label="Fax" {...textProps} />
               </div>
               <div>
-                <span className="mb-1 block text-12 font-medium text-secondary">Representante comercial</span>
+                <span className="mb-1 block text-12 font-medium text-secondary">Sales representative</span>
                 <SelectPesquisavel
                   value={form.representative_id}
                   onChange={(value) => update("representative_id", value)}
                   opcoes={memberOptions}
-                  opcaoVazia={{ value: null, label: "Nenhum" }}
+                  opcaoVazia={{ value: null, label: "None" }}
                 />
                 <FieldError message={errors.representative_id} />
               </div>
@@ -314,7 +314,7 @@ export const EntityFormModal = observer(function EntityFormModal(props: Props) {
               Ativa
             </label>
 
-            {/* As pessoas dentro do órgão só existem depois que ele existe. */}
+            {/* The people within the agency only exist after it exists. */}
             {entity && (
               <ContatosDaEntidade
                 workspaceSlug={workspaceSlug}
@@ -326,10 +326,10 @@ export const EntityFormModal = observer(function EntityFormModal(props: Props) {
 
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="secondary" size="lg" onClick={onClose}>
-              Cancelar
+              Cancel
             </Button>
             <Button variant="primary" size="lg" onClick={submit} loading={saving}>
-              {saving ? "Salvando..." : "Salvar"}
+              {saving ? "Saving..." : "Save"}
             </Button>
           </div>
         </div>

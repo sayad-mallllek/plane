@@ -1,5 +1,5 @@
 /**
- * Resumo e conclusão da visita, no editor rico do Plane.
+ * Visit summary and conclusion, in the Plane rich editor.
  */
 import { useRef } from "react";
 import { observer } from "mobx-react";
@@ -114,9 +114,9 @@ export const VisitReportEditors = observer(function VisitReportEditors(props: Pr
       <VisitRichText
         {...comum}
         campo="summary"
-        titulo="Resumo (situação da entidade antes da visita)"
+        titulo="Summary (entity situation before the visit)"
         icone={Calendar}
-        placeholder="Como a entidade estava antes da visita"
+        placeholder="How the entity was before the visit"
         value={summary}
         onChange={onSummaryChange}
         error={errors.summary}
@@ -124,9 +124,9 @@ export const VisitReportEditors = observer(function VisitReportEditors(props: Pr
       <VisitRichText
         {...comum}
         campo="conclusion"
-        titulo="Conclusão (situação da entidade depois da visita)"
+        titulo="Conclusion (entity situation after the visit)"
         icone={Building2}
-        placeholder="Como a entidade ficou depois da visita"
+        placeholder="How the entity was after the visit"
         value={conclusion}
         onChange={onConclusionChange}
         error={errors.conclusion}

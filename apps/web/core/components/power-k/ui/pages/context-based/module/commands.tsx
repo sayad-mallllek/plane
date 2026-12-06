@@ -34,7 +34,7 @@ export const usePowerKModuleContextBasedActions = (): TPowerKCommandConfig[] => 
   // permission
   const isEditingAllowed =
     canDoInProject("module.manage", workspaceSlug?.toString(), projectId?.toString()) && isActive;
-  // Favoritar é preferência pessoal: basta participar do sistema.
+  // Favoriting is a personal preference: being in the system is enough.
   const isFavoriteAllowed = canDoInProject(undefined, workspaceSlug?.toString(), projectId?.toString()) && isActive;
   // translation
   const {t} = useTranslation();
@@ -45,8 +45,8 @@ export const usePowerKModuleContextBasedActions = (): TPowerKCommandConfig[] => 
       await updateModuleDetails(workspaceSlug.toString(), projectId.toString(), moduleDetails.id, formData).catch(() => {
         setToast({
           type: TOAST_TYPE.ERROR,
-          title: "Erro!",
-          message: "Não foi possível atualizar o módulo. Tente novamente.",
+          title: "Error!",
+          message: "Could not update the module. Try again.",
         });
       });
     },
@@ -74,7 +74,7 @@ export const usePowerKModuleContextBasedActions = (): TPowerKCommandConfig[] => 
     } catch {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Ocorreu um erro",
+        title: "An error occurred",
       });
     }
   }, [addModuleToFavorites, removeModuleFromFavorites, workspaceSlug, moduleDetails, isFavorite]);

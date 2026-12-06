@@ -94,12 +94,12 @@ export const FilterCreatedBy = observer(function FilterCreatedBy(props: Props) {
                     className="ml-8 text-11 font-medium text-accent-primary"
                     onClick={handleViewToggle}
                   >
-                    {itemsToRender === sortedOptions.length ? "Mostrar menos" : "Mostrar tudo"}
+                    {itemsToRender === sortedOptions.length ? "Show less" : "Show all"}
                   </button>
                 )}
               </>
             ) : (
-              <p className="text-11 text-placeholder italic">Nenhum resultado encontrado</p>
+              <p className="text-11 text-placeholder italic">No results found</p>
             )
           ) : (
             <Loader className="space-y-2">

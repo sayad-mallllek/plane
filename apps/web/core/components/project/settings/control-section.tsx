@@ -38,7 +38,7 @@ export const GeneralProjectSettingsControlSection = observer(function GeneralPro
   const { canInProject } = useMyWorkspaceActions(workspaceSlug);
   // translation
   const { t } = useTranslation();
-  // Excluir o sistema tem ação própria; arquivar fica com quem configura o sistema (a página já exige).
+  // Deleting the system has its own action; archiving is left to whoever configures the system (the page already requires it).
   const canDeleteProject = canInProject("project.delete", projectId);
 
   if (!currentProjectDetails) return null;
@@ -64,7 +64,7 @@ export const GeneralProjectSettingsControlSection = observer(function GeneralPro
         <SettingsBoxedControlItem
           className={canDeleteProject ? "rounded-b-none border-0 border-b" : "border-0"}
           title={t("archive")}
-          description="Arquivar um projeto o removerá da navegação lateral, embora você ainda possa acessá-lo pela página de projetos. Você pode restaurar ou excluir o projeto quando quiser."
+          description="Archiving a project will remove it from the side navigation, although you can still access it from the projects page. You can restore or delete the project whenever you want."
           control={
             <Button variant="secondary" onClick={() => setArchiveProject(true)}>
               {t("archive")}
@@ -76,7 +76,7 @@ export const GeneralProjectSettingsControlSection = observer(function GeneralPro
           <SettingsBoxedControlItem
             className="rounded-t-none border-0"
             title={t("delete")}
-            description="Ao excluir um projeto, todos os dados e recursos dentro dele serão removidos permanentemente e não poderão ser recuperados."
+            description="When you delete a project, all data and resources inside it will be permanently removed and cannot be recovered."
             control={
               <Button
                 variant="error-outline"

@@ -4,16 +4,16 @@ import React from "react";
 import type { IWidget } from "@/services/widget.service";
 
 const STATUS_LABELS: Record<IWidget["status"], { label: string; className: string }> = {
-  ACTIVE: { label: "Ativo", className: "bg-success-subtle text-success-primary" },
+  ACTIVE: { label: "Active", className: "bg-success-subtle text-success-primary" },
   INACTIVE: {
     label: "Inativo",
     className: "bg-layer-1 text-secondary",
   },
   PENDING_APPROVAL: {
-    label: "Pendente",
+    label: "Pending",
     className: "bg-warning-subtle text-warning-primary",
   },
-  ARCHIVED: { label: "Arquivado", className: "bg-danger-subtle text-danger-primary" },
+  ARCHIVED: { label: "Archived", className: "bg-danger-subtle text-danger-primary" },
 };
 
 interface WidgetListProps {
@@ -34,14 +34,14 @@ export const WidgetList: React.FC<WidgetListProps> = ({
   onSelect,
 }) => {
   if (isLoading) {
-    return <div className="flex items-center justify-center py-16 text-tertiary">Carregando widgets…</div>;
+    return <div className="flex items-center justify-center py-16 text-tertiary">Loading widgets…</div>;
   }
 
   if (widgets.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-tertiary">
         <div className="text-4xl">🧩</div>
-        <p className="mt-3 text-13">Nenhum widget encontrado. Envie seu primeiro widget para começar.</p>
+        <p className="mt-3 text-13">No widgets found. Upload your first widget to get started.</p>
       </div>
     );
   }
@@ -51,12 +51,12 @@ export const WidgetList: React.FC<WidgetListProps> = ({
       <table className="w-full text-left text-13">
         <thead>
           <tr className="border-b border-subtle text-11 font-medium text-tertiary uppercase">
-            <th className="py-3 pr-4">Nome</th>
-            <th className="py-3 pr-4">Versão</th>
+            <th className="py-3 pr-4">Name</th>
+            <th className="py-3 pr-4">Version</th>
             <th className="py-3 pr-4">Autor</th>
-            <th className="py-3 pr-4">Permissões</th>
+            <th className="py-3 pr-4">Permissions</th>
             <th className="py-3 pr-4">Status</th>
-            <th className="py-3">Ações</th>
+            <th className="py-3">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -98,17 +98,17 @@ export const WidgetList: React.FC<WidgetListProps> = ({
                         onClick={() => onDeactivate(w.id)}
                         className="text-11 text-warning-primary hover:underline"
                       >
-                        Desativar
+                        Disable
                       </button>
                     )}
                     {w.status !== "ARCHIVED" && (
                       <button
                         onClick={() => {
-                          if (window.confirm(`Remover o widget "${w.name}"?`)) onRemove(w.id);
+                          if (window.confirm(`Remove the widget "${w.name}"?`)) onRemove(w.id);
                         }}
                         className="text-11 text-danger-primary hover:underline"
                       >
-                        Remover
+                        Remove
                       </button>
                     )}
                   </div>

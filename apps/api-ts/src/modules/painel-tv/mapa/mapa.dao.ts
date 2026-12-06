@@ -1,15 +1,15 @@
 /**
- * DAO do painel do mapa: as entidades do espaço e quantos chamados ABERTOS
- * cada uma tem. Só acesso a dados.
+ * DAO of the map panel: the workspace entities and how many OPEN tickets
+ * each one has. Data access only.
  *
- * A contagem sai de um `groupBy` por entidade, não de `_count` de relação: com
- * `_count` o Prisma monta uma subconsulta por linha, e são centenas de
- * entidades numa tela que recarrega sozinha.
+ * The count comes from a `groupBy` per entity, not from a relation `_count`: with
+ * `_count` Prisma builds a subquery per row, and there are hundreds of
+ * entities on a screen that reloads by itself.
  */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
 
-/** Etapas que NÃO contam como chamado aberto. */
+/** Stages that do NOT count as an open ticket. */
 const GRUPOS_ENCERRADOS = ["completed", "cancelled"];
 
 export type EntidadeDoEspaco = {

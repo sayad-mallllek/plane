@@ -19,8 +19,8 @@ const LEGAL_LINKS = {
 } as const;
 
 const MESSAGES = {
-  [EAuthModes.SIGN_UP]: "Ao criar uma conta",
-  [EAuthModes.SIGN_IN]: "Ao entrar",
+  [EAuthModes.SIGN_UP]: "By creating an account",
+  [EAuthModes.SIGN_IN]: "By signing in",
 } as const;
 
 // Reusable link component to reduce duplication
@@ -36,9 +36,9 @@ export function TermsAndConditions({ authType = EAuthModes.SIGN_IN }: TermsAndCo
   return (
     <div className="flex items-center justify-center">
       <p className="text-center text-13 whitespace-pre-line text-tertiary">
-        {`${MESSAGES[authType]}, você declara estar de acordo com os \n nossos `}
-        <LegalLink href={LEGAL_LINKS.termsOfService}>Termos de serviço</LegalLink> e a{" "}
-        <LegalLink href={LEGAL_LINKS.privacyPolicy}>Política de Privacidade</LegalLink>.
+        {`${MESSAGES[authType]}, you agree to our \n `}
+        <LegalLink href={LEGAL_LINKS.termsOfService}>Terms of Service</LegalLink> and{" "}
+        <LegalLink href={LEGAL_LINKS.privacyPolicy}>Privacy Policy</LegalLink>.
       </p>
     </div>
   );

@@ -45,12 +45,12 @@ export const useAttachmentOperations = (
         setPromiseToast(attachmentUploadPromise, {
           loading: "Uploading attachment...",
           success: {
-            title: "Anexo enviado",
-            message: () => "O anexo foi enviado com sucesso",
+            title: "Attachment uploaded",
+            message: () => "The attachment was uploaded successfully",
           },
           error: {
-            title: "Falha ao enviar anexo",
-            message: () => "Não foi possível enviar o anexo",
+            title: "Failed to upload attachment",
+            message: () => "Could not upload the attachment",
           },
         });
 
@@ -61,15 +61,15 @@ export const useAttachmentOperations = (
           if (!workspaceSlug || !projectId || !issueId) throw new Error("Missing required fields");
           await removeAttachment(workspaceSlug, projectId, issueId, attachmentId);
           setToast({
-            message: "O anexo foi removido com sucesso",
+            message: "The attachment was removed successfully",
             type: TOAST_TYPE.SUCCESS,
-            title: "Anexo removido",
+            title: "Attachment removed",
           });
         } catch (_error) {
           setToast({
-            message: "Não foi possível remover o anexo",
+            message: "Could not remove the attachment",
             type: TOAST_TYPE.ERROR,
-            title: "Falha ao remover anexo",
+            title: "Failed to remove attachment",
           });
         }
       },

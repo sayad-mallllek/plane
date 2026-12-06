@@ -66,8 +66,8 @@ export const IssueAttachmentDeleteModal = observer(function IssueAttachmentDelet
       content={
         <>
           Tem certeza de que deseja excluir o anexo{" "}
-          <span className="font-bold">{getFileName(attachment.attributes.name)}</span>? O anexo será removido
-          definitivamente. Esta ação não pode ser desfeita.
+          <span className="font-bold">{getFileName(attachment.attributes.name)}</span>? The attachment will be permanently
+          removed. This action cannot be undone.
         </>
       }
     />

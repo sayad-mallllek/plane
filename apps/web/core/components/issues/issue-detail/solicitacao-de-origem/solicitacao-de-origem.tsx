@@ -1,7 +1,7 @@
 /**
- * Linha "Solicitação" das propriedades do chamado: só aparece quando o chamado
- * nasceu de uma solicitação. O clique abre logo abaixo os dados de quando ela
- * foi pedida, com o texto original.
+ * "Request" row of the ticket properties: only appears when the ticket
+ * originated from a request. Clicking opens right below the data of when it
+ * was requested, with the original text.
  */
 import { useState } from "react";
 import { observer } from "mobx-react";
@@ -45,13 +45,13 @@ export const SolicitacaoDeOrigem = observer(function SolicitacaoDeOrigem(props: 
 
   return (
     <div className="space-y-2">
-      <SidebarPropertyListItem icon={Inbox} label="Solicitação">
+      <SidebarPropertyListItem icon={Inbox} label="Request">
         <button
           type="button"
           className="flex h-7.5 items-center gap-1 rounded-sm px-2 text-body-xs-regular hover:bg-layer-1"
           onClick={() => {
             setIsAberta((aberta) => !aberta);
-            // Quem abriu a solicitação resolvida e olha o pedido: sai do número do menu.
+            // Whoever opened the resolved request and looks at the ask: the menu badge count drops.
             void markVisto({
               issueId,
               autorId: solicitacao.aberta_por_id,
@@ -61,19 +61,19 @@ export const SolicitacaoDeOrigem = observer(function SolicitacaoDeOrigem(props: 
           aria-expanded={isAberta}
         >
           <Seta className="size-3.5 shrink-0" />
-          {isAberta ? "Ocultar o pedido original" : "Ver o pedido original"}
+          {isAberta ? "Hide the original request" : "View the original request"}
         </button>
       </SidebarPropertyListItem>
 
       {isAberta && (
         <div className="space-y-3 rounded-md border border-subtle-1 bg-layer-1 p-3 text-body-xs-regular whitespace-normal">
           <dl className="space-y-1.5">
-            <DadoDaSolicitacao rotulo="Aberta por" valor={solicitacao.aberta_por} />
-            <DadoDaSolicitacao rotulo="Aberta em" valor={renderFormattedDateTime(solicitacao.aberta_em)} />
+            <DadoDaSolicitacao rotulo="Opened by" valor={solicitacao.aberta_por} />
+            <DadoDaSolicitacao rotulo="Opened on" valor={renderFormattedDateTime(solicitacao.aberta_em)} />
             <DadoDaSolicitacao rotulo="Origem" valor={ROTULO_DA_ORIGEM[solicitacao.origem]} />
-            <DadoDaSolicitacao rotulo="Entidade" valor={solicitacao.entidade} />
-            <DadoDaSolicitacao rotulo="Módulo" valor={solicitacao.modulo} />
-            <DadoDaSolicitacao rotulo="Prioridade pedida" valor={getRotuloDaPrioridade(solicitacao.prioridade)} />
+            <DadoDaSolicitacao rotulo="Entity" valor={solicitacao.entidade} />
+            <DadoDaSolicitacao rotulo="Module" valor={solicitacao.modulo} />
+            <DadoDaSolicitacao rotulo="Requested priority" valor={getRotuloDaPrioridade(solicitacao.prioridade)} />
           </dl>
           <div className="space-y-1">
             <p className="font-medium text-primary">{solicitacao.titulo}</p>

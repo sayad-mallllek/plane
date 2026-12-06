@@ -1,7 +1,7 @@
 /**
- * Painel do pós-atendimento no detalhe do chamado e da visita: mostra o que foi
- * registrado; concluído e sem pós, oferece o registro a quem tem
- * `posatendimento.record`; pendente de verificação, oferece a verificação.
+ * After-service follow-up panel in the ticket and visit detail: shows what was
+ * recorded; if completed and without a follow-up, offers the registration to whoever has
+ * `posatendimento.record`; if pending verification, offers the verification.
  */
 import { useState } from "react";
 import { PhoneCall } from "lucide-react";
@@ -16,7 +16,7 @@ type Props = {
   origem: TPosOrigem;
   alvoId: string;
   titulo: string;
-  /** Muda quando o alvo muda de etapa (ex.: `state_id`), para o painel reler. */
+  /** Changes when the target changes stage (e.g. `state_id`), so the panel re-reads. */
   versao?: string | number | null;
   className?: string;
 };
@@ -39,12 +39,12 @@ export function PosAtendimentoPanel({ workspaceSlug, origem, alvoId, titulo, ver
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <PhoneCall className="h-4 w-4 text-secondary" />
-            <h3 className="text-13 font-semibold">Pós-atendimento</h3>
+            <h3 className="text-13 font-semibold">After-service follow-up</h3>
             {pos && <PosSituacaoBadge situacao={pos.situacao} label={pos.situacao_label} />}
           </div>
           {isPendente && (
             <button type="button" className={BOTAO} onClick={() => setModal("registrar")}>
-              Fazer pós-atendimento
+              Do after-service follow-up
             </button>
           )}
           {pos?.situacao === "to_verify" && canVerify && (
@@ -53,7 +53,7 @@ export function PosAtendimentoPanel({ workspaceSlug, origem, alvoId, titulo, ver
             </button>
           )}
         </div>
-        {pos ? <PosDetalhes pos={pos} /> : <p className="text-13 text-secondary">Pós-atendimento pendente.</p>}
+        {pos ? <PosDetalhes pos={pos} /> : <p className="text-13 text-secondary">After-service follow-up pending.</p>}
       </div>
       {modal === "registrar" && (
         <PosAtendimentoModal

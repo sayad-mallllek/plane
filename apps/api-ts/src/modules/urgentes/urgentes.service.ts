@@ -1,7 +1,7 @@
 /**
- * A faixa de URGENTES do topo: todo urgente em aberto do espaço, com o setor em
- * que está (ver setor-do-chamado.service). O setor é o que diz ao atendimento
- * com quem está o pedido do cliente.
+ * The URGENT strip at the top: every open urgent ticket in the workspace, with the
+ * department it is in (see setor-do-chamado.service). The department tells the
+ * service team who currently holds the customer's request.
  */
 import { findUrgentesAbertos } from "@modules/urgentes/urgentes.dao";
 import { findSetoresDosChamados } from "@modules/urgentes/setor-do-chamado.service";
@@ -16,7 +16,7 @@ const serializeUrgente = (urgente: Urgente, setor: string | null) => ({
   sequence_id: urgente.sequenceId,
   ticket_number: formatNumeroDoChamado(urgente),
   legacy_ticket_number: urgente.legacyTicketNumber ?? null,
-  // Sem solicitação (aberto direto como chamado), null.
+  // No request (opened directly as a ticket): null.
   solicitacao_status: urgente.intakeIssues[0]?.status ?? null,
   state: urgente.state ? { name: urgente.state.name, group: urgente.state.group, color: urgente.state.color } : null,
   project: urgente.project

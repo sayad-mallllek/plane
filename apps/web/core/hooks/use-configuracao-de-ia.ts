@@ -1,13 +1,13 @@
 /**
- * Configuração da IA de requisitos do espaço de trabalho.
+ * AI requirements configuration for the workspace.
  *
- * Lida uma vez e compartilhada por todas as telas que consultam a IA — o SWR
- * junta os pedidos pela chave, então chamar este hook em seis componentes
- * continua sendo uma requisição só.
+ * Read once and shared by every screen that consults the AI — SWR
+ * merges requests by key, so calling this hook in six components
+ * is still a single request.
  *
- * Sem resposta (rota ainda não existe, erro, rede fora) valem os padrões do
- * contrato. Isso não "liga" nada sozinho: a rota de análise também degrada para
- * vazio, e resposta vazia não desenha nada.
+ * With no response (route does not exist yet, error, network down) the contract
+ * defaults apply. That does not "turn on" anything by itself: the analysis route also degrades to
+ * empty, and an empty response draws nothing.
  */
 import { useCallback } from "react";
 import useSWR from "swr";
@@ -35,8 +35,8 @@ export const useConfiguracaoDeIa = (workspaceSlug: string | undefined) => {
   );
 
   /**
-   * Grava e atualiza o cache com o que o servidor devolveu — não com o que foi
-   * enviado. A escrita é parcial e o servidor mescla; só ele sabe o resultado.
+   * Saves and updates the cache with what the server returned — not with what was
+   * sent. The write is partial and the server merges; only it knows the result.
    */
   const salvar = useCallback(
     async (valores: Partial<TConfiguracaoDeIa>) => {
@@ -49,11 +49,11 @@ export const useConfiguracaoDeIa = (workspaceSlug: string | undefined) => {
   );
 
   return {
-    /** Nunca `undefined`: sem resposta valem os padrões do contrato. */
+    /** Never `undefined`: with no response the contract defaults apply. */
     configuracao: (data ?? CONFIGURACAO_DE_IA_PADRAO) as TConfiguracaoDeIa,
     /**
-     * `undefined` enquanto não se sabe. Só vale avisar que não há IA no
-     * servidor depois que o servidor confirmou que não há.
+     * `undefined` while unknown. Only worth warning that there is no AI on the
+     * server after the server has confirmed there is none.
      */
     iaDisponivel: data?.ia_disponivel,
     data,

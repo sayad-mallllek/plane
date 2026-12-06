@@ -73,14 +73,14 @@ export const useQuickActionsFactory = () => {
     // Layout-level actions (for work item list views)
     createOpenInNewTab: (handler: () => void): TContextMenuItem => ({
       key: "open-in-new-tab",
-      title: "Abrir em nova aba",
+      title: "Open in new tab",
       icon: ExternalLink,
       action: handler,
     }),
 
     createCopyLayoutLinkMenuItem: (handler: () => void): TContextMenuItem => ({
       key: "copy-link",
-      title: "Copiar link",
+      title: "Copy link",
       icon: Link,
       action: handler,
     }),

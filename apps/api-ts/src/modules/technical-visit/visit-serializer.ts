@@ -1,5 +1,5 @@
 /**
- * Contrato JSON da visita técnica (snake_case, como o resto da API).
+ * JSON contract of the technical visit (snake_case, like the rest of the API).
  */
 import { entityContactDto } from "@modules/entity-contact";
 import { isChamadoAberto } from "@modules/technical-visit/visit-closing";
@@ -21,7 +21,7 @@ const tecnicoDto = (t: Tecnico) =>
       }
     : null;
 
-/** Código do chamado como aparece na tela (`ESIC-12`). */
+/** Ticket code as it appears on the screen (`ESIC-12`). */
 export const buildCodigoDoChamado = (issue: { sequenceId: number; project?: { identifier: string } | null }) =>
   `${issue.project?.identifier ?? ""}-${issue.sequenceId}`;
 
@@ -71,8 +71,8 @@ export function serializeVisit(v: any, agora: Date, detalhes?: DetalhesDaVisita)
     technician2: tecnicoDto(v.technician2),
     entity_id: v.entityId ?? null,
     entity: v.entity ? { id: v.entity.id, name: v.entity.name, city: v.entity.city ?? null } : null,
-    // Texto livre herdado do SAC: continua valendo ao lado dos responsáveis
-    // cadastrados, porque não dá para reconstituí-lo em pessoas.
+    // Free text inherited from the SAC: still valid alongside the registered
+    // responsible people, because it cannot be reconstructed into people.
     contacts: v.contacts ?? null,
     contact_records: (v.contactRecords ?? [])
       .filter((r: any) => r.contact && !r.contact.deletedAt)

@@ -1,18 +1,18 @@
 /**
- * As rotas que a TV lê: só leitura, escopadas ao espaço, fora do `authPlugin`.
+ * The routes the TV reads: read only, scoped to the workspace, outside the `authPlugin`.
  *
- * Duas portas de entrada, nesta ordem:
- *  1. **chave de painel** (`X-Panel-Key`, ou `?key=` porque a TV só sabe abrir
- *     uma URL) — abre sem login nenhum, dentro do escopo gravado na chave;
- *  2. **sessão do Plane** — qualquer membro ativo do espaço abre o painel sem
- *     chave nenhuma, seja qual for o papel: o painel é a TV da sala, e o que
- *     ele mostra já está nas telas de chamado que todo mundo abre.
+ * Two entry points, in this order:
+ *  1. **panel key** (`X-Panel-Key`, or `?key=` because the TV can only open
+ *     a URL): opens with no login at all, within the scope recorded on the key;
+ *  2. **Plane session**: any active workspace member opens the panel with no
+ *     key at all, whatever the role: the panel is the room TV, and what
+ *     it shows is already in the ticket screens everyone opens.
  *
- * Sem chave e sem sessão é 401; sessão de quem não é do espaço é 403; com chave
- * fora do escopo é 403. Nada aqui escreve.
+ * No key and no session is 401; a session from someone outside the workspace is 403; a key
+ * outside its scope is 403. Nothing here writes.
  *
- * Montadas ANTES do `apiApp` em `src/index.ts`: o `authPlugin` de lá é global e
- * passaria a exigir usuário logado de toda rota registrada depois dele.
+ * Mounted BEFORE `apiApp` in `src/index.ts`: the `authPlugin` there is global and
+ * would start requiring a logged-in user on every route registered after it.
  */
 
 import { Elysia } from "elysia";
@@ -57,8 +57,8 @@ type Contexto = {
 type Acesso = { workspaceId: string; slug: string; nome: string; via: "chave" | "sessao"; chave: string | null };
 
 /**
- * Quem está pedindo o painel: a chave, ou a sessão de quem está logado. A ordem
- * importa — a TV manda a chave em toda requisição e não tem sessão nenhuma.
+ * Who is asking for the panel: the key, or the session of whoever is logged in. The order
+ * matters: the TV sends the key on every request and has no session at all.
  */
 async function requirePainel(ctx: Contexto, painel: PainelDaChave | null): Promise<Acesso> {
   const ws = await getWorkspaceOrFail(ctx.params.slug!);
@@ -85,7 +85,7 @@ const requireQuadro = (valor: unknown) => {
   throw new PainelDesconhecidoError();
 };
 
-/** SSE com a mesma porta de entrada das demais rotas: chave ou sessão. */
+/** SSE with the same entry point as the other routes: key or session. */
 function streamDoPainel(workspaceId: string, request: Request): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -94,15 +94,15 @@ function streamDoPainel(workspaceId: string, request: Request): Response {
         try {
           controller.enqueue(encoder.encode(chunk));
         } catch {
-          // conexão já fechada — a limpeza abaixo cuida do resto
+          // connection already closed: the cleanup below handles the rest
         }
       };
       enviar(`: connected ${Date.now()}\n\n`);
       enviar(`retry: 5000\n\n`);
 
       const cancelar = subscribeRealtime(workspaceId, (evento: RealtimeEvent) => {
-        // O painel só recarrega por causa de chamado e solicitação; mandar o
-        // resto faria a TV refazer as consultas a cada comentário.
+        // The panel only reloads because of a ticket or a request; sending the
+        // rest would make the TV redo the queries on every comment.
         if (evento.entity !== "issue" && evento.entity !== "intake") return;
         enviar(`data: ${JSON.stringify({ entity: evento.entity, action: evento.action, ts: evento.ts })}\n\n`);
       });
@@ -114,7 +114,7 @@ function streamDoPainel(workspaceId: string, request: Request): Response {
         try {
           controller.close();
         } catch {
-          // já fechado
+          // already closed
         }
       };
       request.signal.addEventListener("abort", limpar);
@@ -132,8 +132,8 @@ function streamDoPainel(workspaceId: string, request: Request): Response {
 }
 
 export const painelDaTvModule = new Elysia({ prefix: "/api/v1/tv/:slug" })
-  // Quem é este painel: o nome do espaço e o que a chave abre. É o que a página
-  // chama ao carregar, antes de saber qual painel mostrar.
+  // Who this panel is: the workspace name and what the key opens. It is what the page
+  // calls on load, before knowing which panel to show.
   .get("/me/", async (ctx) => {
     const acesso = await requirePainel(ctx as Contexto, null);
     return {
@@ -168,8 +168,8 @@ export const painelDaTvModule = new Elysia({ prefix: "/api/v1/tv/:slug" })
     });
   })
 
-  // Detalhe do painel interativo: o histórico de UMA entidade × sistema. Mesma
-  // porta de entrada do painel (a mesma chave abre os dois), só leitura.
+  // Detail of the interactive panel: the history of ONE entity × system. Same
+  // entry point as the panel (the same key opens both), read only.
   .get("/backups/historico/", async (ctx) => {
     const { query } = ctx as Contexto;
     const acesso = await requirePainel(ctx as Contexto, "backups");
@@ -185,5 +185,5 @@ export const painelDaTvModule = new Elysia({ prefix: "/api/v1/tv/:slug" })
     return streamDoPainel(acesso.workspaceId, (ctx as Contexto).request);
   });
 
-/** Painéis que a página conhece (a rota `/quadro/:painel/` só aceita estes dois). */
+/** Panels the page knows (the `/quadro/:painel/` route only accepts these two). */
 export const isPainelConhecido = isPainelDaChave;

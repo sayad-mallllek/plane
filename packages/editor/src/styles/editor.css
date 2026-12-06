@@ -41,13 +41,13 @@
 
 /* Fantasma e placeholder disputam a MESMA linha.
  *
- * O placeholder é um `::before` com `float: left; height: 0` — ele não ocupa
- * espaço, escreve por cima. Com a sugestão da IA desenhada no mesmo ponto, os
- * dois textos viravam um borrão ilegível. Quem já recebeu sugestão não precisa
- * da dica de comandos: ela volta assim que a sugestão sai.
+ * The placeholder is a `::before` with `float: left; height: 0` — it takes no
+ * space, it writes on top. With the AI suggestion drawn at the same point, the
+ * two texts became an illegible blur. Whoever has already received a suggestion does not need
+ * the commands hint: it comes back as soon as the suggestion goes away.
  *
- * A especificidade tem de superar as duas regras acima (`.is-editor-empty` e
- * `.is-empty`), por isso a classe entra no seletor em vez de só o `p`. */
+ * The specificity must beat the two rules above (`.is-editor-empty` and
+ * `.is-empty`), which is why the class goes in the selector instead of just `p`. */
 .ProseMirror p.is-editor-empty:first-child:has(> [data-ghost-text])::before,
 .ProseMirror p.is-empty:has(> [data-ghost-text])::before {
   content: none;

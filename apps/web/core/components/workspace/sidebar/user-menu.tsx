@@ -21,7 +21,7 @@ export const SidebarUserMenu = observer(function SidebarUserMenu() {
   const { workspaceUserInfo } = useUserPermissions();
   const { data: currentUser } = useUser();
 
-  // Sem `action`: todo membro do espaço vê (tela de leitura).
+  // No `action`: every workspace member sees it (read-only screen).
   const SIDEBAR_USER_MENU_ITEMS = [
     {
       key: "home",
@@ -45,7 +45,7 @@ export const SidebarUserMenu = observer(function SidebarUserMenu() {
       key: "drafts",
       labelTranslationKey: "sidebar.drafts",
       href: `/${workspaceSlug.toString()}/drafts/`,
-      // Rascunho é chamado ainda não criado.
+      // A draft is a ticket not yet created.
       action: "issue.create",
       Icon: DraftIcon,
     },

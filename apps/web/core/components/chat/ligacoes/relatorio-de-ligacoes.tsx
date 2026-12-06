@@ -31,8 +31,8 @@ function Tabela({ titulo, linhas, comPerdidas = false }: { titulo: string; linha
         <thead className="bg-layer-2 text-12 text-secondary">
           <tr>
             <th className="p-2 text-left font-medium">{titulo}</th>
-            <th className="p-2 text-right font-medium">Ligações</th>
-            {comPerdidas && <th className="p-2 text-right font-medium">Não atendidas</th>}
+            <th className="p-2 text-right font-medium">Calls</th>
+            {comPerdidas && <th className="p-2 text-right font-medium">Missed</th>}
           </tr>
         </thead>
         <tbody>
@@ -46,7 +46,7 @@ function Tabela({ titulo, linhas, comPerdidas = false }: { titulo: string; linha
           {linhas.length === 0 && (
             <tr>
               <td colSpan={comPerdidas ? 3 : 2} className="p-4 text-center text-13 text-secondary">
-                Sem ligações no período.
+                No calls in the period.
               </td>
             </tr>
           )}
@@ -56,7 +56,7 @@ function Tabela({ titulo, linhas, comPerdidas = false }: { titulo: string; linha
   );
 }
 
-/** Ligações por atendente, entidade e sistema (`chat.relatorios`). */
+/** Calls by agent, entity and system (`chat.relatorios`). */
 export function RelatorioDeLigacoes({ slug, apiUrl }: Props) {
   const [dias, setDias] = useState<number>(30);
   const { data, error } = useRelatorioDeLigacoes(apiUrl, slug, dias);
@@ -65,7 +65,7 @@ export function RelatorioDeLigacoes({ slug, apiUrl }: Props) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-15 font-semibold">Ligações</h2>
+        <h2 className="text-15 font-semibold">Calls</h2>
         <div className="flex gap-1">
           {PERIODOS.map((p) => (
             <button
@@ -83,13 +83,13 @@ export function RelatorioDeLigacoes({ slug, apiUrl }: Props) {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Numero rotulo="Recebidas" valor={data.total} />
             <Numero rotulo="Atendidas" valor={data.answered} />
-            <Numero rotulo="Não atendidas" valor={data.missed} />
-            <Numero rotulo="Concluídas" valor={data.concluded} />
+            <Numero rotulo="Missed" valor={data.missed} />
+            <Numero rotulo="Finished" valor={data.concluded} />
           </div>
           <div className="grid gap-3 lg:grid-cols-3">
-            <Tabela titulo="Atendente" linhas={data.by_attendant} comPerdidas />
-            <Tabela titulo="Entidade" linhas={data.by_entity} />
-            <Tabela titulo="Sistema" linhas={data.by_system} />
+            <Tabela titulo="Agent" linhas={data.by_attendant} comPerdidas />
+            <Tabela titulo="Entity" linhas={data.by_entity} />
+            <Tabela titulo="System" linhas={data.by_system} />
           </div>
         </>
       )}

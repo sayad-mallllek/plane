@@ -1,8 +1,8 @@
 /**
- * Configuração do chat, guardada em `Instance.configurations.chat`.
+ * Chat configuration, stored in `Instance.configurations.chat`.
  *
- * Fonte única da leitura: a tela de Configurações e a página de Links úteis
- * precisam da mesma resposta para "o atendimento por chat está ligado?".
+ * Single source of reading: the Settings screen and the Useful links page
+ * need the same answer to "is chat support turned on?".
  */
 import prisma from "@db";
 

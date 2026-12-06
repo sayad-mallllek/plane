@@ -1,15 +1,15 @@
 /**
- * Cache em memória com expiração, para relatório caro que a tela pede de novo
- * logo em seguida (a listagem e depois cada página de um usuário).
+ * In-memory cache with expiry, for an expensive report that the screen asks for again
+ * right after (the listing and then each page of a user).
  *
- * O analítico por usuário recalcula os marcos de TODOS os chamados do filtro
- * (46 mil em produção). Sem cache, cada página de um usuário pagaria a conta
- * inteira outra vez. Guarda a PROMESSA, então duas requisições simultâneas com
- * o mesmo filtro compartilham um cálculo só.
+ * The per-user breakdown recalculates the milestones of ALL tickets matching the filter
+ * (46 thousand in production). Without a cache, each page of a user would pay the whole
+ * bill again. It stores the PROMISE, so two simultaneous requests with
+ * the same filter share a single computation.
  *
- * Não é cache distribuído: cada processo da API tem o seu, e o dado some no
- * reinício. Por isso a expiração é curta; o relatório aceita alguns segundos de
- * atraso, e o botão Atualizar da tela sempre acaba caindo numa janela nova.
+ * Not a distributed cache: each API process has its own, and the data vanishes on
+ * restart. That is why expiry is short; the report accepts a few seconds of
+ * staleness, and the screen's Refresh button always ends up in a new window.
  */
 
 export type CacheEmMemoria<T> = (chave: string, calcular: () => Promise<T>) => Promise<T>;
@@ -30,7 +30,7 @@ export function createCacheEmMemoria<T>(ttlMs: number, maxEntradas = 8): CacheEm
     valor.catch(() => entradas.delete(chave));
     entradas.set(chave, { expiraEm: agora + ttlMs, valor });
 
-    // Map itera na ordem de inserção: a primeira chave é a mais antiga.
+    // Map iterates in insertion order: the first key is the oldest.
     while (entradas.size > maxEntradas) entradas.delete(entradas.keys().next().value!);
     return valor;
   };

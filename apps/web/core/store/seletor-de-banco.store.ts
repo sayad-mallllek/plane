@@ -1,11 +1,11 @@
 /**
- * O seletor de banco do "/banco" no editor: o comando do editor abre e diz o
- * que fazer com o banco escolhido; o modal mostra a busca.
+ * The "/banco" bank picker in the editor: the editor command opens it and says
+ * what to do with the chosen bank; the modal shows the search.
  *
- * Um seletor POR EDITOR, montado junto dele: dentro do modal de solicitação, o
- * seletor precisa estar na árvore do modal, senão o clique nele conta como
- * "clique fora" e fecha o modal com o texto. O contador global diz ao peek que
- * há um seletor na tela (ele abre fora do peek e o clique nele não é sair).
+ * One picker PER EDITOR, mounted alongside it: inside the request modal, the
+ * picker must be in the modal's tree, otherwise a click on it counts as
+ * "click outside" and closes the modal with the text. The global counter tells the peek that
+ * there is a picker on screen (it opens outside the peek and clicking it is not leaving).
  */
 import { action, computed, makeObservable, observable } from "mobx";
 import type { TBancoAnexoAttrs } from "@plane/editor";

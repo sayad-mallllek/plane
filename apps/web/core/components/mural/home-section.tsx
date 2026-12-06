@@ -19,7 +19,7 @@ import { MuralRecadoCard } from "./recado-card";
 
 type Props = { workspaceSlug: string };
 
-/** Quantos recados cabem no cartão da home; o resto fica no mural. */
+/** How many messages fit in the home card; the rest stay on the message board. */
 const RECADOS_NA_HOME = 3;
 
 const LINK =
@@ -32,26 +32,26 @@ function AcoesDoMural({ workspaceSlug, canPublish, onNew }: TAcoesProps) {
     <div className="flex shrink-0 items-center gap-3">
       {canPublish && (
         <button type="button" onClick={onNew} className={LINK}>
-          <Plus aria-hidden className="size-3" /> Novo recado
+          <Plus aria-hidden className="size-3" /> New message
         </button>
       )}
       <Link href={`/${workspaceSlug}/mural/`} className={LINK}>
-        Ver mural <ArrowRight aria-hidden className="size-3" />
+        View message board <ArrowRight aria-hidden className="size-3" />
       </Link>
     </div>
   );
 }
 
-/** Sem recado novo (ou ainda carregando): uma linha só, com o caminho para o mural. */
+/** No new message (or still loading): a single line, with the path to the message board. */
 function MuralCompacto({ isCarregando, acoes }: { isCarregando: boolean; acoes: ReactNode }) {
   return (
-    <section aria-label="Mural de recados" className={cn(CLASSE_DO_CARTAO, "flex items-center gap-3 px-5 py-3")}>
+    <section aria-label="Message board" className={cn(CLASSE_DO_CARTAO, "flex items-center gap-3 px-5 py-3")}>
       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-subtle text-accent-primary">
         <Megaphone aria-hidden className="size-3.5" />
       </span>
       <p className={cn("min-w-0 flex-1 truncate text-13 text-secondary", isCarregando && "animate-pulse")}>
-        <span className="font-medium text-primary">Mural de recados</span>
-        {!isCarregando && <span> · Nenhum recado novo</span>}
+        <span className="font-medium text-primary">Message board</span>
+        {!isCarregando && <span> · No new messages</span>}
       </p>
       {acoes}
     </section>
@@ -59,8 +59,8 @@ function MuralCompacto({ isCarregando, acoes }: { isCarregando: boolean; acoes: 
 }
 
 /**
- * Mural na home, no topo: com recado novo, os três primeiros da fila (não lidos
- * e fixados antes); sem recado novo, uma linha com o link para o mural.
+ * Message board on the home, at the top: with a new message, the first three in the queue (unread
+ * and pinned first); without a new message, a line with the link to the message board.
  */
 export function MuralHomeSection({ workspaceSlug }: Props) {
   const { data: recados, isLoading } = useMuralHome(workspaceSlug);
@@ -75,8 +75,8 @@ export function MuralHomeSection({ workspaceSlug }: Props) {
         <MuralCompacto isCarregando={isLoading} acoes={acoes} />
       ) : (
         <CartaoDoPainel
-          titulo="Mural de recados"
-          subtitulo={`${novos} ${novos === 1 ? "recado novo" : "recados novos"}`}
+          titulo="Message board"
+          subtitulo={`${novos} ${novos === 1 ? "new message" : "new messages"}`}
           acao={acoes}
         >
           <div className="flex flex-col gap-2">

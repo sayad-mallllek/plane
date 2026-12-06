@@ -1,4 +1,4 @@
-// Contas de pessoas criadas pelo admin do espaço (ação `workspace.members`).
+// Accounts for people created by the workspace admin (`workspace.members` action).
 
 import { Elysia } from "elysia";
 import { authPlugin } from "@middleware/auth";

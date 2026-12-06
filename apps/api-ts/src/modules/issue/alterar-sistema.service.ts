@@ -1,14 +1,14 @@
 /**
- * Service do "Alterar sistema" do chamado.
+ * Service for the ticket's "Change system".
  *
- * Numa transação só: abre no destino um chamado novo com tudo o que o antigo
- * tem, leva o antigo para a etapa de cancelados do sistema atual apontando para
- * o novo (`moved_to_issue_id`), relaciona os dois e registra o histórico de cada
- * lado. Depois da transação: copia os binários dos anexos, avisa as telas em
- * tempo real e grava a trilha LGPD.
+ * In a single transaction: opens in the target a new ticket with everything the old one
+ * has, moves the old one to the cancelled stage of the current system pointing to
+ * the new one (`moved_to_issue_id`), links the two and records the history on each
+ * side. After the transaction: copies the attachment binaries, notifies the screens in
+ * real time and writes the LGPD trail.
  *
- * A permissão é conferida na rota (`issue.change_system` no sistema atual e
- * participação no destino); aqui só a regra do negócio.
+ * The permission is checked in the route (`issue.change_system` on the current system and
+ * participation in the target); here only the business rule.
  */
 import prisma from "@db";
 import {
@@ -72,7 +72,7 @@ export function createAlterarSistemaService(deps: AlterarSistemaDeps = DEPS_PADR
   const copyArquivos = (copias: CopiaDeArquivo[]) =>
     Promise.all(
       copias.map(({ de, para }) =>
-        deps.copyArquivo(de, para).catch((erro) => console.error("[alterar-sistema] cópia do anexo falhou:", erro))
+        deps.copyArquivo(de, para).catch((erro) => console.error("[alterar-sistema] attachment copy failed:", erro))
       )
     );
 

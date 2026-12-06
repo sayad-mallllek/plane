@@ -20,9 +20,9 @@ export function SidebarPropertyListItem(props: TSidebarPropertyListItemProps) {
 
   return (
     <div className="flex items-start gap-2">
-      {/* A coluna do rótulo tem largura fixa. Os termos em português são mais
-          longos que os originais em inglês ("Data de vencimento" x "Due date"):
-          sem `truncate` o texto vazava da caixa e cobria o valor ao lado. */}
+      {/* The label column has a fixed width. Some labels can be longer than the
+          originals ("Data de vencimento" vs "Due date"): without `truncate` the
+          text overflowed the box and covered the value beside it. */}
       <div className="flex h-7.5 w-36 shrink-0 items-center gap-1.5 text-body-xs-regular text-tertiary">
         <Icon className="size-4 shrink-0" />
         <span className="truncate" title={label}>

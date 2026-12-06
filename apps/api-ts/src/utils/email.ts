@@ -1,6 +1,6 @@
-// Ponto único de envio de e-mail. Lê a configuração SMTP da instância (ou das
-// variáveis SMTP_*), monta a mensagem pelo modelo padrão e entrega pelo
-// transporte escolhido em EMAIL_TRANSPORT.
+// Single point for sending e-mail. Reads the instance SMTP configuration (or the
+// SMTP_* variables), builds the message from the default template and delivers via the
+// transport chosen in EMAIL_TRANSPORT.
 
 import prisma from "@db";
 import { resolveSmtpConfig, type ResolvedSmtp, type SmtpConfig } from "@utils/email-config";
@@ -9,7 +9,7 @@ import { createEmailTransport } from "@utils/email-transport";
 
 export class SmtpNotConfiguredError extends Error {
   constructor() {
-    super("O envio de e-mail não está configurado.");
+    super("E-mail sending is not configured.");
   }
 }
 
@@ -26,7 +26,7 @@ export async function isEmailEnabled(): Promise<boolean> {
   return (await resolveCurrentSmtp()).origin !== "none";
 }
 
-/** Envia, ou lança `SmtpNotConfiguredError` quando não há SMTP. */
+/** Sends, or throws `SmtpNotConfiguredError` when there is no SMTP. */
 export async function sendEmail(to: string, content: EmailContent): Promise<void> {
   const { origin, config } = await resolveCurrentSmtp();
   if (origin === "none") throw new SmtpNotConfiguredError();
@@ -34,7 +34,7 @@ export async function sendEmail(to: string, content: EmailContent): Promise<void
   await createEmailTransport(process.env.EMAIL_TRANSPORT).send({ to, ...email }, config);
 }
 
-/** Endereço público do app web, usado nos links dos e-mails. */
+/** Public address of the web app, used in e-mail links. */
 export function readAppBaseUrl(): string {
   return (process.env.APP_BASE_URL ?? process.env.WEB_URL ?? "http://localhost:3000").replace(/\/$/, "");
 }

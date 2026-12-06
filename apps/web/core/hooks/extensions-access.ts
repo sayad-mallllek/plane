@@ -1,7 +1,7 @@
 /**
- * Quem gerencia extensões (plugins e widgets da instância): o admin da instância,
- * ou quem tem `extension.upload` ou `plugin.manage` em QUALQUER espaço de que
- * participa. Espelha `isUploader` de apps/api-ts/src/utils/registry-access.ts.
+ * Who manages extensions (instance plugins and widgets): the instance admin,
+ * or whoever has `extension.upload` or `plugin.manage` in ANY workspace they
+ * take part in. Mirrors `isUploader` in apps/api-ts/src/utils/registry-access.ts.
  */
 import { isActionAllowed } from "@/lib/permissoes/acao-efetiva";
 

@@ -58,7 +58,7 @@ export function InstanceGiteaConfigForm(props: Props) {
     {
       key: "GITEA_HOST",
       type: "text",
-      label: "Host do Gitea",
+      label: "Gitea host",
       description: (
         <>Use the URL of your Gitea instance. For the official Gitea instance, use &quot;https://gitea.com&quot;.</>
       ),
@@ -69,7 +69,7 @@ export function InstanceGiteaConfigForm(props: Props) {
     {
       key: "GITEA_CLIENT_ID",
       type: "text",
-      label: "ID do cliente",
+      label: "Client ID",
       description: (
         <>
           You will get this from your{" "}
@@ -80,7 +80,7 @@ export function InstanceGiteaConfigForm(props: Props) {
             className="text-accent-primary hover:underline"
             rel="noreferrer"
           >
-            Configurações da aplicação OAuth do Gitea.
+            OAuth application settings for Gitea.
           </a>
         </>
       ),
@@ -91,7 +91,7 @@ export function InstanceGiteaConfigForm(props: Props) {
     {
       key: "GITEA_CLIENT_SECRET",
       type: "password",
-      label: "Segredo do cliente",
+      label: "Client secret",
       description: (
         <>
           Your client secret is also found in your{" "}
@@ -102,7 +102,7 @@ export function InstanceGiteaConfigForm(props: Props) {
             className="text-accent-primary hover:underline"
             rel="noreferrer"
           >
-            Configurações da aplicação OAuth do Gitea.
+            OAuth application settings for Gitea.
           </a>
         </>
       ),
@@ -120,11 +120,11 @@ export function InstanceGiteaConfigForm(props: Props) {
   const GITEA_SERVICE_FIELD: TCopyField[] = [
     {
       key: "Callback_URI",
-      label: "URI de callback",
+      label: "Callback URI",
       url: `${originURL}/auth/gitea/callback/`,
       description: (
         <>
-          Geraremos isto automaticamente. Cole isto no seu <CodeBlock darkerShade>URI de callback autorizada</CodeBlock>{" "}
+          We will generate this for you. Paste this into your <CodeBlock darkerShade>Authorized callback URI</CodeBlock>{" "}
           field{" "}
           <a
             tabIndex={-1}
@@ -147,8 +147,8 @@ export function InstanceGiteaConfigForm(props: Props) {
       const response = await updateInstanceConfigurations(payload);
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Pronto!",
-        message: "Sua autenticação do Gitea está configurada. Teste-a agora.",
+        title: "All set!",
+        message: "Your Gitea authentication is configured. Test it now.",
       });
       reset({
         GITEA_HOST: response.find((item) => item.key === "GITEA_HOST")?.value,
@@ -202,10 +202,10 @@ export function InstanceGiteaConfigForm(props: Props) {
                   loading={isSubmitting}
                   disabled={!isDirty}
                 >
-                  {isSubmitting ? "Salvando…" : "Salvar alterações"}
+                  {isSubmitting ? "Saving…" : "Save changes"}
                 </Button>
                 <Link href="/authentication" className={getButtonStyling("secondary", "lg")} onClick={handleGoBack}>
-                  Voltar
+                  Go back
                 </Link>
               </div>
             </div>

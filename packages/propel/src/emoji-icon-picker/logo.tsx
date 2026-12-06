@@ -19,9 +19,9 @@ type Props = {
   size?: number;
   type?: "lucide" | "material";
   /**
-   * Ícone em IMAGEM preenchendo a caixa em volta (o `size` vira só o piso).
-   * Emoji e ícone de fonte pedem folga; imagem, não: a arte já vem no
-   * tamanho certo e desenhá-la pequena no meio da caixa deixa um vão.
+   * Icon as an IMAGE filling the surrounding box (`size` becomes only the minimum).
+   * Emoji and font icons need padding; images do not: the artwork already comes
+   * at the right size, and drawing it small in the middle of the box leaves a gap.
    */
   fill?: boolean;
 };
@@ -42,7 +42,7 @@ export function Logo({ logo, size = 16, type = "material", fill = false }: Props
   // Early returns for loading/empty states
   if (!logo || !logo.in_use) return loadingSkeleton;
 
-  // Ícone em imagem (o do sistema, importado do SAC).
+  // Icon as an image (the system one, imported from the SAC).
   if (logo.in_use === "image") {
     if (!logo.image?.url) return loadingSkeleton;
     return (

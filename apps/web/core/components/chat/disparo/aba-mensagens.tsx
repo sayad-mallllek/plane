@@ -74,11 +74,11 @@ function FormDaMensagem({
     setSalvando(true);
     try {
       await save(buildFormDaMensagem(rascunho));
-      toastSucesso("Mensagem salva.");
+      toastSucesso("Message saved.");
       onClose(true);
     } catch (e) {
       setErros(groupErrosPorCampo(e as ErroDoDisparo));
-      toastErro(e, "Não foi possível salvar a mensagem.");
+      toastErro(e, "Could not save the message.");
     } finally {
       setSalvando(false);
     }
@@ -89,20 +89,20 @@ function FormDaMensagem({
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <CartaoDoChat
-        titulo={rascunho.id ? "Editar mensagem" : "Nova mensagem"}
-        descricao="Com arquivo, o texto vai como legenda."
+        titulo={rascunho.id ? "Edit message" : "New message"}
+        descricao="With a file, the text goes as the caption."
       >
         <div className="flex flex-col gap-4">
           <div>
             <label htmlFor="disparo-titulo" className={ROTULO}>
-              Título
+              Title
             </label>
             <input
               id="disparo-titulo"
               value={rascunho.titulo}
               onChange={(e) => update({ titulo: e.target.value })}
               className={CAIXA}
-              placeholder="Ex.: Aviso de manutenção"
+              placeholder="E.g.: Maintenance notice"
               maxLength={200}
             />
             {erros.titulo && <p className={ERRO_DO_CAMPO}>{erros.titulo}</p>}
@@ -116,7 +116,7 @@ function FormDaMensagem({
               value={rascunho.texto}
               onChange={(e) => update({ texto: e.target.value })}
               className={`${CAIXA} min-h-36 resize-y`}
-              placeholder="Escreva a mensagem que os contatos vão receber."
+              placeholder="Write the message the contacts will receive."
               maxLength={4000}
             />
             <div className="mt-1 flex justify-between text-11 text-tertiary">
@@ -135,7 +135,7 @@ function FormDaMensagem({
               </span>
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-13 font-medium text-primary">{nomeDoArquivo ?? "Escolher arquivo"}</span>
-                <span className="text-11 text-tertiary">Imagem ou PDF, até 10 MB</span>
+                <span className="text-11 text-tertiary">Image or PDF, up to 10 MB</span>
               </span>
             </label>
             <input
@@ -152,17 +152,17 @@ function FormDaMensagem({
                   checked={rascunho.removerArquivo}
                   onChange={(e) => update({ removerArquivo: e.target.checked })}
                 />
-                Remover o arquivo atual
+                Remove the current file
               </label>
             )}
             {erros.arquivo && <p className={ERRO_DO_CAMPO}>{erros.arquivo}</p>}
           </div>
           <div className="flex justify-end gap-2 border-t border-subtle pt-4">
             <button onClick={() => onClose(false)} className={BOTAO_SECUNDARIO}>
-              Cancelar
+              Cancel
             </button>
             <button onClick={() => void onSave()} disabled={salvando} className={BOTAO}>
-              Salvar mensagem
+              Save message
             </button>
           </div>
         </div>
@@ -172,15 +172,15 @@ function FormDaMensagem({
   );
 }
 
-/** Como a mensagem chega no WhatsApp do contato. */
+/** How the message arrives on the contact's WhatsApp. */
 function PreviaDoWhatsapp({ texto, arquivo }: { texto: string; arquivo: string | null }) {
   const vazia = !texto.trim() && !arquivo;
   return (
     <aside className="flex flex-col gap-2">
-      <span className="text-12 font-medium text-secondary">Prévia</span>
+      <span className="text-12 font-medium text-secondary">Preview</span>
       <div className="flex min-h-64 flex-col justify-end gap-2 rounded-xl border border-subtle bg-layer-2 p-4">
         {vazia ? (
-          <p className="m-auto text-center text-12 text-tertiary">A prévia aparece enquanto você escreve.</p>
+          <p className="m-auto text-center text-12 text-tertiary">The preview appears as you write.</p>
         ) : (
           <div className="shadow-sm ml-auto flex max-w-[90%] flex-col gap-1.5 rounded-xl rounded-tr-sm bg-label-emerald-bg px-3 py-2 text-label-emerald-text">
             {arquivo && (
@@ -208,22 +208,22 @@ export function AbaMensagens({ slug, apiUrl, onEnviar, onHistorico }: Props) {
   };
 
   const onDelete = async (m: MensagemDeDisparo) => {
-    if (!window.confirm(`Excluir a mensagem "${m.titulo}"? O histórico de envios continua disponível.`)) return;
+    if (!window.confirm(`Delete the message "${m.titulo}"? The send history remains available.`)) return;
     try {
       await api.deleteMensagem(slug, m.id);
       void refetch();
     } catch (e) {
-      toastErro(e, "Não foi possível excluir a mensagem.");
+      toastErro(e, "Could not delete the message.");
     }
   };
 
   const onStatus = async (m: MensagemDeDisparo) => {
-    if (!window.confirm(`Publicar a imagem de "${m.titulo}" no Status do WhatsApp?`)) return;
+    if (!window.confirm(`Publish the image of "${m.titulo}" to WhatsApp Status?`)) return;
     try {
       await api.sendStatus(slug, m.id);
       toastSucesso("Imagem publicada no Status.");
     } catch (e) {
-      toastErro(e, "Não foi possível publicar no Status.");
+      toastErro(e, "Could not publish to Status.");
     }
   };
 
@@ -241,7 +241,7 @@ export function AbaMensagens({ slug, apiUrl, onEnviar, onHistorico }: Props) {
         <div className="flex items-center justify-between gap-3">
           <div className="flex flex-col">
             <span className="text-15 font-semibold text-primary">Mensagens</span>
-            <span className="text-12 text-tertiary">Modelos prontos para enviar e publicar no Status.</span>
+            <span className="text-12 text-tertiary">Ready-made templates to send and publish to Status.</span>
           </div>
           <button
             onClick={() => setEditando({ rascunho: NOVO, arquivo: null })}
@@ -252,15 +252,15 @@ export function AbaMensagens({ slug, apiUrl, onEnviar, onHistorico }: Props) {
         </div>
       )}
 
-      {isLoading && <p className="text-13 text-tertiary">Carregando…</p>}
+      {isLoading && <p className="text-13 text-tertiary">Loading…</p>}
       {!isLoading && mensagens.length === 0 && !editando && (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-subtle bg-surface-1 px-6 py-12 text-center">
           <span className="grid size-12 place-items-center rounded-full bg-accent-subtle text-accent-primary">
             <Send className="h-5 w-5" />
           </span>
           <div className="flex flex-col gap-1">
-            <span className="text-14 font-medium text-primary">Nenhuma mensagem cadastrada</span>
-            <span className="text-12 text-tertiary">Crie a primeira mensagem para enviar aos contatos.</span>
+            <span className="text-14 font-medium text-primary">No messages registered</span>
+            <span className="text-12 text-tertiary">Create the first message to send to contacts.</span>
           </div>
         </div>
       )}
@@ -269,10 +269,10 @@ export function AbaMensagens({ slug, apiUrl, onEnviar, onHistorico }: Props) {
           <table className={TABELA}>
             <thead className={CABECALHO}>
               <tr>
-                <th className={CELULA}>Título</th>
+                <th className={CELULA}>Title</th>
                 <th className={CELULA}>Arquivo</th>
-                <th className={CELULA}>Último envio</th>
-                <th className={CELULA}>Destinatários</th>
+                <th className={CELULA}>Last send</th>
+                <th className={CELULA}>Recipients</th>
                 <th className={CELULA} />
               </tr>
             </thead>
@@ -299,7 +299,7 @@ export function AbaMensagens({ slug, apiUrl, onEnviar, onHistorico }: Props) {
                   <td className={CELULA}>{m.ultimo_envio?.total ?? ""}</td>
                   <td className={`${CELULA} text-right whitespace-nowrap`}>
                     <div className="flex justify-end gap-0.5">
-                      <button onClick={() => onEnviar(m.id)} className={BOTAO_DE_ICONE} title="Enviar">
+                      <button onClick={() => onEnviar(m.id)} className={BOTAO_DE_ICONE} title="Send">
                         <Send className="h-4 w-4" />
                       </button>
                       {isImagem(m.media_mime) && (
@@ -307,17 +307,17 @@ export function AbaMensagens({ slug, apiUrl, onEnviar, onHistorico }: Props) {
                           <ImageIcon className="h-4 w-4" />
                         </button>
                       )}
-                      <button onClick={() => onHistorico(m.id)} className={BOTAO_DE_ICONE} title="Histórico de envios">
+                      <button onClick={() => onHistorico(m.id)} className={BOTAO_DE_ICONE} title="Send history">
                         <History className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => setEditando({ rascunho: fromMensagem(m), arquivo: m.media_name })}
                         className={BOTAO_DE_ICONE}
-                        title="Editar"
+                        title="Edit"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
-                      <button onClick={() => void onDelete(m)} className={BOTAO_DE_ICONE} title="Excluir">
+                      <button onClick={() => void onDelete(m)} className={BOTAO_DE_ICONE} title="Delete">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>

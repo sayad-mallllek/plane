@@ -7,8 +7,8 @@
 "use client";
 
 /**
- * Configurações > Painéis de TV: as chaves de API que abrem os painéis sem
- * login e o mapeamento das colunas do TI e da Qualidade. Exige `panel.manage`.
+ * Settings > TV panels: the API keys that open the panels without
+ * login and the column mapping for the IT and Quality panels. Requires `panel.manage`.
  */
 import { useState } from "react";
 import { observer } from "mobx-react";
@@ -44,10 +44,10 @@ function PaineisDeTvSettingsPage() {
 
   return (
     <SettingsContentWrapper header={<PaineisDeTvSettingsHeader />} hugging>
-      <PageHead title={currentWorkspace?.name ? `${currentWorkspace.name} - Painéis de TV` : undefined} />
+      <PageHead title={currentWorkspace?.name ? `${currentWorkspace.name} - TV panels` : undefined} />
       <SettingsHeading
-        title="Painéis de TV"
-        description="Telas de parede que abrem sem login, com uma chave de API por TV."
+        title="TV panels"
+        description="Wall screens that open without login, with one API key per TV."
       />
 
       <div className="flex flex-wrap gap-2 py-3">
@@ -66,15 +66,15 @@ function PaineisDeTvSettingsPage() {
       </div>
 
       {isLoading ? (
-        <div className="py-6 text-13 text-secondary">Carregando…</div>
+        <div className="py-6 text-13 text-secondary">Loading…</div>
       ) : (
         <ChavesDePainel workspaceSlug={slug} chaves={chaves} recarregar={() => void refetch()} />
       )}
 
       <div className="mt-10">
         <SettingsHeading
-          title="Colunas dos painéis"
-          description="Quais etapas cada coluna recolhe no painel do TI e no da Qualidade."
+          title="Panel columns"
+          description="Which stages each column collects in the IT panel and the Quality panel."
         />
         <div className="flex gap-2 py-3">
           {PAINEIS_COM_COLUNAS.map((painel) => (

@@ -2,13 +2,13 @@
 // userId / workspaceId as plain strings (no FK) so it can run against its own
 // database. All tables are prefixed chat_* so sharing the Plane Postgres is safe.
 
-// O client é gerado dentro do próprio app: sem isso, `prisma generate` do api-ts
-// e do chat-backend sobrescrevem o MESMO pacote @prisma/client (pnpm workspace
-// com store compartilhado) e um passa a enxergar os models do outro.
+// The client is generated inside the app itself: without that, `prisma generate` of api-ts
+// and chat-backend overwrite the SAME @prisma/client package (pnpm workspace
+// with shared store) and one starts seeing the other's models.
 //
-// Fica FORA de src/ de propósito: o compose monta `./src:/app/src` para hot
-// reload, e esse mount esconderia o client gerado dentro da imagem — o container
-// subia com "Cannot find module '@/generated/prisma'".
+// It sits OUTSIDE src/ on purpose: compose mounts `./src:/app/src` for hot
+// reload, and that mount would hide the client generated inside the image — the container
+// came up with "Cannot find module '@/generated/prisma'".
 generator client {
   provider = "prisma-client-js"
   output   = "../generated/prisma"
@@ -44,14 +44,14 @@ model ChatSession {
   workspaceId        String        @map("workspace_id")
   contactId          String?       @map("contact_id") @db.Uuid
   contact            Contact?      @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  // Responsável (`entity_contacts`) identificado pelo telefone no início da
-  // conversa ou cadastrado no encerramento. Sem FK e sem relation: a tabela é
-  // da API principal e este schema não é dono dela — ver src/responsaveis.ts.
+  // Responsável (`entity_contacts`) identified by phone at the start of the
+  // conversation or registered at closing. No FK and no relation: the table belongs
+  // to the main API and this schema does not own it — see src/responsaveis.ts.
   entityContactId    String?       @map("entity_contact_id") @db.Uuid
   clientBrowserId    String?       @map("client_browser_id")
   clientName         String?       @map("client_name")
   clientPhone        String?       @map("client_phone")
-  // E-mail informado no pré-chat do site (WhatsApp não tem).
+  // Email entered in the website pre-chat (WhatsApp has none).
   clientEmail        String?       @map("client_email")
   status             String        @default("bot") // "bot" | "queued" | "active" | "closed"
   queueId            String?       @map("queue_id") @db.Uuid
@@ -78,37 +78,37 @@ model ChatSession {
   createdAt          DateTime      @default(now()) @map("created_at")
   closedAt           DateTime?     @map("closed_at")
   closedById         String?       @map("closed_by_id")
-  // Origem no chat antigo (SAC): `chat.chat_id`. Só é preenchido pela migração
-  // scripts/migrate-sac-chat.ts e é o que a torna idempotente.
+  // Origin in the old chat (service desk): `chat.chat_id`. Only filled by the migration
+  // scripts/migrate-sac-chat.ts and it is what makes it idempotent.
   legacyId           Int?          @unique @map("legacy_id")
-  // ── Ciclo de vida (0013_ciclo_de_vida.sql) ──
-  // Entidade (o cliente) do atendimento. Obrigatória para o atendente encerrar.
-  // Sem FK: `entities` é da API principal (ver src/responsaveis.ts).
+  // ── Lifecycle (0013_ciclo_de_vida.sql) ──
+  // Entity (the client) of the conversation. Required for the agent to close.
+  // No FK: `entities` belongs to the main API (see src/responsaveis.ts).
   entityId           String?       @map("entity_id") @db.Uuid
-  // Classificação do encerramento: tipo do motivo (rótulo do catálogo em
-  // BotConfig.closeReasons, gravado como texto para o histórico não mudar
-  // quando o catálogo mudar), funcionalidade (módulo do sistema) e observação.
+  // Closing classification: reason type (label from the catalog in
+  // BotConfig.closeReasons, saved as text so the history does not change
+  // when the catalog changes), feature (system module) and note.
   closeReason        String?       @map("close_reason")
   closeModuleId      String?       @map("close_module_id") @db.Uuid
   closeModuleName    String?       @map("close_module_name")
   closeNote          String?       @map("close_note")
-  // Como terminou: atendente | cliente | inatividade | fim_do_dia | robo | abandono
-  // (abandono = histórico do SAC sem o tipo gravado).
+  // How it ended: atendente | cliente | inatividade | fim_do_dia | robo | abandono
+  // (abandono = service desk history without the saved type).
   endKind            String?       @map("end_kind")
-  // Tipo de abandono 1..5 do SAC (ver src/ciclo-de-vida/abandono.ts). Nulo = finalizado.
+  // Abandonment type 1..5 of the service desk (see src/ciclo-de-vida/abandono.ts). Null = finished.
   abandonType        Int?          @map("abandon_type") @db.SmallInt
-  // Chat do site em pausa: o cliente pode voltar em até 3 dias.
+  // Website chat paused: the client can come back within 3 days.
   pausedAt           DateTime?     @map("paused_at")
-  // Chamado aberto a partir desta conversa (issues.external_id = id da sessão).
+  // Ticket opened from this conversation (issues.external_id = session id).
   issueId            String?       @map("issue_id") @db.Uuid
   issueProjectId     String?       @map("issue_project_id") @db.Uuid
   issueLabel         String?       @map("issue_label")
-  // ── Ferramentas do atendente (0014_atendente.sql) ──
-  // Alerta de cliente sem resposta pausado pelo atendente; vence em 40 min
+  // ── Agent tools (0014_atendente.sql) ──
+  // No-reply client alert paused by the agent; expires in 40 min
   // (src/atendente/alerta.ts).
   slaAlertPausedAt   DateTime?     @map("sla_alert_paused_at")
-  // Dados técnicos mandados pelo sistema que embute o widget (versão,
-  // computador, navegador, SO, resolução, motivo). Ver src/atendente/client-info.ts.
+  // Technical data sent by the system that embeds the widget (version,
+  // computer, browser, OS, resolution, reason). See src/atendente/client-info.ts.
   clientInfo         Json          @default("{}") @map("client_info")
   messages           ChatMessage[]
   readStates         ChatReadState[]
@@ -146,12 +146,12 @@ model ChatMessage {
   deletedAt    DateTime?   @map("deleted_at")
   externalId   String?     @map("external_id") // provider message id (dedup)
   status       String      @default("sent") // sent | delivered | read | failed
-  // Motivo da falha de envio ao WhatsApp (status = failed). O atendente reenvia.
+  // Reason for the WhatsApp send failure (status = failed). The agent resends.
   sendError    String?     @map("send_error")
-  // "Enviar sem o nome": sem o `*Nome*:` no WhatsApp e sem o rótulo no widget.
+  // "Send without the name": without the `*Name*:` on WhatsApp and without the label in the widget.
   withoutSenderName Boolean  @default(false) @map("without_sender_name")
   createdAt    DateTime    @default(now()) @map("created_at")
-  // Origem no chat antigo (SAC): `chat_mensagens.chat_mensagens_id`.
+  // Origin in the old chat (service desk): `chat_mensagens.chat_mensagens_id`.
   legacyId     Int?        @unique @map("legacy_id")
 
   @@index([sessionId, createdAt])
@@ -249,15 +249,15 @@ model BotConfig {
   //   businessHours: [{ weekday: 0-6, start: "HH:MM", end: "HH:MM" }]
   businessHours        Json     @default("[]") @map("business_hours")
   businessBreaks       Json     @default("[]") @map("business_breaks")
-  // Catálogo do tipo de motivo do encerramento: [{ key, label }].
+  // Catalog of the closing reason type: [{ key, label }].
   closeReasons         Json     @default("[{\"key\":\"acesso\",\"label\":\"Acesso\"},{\"key\":\"duvida\",\"label\":\"Dúvida\"},{\"key\":\"correcao\",\"label\":\"Correção\"},{\"key\":\"melhoria\",\"label\":\"Melhoria\"},{\"key\":\"senha\",\"label\":\"Senha\"}]") @map("close_reasons")
-  // Pergunta ao cliente que ficou 10 min sem responder o atendente.
+  // Question to the client who went 10 min without answering the agent.
   activeIdlePromptMessage String @default("Você não responde há mais de 10 minutos. Digite *1* para continuar o atendimento ou *99* para encerrar.") @map("active_idle_prompt_message")
-  // Fim do dia: encerra as conversas de WhatsApp abertas no horário informado.
+  // End of day: closes the open WhatsApp conversations at the given time.
   endOfDayEnabled      Boolean  @default(false) @map("end_of_day_enabled")
-  endOfDayTime         String?  @map("end_of_day_time") // "HH:MM"; vazio = fim do expediente do dia
+  endOfDayTime         String?  @map("end_of_day_time") // "HH:MM"; empty = end of the day business hours
   endOfDayMessage      String   @default("Agradecemos seu contato. O atendimento foi encerrado e estamos à disposição sempre que precisar.") @map("end_of_day_message")
-  // Feriados: fora do horário o dia inteiro. [{ date: "AAAA-MM-DD", label, recorrente }]
+  // Holidays: closed the whole day outside business hours. [{ date: "YYYY-MM-DD", label, recorrente }]
   holidays             Json     @default("[]")
   routingAlpha         Float    @default(1) @map("routing_alpha") // weight of active chats
   routingBeta          Float    @default(0.5) @map("routing_beta") // weight of today's count
@@ -303,8 +303,8 @@ model ProviderConfig {
   instanceId   String?  @map("instance_id")
   token        String?
   clientToken  String?  @map("client_token")
-  // Token que a Z-API manda no webhook (cabeçalho Client-Token ou ?token=).
-  // Só é exigido quando configurado.
+  // Token that Z-API sends in the webhook (Client-Token header or ?token=).
+  // Only required when configured.
   webhookToken String?  @map("webhook_token")
   baseUrl      String?  @map("base_url")
   isActive     Boolean  @default(false) @map("is_active")
@@ -313,8 +313,8 @@ model ProviderConfig {
   @@map("chat_provider_config")
 }
 
-// Frases prontas do atendente (src/atendente/frases.ts): do espaço (sem dono,
-// compartilhadas) ou pessoais (owner_user_id = quem cadastrou).
+// Agent canned phrases (src/atendente/frases.ts): workspace ones (no owner,
+// shared) or personal (owner_user_id = whoever registered them).
 model ChatFrasePronta {
   id          String   @id @default(uuid()) @db.Uuid
   workspaceId String   @map("workspace_id")
@@ -340,16 +340,16 @@ model ProtocolCounter {
   @@map("chat_protocol_counters")
 }
 
-// ── Ligações (FreePBX) ────────────────────────────────────────────────────────
-// A ligação é uma ChatSession com channel = "phone"; aqui fica o que é só dela:
-// os dados do PBX e o que o atendente registrou ao concluir. Ver
+// ── Calls (FreePBX) ────────────────────────────────────────────────────────
+// The call is a ChatSession with channel = "phone"; what is only its own lives here:
+// the PBX data and what the agent recorded on completion. See
 // .claude/ligacoes-freepbx.md.
 model ChatLigacao {
   id              String      @id @default(uuid()) @db.Uuid
   sessionId       String      @unique @map("session_id") @db.Uuid
   session         ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   workspaceId     String      @map("workspace_id")
-  // Identificador da chamada no PBX (uniqueid/linkedid do CDR). Torna o envio idempotente.
+  // Call identifier in the PBX (uniqueid/linkedid of the CDR). Makes the submission idempotent.
   callId          String      @map("call_id")
   caller          String?
   extension       String?
@@ -361,8 +361,8 @@ model ChatLigacao {
   descricao       String?
   concludedById   String?     @map("concluded_by_id")
   concludedAt     DateTime?   @map("concluded_at")
-  // Chamado aberto a partir da ligação (issue ou solicitação do api-ts). Sem FK:
-  // a tabela é da API principal.
+  // Ticket opened from the call (issue or api-ts request). No FK:
+  // the table belongs to the main API.
   ticketKind      String?     @map("ticket_kind") // issue | intake
   ticketId        String?     @map("ticket_id") @db.Uuid
   ticketProjectId String?     @map("ticket_project_id") @db.Uuid
@@ -375,7 +375,7 @@ model ChatLigacao {
   @@map("chat_ligacoes")
 }
 
-// Token de serviço do PBX por espaço: só o hash e os 4 últimos caracteres.
+// PBX service token per workspace: only the hash and the last 4 characters.
 model ChatTelefoniaConfig {
   workspaceId String   @id @map("workspace_id")
   tokenHash   String?  @map("token_hash")
@@ -386,7 +386,7 @@ model ChatTelefoniaConfig {
   @@map("chat_telefonia_config")
 }
 
-// Ramal do PBX → atendente (usuário do Plane).
+// PBX extension → agent (Plane user).
 model ChatRamal {
   id          String   @id @default(uuid()) @db.Uuid
   workspaceId String   @map("workspace_id")
@@ -398,10 +398,10 @@ model ChatRamal {
   @@map("chat_ramais")
 }
 
-// ── Disparo em massa (src/disparo/, migration 0016) ──────────────────────────
-// Só quem tem `chat.disparo`. A mensagem é o cadastro; cada envio é uma
-// execução com a cópia do texto e do arquivo daquele momento, e um item por
-// telefone (sem repetir número) que o worker processa no ritmo configurado.
+// ── Bulk messaging (src/disparo/, migration 0016) ──────────────────────────
+// Only whoever has `chat.disparo`. The message is the record; each send is a
+// run with the copy of the text and file from that moment, and one item per
+// phone (no repeated number) that the worker processes at the configured pace.
 
 model ChatDisparoMensagem {
   id          String                @id @default(uuid()) @db.Uuid
@@ -431,7 +431,7 @@ model ChatDisparoExecucao {
   mediaKey    String?             @map("media_key")
   mediaMime   String?             @map("media_mime")
   mediaName   String?             @map("media_name")
-  // {entity_type, entity_id, project_id} como foram escolhidos na tela.
+  // {entity_type, entity_id, project_id} as chosen on the screen.
   filtros     Json                @default("{}")
   total       Int                 @default(0)
   withoutTelefone Int                 @default(0) @map("without_telefone")

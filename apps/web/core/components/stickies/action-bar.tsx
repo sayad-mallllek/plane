@@ -100,7 +100,7 @@ export const StickyActionBar = observer(function StickyActionBar() {
             </button>
           </Tooltip>
         )}
-        <Tooltip tooltipContent="Adicionar nota" isMobile={false} position="left">
+        <Tooltip tooltipContent="Add note" isMobile={false} position="left">
           <button
             className="btn btn--icon shadow-sm flex h-10 w-10 items-center justify-center rounded-full bg-surface-1"
             onClick={() => {

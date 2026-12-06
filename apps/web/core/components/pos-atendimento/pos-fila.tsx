@@ -1,6 +1,6 @@
 /**
- * Fila do pós-atendimento (a antiga `sac_posAtendimento.php`): chamados e visitas
- * concluídos, nas abas pendente de pós, pendente de verificação e verificado.
+ * After-service follow-up queue (the old `sac_posAtendimento.php`): completed tickets and visits,
+ * in the tabs pending follow-up, pending verification and verified.
  */
 import { useState } from "react";
 import { observer } from "mobx-react";
@@ -44,13 +44,13 @@ export const PosFila = observer(function PosFila({ workspaceSlug }: { workspaceS
   };
 
   if (!permissoes.isLoading && !permissoes.canUseFila)
-    return <p className="p-6 text-13 text-secondary">Sua função não permite ver o pós-atendimento.</p>;
+    return <p className="p-6 text-13 text-secondary">Your role does not allow viewing after-service follow-up.</p>;
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       <div className="flex items-center justify-between border-b border-subtle px-6 py-4">
         <div>
-          <h1 className="text-lg font-semibold">Pós-atendimento</h1>
+          <h1 className="text-lg font-semibold">After-service follow-up</h1>
           <p className="text-13 text-secondary">{total} registro(s)</p>
         </div>
         {permissoes.canReport && (
@@ -59,7 +59,7 @@ export const PosFila = observer(function PosFila({ workspaceSlug }: { workspaceS
             className="inline-flex items-center gap-1.5 rounded border border-subtle px-3 py-2 text-13 text-secondary hover:text-primary"
           >
             <BarChart3 className="h-4 w-4" />
-            Relatório de satisfação
+            Satisfaction report
           </Link>
         )}
       </div>
@@ -80,7 +80,7 @@ export const PosFila = observer(function PosFila({ workspaceSlug }: { workspaceS
       <PosFiltros workspaceSlug={workspaceSlug} filtros={filtros} onChange={applyFiltro} />
 
       <div className="flex-1 overflow-y-auto">
-        {isLoading && <div className="text-sm p-6 text-secondary">Carregando...</div>}
+        {isLoading && <div className="text-sm p-6 text-secondary">Loading...</div>}
         {!isLoading && itens.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-secondary">
             <PhoneCall className="h-12 w-12 opacity-50" />
@@ -91,12 +91,12 @@ export const PosFila = observer(function PosFila({ workspaceSlug }: { workspaceS
           <table className="w-full text-13">
             <thead className="bg-surface-2 text-left text-12 text-secondary">
               <tr>
-                <th className="px-6 py-2 font-medium">Número</th>
+                <th className="px-6 py-2 font-medium">Number</th>
                 <th className="px-3 py-2 font-medium">Entidade</th>
-                <th className="px-3 py-2 font-medium">Título</th>
-                <th className="px-3 py-2 font-medium">Responsável</th>
+                <th className="px-3 py-2 font-medium">Title</th>
+                <th className="px-3 py-2 font-medium">Assignee</th>
                 <th className="px-3 py-2 font-medium">Sistema</th>
-                <th className="px-3 py-2 font-medium">Concluído em</th>
+                <th className="px-3 py-2 font-medium">Completed on</th>
                 <th className="px-3 py-2 font-medium">Nota</th>
                 <th className="px-6 py-2" />
               </tr>
@@ -122,7 +122,7 @@ export const PosFila = observer(function PosFila({ workspaceSlug }: { workspaceS
                   <td className="px-6 py-2 text-right whitespace-nowrap">
                     {!item.pos && permissoes.canRecord && (
                       <button type="button" className={ACAO} onClick={() => setModal({ tipo: "registrar", item })}>
-                        Fazer pós-atendimento
+                        Do after-service follow-up
                       </button>
                     )}
                     {item.pos && (
@@ -140,7 +140,7 @@ export const PosFila = observer(function PosFila({ workspaceSlug }: { workspaceS
 
       <div className="flex items-center justify-between border-t border-subtle px-6 py-2 text-12 text-secondary">
         <span>
-          Página {pagina + 1} de {totalDePaginas}
+          Page {pagina + 1} of {totalDePaginas}
         </span>
         <div className="flex gap-1">
           <button
@@ -148,7 +148,7 @@ export const PosFila = observer(function PosFila({ workspaceSlug }: { workspaceS
             disabled={!data?.prev_page_results}
             onClick={() => setPagina((p) => Math.max(0, p - 1))}
             className="rounded border border-subtle p-1.5 disabled:opacity-40"
-            aria-label="Página anterior"
+            aria-label="Previous page"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -157,7 +157,7 @@ export const PosFila = observer(function PosFila({ workspaceSlug }: { workspaceS
             disabled={!data?.next_page_results}
             onClick={() => setPagina((p) => p + 1)}
             className="rounded border border-subtle p-1.5 disabled:opacity-40"
-            aria-label="Próxima página"
+            aria-label="Next page"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

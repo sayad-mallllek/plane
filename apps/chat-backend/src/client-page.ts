@@ -4,11 +4,11 @@
 
 export function clientPage(): string {
   return `<!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Suporte</title>
+<title>Support</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -161,7 +161,7 @@ html,body{height:100%;font-family:'Inter',system-ui,-apple-system,'Segoe UI',san
 .bubble.deleted{font-style:italic;color:var(--txt3);background:transparent;border:1px dashed var(--border);box-shadow:none}
 .ts .edited{font-style:italic;opacity:.8}
 
-/* Ações da própria mensagem (editar / apagar) — aparecem ao passar o mouse */
+/* Actions on the message itself (edit / delete) — they show on mouse hover */
 .row.out{position:relative}
 .msg-actions{
   position:absolute;top:2px;left:-4px;transform:translateX(-100%);
@@ -193,7 +193,7 @@ html,body{height:100%;font-family:'Inter',system-ui,-apple-system,'Segoe UI',san
 .bubble audio{width:180px;height:36px;margin-bottom:4px}
 .bubble a{color:inherit;font-weight:600;text-decoration:underline;word-break:break-all}
 .bubble .file-row{display:flex;align-items:center;gap:8px;padding:4px 0}
-/* Chave de acesso remoto (mensagem do tipo "chave"): código e botão de copiar. */
+/* Remote access key (message of type "chave"): code and copy button. */
 .chave-label{font-size:12px;opacity:.8;margin-bottom:4px}
 .chave-row{display:flex;align-items:center;gap:8px}
 .chave-code{font-family:ui-monospace,monospace;font-size:15px;font-weight:700;letter-spacing:.5px;word-break:break-all}
@@ -384,13 +384,13 @@ html,body{height:100%;font-family:'Inter',system-ui,-apple-system,'Segoe UI',san
   <div id="header">
     <div class="hava" id="hava">S</div>
     <div class="hinfo">
-      <div class="hname" id="hname">Suporte</div>
-      <div class="hsub"><span class="dot-online"></span><span id="hsub">Online · aguardando</span></div>
+      <div class="hname" id="hname">Support</div>
+      <div class="hsub"><span class="dot-online"></span><span id="hsub">Online · waiting</span></div>
     </div>
-    <button id="hend">Encerrar</button>
+    <button id="hend">End</button>
   </div>
 
-  <div id="unread-bar" onclick="scrollToBottom()">↓ Nova mensagem</div>
+  <div id="unread-bar" onclick="scrollToBottom()">↓ New message</div>
 
   <!-- Pre-chat form (native widget) -->
   <div id="prechat">
@@ -398,38 +398,38 @@ html,body{height:100%;font-family:'Inter',system-ui,-apple-system,'Segoe UI',san
       <div class="pc-icon">
         <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
       </div>
-      <h2>Iniciar atendimento</h2>
-      <p class="pc-sub">Preencha os dados abaixo para começarmos.</p>
+      <h2>Start a conversation</h2>
+      <p class="pc-sub">Fill in the details below so we can get started.</p>
     </div>
 
     <div class="pc-field">
-      <label for="pc-name">Seu nome</label>
-      <input id="pc-name" type="text" placeholder="Como podemos te chamar?" autocomplete="name" />
+      <label for="pc-name">Your name</label>
+      <input id="pc-name" type="text" placeholder="What should we call you?" autocomplete="name" />
     </div>
 
     <div class="pc-field" id="pc-email-field">
-      <label for="pc-email">E-mail</label>
-      <input id="pc-email" type="email" placeholder="seu@email.com.br" autocomplete="email" />
+      <label for="pc-email">Email</label>
+      <input id="pc-email" type="email" placeholder="you@email.com" autocomplete="email" />
       <span class="pc-erro" id="pc-email-erro"></span>
     </div>
 
     <div class="pc-field" id="pc-phone-field">
-      <label for="pc-phone">Telefone de contato</label>
+      <label for="pc-phone">Contact phone</label>
       <input id="pc-phone" type="tel" placeholder="(67) 99999-0000" autocomplete="tel" />
       <span class="pc-erro" id="pc-phone-erro"></span>
     </div>
 
     <div class="pc-field" id="pc-project-field">
-      <label for="pc-project">Sistema / projeto</label>
-      <select id="pc-project"><option value="">Selecione…</option></select>
+      <label for="pc-project">System / project</label>
+      <select id="pc-project"><option value="">Select…</option></select>
     </div>
 
-    <button id="pc-submit">Iniciar atendimento</button>
+    <button id="pc-submit">Start conversation</button>
   </div>
 
   <!-- Messages -->
   <div id="msgs"></div>
-  <div id="typing" aria-label="digitando"><i></i><i></i><i></i></div>
+  <div id="typing" aria-label="typing"><i></i><i></i><i></i></div>
 
   <!-- Ended -->
   <div id="ended">
@@ -438,8 +438,8 @@ html,body{height:100%;font-family:'Inter',system-ui,-apple-system,'Segoe UI',san
       <div class="ended-icon">
         <svg viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
       </div>
-      <h2>Como foi o atendimento?</h2>
-      <p>Sua avaliação nos ajuda a melhorar. Dê uma nota de 1 a 5.</p>
+      <h2>How was the service?</h2>
+      <p>Your rating helps us improve. Give a score from 1 to 5.</p>
       <div class="stars" id="stars">
         <button type="button" data-v="1">★</button>
         <button type="button" data-v="2">★</button>
@@ -447,38 +447,38 @@ html,body{height:100%;font-family:'Inter',system-ui,-apple-system,'Segoe UI',san
         <button type="button" data-v="4">★</button>
         <button type="button" data-v="5">★</button>
       </div>
-      <textarea id="rating-comment" placeholder="Deixe um comentário (opcional)…" rows="3"></textarea>
-      <button id="rating-submit" disabled>Enviar avaliação</button>
-      <button id="rating-skip" class="link-btn">Pular</button>
+      <textarea id="rating-comment" placeholder="Leave a comment (optional)…" rows="3"></textarea>
+      <button id="rating-submit" disabled>Submit rating</button>
+      <button id="rating-skip" class="link-btn">Skip</button>
     </div>
 
     <!-- Thank-you / closed view (with a cute dog 🐶) -->
     <div id="done-view" style="display:none">
-      <div id="dog-loading" class="dog-loading"><div class="spin"></div><span>Buscando um cachorro fofo…</span></div>
-      <img id="dog" alt="Um cachorro fofo para alegrar o seu dia" />
+      <div id="dog-loading" class="dog-loading"><div class="spin"></div><span>Fetching a cute dog…</span></div>
+      <img id="dog" alt="A cute dog to brighten your day" />
       <div class="ended-icon">
         <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
       </div>
-      <h2>Atendimento encerrado</h2>
-      <p>Obrigado pelo contato! Caso precise de mais ajuda, inicie um novo atendimento.</p>
+      <h2>Conversation ended</h2>
+      <p>Thank you for getting in touch! If you need more help, start a new conversation.</p>
       <div class="proto-badge" id="ended-proto"></div>
-      <button id="restart">Iniciar novo atendimento</button>
+      <button id="restart">Start new conversation</button>
     </div>
   </div>
 
   <!-- Input -->
   <div id="footer">
     <input id="file" type="file" hidden />
-    <button type="button" class="ic-btn" id="attach" title="Anexar arquivo">
+    <button type="button" class="ic-btn" id="attach" title="Attach file">
       <svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
     </button>
-    <button type="button" class="ic-btn" id="mic" title="Gravar áudio">
+    <button type="button" class="ic-btn" id="mic" title="Record audio">
       <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
     </button>
     <div id="txt-wrap">
-      <textarea id="txt" placeholder="Escreva sua mensagem…" rows="1" autocomplete="off"></textarea>
+      <textarea id="txt" placeholder="Write your message…" rows="1" autocomplete="off"></textarea>
     </div>
-    <button id="send" title="Enviar" disabled>
+    <button id="send" title="Send" disabled>
       <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
     </button>
   </div>
@@ -510,7 +510,7 @@ function browserId() {
 }
 function esc(s) { return (s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function fmt(ts) {
-  try { return new Date(ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); }
+  try { return new Date(ts).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }); }
   catch { return ""; }
 }
 function mediaUrl(key, mime) {
@@ -565,7 +565,7 @@ function buildRow(m) {
   // Deleted → the client only ever sees a redacted placeholder.
   if (m.deleted_at) {
     b.classList.add("deleted");
-    b.textContent = "🚫 Mensagem apagada";
+    b.textContent = "🚫 Message deleted";
     r.appendChild(b);
     return r;
   }
@@ -586,7 +586,7 @@ function buildRow(m) {
     row.className = "file-row";
     row.innerHTML = '<div class="file-icon"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>';
     const a = document.createElement("a");
-    a.href = url; a.target = "_blank"; a.textContent = m.media_name || "Arquivo";
+    a.href = url; a.target = "_blank"; a.textContent = m.media_name || "File";
     row.appendChild(a);
     b.appendChild(row);
   }
@@ -596,7 +596,7 @@ function buildRow(m) {
   if (conteudo) b.appendChild(conteudo);
   r.appendChild(b);
 
-  // Ações da própria mensagem de texto: editar e apagar.
+  // Actions on the message itself (text): edit and delete.
   if (isOut && m.type === "text") r.appendChild(buildActions(m));
 
   // Timestamp (+ edited marker, + delivery check for own messages)
@@ -604,27 +604,27 @@ function buildRow(m) {
     const ts = document.createElement("div");
     ts.className = "ts";
     ts.innerHTML = '<span>' + fmt(m.created_at) + '</span>';
-    if (m.edited_at) ts.innerHTML += '<span class="edited">· editado</span>';
-    if (isOut) ts.innerHTML += '<span class="check" title="Enviado">✓✓</span>';
+    if (m.edited_at) ts.innerHTML += '<span class="edited">· edited</span>';
+    if (isOut) ts.innerHTML += '<span class="check" title="Sent">✓✓</span>';
     r.appendChild(ts);
   }
   return r;
 }
 
-// ── Chave de acesso remoto: o código em destaque e um botão de copiar ─
+// ── Remote access key: the highlighted code and a copy button ─
 function buildChave(chave) {
   const box = document.createElement("div");
-  box.appendChild(Object.assign(document.createElement("div"), { className: "chave-label", textContent: "Chave de acesso remoto" }));
+  box.appendChild(Object.assign(document.createElement("div"), { className: "chave-label", textContent: "Remote access key" }));
   const row = document.createElement("div");
   row.className = "chave-row";
   row.appendChild(Object.assign(document.createElement("span"), { className: "chave-code", textContent: chave }));
-  const copiar = Object.assign(document.createElement("button"), { className: "chave-copy", type: "button", textContent: "Copiar" });
+  const copiar = Object.assign(document.createElement("button"), { className: "chave-copy", type: "button", textContent: "Copy" });
   copiar.onclick = async () => {
     try {
       await navigator.clipboard.writeText(chave);
-      copiar.textContent = "Copiada";
+      copiar.textContent = "Copied";
     } catch {
-      copiar.textContent = "Selecione e copie";
+      copiar.textContent = "Select and copy";
     }
   };
   row.appendChild(copiar);
@@ -632,25 +632,25 @@ function buildChave(chave) {
   return box;
 }
 
-// ── Editar / apagar a própria mensagem ────────────────────────────
+// ── Edit / delete your own message ────────────────────────────
 function buildActions(m) {
   const box = document.createElement("div");
   box.className = "msg-actions";
 
   const edit = document.createElement("button");
   edit.type = "button";
-  edit.title = "Editar mensagem";
-  edit.setAttribute("aria-label", "Editar mensagem");
+  edit.title = "Edit message";
+  edit.setAttribute("aria-label", "Edit message");
   edit.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>';
   edit.onclick = () => startEdit(m);
 
   const del = document.createElement("button");
   del.type = "button";
-  del.title = "Apagar mensagem";
-  del.setAttribute("aria-label", "Apagar mensagem");
+  del.title = "Delete message";
+  del.setAttribute("aria-label", "Delete message");
   del.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
   del.onclick = () => {
-    if (!confirm("Apagar esta mensagem?")) return;
+    if (!confirm("Delete this message?")) return;
     sendWs({ type: "client.delete", message_id: m.id });
   };
 
@@ -659,7 +659,7 @@ function buildActions(m) {
   return box;
 }
 
-// Troca a bolha por um editor inline; Enter salva, Esc cancela.
+// Swaps the bubble for an inline editor; Enter saves, Esc cancels.
 function startEdit(m) {
   const row = msgs.querySelector('[data-id="' + (window.CSS && CSS.escape ? CSS.escape(m.id) : m.id) + '"]');
   if (!row) return;
@@ -676,18 +676,18 @@ function startEdit(m) {
   btns.className = "edit-btns";
   const cancel = document.createElement("button");
   cancel.type = "button";
-  cancel.textContent = "Cancelar";
+  cancel.textContent = "Cancel";
   const save = document.createElement("button");
   save.type = "button";
   save.className = "primary";
-  save.textContent = "Salvar";
+  save.textContent = "Save";
 
   const restore = () => renderMessage(m);
   const commit = () => {
     const text = area.value.trim();
     if (!text || text === original) return restore();
     sendWs({ type: "client.edit", message_id: m.id, text: text });
-    // A confirmação chega pelo evento message.edit do servidor.
+    // Confirmation arrives through the server message.edit event.
     renderMessage({ ...m, text: text });
   };
 
@@ -728,23 +728,23 @@ function redactMessage(id) {
   if (!b) return;
   b.classList.add("deleted");
   b.innerHTML = "";
-  b.textContent = "🚫 Mensagem apagada";
+  b.textContent = "🚫 Message deleted";
   const ts = r.querySelector(".ts");
   if (ts) ts.remove();
 }
 
 // ── Set header ────────────────────────────────────────────────────
 function setHeader(name, sub) {
-  const n = name || "Suporte";
+  const n = name || "Support";
   $("hava").textContent = (n[0] || "S").toUpperCase();
   $("hname").textContent = n;
   if (sub) $("hsub").textContent = sub;
 }
 
-// ── Show ended screen (thank-you + dog; a pesquisa só quando o servidor pede) ──
+// ── Show ended screen (thank-you + dog; the survey only when the server asks) ──
 let chosenScore = 0;
-// A tela de encerrado está à mostra? É o que permite abrir a pesquisa quando o
-// "rating.request" chega DEPOIS do "session.closed" — a ordem normal do servidor.
+// Is the ended screen showing? That is what lets the survey open when
+// "rating.request" arrives AFTER "session.closed" — the normal server order.
 let encerrado = false;
 
 function mostrarPesquisa() {
@@ -753,9 +753,9 @@ function mostrarPesquisa() {
 }
 
 /**
- * O servidor pediu a avaliação. Ele só pede quando alguém realmente atendeu:
- * quem abriu o chat, esperou na fila e desistiu não tem atendimento a avaliar,
- * e recebia a pesquisa mesmo assim.
+ * The server asked for the rating. It only asks when someone actually served:
+ * whoever opened the chat, waited in the queue and gave up has no service to rate,
+ * and used to get the survey anyway.
  */
 function pedirAvaliacao() {
   if (!encerrado || chosenScore) return;
@@ -768,13 +768,13 @@ function showEnded(pedirNota) {
   $("typing").style.display = "none";
   $("unread-bar").style.display = "none";
   $("prechat").classList.remove("on");
-  // The chat is over — hide the "Encerrar" action so it can't be triggered again,
+  // The chat is over — hide the "End" action so it can't be triggered again,
   // and reflect the ended state in the header.
   $("hend").style.display = "none";
-  $("hsub").textContent = "Atendimento encerrado";
+  $("hsub").textContent = "Conversation ended";
   const dot = document.querySelector(".dot-online");
   if (dot) dot.style.background = "var(--txt3)";
-  $("ended-proto").textContent = protocol ? "Protocolo " + protocol : "";
+  $("ended-proto").textContent = protocol ? "Protocol " + protocol : "";
   $("ended").style.display = "flex";
   encerrado = true;
   if (pedirNota) mostrarPesquisa();
@@ -838,7 +838,7 @@ $("rating-skip").onclick = () => showDone();
 
 // ── Pre-chat (native): collect name + e-mail + phone + system (project) ─────
 // URL pre-fills any of these: ?name=, ?email=, ?phone=, ?system=<project identifier> | ?project=<id>.
-// Quem atende NÃO se escolhe aqui: toda conversa entra na fila.
+// Whoever serves is NOT chosen here: every conversation goes into the queue.
 const PREFILL = {
   name: params.get("name") || "",
   email: params.get("email") || "",
@@ -847,10 +847,10 @@ const PREFILL = {
   project: params.get("project") || "", // project uuid (alternative to system)
 };
 
-// Dados técnicos que o sistema que embute o widget pode mandar na URL: um a um
-// (?versao=&computador=&navegador=&so=&resolucao=&motivo=) ou juntos em
-// ?info={"versao":"..."}. Navegador e resolução, se não vierem, saem daqui.
-// O servidor só guarda as chaves que conhece (src/atendente/client-info.ts).
+// Technical data that the system embedding the widget may send in the URL: one by one
+// (?versao=&computador=&navegador=&so=&resolucao=&motivo=) or together in
+// ?info={"versao":"..."}. Browser and resolution, if not sent, come from here.
+// The server only keeps the keys it knows (src/atendente/client-info.ts).
 const CAMPOS_DO_CLIENTE = ["versao", "computador", "navegador", "so", "resolucao", "motivo"];
 function readClientInfo() {
   let info = {};
@@ -908,8 +908,8 @@ function syncUrl(name, sel) {
   } catch { /* non-blocking */ }
 }
 
-// E-mail e telefone: o servidor valida o formato e devolve { errors: [{ path, message }] }.
-const CAMPOS_DE_CONTATO = { email: "Informe o e-mail.", phone: "Informe o telefone." };
+// Email and phone: the server validates the format and returns { errors: [{ path, message }] }.
+const CAMPOS_DE_CONTATO = { email: "Enter the email.", phone: "Enter the phone." };
 function showErroDoCampo(path, message) {
   const campo = $("pc-" + path + "-field");
   if (!campo) return;
@@ -967,18 +967,18 @@ $("pc-submit").onclick = async () => {
         return;
       }
     }
-    if (!res.ok) throw new Error("Falha ao iniciar sessão (" + res.status + ")");
+    if (!res.ok) throw new Error("Failed to start session (" + res.status + ")");
     const data = await res.json();
     syncUrl(name, sel);
     await resumeSession(data);
   } catch {
     $("pc-submit").disabled = false;
-    alert("Não foi possível iniciar o atendimento. Tente novamente.");
+    alert("Could not start the conversation. Please try again.");
   }
 };
 
-// Recarrega e re-renderiza o histórico (usado ao abrir a sessão e para desfazer
-// um efeito otimista quando o servidor recusa uma ação).
+// Reloads and re-renders the history (used when opening the session and to undo
+// an optimistic effect when the server refuses an action).
 async function reloadHistory() {
   const hist = await (await fetch(API + "/sessions/" + sessionId + "/messages/?token=" + encodeURIComponent(token))).json();
   msgs.innerHTML = "";
@@ -990,21 +990,21 @@ async function reloadHistory() {
 async function resumeSession(data) {
   token = data.token; sessionId = data.session.id; protocol = data.session.protocol;
   showChat();
-  setHeader(null, "Protocolo " + protocol);
+  setHeader(null, "Protocol " + protocol);
   try {
     const hist = await reloadHistory();
 
     if (hist.session) {
       if (hist.session.status === "closed") {
-        // Pesquisa pendente é a que o servidor abriu e ninguém respondeu.
+        // A pending survey is one the server opened and nobody answered.
         showEnded(hist.session.rating_state === "awaiting_score" && hist.session.rating_score == null);
         return;
       }
-      if (hist.session.assigned_attendant_id) $("hsub").textContent = "Em atendimento · Protocolo " + protocol;
+      if (hist.session.assigned_attendant_id) $("hsub").textContent = "In service · Protocol " + protocol;
     }
     connect();
   } catch {
-    msgs.innerHTML = '<div style="padding:24px;text-align:center;color:var(--txt2);font-size:13px">Não foi possível conectar ao suporte. Por favor, tente novamente.</div>';
+    msgs.innerHTML = '<div style="padding:24px;text-align:center;color:var(--txt2);font-size:13px">Could not connect to support. Please try again.</div>';
   }
 }
 
@@ -1042,9 +1042,9 @@ function connect() {
     }
     if (m.type === "message.edit") { renderMessage(m.message); return; }
     if (m.type === "message.delete") { redactMessage(m.message_id); return; }
-    // Ação recusada pelo servidor (ex.: mensagem de outra pessoa): avisa e
-    // recarrega o histórico para desfazer o efeito otimista da UI.
-    if (m.type === "error") { alert(m.detail || "Não foi possível concluir a ação."); reloadHistory(); return; }
+    // Action refused by the server (e.g. another person message): warns and
+    // reloads the history to undo the optimistic UI effect.
+    if (m.type === "error") { alert(m.detail || "Could not complete the action."); reloadHistory(); return; }
     if (m.type === "typing" && m.who === "attendant") {
       $("typing").classList.add("on");
       scrollToBottom();
@@ -1053,7 +1053,7 @@ function connect() {
       return;
     }
     if (m.type === "session.assigned") {
-      $("hsub").textContent = "Em atendimento · Protocolo " + protocol;
+      $("hsub").textContent = "In service · Protocol " + protocol;
       return;
     }
     if (m.type === "session.closed") {
@@ -1112,7 +1112,7 @@ $("mic").onclick = async () => {
   if (rec && rec.state === "recording") {
     rec.stop();
     $("mic").classList.remove("rec");
-    $("mic").title = "Gravar áudio";
+    $("mic").title = "Record audio";
     return;
   }
   try {
@@ -1125,15 +1125,15 @@ $("mic").onclick = async () => {
     };
     rec.start();
     $("mic").classList.add("rec");
-    $("mic").title = "Parar gravação";
-  } catch { alert("Não foi possível acessar o microfone."); }
+    $("mic").title = "Stop recording";
+  } catch { alert("Could not access the microphone."); }
 };
 
 // ── End / restart ─────────────────────────────────────────────────
 let ended = false;
 $("hend").onclick = () => {
   if (ended) return;
-  if (!confirm("Deseja encerrar o atendimento?")) return;
+  if (!confirm("End the conversation?")) return;
   ended = true;
   sendWs({ type: "client.end" });
   localStorage.removeItem(LS_KEY);
@@ -1143,7 +1143,7 @@ $("restart").onclick = () => { localStorage.removeItem(LS_KEY); location.reload(
 
 // ── Boot ──────────────────────────────────────────────────────────
 if (!WORKSPACE) {
-  msgs.innerHTML = '<div style="padding:24px;text-align:center;color:var(--txt2);font-size:13px">Configuração inválida: parâmetro <code>?workspace=</code> ausente.</div>';
+  msgs.innerHTML = '<div style="padding:24px;text-align:center;color:var(--txt2);font-size:13px">Invalid configuration: <code>?workspace=</code> parameter missing.</div>';
 } else {
   start();
 }

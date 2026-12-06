@@ -1,7 +1,7 @@
 /**
- * Lista de e-mails dos responsáveis para disparo (tela "Lista de e-mails").
- * Exige `contato.export`. Gerar a lista já expõe os endereços, então tanto a
- * lista quanto o CSV entram na trilha de auditoria como exportação.
+ * Contacts email list for bulk messaging ("Email list" screen).
+ * Requires `contato.export`. Generating the list already exposes the addresses, so both the
+ * list and the CSV go into the audit trail as an export.
  */
 import { Elysia } from "elysia";
 import { authPlugin } from "@middleware/auth";

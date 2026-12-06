@@ -1,6 +1,6 @@
-// Configuração SMTP. Fica no registro da instância (`configurations.smtp`), no
-// mesmo padrão do S3; as variáveis SMTP_* servem de reserva para quem sobe o
-// sistema sem passar pela tela de configuração.
+// SMTP configuration. Lives in the instance record (`configurations.smtp`), in the
+// same pattern as S3; the SMTP_* variables serve as a fallback for whoever brings up the
+// system without going through the configuration screen.
 
 export type SmtpSecurity = "none" | "starttls" | "ssl";
 
@@ -32,7 +32,7 @@ export function isSmtpSecurity(value: unknown): value is SmtpSecurity {
   return typeof value === "string" && SECURITIES.has(value);
 }
 
-/** Porta 465 é SSL direto; qualquer outra negocia STARTTLS. */
+/** Port 465 is direct SSL; any other negotiates STARTTLS. */
 export function readDefaultSecurity(port: number): SmtpSecurity {
   return port === SSL_PORT ? "ssl" : "starttls";
 }

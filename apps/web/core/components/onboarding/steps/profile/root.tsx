@@ -99,8 +99,8 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
     } catch {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
-        message: "Falha ao atualizar os dados do usuário. Tente novamente!",
+        title: "Error",
+        message: "Failed to update user details. Please try again!",
       });
     }
   };
@@ -147,7 +147,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-10">
       {/* Header */}
-      <CommonOnboardingHeader title="Crie seu perfil." description="This is how you will appear in Avião." />
+      <CommonOnboardingHeader title="Create your profile." description="This is how you will appear in Avião." />
 
       {/* Profile Picture Section */}
       <Controller
@@ -207,11 +207,11 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
             control={control}
             name="first_name"
             rules={{
-              required: "O nome é obrigatório",
+              required: "Name is required",
               validate: validatePersonName,
               maxLength: {
                 value: 50,
-                message: "O nome deve ter no máximo 50 caracteres.",
+                message: "Name must be at most 50 characters.",
               },
             }}
             render={({ field: { value, onChange, ref } }) => (
@@ -230,7 +230,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
                     "border-danger-strong": errors.first_name,
                   }
                 )}
-                placeholder="Insira seu nome completo"
+                placeholder="Enter your full name"
                 autoComplete="on"
               />
             )}
@@ -248,7 +248,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
       </div>
       {/* Continue Button */}
       <Button variant="primary" type="submit" className="w-full" size="xl" disabled={isButtonDisabled}>
-        Continuar
+        Continue
       </Button>
 
       {/* Marketing Consent */}

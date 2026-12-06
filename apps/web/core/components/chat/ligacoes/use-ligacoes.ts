@@ -10,12 +10,12 @@ import { ligacoesApi, type LigacoesApi } from "@/services/ligacoes.service";
 
 const SWR_OPTIONS = { revalidateOnFocus: false, keepPreviousData: true } as const;
 
-/** Um `ligacoesApi` por URL do chat-backend (vem da configuração do chat). */
+/** One `ligacoesApi` per chat-backend URL (comes from the chat configuration). */
 export const useLigacoesApi = (apiUrl: string): LigacoesApi => useMemo(() => ligacoesApi(apiUrl), [apiUrl]);
 
 /**
- * Detalhe da ligação aberta. `versao` muda a cada atividade da sessão (a lista
- * recebe o aviso pelo WS), e é o que faz o painel recarregar sozinho.
+ * Detail of the open call. `versao` changes with every session activity (the list
+ * gets the notice over WS), and it is what makes the panel reload on its own.
  */
 export function useLigacao(apiUrl: string, slug: string, sessionId: string, versao: string) {
   const api = useLigacoesApi(apiUrl);

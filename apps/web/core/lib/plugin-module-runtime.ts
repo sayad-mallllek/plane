@@ -4,15 +4,15 @@
  * See the LICENSE file for details.
  */
 
-// Plataforma: runtime de carregamento de bundles de plugin com COMPARTILHAMENTO da
-// instância de React do host. Plugins rodam in-app (montados na árvore React do
-// host), então PRECISAM usar a mesma instância de React — senão os hooks quebram.
+// Platform: loading runtime for plugin bundles SHARING the
+// host's React instance. Plugins run in-app (mounted in the host's React
+// tree), so they MUST use the same React instance — otherwise hooks break.
 //
-// Como bundles de plugin são ESM com specifiers "bare" (`import ... from "react"`)
-// e não há import map global, resolvemos isso de forma contida: expomos os módulos
-// do host em window, geramos shims ESM (blob) que reexportam desses globais, e
-// reescrevemos os specifiers do bundle para os blobs antes do import(). Genérico e
-// reutilizável por qualquer plugin (e futuramente widgets).
+// Since plugin bundles are ESM with "bare" specifiers (`import ... from "react"`)
+// and there is no global import map, we solve this in a contained way: we expose the host
+// modules on window, generate ESM shims (blob) that re-export from those globals, and
+// rewrite the bundle's specifiers to the blobs before import(). Generic and
+// reusable by any plugin (and widgets in the future).
 
 import * as React from "react";
 import * as ReactDOM from "react-dom";
@@ -27,15 +27,15 @@ g.__PLUGIN_REACTDOM__ ??= ReactDOM;
 g.__PLUGIN_REACTDOM_CLIENT__ ??= ReactDOMClient;
 g.__PLUGIN_JSX__ ??= JsxRuntime;
 g.__PLUGIN_SDK_MODULE__ ??= PluginSDKModule;
-// Widgets da home: o SDK é o MESMO módulo que a home já inicializou (initializeSDK
-// antes de montar), então o bundle do widget o recebe configurado.
+// Home widgets: the SDK is the SAME module the home already initialized (initializeSDK
+// before mounting), so the widget bundle receives it configured.
 g.__WIDGET_SDK_MODULE__ ??= WidgetSDKModule;
 
-/** Reexporta todos os nomes do módulo do host: um export novo no SDK chega ao widget sem lista à mão. */
+/** Re-exports every name of the host module: a new export in the SDK reaches the widget without a hand-kept list. */
 const buildShimDeModulo = (global: string, modulo: Record<string, unknown>) =>
   `const M=window.${global};export default M;export const {${Object.keys(modulo).join(",")}}=M;`;
 
-// Shim ESM por specifier: reexporta dos globais do host (mesma instância).
+// ESM shim per specifier: re-exports from the host globals (same instance).
 function shimSource(spec: string): string {
   switch (spec) {
     case "react":
@@ -92,18 +92,18 @@ function rewriteImports(code: string): string {
 }
 
 /**
- * Carrega o bundle ESM de um plugin ou de um widget compartilhando o React e o
- * SDK do host. Retorna o namespace do módulo (com `default` e exports nomeados).
+ * Loads the ESM bundle of a plugin or widget sharing the host's React and
+ * SDK. Returns the module namespace (with `default` and named exports).
  */
 export async function loadPluginModule(url: string): Promise<Record<string, unknown>> {
   const res = await fetch(url, { credentials: "include" });
-  if (!res.ok) throw new Error(`Falha ao carregar o pacote: ${url} (${res.status})`);
+  if (!res.ok) throw new Error(`Failed to load the package: ${url} (${res.status})`);
   const rewritten = rewriteImports(await res.text());
   const blobUrl = URL.createObjectURL(new Blob([rewritten], { type: "text/javascript" }));
   try {
     return (await import(/* @vite-ignore */ blobUrl)) as Record<string, unknown>;
   } finally {
-    // Mantém o blob por um tempo (sourcemaps/async) e então libera.
+    // Keeps the blob for a while (sourcemaps/async) and then releases it.
     setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
   }
 }

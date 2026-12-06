@@ -39,7 +39,7 @@ export const SidebarWorkspaceMenuHeader = observer(function SidebarWorkspaceMenu
 
   useOutsideClickDetector(actionSectionRef, () => setIsMenuActive(false));
 
-  // O atalho leva às configurações do espaço.
+  // The shortcut leads to the workspace settings.
   const canOpenSettings = can("workspace.settings");
 
   return (

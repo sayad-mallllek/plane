@@ -1,9 +1,9 @@
 /**
- * DAO do disparo em massa: só acesso a dados. Toda regra (quem recebe, ritmo,
- * o que é obrigatório) vive em `regras.ts` e `service.ts`.
+ * DAO for bulk messaging: data access only. Every rule (who receives, pace,
+ * what is required) lives in `regras.ts` and `service.ts`.
  *
- * `workspaceId` do chat é o SLUG do espaço; `entity_contacts`, `entities` e
- * `entity_contact_projects` são do api-ts e são lidas por SQL.
+ * The chat `workspaceId` is the space SLUG; `entity_contacts`, `entities` and
+ * `entity_contact_projects` belong to api-ts and are read via SQL.
  */
 
 import prisma from "@db";
@@ -49,11 +49,11 @@ export const createMensagem = (data: NovaMensagem) =>
 export const updateMensagem = (id: string, data: MudancaDaMensagem) =>
   prisma.chatDisparoMensagem.update({ where: { id }, data, include: WITH_ULTIMO_ENVIO });
 
-// ── Destinatários (tabelas do api-ts) ────────────────────────────────────────
+// ── Recipients (api-ts tables) ───────────────────────────────────────────────
 
 /**
- * Responsáveis ativos que aceitam mensagem, de entidade ativa do espaço. Mesmo
- * corte do SAC (`ativo = 1 AND enviar_mensagem = 1`, JOIN com a entidade).
+ * Active requesters who accept messages, from an active entity of the space. Same
+ * cut as the SAC (`ativo = 1 AND enviar_mensagem = 1`, JOIN with the entity).
  */
 export async function findContatos(slug: string, filtros: FiltrosDoDisparo): Promise<ContatoDoDisparo[]> {
   return (await prisma.$queryRaw`
@@ -76,14 +76,14 @@ export async function findContatos(slug: string, filtros: FiltrosDoDisparo): Pro
      ORDER BY ec.created_at ASC, ec.id ASC`) as ContatoDoDisparo[];
 }
 
-// ── Execuções e itens ─────────────────────────────────────────────────────────
+// ── Runs and items ────────────────────────────────────────────────────────────
 
 export const hasExecucaoEmAndamento = async (mensagemId: string): Promise<boolean> =>
   (await prisma.chatDisparoExecucao.count({
     where: { mensagemId, status: DISPARO_EXECUCAO_STATUS.EM_ANDAMENTO },
   })) > 0;
 
-/** Execução e itens nascem juntos: nada de execução sem fila. */
+/** The run and items are born together: no run without a queue. */
 export const createExecucaoWithItens = (mensagemId: string, execucao: NovaExecucao, destinatarios: Destinatario[]) =>
   prisma.$transaction(async (tx) => {
     const criada = await tx.chatDisparoExecucao.create({ data: { ...execucao, mensagemId } });
@@ -120,7 +120,7 @@ export const listItens = (execucaoId: string, status: string | null) =>
 
 export type Item = Awaited<ReturnType<typeof listItens>>[number];
 
-/** Contagem por execução e situação, numa consulta só (sem `_count` por linha). */
+/** Count per run and status, in a single query (no per-row `_count`). */
 export async function countItensPorStatus(execucaoIds: string[]) {
   if (!execucaoIds.length) return [];
   const linhas = await prisma.chatDisparoItem.groupBy({
@@ -154,7 +154,7 @@ export const listWorkspacesWithEnvioAberto = async (): Promise<string[]> =>
     })
   ).map((e) => e.workspaceId);
 
-/** Instante da última tentativa do espaço: é dele que o ritmo conta. */
+/** Instant of the space's last attempt: the pace counts from it. */
 export const findUltimaTentativa = async (slug: string): Promise<Date | null> =>
   (
     await prisma.chatDisparoItem.aggregate({
@@ -164,8 +164,8 @@ export const findUltimaTentativa = async (slug: string): Promise<Date | null> =>
   )._max.tentadoEm;
 
 /**
- * Pega o próximo item pendente e já o marca `processando`, numa instrução só:
- * `SKIP LOCKED` impede que duas passadas peguem o mesmo telefone.
+ * Takes the next pending item and already marks it `processando`, in a single statement:
+ * `SKIP LOCKED` prevents two passes from taking the same phone.
  */
 export async function claimProximoItem(slug: string, agora: Date): Promise<string | null> {
   const linhas = (await prisma.$queryRaw`
@@ -190,7 +190,7 @@ export type ItemWithExecucao = Awaited<ReturnType<typeof findItemWithExecucao>>;
 export const markItem = (id: string, data: { status: string; erro?: string | null; externalId?: string | null }) =>
   prisma.chatDisparoItem.update({ where: { id }, data });
 
-/** Execução sem nada pendente nem em envio está concluída. */
+/** A run with nothing pending or being sent is completed. */
 export const finishExecucoesWithoutPendencia = (slug: string, agora: Date) =>
   prisma.chatDisparoExecucao.updateMany({
     where: {
@@ -207,7 +207,7 @@ export const failItensProcessando = (erro: string) =>
     data: { status: DISPARO_ITEM_STATUS.FALHOU, erro },
   });
 
-// ── Configuração ──────────────────────────────────────────────────────────────
+// ── Configuration ─────────────────────────────────────────────────────────────
 
 export const findConfig = (slug: string) => prisma.chatDisparoConfig.findUnique({ where: { workspaceId: slug } });
 

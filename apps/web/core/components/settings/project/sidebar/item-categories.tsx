@@ -38,7 +38,7 @@ export const ProjectSettingsSidebarItemCategories = observer(function ProjectSet
   const { getProjectRoleByWorkspaceSlugAndProjectId } = useUserPermissions();
   const { canInProject } = useMyWorkspaceActions(workspaceSlug?.toString());
   // derived values
-  // Participar do sistema é o vínculo; o item ainda pode exigir uma ação da matriz.
+  // Joining the system is the link; the item may still require an action from the matrix.
   const isProjectMember =
     getProjectRoleByWorkspaceSlugAndProjectId(workspaceSlug?.toString() ?? "", projectId) !== undefined;
   // translation

@@ -214,7 +214,7 @@ export const CommentCard = observer(function CommentCard(props: Props) {
                         active ? "bg-layer-transparent-hover" : ""
                       }`}
                     >
-                      Excluir
+                      Delete
                     </button>
                   </div>
                 )}

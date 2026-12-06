@@ -1,11 +1,11 @@
 /**
- * Fábrica de provedores de IA.
+ * AI provider factory.
  *
- * O modelo local é o provedor padrão, não o único: o Plane não fica casado com
- * ele. Trocar de provedor é mudar `IA_REQUISITOS_FORMATO`, não mexer em código.
+ * The local model is the default provider, not the only one: Plane is not married to
+ * it. Switching providers means changing `IA_REQUISITOS_FORMATO`, not touching code.
  *
- * **Acrescentar um provedor é um arquivo novo e uma linha no mapa abaixo.**
- * Nenhum `if/else` escolhendo provedor: quem resolve é o mapa.
+ * **Adding a provider is a new file and one line in the map below.**
+ * No `if/else` choosing the provider: the map resolves it.
  */
 
 import type {ConfigIaRequisitos} from "@modules/ia-requisitos/config";
@@ -26,24 +26,24 @@ const PROVEDORES: Record<string, FabricaDeProvedor> = {
 
 export const FORMATOS_SUPORTADOS = Object.keys(PROVEDORES);
 
-/** Um aviso por formato inválido: o log não pode virar uma linha por tecla digitada. */
+/** One warning per invalid format: the log cannot become one line per keystroke. */
 const jaAvisados = new Set<string>();
 
 function avisarUmaVez(formato: string) {
   if (jaAvisados.has(formato)) return;
   jaAvisados.add(formato);
   console.warn(
-    `[ia-requisitos] IA_REQUISITOS_FORMATO="${formato}" não existe; ` +
-      `o recurso fica desligado. Formatos: ${FORMATOS_SUPORTADOS.join(", ")}.`,
+    `[ia-requisitos] IA_REQUISITOS_FORMATO="${formato}" does not exist; ` +
+      `the feature stays off. Formats: ${FORMATOS_SUPORTADOS.join(", ")}.`,
   );
 }
 
 /**
- * Devolve o provedor configurado, ou `null` quando o formato não existe.
+ * Returns the configured provider, or `null` when the format does not exist.
  *
- * Formato desconhecido **não derruba o servidor**: cai no comportamento de
- * recurso desligado (200 com sugestão vazia) e registra o aviso — errar o nome
- * da variável não pode impedir ninguém de escrever chamado.
+ * An unknown format **does not bring down the server**: it falls back to the behavior of
+ * a disabled feature (200 with an empty suggestion) and logs the warning — getting the
+ * variable name wrong cannot stop anyone from writing a ticket.
  */
 export function criarProvedor(cfg: ConfigIaRequisitos): ProvedorDeIa | null {
   const fabrica = PROVEDORES[cfg.formato];

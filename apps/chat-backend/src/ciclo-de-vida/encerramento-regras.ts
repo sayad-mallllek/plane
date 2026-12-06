@@ -1,6 +1,6 @@
 /**
- * Regras puras do encerramento feito pelo atendente (`popChatAt_fimchatmot.php`
- * do SAC): entidade obrigatória e tipo do motivo vindo do catálogo configurável.
+ * Pure rules for the closing done by the agent (`popChatAt_fimchatmot.php`
+ * of the SAC): required entity and reason type coming from the configurable catalog.
  */
 
 export type MotivoDoCatalogo = { key: string; label: string };
@@ -13,7 +13,7 @@ const toChave = (rotulo: string): string =>
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_|_$/g, "");
 
-/** Lê o catálogo gravado em `BotConfig.closeReasons`, tolerando lixo. */
+/** Reads the catalog stored in `BotConfig.closeReasons`, tolerating garbage. */
 export function parseCatalogoDeMotivos(valor: unknown): MotivoDoCatalogo[] {
   if (!Array.isArray(valor)) return [];
   return valor.flatMap((item) => {
@@ -30,9 +30,9 @@ export type EntradaDoEncerramento = {
   catalogo: MotivoDoCatalogo[];
 };
 
-/** Nulo quando pode encerrar; senão, a mensagem para o atendente. */
+/** Null when it can close; otherwise, the message for the agent. */
 export function validateEncerramento({ entityId, motivo, catalogo }: EntradaDoEncerramento): string | null {
-  if (!entityId) return "Informe a entidade para encerrar.";
-  if (motivo && !catalogo.some((m) => m.label === motivo)) return "Escolha um motivo da lista.";
+  if (!entityId) return "Enter the entity to close.";
+  if (motivo && !catalogo.some((m) => m.label === motivo)) return "Choose a reason from the list.";
   return null;
 }

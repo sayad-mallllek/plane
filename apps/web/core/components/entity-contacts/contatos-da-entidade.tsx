@@ -25,8 +25,8 @@ type Props = {
 };
 
 /**
- * Contatos de uma entidade, para uso dentro da própria tela da entidade:
- * lista, cadastra e edita sem sair do lugar.
+ * Contacts of an entity, for use inside the entity's own screen:
+ * lists, registers and edits without leaving the place.
  */
 export const ContatosDaEntidade = observer(function ContatosDaEntidade(props: Props) {
   const { workspaceSlug, entityId, className } = props;
@@ -40,15 +40,15 @@ export const ContatosDaEntidade = observer(function ContatosDaEntidade(props: Pr
       await entityContactService.update(workspaceSlug, contact.id, { is_active: ativar });
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: ativar ? "Reativado" : "Desativado",
-        message: `${contact.name} foi ${ativar ? "reativado" : "desativado"}.`,
+        title: ativar ? "Reactivated" : "Deactivated",
+        message: `${contact.name} was ${ativar ? "reactivated" : "deactivated"}.`,
       });
       refetch();
     } catch (erro) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
-        message: mensagemDeErro(erro, "Falha ao alterar a situação do contato."),
+        title: "Error",
+        message: mensagemDeErro(erro, "Failed to change the contact status."),
       });
     }
   };
@@ -63,21 +63,21 @@ export const ContatosDaEntidade = observer(function ContatosDaEntidade(props: Pr
           className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-accent-primary hover:bg-surface-2"
         >
           <Plus className="h-3.5 w-3.5" />
-          Novo contato
+          New contact
         </button>
       </div>
 
       <div className="overflow-hidden rounded border border-subtle">
         {error && (
           <p className="px-3 py-3 text-xs text-secondary-text">
-            Não foi possível carregar os contatos desta entidade.
+            Could not load this entity's contacts.
           </p>
         )}
 
-        {!error && isLoading && <p className="px-3 py-3 text-xs text-secondary-text">Carregando contatos...</p>}
+        {!error && isLoading && <p className="px-3 py-3 text-xs text-secondary-text">Loading contacts...</p>}
 
         {!error && !isLoading && contacts.length === 0 && (
-          <p className="px-3 py-3 text-xs text-secondary-text">Nenhum contato cadastrado nesta entidade.</p>
+          <p className="px-3 py-3 text-xs text-secondary-text">No contacts registered for this entity.</p>
         )}
 
         {!error &&
@@ -92,7 +92,7 @@ export const ContatosDaEntidade = observer(function ContatosDaEntidade(props: Pr
                   {contact.name}
                   {contact.is_active === false && (
                     <span className="ml-2 rounded-full bg-surface-3 px-1.5 py-0.5 text-11 text-secondary-text">
-                      Inativo
+                      Inactive
                     </span>
                   )}
                 </p>
@@ -101,7 +101,7 @@ export const ContatosDaEntidade = observer(function ContatosDaEntidade(props: Pr
               <button
                 type="button"
                 onClick={() => setModal({ open: true, contact })}
-                title="Editar contato"
+                title="Edit contact"
                 className="rounded p-1 text-secondary-text transition-colors hover:bg-surface-3 hover:text-primary"
               >
                 <Pencil className="h-3.5 w-3.5" />
@@ -109,7 +109,7 @@ export const ContatosDaEntidade = observer(function ContatosDaEntidade(props: Pr
               <button
                 type="button"
                 onClick={() => alternarSituacao(contact)}
-                title={contact.is_active === false ? "Reativar contato" : "Desativar contato"}
+                title={contact.is_active === false ? "Reactivate contact" : "Deactivate contact"}
                 className="rounded p-1 text-secondary-text transition-colors hover:bg-surface-3 hover:text-primary"
               >
                 {contact.is_active === false ? (

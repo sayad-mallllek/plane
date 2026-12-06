@@ -2,237 +2,237 @@
   "capturas": [
     {
       "arquivo": "01-login.png",
-      "descricao": "Tela de entrada: informe o e-mail corporativo",
+      "descricao": "Sign-in screen: enter the corporate e-mail",
       "url": "/"
     },
     {
       "arquivo": "02-login-senha.png",
-      "descricao": "Segundo passo: a senha da conta",
+      "descricao": "Second step: the account password",
       "url": "/"
     },
     {
       "arquivo": "03-inicio.png",
-      "descricao": "Página inicial: indicadores do dia e a sua fila",
+      "descricao": "Home page: today's indicators and your queue",
       "url": "/quality/"
     },
     {
       "arquivo": "04-projetos.png",
-      "descricao": "Lista de sistemas (cada sistema é um projeto)",
+      "descricao": "List of systems (each system is a project)",
       "url": "/quality/projects/"
     },
     {
       "arquivo": "05-visoes-globais.png",
-      "descricao": "Visão global: chamados de todos os sistemas",
+      "descricao": "Global view: tickets from all systems",
       "url": "/quality/workspace-views/all-issues/"
     },
     {
       "arquivo": "06-solicitacoes.png",
-      "descricao": "Solicitações aguardando triagem",
+      "descricao": "Requests awaiting triage",
       "url": "/quality/global-intake/"
     },
     {
       "arquivo": "07-visitas.png",
-      "descricao": "Visitas técnicas",
+      "descricao": "Technical visits",
       "url": "/quality/visits/"
     },
     {
       "arquivo": "08-analytics.png",
-      "descricao": "Análises: visão geral do espaço de trabalho",
+      "descricao": "Analytics: workspace overview",
       "url": "/quality/analytics/overview/"
     },
     {
       "arquivo": "08b-analytics-chamados.png",
-      "descricao": "Análises: aba de chamados",
+      "descricao": "Analytics: tickets tab",
       "url": "/quality/analytics/work-items/"
     },
     {
       "arquivo": "09-notificacoes.png",
-      "descricao": "Central de notificações",
+      "descricao": "Notification center",
       "url": "/quality/notifications/"
     },
     {
       "arquivo": "10-rascunhos.png",
-      "descricao": "Rascunhos",
+      "descricao": "Drafts",
       "url": "/quality/drafts/"
     },
     {
       "arquivo": "11-notas.png",
-      "descricao": "Notas rápidas",
+      "descricao": "Stickies",
       "url": "/quality/stickies/"
     },
     {
       "arquivo": "13-relatorios.png",
-      "descricao": "Relatórios gerenciais",
+      "descricao": "Management reports",
       "url": "/quality/reports/"
     },
     {
       "arquivo": "14-plugins.png",
-      "descricao": "Loja de plugins",
+      "descricao": "Plugin store",
       "url": "/quality/plugins/"
     },
     {
       "arquivo": "15-widgets-dev.png",
-      "descricao": "Widgets: documentação para desenvolvedores",
+      "descricao": "Widgets: documentation for developers",
       "url": "/quality/developers/widgets"
     },
     {
       "arquivo": "16-projetos-arquivados.png",
-      "descricao": "Sistemas arquivados",
+      "descricao": "Archived systems",
       "url": "/quality/projects/archives"
     },
     {
       "arquivo": "12-atendimento.png",
-      "descricao": "Atendimento: filas de conversa",
+      "descricao": "Support: conversation queues",
       "url": "/quality/chat/"
     },
     {
       "arquivo": "20-chamados-lista.png",
-      "descricao": "Chamados do sistema Contabilidade, em lista",
+      "descricao": "Tickets of the Contabilidade system, as a list",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/issues"
     },
     {
       "arquivo": "21-filtros.png",
-      "descricao": "Barra de filtros: escolha o campo, o operador e o valor",
+      "descricao": "Filter bar: choose the field, the operator and the value",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/issues"
     },
     {
       "arquivo": "22-filtros-modelos.png",
-      "descricao": "Modelos de filtro prontos por setor",
+      "descricao": "Ready-made filter templates by department",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/issues"
     },
     {
       "arquivo": "23-filtro-aplicado.png",
-      "descricao": "Modelo aplicado: apenas chamados em Triagem",
+      "descricao": "Template applied: only tickets in Triage",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/issues"
     },
     {
       "arquivo": "21b-meus-chamados.png",
-      "descricao": "Interruptor \"Meus chamados\" ligado",
+      "descricao": "\"My work items\" toggle on",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/issues"
     },
     {
       "arquivo": "21c-abertos-por-mim.png",
-      "descricao": "Interruptor \"Abertos por mim\" ligado",
+      "descricao": "\"Opened by me\" toggle on",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/issues"
     },
     {
       "arquivo": "25-ciclos.png",
-      "descricao": "Ciclos do sistema",
+      "descricao": "System cycles",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/cycles"
     },
     {
       "arquivo": "26-modulos.png",
-      "descricao": "Módulos do sistema",
+      "descricao": "System modules",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/modules"
     },
     {
       "arquivo": "27-triagem-projeto.png",
-      "descricao": "Solicitações do sistema",
+      "descricao": "System requests",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/intake"
     },
     {
       "arquivo": "30-paginas.png",
-      "descricao": "Páginas do sistema",
+      "descricao": "System pages",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/pages"
     },
     {
       "arquivo": "30b-visualizacoes.png",
-      "descricao": "Visualizações salvas do sistema",
+      "descricao": "Saved views of the system",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/views"
     },
     {
       "arquivo": "30c-arquivados.png",
-      "descricao": "Chamados arquivados",
+      "descricao": "Archived tickets",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/archives/issues"
     },
     {
       "arquivo": "34-chamado-detalhe.png",
-      "descricao": "Detalhe do chamado: propriedades, descrição e conversa",
+      "descricao": "Ticket detail: properties, description and conversation",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/issues/10e8687c-0a07-45fb-8115-ae3f6cc0b806"
     },
     {
       "arquivo": "31-config-projeto.png",
-      "descricao": "Configurações gerais do sistema",
+      "descricao": "General system settings",
       "url": "/quality/settings/projects/996199d1-3b00-40eb-ba65-edc0031a363d"
     },
     {
       "arquivo": "33-config-membros-projeto.png",
-      "descricao": "Membros do sistema e seus papéis",
+      "descricao": "System members and their roles",
       "url": "/quality/settings/projects/996199d1-3b00-40eb-ba65-edc0031a363d/members"
     },
     {
       "arquivo": "32-config-etapas.png",
-      "descricao": "Etapas do fluxo de trabalho",
+      "descricao": "Workflow states",
       "url": "/quality/settings/projects/996199d1-3b00-40eb-ba65-edc0031a363d/states"
     },
     {
       "arquivo": "32b-config-etiquetas.png",
-      "descricao": "Etiquetas do sistema",
+      "descricao": "System labels",
       "url": "/quality/settings/projects/996199d1-3b00-40eb-ba65-edc0031a363d/labels"
     },
     {
       "arquivo": "32c-config-estimativas.png",
-      "descricao": "Estimativas",
+      "descricao": "Estimates",
       "url": "/quality/settings/projects/996199d1-3b00-40eb-ba65-edc0031a363d/estimates"
     },
     {
       "arquivo": "32d-config-automacoes.png",
-      "descricao": "Automações",
+      "descricao": "Automations",
       "url": "/quality/settings/projects/996199d1-3b00-40eb-ba65-edc0031a363d/automations"
     },
     {
       "arquivo": "32e-config-funcionalidades.png",
-      "descricao": "Funcionalidades ligadas no sistema",
+      "descricao": "Features enabled in the system",
       "url": "/quality/settings/projects/996199d1-3b00-40eb-ba65-edc0031a363d/features/cycles"
     },
     {
       "arquivo": "40-config-geral.png",
-      "descricao": "Configurações gerais do espaço de trabalho",
+      "descricao": "General workspace settings",
       "url": "/quality/settings/"
     },
     {
       "arquivo": "41-config-membros.png",
-      "descricao": "Membros e papéis",
+      "descricao": "Members and roles",
       "url": "/quality/settings/members/"
     },
     {
       "arquivo": "42-config-funcoes.png",
-      "descricao": "Funções: permissões por assunto e transições de etapa",
+      "descricao": "Roles: permissions by subject and state transitions",
       "url": "/quality/settings/roles/"
     },
     {
       "arquivo": "43-config-entidades.png",
-      "descricao": "Entidades (clientes atendidos)",
+      "descricao": "Entities (served clients)",
       "url": "/quality/settings/entities/"
     },
     {
       "arquivo": "44-config-auditoria.png",
-      "descricao": "Trilha de auditoria (LGPD)",
+      "descricao": "Audit trail (LGPD)",
       "url": "/quality/settings/auditoria/"
     },
     {
       "arquivo": "45-config-impressao.png",
-      "descricao": "Impressão: logo, cabeçalho e rodapé",
+      "descricao": "Printing: logo, header and footer",
       "url": "/quality/settings/print/"
     },
     {
       "arquivo": "46-config-chat.png",
-      "descricao": "Atendimento: conexão com o WhatsApp e filas",
+      "descricao": "Support: WhatsApp connection and queues",
       "url": "/quality/settings/chat/"
     },
     {
       "arquivo": "47-config-sla.png",
-      "descricao": "SLA: prazo por etiqueta e ajuste por prioridade",
+      "descricao": "SLA: due date per label and adjustment by priority",
       "url": "/quality/settings/sla/"
     },
     {
       "arquivo": "48-config-armazenamento.png",
-      "descricao": "Armazenamento dos anexos",
+      "descricao": "Attachment storage",
       "url": "/quality/settings/storage/"
     },
     {
       "arquivo": "49-config-exportacoes.png",
-      "descricao": "Exportações",
+      "descricao": "Exports",
       "url": "/quality/settings/exports/"
     },
     {
@@ -242,132 +242,132 @@
     },
     {
       "arquivo": "50b-config-ia.png",
-      "descricao": "Provedores de IA",
+      "descricao": "AI providers",
       "url": "/quality/settings/ai/"
     },
     {
       "arquivo": "50c-config-integracoes.png",
-      "descricao": "Integrações customizadas",
+      "descricao": "Custom integrations",
       "url": "/quality/settings/integrations-custom/"
     },
     {
       "arquivo": "50d-config-sistemas.png",
-      "descricao": "Sistemas do espaço de trabalho",
+      "descricao": "Workspace systems",
       "url": "/quality/settings/projects/9660f579-8e4d-46a6-b8ce-823622390666/"
     },
     {
       "arquivo": "12c-atendimento-painel.png",
-      "descricao": "Atendimento: painel com os números do dia",
+      "descricao": "Support: dashboard with today's numbers",
       "url": "/quality/chat/"
     },
     {
       "arquivo": "46a-chat-mensagens.png",
-      "descricao": "Atendimento: textos automáticos do bot",
+      "descricao": "Support: automatic bot texts",
       "url": "/quality/chat/"
     },
     {
       "arquivo": "46b-chat-menu.png",
-      "descricao": "Atendimento: opções do menu e a fila de cada uma",
+      "descricao": "Support: menu options and the queue of each one",
       "url": "/quality/chat/"
     },
     {
       "arquivo": "46c-chat-filas.png",
-      "descricao": "Atendimento: filas e seus atendentes",
+      "descricao": "Support: queues and their agents",
       "url": "/quality/chat/"
     },
     {
       "arquivo": "46d-chat-fluxos.png",
-      "descricao": "Atendimento: fluxos de conversa",
+      "descricao": "Support: conversation flows",
       "url": "/quality/chat/"
     },
     {
       "arquivo": "46e-chat-horarios.png",
-      "descricao": "Atendimento: horário de funcionamento",
+      "descricao": "Support: business hours",
       "url": "/quality/chat/"
     },
     {
       "arquivo": "46f-chat-whatsapp.png",
-      "descricao": "Atendimento: conexão com o WhatsApp",
+      "descricao": "Support: WhatsApp connection",
       "url": "/quality/chat/"
     },
     {
       "arquivo": "70-modal-novo-chamado.png",
-      "descricao": "Modal de novo chamado",
+      "descricao": "New ticket modal",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/issues"
     },
     {
       "arquivo": "71-editor-texto.png",
-      "descricao": "Editor de descrição: barra de formatação",
+      "descricao": "Description editor: formatting toolbar",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/issues"
     },
     {
       "arquivo": "72-modal-nova-solicitacao.png",
-      "descricao": "Modal de nova solicitação",
+      "descricao": "New request modal",
       "url": "/quality/projects/996199d1-3b00-40eb-ba65-edc0031a363d/intake"
     },
     {
       "arquivo": "07b-visita-detalhe.png",
-      "descricao": "Detalhe de uma visita técnica",
+      "descricao": "Technical visit detail",
       "url": "/quality/visits/518e8d4a-f3b2-4e36-9e72-a4e63ecc87d1"
     },
     {
       "arquivo": "51-perfil.png",
-      "descricao": "Perfil: nome, avatar e fuso horário",
+      "descricao": "Profile: name, avatar and time zone",
       "url": "/settings/profile/general/"
     },
     {
       "arquivo": "51b-perfil-seguranca.png",
-      "descricao": "Perfil: senha e segurança",
+      "descricao": "Profile: password and security",
       "url": "/settings/profile/security/"
     },
     {
       "arquivo": "51c-perfil-notificacoes.png",
-      "descricao": "Perfil: preferências de notificação",
+      "descricao": "Profile: notification preferences",
       "url": "/settings/profile/notifications/"
     },
     {
       "arquivo": "51d-perfil-preferencias.png",
-      "descricao": "Perfil: tema e idioma",
+      "descricao": "Profile: theme and language",
       "url": "/settings/profile/preferences/"
     },
     {
       "arquivo": "51e-perfil-tokens.png",
-      "descricao": "Perfil: tokens de API",
+      "descricao": "Profile: API tokens",
       "url": "/settings/profile/api-tokens/"
     },
     {
       "arquivo": "59-god-login.png",
-      "descricao": "God-mode: entrada do painel da instância",
+      "descricao": "God-mode: instance panel sign-in",
       "url": "/god-mode/general/"
     },
     {
       "arquivo": "60-god-geral.png",
-      "descricao": "God-mode: identificação e telemetria da instância",
+      "descricao": "God-mode: instance identification and telemetry",
       "url": "/god-mode/general/"
     },
     {
       "arquivo": "61-god-workspaces.png",
-      "descricao": "God-mode: espaços de trabalho da instância",
+      "descricao": "God-mode: instance workspaces",
       "url": "/god-mode/workspace/"
     },
     {
       "arquivo": "62-god-email.png",
-      "descricao": "God-mode: servidor de e-mail (SMTP)",
+      "descricao": "God-mode: e-mail server (SMTP)",
       "url": "/god-mode/email/"
     },
     {
       "arquivo": "63-god-autenticacao.png",
-      "descricao": "God-mode: formas de entrar no sistema",
+      "descricao": "God-mode: ways to sign in to the system",
       "url": "/god-mode/authentication/"
     },
     {
       "arquivo": "64-god-ia.png",
-      "descricao": "God-mode: chave da IA",
+      "descricao": "God-mode: AI key",
       "url": "/god-mode/ai/"
     },
     {
       "arquivo": "65-god-imagens.png",
-      "descricao": "God-mode: banco de imagens de capa",
+      "descricao": "God-mode: cover image library",
       "url": "/god-mode/image/"
     }
   ],
@@ -375,7 +375,7 @@
     {
       "tipo": "ui",
       "url": "/god-mode/",
-      "msg": "login falhou: TimeoutError: page.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('input[name"
+      "msg": "login failed: TimeoutError: page.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('input[name"
     }
   ],
   "ingles": [

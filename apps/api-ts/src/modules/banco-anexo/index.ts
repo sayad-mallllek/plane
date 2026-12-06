@@ -1,13 +1,13 @@
 /**
- * `GET  /workspaces/:slug/bancos/:nivel/` (meses, sistemas, entidades, arquivos)
+ * `GET  /workspaces/:slug/bancos/:nivel/` (months, systems, entities, files)
  * `POST /workspaces/:slug/projects/:project_id/bancos/:envio/preparar/`
  * `GET  /workspaces/:slug/projects/:project_id/bancos/preparar/:preparacao_id/`
  *
- * O botão do banco anexado no texto (testes da nova intranet 3, 19/11/2026):
- * quem vê o sistema baixa o backup que está anexado num chamado ou comentário
- * dele. O Plane pede ao plugin de backups um link novo a cada clique (o do
- * servidor expira de hora em hora) e devolve a preparação para a tela
- * acompanhar até `pronto`. Regras em ./banco-anexo.rules.
+ * The backup bank button attached in the text (new intranet tests 3, 2026-11-19):
+ * whoever can see the system downloads the backup attached to one of its tickets or comments.
+ * Plane asks the backups plugin for a fresh link on every click (the one on the
+ * server expires every hour) and returns the preparation to the screen to
+ * track until `pronto`. Rules in ./banco-anexo.rules.
  */
 import { Elysia } from "elysia";
 import { authPlugin } from "@middleware/auth";
@@ -40,12 +40,12 @@ const responder = async (envio: RespostaDoPlugin, set: { status?: number | strin
     return { detail: envio.detail };
   }
   set.status = envio.resposta.status;
-  return envio.resposta.json().catch(() => ({ detail: "Resposta inválida do gerenciador de backups." }));
+  return envio.resposta.json().catch(() => ({ detail: "Invalid response from the backup manager." }));
 };
 
 /**
- * A busca para anexar: qualquer membro do espaço (quem vê o chamado baixa o que
- * estiver anexado, então quem escreve no chamado pode escolher o que anexar).
+ * The search for attaching: any workspace member (whoever sees the ticket downloads what is
+ * attached, so whoever writes on the ticket can choose what to attach).
  */
 const buscaModule = new Elysia({ prefix: "/workspaces/:slug/bancos" })
   .use(authPlugin)
@@ -55,7 +55,7 @@ const buscaModule = new Elysia({ prefix: "/workspaces/:slug/bancos" })
     const definicao = NIVEIS_DA_BUSCA[nivel];
     if (!definicao) {
       set.status = 404;
-      return { detail: "Não encontrado." };
+      return { detail: "Not found." };
     }
     const plugin = await findPluginDeBackups();
     if (!plugin) {
@@ -63,7 +63,7 @@ const buscaModule = new Elysia({ prefix: "/workspaces/:slug/bancos" })
       return { detail: MENSAGEM_SEM_PLUGIN };
     }
     const parametros = pickParametros(definicao, (query ?? {}) as Record<string, unknown>);
-    // Fora dos meses recentes não se busca nada: a regra vale também para quem chamar a rota direto.
+    // Outside the recent months nothing is searched: the rule also holds for anyone calling the route directly.
     if (nivel !== "meses" && !isMesPermitido(String(parametros.mes ?? ""), new Date()))
       throw createFieldError("mes", MENSAGEM_MES_ANTIGO);
     const corpo = await responder(

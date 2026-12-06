@@ -1,12 +1,12 @@
 /**
- * Regras puras do mapa de chamados. Nada de React, nada de Leaflet: dá para
- * testar o afastamento das cidades e a queda para o desenho de reserva sem
- * navegador nenhum.
+ * Pure rules of the ticket map. No React, no Leaflet: it is possible to
+ * test the spacing of the cities and the fall back to the fallback drawing without
+ * any browser.
  */
 
 /**
- * Raio do marcador pelo volume: discreto, para o mapa aparecer por baixo, e
- * só o bastante para o número caber dentro.
+ * Marker radius by volume: discreet, so the map shows underneath, and
+ * just enough for the number to fit inside.
  */
 export function readRaioDoMarcador(abertos: number): number {
   if (abertos >= 100) return 13;
@@ -23,10 +23,10 @@ const isDentro = (ponto: PontoNoMapa, limites: LimitesDoMapa) =>
   ponto.lat >= limites.sul && ponto.lat <= limites.norte && ponto.lon >= limites.oeste && ponto.lon <= limites.leste;
 
 /**
- * O que a TV enquadra: as cidades com entidade, não o polígono do estado. As
- * pontas do MS (Sonora ao norte, Mundo Novo ao sul) não têm cliente e o
- * estado inteiro deixava tudo pequeno. Cidade fora do estado (cadastro de MT)
- * não puxa o enquadramento; com menos de duas cidades, vale o estado.
+ * What the TV frames: the cities with an entity, not the state polygon. The
+ * tips of MS (Sonora to the north, Mundo Novo to the south) have no client and the
+ * whole state made everything small. A city outside the state (MT registration)
+ * does not pull the framing; with fewer than two cities, the state applies.
  */
 export function readLimitesDoEnquadramento(pontos: PontoNoMapa[], estado: LimitesDoMapa): LimitesDoMapa {
   const dentro = pontos.filter((ponto) => isDentro(ponto, estado));
@@ -37,22 +37,22 @@ export function readLimitesDoEnquadramento(pontos: PontoNoMapa[], estado: Limite
 }
 
 /**
- * Quanto duas cidades precisam distar para os dois marcadores caberem lado a
- * lado no mapa de MS na TV. Em graus, que é a unidade do cadastro: 0,16° são
- * uns 17 km, o bastante para os marcadores pequenos não se encavalarem.
+ * How far apart two cities must be for the two markers to fit side by
+ * side on the MS map on the TV. In degrees, which is the unit of the registration: 0.16° is
+ * about 17 km, enough for the small markers not to overlap.
  */
 export const DISTANCIA_MINIMA_EM_GRAUS = 0.16;
 
 const TAU = Math.PI * 2;
 
-/** Ordem estável: o desenho não pode mudar porque a API devolveu outra ordem. */
+/** Stable order: the drawing must not change because the API returned another order. */
 const porChave = (a: PontoNoMapa, b: PontoNoMapa) => a.chave.localeCompare(b.chave);
 
 const distanciaEmGraus = (a: PontoNoMapa, b: PontoNoMapa) => Math.hypot(a.lat - b.lat, a.lon - b.lon);
 
-/** Cidades que caem quase no mesmo lugar, agrupadas em volta da primeira. */
+/** Cities that fall almost in the same place, grouped around the first one. */
 function groupPontosProximos(pontos: PontoNoMapa[], distanciaMinima: number): PontoNoMapa[][] {
-  // A cópia é local e nasce aqui: ordenar no lugar não mexe em nada de fora.
+  // The copy is local and born here: sorting in place touches nothing outside.
   // oxlint-disable-next-line unicorn/no-array-sort
   const pendentes = [...pontos].sort(porChave);
   const grupos: PontoNoMapa[][] = [];
@@ -71,11 +71,11 @@ function groupPontosProximos(pontos: PontoNoMapa[], distanciaMinima: number): Po
 }
 
 /**
- * Onde DESENHAR cada cidade. Cidades vizinhas (Campo Grande e Sidrolândia,
- * Dourados e Itaporã) se sobrepõem no mapa e um marcador some dentro do outro;
- * aqui elas viram uma roseta em volta do ponto do meio, sem perder a região.
+ * Where to DRAW each city. Neighboring cities (Campo Grande and Sidrolândia,
+ * Dourados and Itaporã) overlap on the map and one marker disappears inside the other;
+ * here they become a rosette around the middle point, without losing the region.
  *
- * O cadastro não muda: só a posição de desenho.
+ * The registration does not change: only the drawing position.
  */
 export function spreadPontosProximos(pontos: PontoNoMapa[], distanciaMinima: number): Map<string, PosicaoDoPonto> {
   const posicoes = new Map<string, PosicaoDoPonto>();
@@ -102,18 +102,18 @@ export function spreadPontosProximos(pontos: PontoNoMapa[], distanciaMinima: num
 export const FONTES_DO_MAPA = ["tiles", "reserva"] as const;
 export type FonteDoMapa = (typeof FONTES_DO_MAPA)[number];
 
-/** Erros de tile seguidos, no começo, que bastam para desistir dos tiles. */
+/** Consecutive tile errors, at the start, that are enough to give up on the tiles. */
 export const ERROS_ATE_A_RESERVA = 3;
 
 export type EstadoDosTiles = { isOnline: boolean; tilesCarregados: number; errosDeTile: number };
 
 /**
- * A TV pode estar numa rede sem saída para a internet, e aí o mapa de tiles
- * fica cinza justamente ali. Quando os tiles não vêm, o painel cai para o
- * desenho de reserva, que é feito com o GeoJSON do repositório.
+ * The TV may be on a network with no internet access, and then the tile map
+ * turns gray right there. When the tiles do not come, the panel falls back to the
+ * fallback drawing, which is made with the GeoJSON from the repository.
  *
- * Tile que já pintou segura o mapa: erro depois disso é buraco de cobertura no
- * zoom, não rede caída, e apagar a tela inteira por causa dele seria pior.
+ * A tile that has already painted holds the map: an error after that is a coverage hole at
+ * that zoom, not a dropped network, and blanking the whole screen because of it would be worse.
  */
 export function readFonteDoMapa(estado: EstadoDosTiles): FonteDoMapa {
   if (!estado.isOnline) return "reserva";
@@ -122,10 +122,10 @@ export function readFonteDoMapa(estado: EstadoDosTiles): FonteDoMapa {
   return "tiles";
 }
 
-/** Anel em lat/lon, que é a ordem que o Leaflet lê (o GeoJSON vem ao contrário). */
+/** Ring in lat/lon, which is the order Leaflet reads (GeoJSON comes the other way around). */
 export type AnelDoLeaflet = [number, number][];
 
-/** O mundo inteiro, menos os polos, onde o Mercator vai ao infinito. */
+/** The whole world, minus the poles, where Mercator goes to infinity. */
 export const ANEL_DO_MUNDO: AnelDoLeaflet = [
   [-89, -180],
   [-89, 180],
@@ -137,13 +137,13 @@ type GeometriaDaMalha = { type: string; coordinates: unknown };
 type FeicaoDaMalha = { geometry?: GeometriaDaMalha | null };
 type MalhaDeMunicipios = { features?: FeicaoDaMalha[] };
 
-/** Cada tipo de geometria do GeoJSON sabe entregar os próprios anéis. */
+/** Each GeoJSON geometry type knows how to deliver its own rings. */
 const ANEIS_DA_GEOMETRIA: Record<string, (coordenadas: unknown) => number[][][]> = {
   Polygon: (coordenadas) => coordenadas as number[][][],
   MultiPolygon: (coordenadas) => (coordenadas as number[][][][]).flat(),
 };
 
-/** Todos os anéis da malha, de Polygon e de MultiPolygon, em [lon, lat]. */
+/** All the rings of the mesh, from Polygon and MultiPolygon, in [lon, lat]. */
 export function readAneisDaMalha(malha: unknown): number[][][] {
   const feicoes = (malha as MalhaDeMunicipios | null)?.features ?? [];
   return feicoes.flatMap((feicao) => {
@@ -154,32 +154,32 @@ export function readAneisDaMalha(malha: unknown): number[][][] {
 }
 
 /**
- * Máscara que escurece o que está FORA do estado: um retângulo do tamanho do
- * mundo com cada município recortado como buraco. Com a regra de preenchimento
- * "evenodd" do Leaflet, municípios que só encostam um no outro não reabrem o
- * furo do vizinho, então o recorte fica com a forma do estado inteiro.
+ * Mask that darkens what is OUTSIDE the state: a rectangle the size of the
+ * world with each municipality cut out as a hole. With Leaflet's "evenodd"
+ * fill rule, municipalities that merely touch each other do not reopen the
+ * neighbor's hole, so the cutout takes the shape of the whole state.
  */
 export function buildMascaraDeFora(aneis: number[][][]): AnelDoLeaflet[] {
   return [ANEL_DO_MUNDO, ...readBuracosDaMalha(aneis)];
 }
 
-/** Os mesmos anéis da malha, já em lat/lon, para desenhar a grade municipal. */
+/** The same rings of the mesh, already in lat/lon, to draw the municipal grid. */
 export const readBuracosDaMalha = (aneis: number[][][]): AnelDoLeaflet[] =>
   aneis.map((anel) => anel.map(([lon, lat]) => [lat!, lon!] as [number, number]));
 
-/** A aresta é a mesma nos dois sentidos: a divisa pertence aos dois vizinhos. */
+/** The edge is the same in both directions: the border belongs to both neighbors. */
 const buildChaveDaAresta = (a: number[], b: number[]): string =>
   // oxlint-disable-next-line unicorn/no-array-sort
   [`${a[0]},${a[1]}`, `${b[0]},${b[1]}`].sort().join("|");
 
 /**
- * O contorno do ESTADO, tirado da malha de municípios: aresta que aparece em um
- * município só é divisa com quem está de fora; aresta que aparece em dois é
- * divisa interna. Sai como uma lista de segmentos, que o Leaflet desenha num
- * traço só.
+ * The outline of the STATE, taken from the municipality mesh: an edge that appears in one
+ * municipality is only a border with whoever is outside; an edge that appears in two is an
+ * internal border. Comes out as a list of segments, which Leaflet draws in a
+ * single stroke.
  *
- * Funciona porque as coordenadas do arquivo estão arredondadas em 3 casas, e
- * então a divisa compartilhada casa caractere a caractere.
+ * It works because the coordinates in the file are rounded to 3 places, and
+ * so the shared border matches character by character.
  */
 export function readContornoDoEstado(aneis: number[][][]): AnelDoLeaflet[] {
   const arestas = new Map<string, { vezes: number; segmento: AnelDoLeaflet }>();

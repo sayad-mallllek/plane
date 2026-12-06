@@ -4,11 +4,11 @@
  * See the LICENSE file for details.
  */
 
-// Montagem do endereço de cada cartão. Puro, para o teste rodar sem navegador.
+// Building the address of each card. Pure, so the test runs without a browser.
 
 import type { TCartaoDeLink } from "@/services/links-uteis.service";
 
-/** Caminho do cartão: o pronto da API, ou o montado com o valor escolhido. */
+/** Card path: the ready-made one from the API, or the one built with the chosen value. */
 export const readCaminhoDoCartao = (cartao: TCartaoDeLink, valor: string): string => {
   const campo = cartao.campo;
   if (!campo) return cartao.caminho;
@@ -18,11 +18,11 @@ export const readCaminhoDoCartao = (cartao: TCartaoDeLink, valor: string): strin
 };
 
 /**
- * Endereço que vai para a área de transferência. Nasce da ORIGEM em que a tela
- * está aberta: endereço fixo aqui faria a equipe mandar "localhost" ao cliente.
+ * Address that goes to the clipboard. It comes from the ORIGIN the screen
+ * is opened on: a fixed address here would make the team send "localhost" to the customer.
  */
 export const buildEndereco = (origem: string, caminho: string): string =>
   caminho ? `${origem.replace(/\/$/, "")}${caminho}` : "";
 
-/** Valor inicial do campo: a primeira opção quando há lista, senão vazio. */
+/** Initial field value: the first option when there is a list, otherwise empty. */
 export const readValorInicial = (cartao: TCartaoDeLink): string => cartao.campo?.opcoes[0]?.valor ?? "";

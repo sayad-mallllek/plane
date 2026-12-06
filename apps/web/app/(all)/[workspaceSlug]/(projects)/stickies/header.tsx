@@ -52,7 +52,7 @@ export const WorkspaceStickyHeader = observer(function WorkspaceStickyHeader() {
             }}
             loading={creatingSticky}
           >
-            Adicionar nota
+            Add note
           </Button>
         </Header.RightItem>
       </Header>

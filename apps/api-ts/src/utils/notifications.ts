@@ -12,10 +12,10 @@ export async function notifyQualityOfIntake(opts: {
   workspaceId: string;
   projectId: string;
   issueId: string;
-  /** `null` quando a abertura veio do portal do cliente: não há ator do time. */
+  /** `null` when the opening came from the client portal: there is no team actor. */
   actorId: string | null;
   issueName: string;
-  /** Cliente parado (urgente) muda o título: é o que a Qualidade precisa ver primeiro. */
+  /** A stalled (urgent) client changes the title: it is what Quality needs to see first. */
   priority?: string | null;
 }): Promise<void> {
   const receivers = (await findQualidadeDoProjeto(opts.projectId)).filter((id) => id !== opts.actorId);
@@ -31,7 +31,7 @@ export async function notifyQualityOfIntake(opts: {
       issueId: opts.issueId,
       receiverId,
       actorId: opts.actorId,
-      title: urgente ? "Cliente parado: nova solicitação" : "Nova solicitação",
+      title: urgente ? "Customer down: new request" : "New request",
       message: opts.issueName,
       entity: "intake",
       entityId: opts.issueId,
@@ -41,19 +41,19 @@ export async function notifyQualityOfIntake(opts: {
   });
 }
 
-/** O aviso de cada caminho que devolve a solicitação para a triagem. */
+/** The notice for each path that returns the request to triage. */
 export const AVISOS_DE_RETORNO_A_TRIAGEM = {
-  /** O atendimento disse que o cliente NÃO foi atendido depois da conclusão. */
-  nao_atendido: { title: "Não atendida: voltou para a triagem", type: "intake_not_fulfilled" },
-  /** O cliente não aceitou a recusa e o atendimento reabriu. */
-  reaberta: { title: "Solicitação reaberta: voltou para a triagem", type: "intake_reopened" },
+  /** The service said the client was NOT served after completion. */
+  nao_atendido: { title: "Not fulfilled: back to triage", type: "intake_not_fulfilled" },
+  /** The client did not accept the refusal and the service reopened it. */
+  reaberta: { title: "Request reopened: back to triage", type: "intake_reopened" },
 } as const;
 
 export type RetornoATriagem = keyof typeof AVISOS_DE_RETORNO_A_TRIAGEM;
 
 /**
- * A solicitação voltou para a triagem (não atendida ou reaberta): a Qualidade do
- * projeto precisa ver o motivo.
+ * The request went back to triage (not fulfilled or reopened): the project's
+ * Quality needs to see the reason.
  */
 export async function notifyQualidadeDoRetorno(opts: {
   workspaceId: string;
@@ -86,9 +86,9 @@ export async function notifyQualidadeDoRetorno(opts: {
 }
 
 /**
- * Pedido que nasceu com o Atendimento (portal, ouvidoria): quem é do setor
- * Atendimento no projeto fica sabendo. A Qualidade só é avisada quando o
- * Atendimento encaminhar para a triagem.
+ * A request born with Service (portal, ombudsman): whoever belongs to the
+ * Service department in the project is told. Quality is only notified when
+ * Service forwards it to triage.
  */
 export async function notifyAtendimentoDeNovaSolicitacao(opts: {
   workspaceId: string;
@@ -107,7 +107,7 @@ export async function notifyAtendimentoDeNovaSolicitacao(opts: {
       issueId: opts.issueId,
       receiverId,
       actorId: opts.actorId,
-      title: "Nova solicitação no atendimento",
+      title: "New request in service",
       message: opts.issueName,
       entity: "intake",
       entityId: opts.issueId,
@@ -117,7 +117,7 @@ export async function notifyAtendimentoDeNovaSolicitacao(opts: {
   });
 }
 
-/** A solicitação foi atribuída a um atendente (ouvidoria): só ele é avisado. */
+/** The request was assigned to an agent (ombudsman): only they are notified. */
 export async function notifyAtendenteDaSolicitacao(opts: {
   workspaceId: string;
   projectId: string;
@@ -134,7 +134,7 @@ export async function notifyAtendenteDaSolicitacao(opts: {
       issueId: opts.issueId,
       receiverId: opts.receiverId,
       actorId: opts.actorId,
-      title: "Nova solicitação no atendimento",
+      title: "New request in service",
       message: opts.issueName,
       entity: "intake",
       entityId: opts.issueId,
@@ -145,7 +145,7 @@ export async function notifyAtendenteDaSolicitacao(opts: {
   avisarSino(opts.workspaceId, [opts.receiverId]);
 }
 
-/** Quem é de um setor no projeto, pela chave da função (permissao-estrutural: escolhe QUEM é avisado). */
+/** Who belongs to a department in the project, by role key (permissao-estrutural: chooses WHO is notified). */
 async function findSetorDoProjeto(projectId: string, chave: string): Promise<string[]> {
   const members = await prisma.projectMember.findMany({
     where: { projectId, isActive: true, deletedAt: null, workflowRole: { key: chave } },
@@ -154,7 +154,7 @@ async function findSetorDoProjeto(projectId: string, chave: string): Promise<str
   return members.map((m) => m.memberId);
 }
 
-/** Quem é do setor Qualidade no projeto: nível 8 legado ou função de chave "qualidade". */
+/** Who belongs to the Quality department in the project: legacy level 8 or role with key "qualidade". */
 async function findQualidadeDoProjeto(projectId: string): Promise<string[]> {
   const members = await prisma.projectMember.findMany({
     where: { projectId, isActive: true, deletedAt: null },
@@ -162,19 +162,19 @@ async function findQualidadeDoProjeto(projectId: string): Promise<string[]> {
   });
   return (
     members
-      // permissao-estrutural: escolhe QUEM é avisado (o setor Qualidade), não quem pode agir.
+      // permissao-estrutural: chooses WHO is notified (the Quality department), not who can act.
       .filter((m) => m.workflowRole?.key === "qualidade" || m.workflowRole?.level === 8 || m.role === 8)
       .map((m) => m.memberId)
   );
 }
 
 /**
- * Avisa quem trabalha no chamado que o CLIENTE mexeu nele pelo portal:
- * respondeu, reabriu ou encerrou.
+ * Notifies whoever works on the ticket that the CLIENT touched it via the portal:
+ * replied, reopened or closed.
  *
- * Vai para os responsáveis ativos. Chamado sem responsável (ainda na triagem,
- * por exemplo) avisa a Qualidade do projeto, que é quem cuida da entrada: o
- * recado do cliente não pode cair no vazio.
+ * Goes to the active assignees. A ticket without an assignee (still in triage,
+ * for example) notifies the project's Quality, who handles intake: the
+ * client's message must not fall into the void.
  */
 export async function notifyInteracaoDoCliente(opts: {
   workspaceId: string;
@@ -212,22 +212,22 @@ export async function notifyInteracaoDoCliente(opts: {
 }
 
 /**
- * Avisa quem precisa agir quando o chamado muda de etapa.
+ * Notifies whoever needs to act when the ticket changes stage.
  *
- * O quadro só conta a história para quem está olhando: o TI mandava para Em
- * Teste e a Qualidade não ficava sabendo; a Qualidade devolvia com erro e o
- * desenvolvedor descobria por acaso.
+ * The board only tells the story to whoever is looking: IT sent it to
+ * "Em Teste" and Quality was not told; Quality sent it back with a bug and the
+ * developer found out by chance.
  *
- * Quem é avisado:
+ * Who is notified:
  *
- *   1. os RESPONSÁVEIS do chamado — quem está com ele precisa saber que andou;
- *   2. se nenhum responsável for do setor que trabalha na etapa de destino, o
- *      setor inteiro, para o chamado não ficar parado esperando alguém reparar.
+ *   1. the ticket's ASSIGNEES — whoever has it needs to know it moved;
+ *   2. if no assignee is in the department that works on the destination stage, the
+ *      whole department, so the ticket does not sit waiting for someone to notice.
  *
- * O setor dono de uma etapa não é cravado aqui: é lido das transições
- * configuradas em Funções — dono é quem tem permissão de SAIR daquela etapa.
- * Só a Qualidade sai de "Em Teste"; só o TI sai de "Em Desenvolvimento". Assim
- * mexer nas regras pela tela muda o destinatário junto, sem tocar no código.
+ * The department that owns a stage is not hardcoded here: it is read from the transitions
+ * configured in Roles — the owner is whoever has permission to LEAVE that stage.
+ * Only Quality leaves "Em Teste"; only IT leaves "Em Desenvolvimento". So
+ * changing the rules in the UI changes the recipient too, without touching code.
  */
 export async function notifyStateChange(opts: {
   workspaceId: string;
@@ -267,9 +267,9 @@ export async function notifyStateChange(opts: {
   destinatarios.delete(opts.actorId);
   if (!destinatarios.size) return;
 
-  // Conta desativada não recebe aviso. A migração deixou contatos externos como
-  // responsáveis de chamados antigos: sem este filtro, gente que nem entra no
-  // sistema acumulava notificação de trabalho alheio.
+  // A deactivated account gets no notice. The migration left external contacts as
+  // assignees of old tickets: without this filter, people who do not even log into the
+  // system piled up notifications for other people's work.
   const ativos = await prisma.user.findMany({
     where: { id: { in: [...destinatarios] }, isActive: true, deletedAt: null },
     select: { id: true },
@@ -298,8 +298,8 @@ export async function notifyStateChange(opts: {
 }
 
 /**
- * Avisa quem abriu a solicitação que ela foi recusada, com o motivo: é o que o
- * atendimento repassa ao cliente.
+ * Notifies whoever opened the request that it was refused, with the reason: it is what the
+ * service passes on to the client.
  */
 export async function notifyRecusaDaSolicitacao(opts: {
   workspaceId: string;
@@ -317,7 +317,7 @@ export async function notifyRecusaDaSolicitacao(opts: {
       issueId: opts.issueId,
       receiverId: opts.receiverId,
       actorId: opts.actorId,
-      title: "Solicitação recusada",
+      title: "Request refused",
       message: `${opts.issueName}: ${opts.motivo}`.slice(0, 200),
       entity: "intake",
       entityId: opts.issueId,
@@ -329,11 +329,11 @@ export async function notifyRecusaDaSolicitacao(opts: {
 }
 
 /**
- * Avisa no sino todo membro ativo do espaço que um recado saiu no mural.
+ * Notifies, in the bell, every active workspace member that a post went out on the message board.
  *
- * O sino nasceu para chamado e solicitação: a notificação do mural vai com
- * `entity: "mural"` e o id do recado em `entityId`, sem projeto nem chamado. A
- * tela abre o recado por aí. Quem publicou não é avisado do próprio recado.
+ * The bell was born for tickets and requests: the message board notification goes with
+ * `entity: "mural"` and the post id in `entityId`, with no project or ticket. The
+ * screen opens the post from there. Whoever published is not notified of their own post.
  */
 export async function notifyMuralPublished(opts: {
   workspaceId: string;
@@ -359,7 +359,7 @@ export async function notifyMuralPublished(opts: {
       workspaceId: opts.workspaceId,
       receiverId,
       actorId: opts.actorId,
-      title: "Novo recado no mural",
+      title: "New message board post",
       message: opts.title,
       entity: "mural",
       entityId: opts.recadoId,
@@ -371,12 +371,12 @@ export async function notifyMuralPublished(opts: {
 }
 
 /**
- * Acende o sino na hora.
+ * Lights up the bell right away.
  *
- * Gravar a notificação não bastava: a tela só a mostrava no próximo
- * recarregamento, e o atendimento inteiro parecia não avisar nada. O
- * barramento é por espaço de trabalho, então o `receiver` vai no evento e cada
- * navegador ignora o que não é dele.
+ * Saving the notification was not enough: the screen only showed it on the next
+ * reload, and the whole service seemed to notify nothing. The
+ * bus is per workspace, so the `receiver` goes in the event and each
+ * browser ignores what is not its own.
  */
 function avisarSino(workspaceId: string, receivers: string[]): void {
   for (const receiver of receivers) {

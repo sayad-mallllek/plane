@@ -2,11 +2,11 @@
  * IA de levantamento de requisitos — contrato em
  * `.claude/CONTRATO_IA_REQUISITOS.md`.
  *
- * A chave da IA nunca chega ao navegador: quem fala com o modelo é o
- * `apps/api-ts`. Aqui só existe a chamada e a regra de ouro do recurso —
- * **falhou, calou**. Rota fora do ar, 404, tempo esgotado ou resposta
- * estranha devolvem a resposta neutra e a tela segue como se a IA não
- * existisse.
+ * The AI key never reaches the browser: whoever talks to the model is
+ * `apps/api-ts`. Here there is only the call and the golden rule of the feature —
+ * **failed, stayed silent**. Route down, 404, timeout or a
+ * strange response return the neutral answer and the screen carries on as if the AI
+ * did not exist.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { API_BASE_URL } from "@plane/constants";
@@ -14,7 +14,7 @@ import { APIService } from "@/services/api.service";
 
 export type TCampoDeRequisito = "titulo" | "descricao" | "comentario";
 
-/** Item do checklist de aceitação que o chamado ainda não atende. */
+/** Acceptance checklist item that the ticket does not yet meet. */
 export type TItemFaltante = {
   bloco: string;
   item: string;
@@ -32,9 +32,9 @@ export type TContextoDeRequisito = {
   descricao?: string;
   comentarios?: string[];
   /**
-   * Campos que na modal são SELETOR, não texto. Vão junto para o checklist não
-   * cobrar da descrição o que a pessoa já escolheu no campo ao lado. Na criação
-   * o chamado ainda não existe no banco, então é a tela quem os informa.
+   * Fields that in the modal are SELECTORS, not text. They go along so the checklist does not
+   * demand from the description what the person already chose in the adjacent field. On creation
+   * the ticket does not exist in the database yet, so it is the screen that supplies them.
    */
   prioridade?: string;
   prazo?: string;
@@ -43,9 +43,9 @@ export type TContextoDeRequisito = {
 export type TPedidoDeSugestao = {
   campo: TCampoDeRequisito;
   /**
-   * Um dos dois é obrigatório — é contra o projeto que a rota confere
-   * permissão, e sem isso ela responde 400. Na abertura de chamado temos o
-   * `project_id`; no comentário, o `issue_id` (o backend deduz o projeto).
+   * One of the two is required — the route checks permission against the project,
+   * and without it responds 400. When opening a ticket we have
+   * `project_id`; on a comment, `issue_id` (the backend deduces the project).
    */
   project_id?: string;
   issue_id?: string;
@@ -53,7 +53,7 @@ export type TPedidoDeSugestao = {
   cursor: number;
   tipo?: string | null;
   entity_id?: string | null;
-  /** O que a tela já sabe; o servidor usa como reserva. */
+  /** What the screen already knows; the server uses it as a fallback. */
   contexto: TContextoDeRequisito;
 };
 
@@ -61,20 +61,20 @@ export type TPedidoDeSugestao = {
 export const SEM_SUGESTAO: TSugestaoDeRequisito = { sugestao: "", faltando: [] };
 
 /**
- * Teto de latência. O contrato dá 2 s ao modelo; passando disso o fantasma
- * chega depois do raciocínio de quem escreve e só atrapalha.
+ * Latency ceiling. The contract gives the model 2 s; beyond that the ghost
+ * arrives after the writer's train of thought and only gets in the way.
  */
-// Medido no modelo local: título ~1,0 s, comentário ~1,5 s, descrição ~2,2 s
-// (até 2,7 s), e o OCR do anexo soma antes disso. Com 2,5 s a descrição — que é
-// a sugestão mais útil — se perdia na metade das vezes. Tem de ser maior que o
-// teto do servidor, senão quem desiste é sempre o navegador.
+// Measured on the local model: title ~1.0 s, comment ~1.5 s, description ~2.2 s
+// (up to 2.7 s), and the attachment OCR adds before that. With 2.5 s the description — which is
+// the most useful suggestion — was lost half the time. It must be greater than the
+// server ceiling, otherwise the one giving up is always the browser.
 const TEMPO_LIMITE_MS = 6000;
 
 const lerTexto = (valor: unknown): string => (typeof valor === "string" ? valor : "");
 
-// A grafia oficial da resposta é `suggestion`/`missing`, como o resto da API do
-// Plane; `sugestao`/`faltando` são do serviço de IA, que é outra fronteira. O
-// backend ainda devolve os dois pares, então lemos os dois — o de fora primeiro.
+// The official spelling of the response is `suggestion`/`missing`, like the rest of the
+// Plane API; `sugestao`/`faltando` belong to the AI service, which is another boundary. The
+// backend still returns both pairs, so we read both — the outer one first.
 const lerSugestao = (dados: any): string => lerTexto(dados?.suggestion ?? dados?.sugestao);
 
 const lerFaltando = (dados: any): TItemFaltante[] => {

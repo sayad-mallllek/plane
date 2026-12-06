@@ -1,35 +1,35 @@
-# Guia de Desenvolvimento de Widgets
+# Widget Development Guide
 
-> **Versão:** 1.0 — 2026-05-31  
-> **Alvo:** Desenvolvedores que desejam criar widgets personalizados para a Home do Plane.
-
----
-
-## Visão Geral
-
-Os widgets da Home são componentes React independentes que aparecem no topo da página inicial do workspace. Cada widget recebe `workspaceSlug: string` como prop e pode buscar seus próprios dados via API.
-
-Há dois tipos de widget:
-- **Widget estático** — embutido no código-fonte, sempre ativo.
-- **Widget dinâmico** *(futuro)* — configurável pelo usuário na tela de gerenciamento.
+> **Version:** 1.0 — 2026-05-31  
+> **Audience:** Developers who want to create custom widgets for the Plane Home.
 
 ---
 
-## 1. Estrutura de Arquivos
+## Overview
+
+Home widgets are independent React components that appear at the top of the workspace home page. Each widget receives `workspaceSlug: string` as a prop and can fetch its own data via the API.
+
+There are two kinds of widget:
+- **Static widget**: embedded in the source code, always active.
+- **Dynamic widget** *(future)*: configurable by the user on the management screen.
+
+---
+
+## 1. File Structure
 
 ```
 apps/web/core/components/home/widgets/
-├── my-widget.tsx            ← Seu componente aqui
-├── my-work-items.tsx        ← Exemplo existente
+├── my-widget.tsx            ← Your component here
+├── my-work-items.tsx        ← Existing example
 ├── open-intakes.tsx
 └── ...
 ```
 
 ---
 
-## 2. Criando um Widget Simples
+## 2. Creating a Simple Widget
 
-### 2.1 Componente React
+### 2.1 React Component
 
 ```tsx
 // apps/web/core/components/home/widgets/my-widget.tsx
@@ -43,7 +43,7 @@ export function MyWidget({ workspaceSlug }: THomeWidgetProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Busque dados da API aqui
+    // Fetch data from the API here
     fetch(`/api/workspaces/${workspaceSlug}/urgent-issues/`)
       .then((r) => r.json())
       .then(setData)
@@ -54,7 +54,7 @@ export function MyWidget({ workspaceSlug }: THomeWidgetProps) {
 
   return (
     <div className="rounded-xl border border-subtle bg-surface-1 p-4">
-      <h3 className="mb-3 text-13 font-semibold">Meu Widget</h3>
+      <h3 className="mb-3 text-13 font-semibold">My Widget</h3>
       <ul>
         {data.map((item) => (
           <li key={item.id}>{item.name}</li>
@@ -65,27 +65,27 @@ export function MyWidget({ workspaceSlug }: THomeWidgetProps) {
 }
 ```
 
-### 2.2 Registrar no Dashboard
+### 2.2 Register on the Dashboard
 
-Em `apps/web/core/components/home/home-dashboard-widgets.tsx`, importe e adicione ao grid:
+In `apps/web/core/components/home/home-dashboard-widgets.tsx`, import it and add it to the grid:
 
 ```tsx
 import { MyWidget } from "./widgets/my-widget";
 
-// ...dentro do JSX do componente:
+// ...inside the component's JSX:
 {!isWikiApp && (
   <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
     <MyWidget workspaceSlug={workspaceSlug.toString()} />
-    {/* widgets existentes */}
+    {/* existing widgets */}
   </div>
 )}
 ```
 
 ---
 
-## 3. Widget com Dados Customizados (API de Widget)
+## 3. Widget with Custom Data (Widget API)
 
-Para widgets que precisam de dados diretos do banco, use o endpoint `/widget-data/`.
+For widgets that need data straight from the database, use the `/widget-data/` endpoint.
 
 ### 3.1 Endpoint
 
@@ -95,7 +95,7 @@ Authorization: Bearer <token>
 Content-Type: application/json
 ```
 
-**Corpo da requisição:**
+**Request body:**
 
 ```json
 {
@@ -117,37 +117,37 @@ Content-Type: application/json
 }
 ```
 
-**Resposta:**
+**Response:**
 
 ```json
 {
   "table": "issue",
   "count": 3,
   "results": [
-    { "id": "...", "name": "Bug crítico", "priority": "urgent", "state": { "name": "Em Andamento", "group": "started" } }
+    { "id": "...", "name": "Critical bug", "priority": "urgent", "state": { "name": "In Progress", "group": "started" } }
   ]
 }
 ```
 
-### 3.2 Tabelas Disponíveis
+### 3.2 Available Tables
 
-| Tabela | Descrição |
+| Table | Description |
 |--------|-----------|
 | `issue` | Work items |
-| `issueComment` | Comentários |
-| `technicalVisit` | Visitas técnicas |
-| `entity` | Entidades/clientes |
-| `project` | Projetos |
-| `state` | Estados do fluxo |
+| `issueComment` | Comments |
+| `technicalVisit` | Technical visits |
+| `entity` | Entities/clients |
+| `project` | Projects |
+| `state` | Workflow states |
 | `label` | Labels |
-| `cycle` | Ciclos |
-| `module` | Módulos |
-| `intakeIssue` | Registros de intake |
-| `issueActivity` | Atividades/histórico |
+| `cycle` | Cycles |
+| `module` | Modules |
+| `intakeIssue` | Intake records |
+| `issueActivity` | Activities/history |
 
-> **Nota de segurança:** O endpoint sempre filtra pelo `workspaceId` do usuário autenticado e exclui registros com `deletedAt != null`. Campos sensíveis (senhas, tokens) são bloqueados automaticamente.
+> **Security note:** The endpoint always filters by the authenticated user's `workspaceId` and excludes records with `deletedAt != null`. Sensitive fields (passwords, tokens) are blocked automatically.
 
-### 3.3 Usando o Endpoint em um Widget
+### 3.3 Using the Endpoint in a Widget
 
 ```tsx
 "use client";
@@ -185,7 +185,7 @@ export function MyCustomWidget({ workspaceSlug }: THomeWidgetProps) {
         id: true, city: true, scheduledDate: true, status: true,
         entity: { select: { name: true } },
       },
-      where: { status: 0 },          // 0 = Agendada
+      where: { status: 0 },          // 0 = Scheduled
       orderBy: { scheduledDate: "asc" },
       take: 5,
     }).then(setItems);
@@ -193,10 +193,10 @@ export function MyCustomWidget({ workspaceSlug }: THomeWidgetProps) {
 
   return (
     <div className="rounded-xl border border-subtle bg-surface-1 p-4">
-      <h3 className="mb-3 text-13 font-semibold">Visitas Agendadas</h3>
+      <h3 className="mb-3 text-13 font-semibold">Scheduled Visits</h3>
       {items.map((v) => (
         <div key={v.id} className="py-1 text-13">
-          {v.entity?.name} — {v.city} — {new Date(v.scheduledDate).toLocaleDateString("pt-BR")}
+          {v.entity?.name} — {v.city} — {new Date(v.scheduledDate).toLocaleDateString("en-US")}
         </div>
       ))}
     </div>
@@ -206,28 +206,28 @@ export function MyCustomWidget({ workspaceSlug }: THomeWidgetProps) {
 
 ---
 
-## 4. Boas Práticas
+## 4. Best Practices
 
 ### 4.1 Loading state
-Sempre exiba um esqueleto de carregamento:
+Always show a loading skeleton:
 
 ```tsx
 if (loading) return <div className="h-32 animate-pulse rounded-xl border border-subtle bg-surface-2" />;
 ```
 
-### 4.2 Estado vazio
-Não exiba nada (ou uma mensagem simples) quando não houver dados:
+### 4.2 Empty state
+Show nothing (or a simple message) when there is no data:
 
 ```tsx
 if (items.length === 0) return (
   <div className="rounded-xl border border-subtle bg-surface-1 p-8 text-center text-13 text-secondary">
-    Nenhum item encontrado.
+    No items found.
   </div>
 );
 ```
 
-### 4.3 Links de navegação
-Use `Link` do Next.js para navegação interna:
+### 4.3 Navigation links
+Use Next.js `Link` for internal navigation:
 
 ```tsx
 import Link from "next/link";
@@ -237,19 +237,19 @@ import Link from "next/link";
 </Link>
 ```
 
-### 4.4 Polling (atualização periódica)
-Para dados em tempo real, use `setInterval` com cleanup:
+### 4.4 Polling (periodic refresh)
+For real-time data, use `setInterval` with cleanup:
 
 ```tsx
 useEffect(() => {
   load();
-  const interval = setInterval(load, 60_000); // A cada 60s
+  const interval = setInterval(load, 60_000); // Every 60s
   return () => clearInterval(interval);
 }, [workspaceSlug]);
 ```
 
-### 4.5 Limitar requisições
-Use `take` para limitar o número de resultados e evitar lentidão:
+### 4.5 Limiting requests
+Use `take` to limit the number of results and avoid slowness:
 
 ```json
 { "table": "issue", "take": 20 }
@@ -259,38 +259,38 @@ Use `take` para limitar o número de resultados e evitar lentidão:
 
 ## 5. Design System
 
-Use as classes utilitárias do Plane para consistência visual:
+Use Plane's utility classes for visual consistency:
 
-| Propósito | Classe |
+| Purpose | Class |
 |-----------|--------|
 | Container | `rounded-xl border border-subtle bg-surface-1 p-4` |
-| Título | `text-13 font-semibold text-primary` |
-| Subtítulo/rótulo | `text-11 text-tertiary` |
-| Texto principal | `text-13 text-primary` |
-| Texto secundário | `text-13 text-secondary` |
-| Skeleton de loading | `h-32 animate-pulse rounded-xl border border-subtle bg-surface-2` |
-| Item de lista hover | `hover:bg-surface-2 rounded-md px-2 py-1.5` |
+| Title | `text-13 font-semibold text-primary` |
+| Subtitle/label | `text-11 text-tertiary` |
+| Primary text | `text-13 text-primary` |
+| Secondary text | `text-13 text-secondary` |
+| Loading skeleton | `h-32 animate-pulse rounded-xl border border-subtle bg-surface-2` |
+| List item hover | `hover:bg-surface-2 rounded-md px-2 py-1.5` |
 
 ---
 
-## 6. Exemplo Completo
+## 6. Complete Example
 
-Veja exemplos funcionais em:
+See working examples in:
 
-- `apps/web/core/components/home/widgets/my-work-items.tsx` — Lista de work items
-- `apps/web/core/components/home/widgets/open-intakes.tsx` — Intakes abertos
-- `apps/web/core/components/home/widgets/critical-issues.tsx` — Chamados urgentes
-- `apps/web/core/components/home/widgets/upcoming-dates.tsx` — Prazos próximos
+- `apps/web/core/components/home/widgets/my-work-items.tsx` — List of work items
+- `apps/web/core/components/home/widgets/open-intakes.tsx` — Open intakes
+- `apps/web/core/components/home/widgets/critical-issues.tsx` — Urgent tickets
+- `apps/web/core/components/home/widgets/upcoming-dates.tsx` — Upcoming due dates
 
 ---
 
-## 7. Checklist para Publicar um Novo Widget
+## 7. Checklist for Publishing a New Widget
 
-- [ ] Componente criado em `apps/web/core/components/home/widgets/`
-- [ ] Exporta a função com `THomeWidgetProps` como prop
-- [ ] Tem loading state
-- [ ] Tem estado vazio
-- [ ] Está registrado em `home-dashboard-widgets.tsx`
-- [ ] Testado localmente
-- [ ] Não faz chamadas para APIs externas (apenas para `/api/workspaces/...`)
-- [ ] Não armazena dados sensíveis no estado local
+- [ ] Component created in `apps/web/core/components/home/widgets/`
+- [ ] Exports the function with `THomeWidgetProps` as its prop
+- [ ] Has a loading state
+- [ ] Has an empty state
+- [ ] Is registered in `home-dashboard-widgets.tsx`
+- [ ] Tested locally
+- [ ] Does not call external APIs (only `/api/workspaces/...`)
+- [ ] Does not store sensitive data in local state

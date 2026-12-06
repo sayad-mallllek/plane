@@ -1,10 +1,10 @@
 /**
- * A caixa de triagem de um projeto e o estado em que a solicitação nasce.
+ * The triage inbox of a project and the state in which a request is born.
  *
- * Fonte única: as duas funções moravam dentro do módulo de projeto e passaram a
- * ser necessárias também no portal do cliente, que abre solicitação pelo mesmo
- * caminho. Duas cópias divergiriam no dia em que o estado de triagem mudasse de
- * nome — e a solicitação do cliente cairia num estado diferente da do time.
+ * Single source: both functions lived inside the project module and became
+ * necessary in the client portal too, which opens a request through the same
+ * path. Two copies would diverge the day the triage state changed
+ * name, and the client request would land in a different state from the team's.
  */
 
 import prisma from "@db";
@@ -18,11 +18,11 @@ import { publishRealtime } from "@utils/realtime";
 import { nextSequenceId } from "@utils/sequence";
 
 /**
- * O estado de triagem do projeto, criado na hora se não existir: solicitação
- * sem estado apareceria fora de qualquer coluna do quadro.
+ * The project triage state, created on the spot if it does not exist: a request
+ * without a state would show up outside any board column.
  *
- * A busca é pela marca `isTriage` e só depois pelo grupo — projeto antigo tem o
- * estado certo sem a marca, e aí a marca é gravada de uma vez.
+ * The lookup is by the `isTriage` mark and only then by group — an old project has the
+ * right state without the mark, and then the mark is written at once.
  */
 export async function findTriageState(projectId: string) {
   const byFlag = await prisma.state.findFirst({ where: { projectId, isTriage: true, deletedAt: null } });
@@ -53,7 +53,7 @@ export async function findTriageState(projectId: string) {
   });
 }
 
-/** A única caixa de triagem ativa do projeto. */
+/** The only active triage inbox of the project. */
 export async function findOrCreateIntake(projectId: string, workspaceId: string) {
   const existing = await prisma.intake.findFirst({ where: { projectId, deletedAt: null, isActive: true } });
   if (existing) return existing;
@@ -68,13 +68,13 @@ const isEntidadeDoEspaco = async (entityId: string, workspaceId: string) =>
     await prisma.entity.findFirst({ where: { id: entityId, workspaceId, deletedAt: null }, select: { id: true } })
   );
 
-/** O sistema existe neste espaço; senão, 404. Não exige vínculo de quem abre. */
+/** The system exists in this workspace; otherwise, 404. Does not require a link for whoever opens it. */
 export async function requireSistemaDoEspaco(projectId: string, workspaceId: string): Promise<void> {
   const sistema = await prisma.project.findFirst({
     where: { id: projectId, workspaceId, deletedAt: null },
     select: { id: true },
   });
-  if (!sistema) throw { status: 404, message: "Sistema não encontrado." };
+  if (!sistema) throw { status: 404, message: "System not found." };
 }
 
 type ReferenciasDaSolicitacao = {
@@ -85,9 +85,9 @@ type ReferenciasDaSolicitacao = {
 };
 
 /**
- * Os campos da solicitação que apontam para outro registro: o módulo tem de ser
- * do sistema escolhido e a entidade, do espaço. Vale para a abertura pela
- * conversa do chat e para a avulsa; cada recusa volta para o campo dela.
+ * The request fields that point to another record: the module must belong
+ * to the chosen system and the entity to the workspace. Applies to opening via the
+ * chat conversation and to the standalone one; each refusal goes back to its field.
  */
 export async function findErrosDaSolicitacao({
   projectId,
@@ -100,12 +100,12 @@ export async function findErrosDaSolicitacao({
     !entityId || isEntidadeDoEspaco(entityId, workspaceId),
   ]);
   return [
-    ...(isModuloValido ? [] : [{ path: "module_id", message: "O módulo não pertence ao sistema escolhido." }]),
-    ...(isEntidadeValida ? [] : [{ path: "entity_id", message: "A entidade não foi encontrada neste espaço." }]),
+    ...(isModuloValido ? [] : [{ path: "module_id", message: "The module does not belong to the chosen system." }]),
+    ...(isEntidadeValida ? [] : [{ path: "entity_id", message: "The entity was not found in this workspace." }]),
   ];
 }
 
-/** Sem texto e sem imagem: `<p></p>`, `<p><br></p>`, `&nbsp;` e espaço não descrevem nada. */
+/** No text and no image: `<p></p>`, `<p><br></p>`, `&nbsp;` and whitespace describe nothing. */
 export const isDescricaoVazia = (html: string | null | undefined): boolean =>
   !/<(img|image-component)\b/i.test(html ?? "") &&
   !(html ?? "")
@@ -116,31 +116,31 @@ export const isDescricaoVazia = (html: string | null | undefined): boolean =>
 type CamposDaAbertura = {
   entityId?: string | null;
   descriptionHtml?: string | null;
-  /** Pela conversa do chat a descrição é a transcrição; só a avulsa exige o texto. */
+  /** For a chat conversation the description is the transcript; only the standalone one requires the text. */
   exigeDescricao: boolean;
 };
 
 /**
- * O que a abertura não pode deixar em branco (testes da nova intranet,
- * 16/11/2026: gravava sem entidade e sem o problema do cliente). Cada falta
- * volta para o campo dela.
+ * What opening must not leave blank (new intranet tests,
+ * 16/11/2026: it saved without an entity and without the client problem). Each missing item
+ * goes back to its field.
  */
 export const findCamposQueFaltamNaSolicitacao = ({
   entityId,
   descriptionHtml,
   exigeDescricao,
 }: CamposDaAbertura): FieldErrorItem[] => [
-  ...(entityId ? [] : [{ path: "entity_id", message: "Informe a entidade." }]),
+  ...(entityId ? [] : [{ path: "entity_id", message: "Enter the entity." }]),
   ...(exigeDescricao && isDescricaoVazia(descriptionHtml)
-    ? [{ path: "description_html", message: "Descreva o problema do cliente." }]
+    ? [{ path: "description_html", message: "Describe the client problem." }]
     : []),
 ];
 
 /**
- * O início do chamado é o dia em que a solicitação foi aberta (pedido do
- * cliente, 23/10/2026): o prazo conta da abertura pelo Atendimento, não do
- * aceite na triagem, que não mexe neste campo. Data pura, como toda
- * `start_date` (começo do dia no fuso do escritório, ver @utils/prazo).
+ * The ticket start is the day the request was opened (client
+ * request, 23/10/2026): the due date counts from opening by Support, not from
+ * acceptance in triage, which does not touch this field. Plain date, like every
+ * `start_date` (start of day in the office time zone, see @utils/prazo).
  */
 export const buildInicioDaSolicitacao = (abertaEm: Date = new Date()): Date => inicioDeHoje(0, abertaEm);
 
@@ -152,18 +152,18 @@ export type NovaSolicitacaoDoTime = {
   priority?: string;
   descriptionHtml?: string;
   entityId?: string | null;
-  /** Módulo do sistema, já conferido por `findErrosDaSolicitacao`. */
+  /** System module, already checked by `findErrosDaSolicitacao`. */
   moduleId?: string | null;
   assigneeIds?: string[];
-  /** De onde o chamado veio, quando não foi digitado na tela (ex.: "chat" + id da conversa). */
+  /** Where the ticket came from, when it was not typed on screen (e.g. "chat" + conversation id). */
   externalSource?: string;
   externalId?: string;
   headers?: Record<string, string | undefined>;
   auditMetadata?: Record<string, unknown>;
   /**
-   * Nasce com o Atendimento (status -3), atribuída a este atendente, e só ele é
-   * avisado; a Qualidade fica sabendo quando ele encaminhar. Sem isto, nasce na
-   * triagem e avisa a Qualidade.
+   * Born with Support (status -3), assigned to this agent, and only they are
+   * notified; Quality finds out when they forward it. Without this, it is born in
+   * triage and notifies Quality.
    */
   atendenteId?: string;
 };
@@ -174,11 +174,11 @@ type EntradaDaSolicitacao = {
   avisar: (dados: NovaSolicitacaoDoTime, issue: { id: string; name: string; priority: string | null }) => Promise<void>;
 };
 
-/** Onde a solicitação nasce: na triagem da Qualidade ou com um atendente. */
+/** Where the request is born: in Quality triage or with an agent. */
 const ENTRADAS_DA_SOLICITACAO: Record<"triagem" | "atendimento", EntradaDaSolicitacao> = {
   triagem: {
     status: -2,
-    // Quem abriu fica atribuído (mais os responsáveis informados), como na criação do chamado.
+    // Whoever opened it is assigned (plus the listed assignees), as in ticket creation.
     responsaveis: (dados) => [dados.user.id, ...(dados.assigneeIds ?? [])],
     avisar: (dados, issue) =>
       notifyQualityOfIntake({
@@ -206,11 +206,11 @@ const ENTRADAS_DA_SOLICITACAO: Record<"triagem" | "atendimento", EntradaDaSolici
 };
 
 /**
- * Abre a solicitação na triagem em nome de alguém do time. Fonte única do
- * `POST /inbox-issues/` e da abertura a partir do chat: as duas nascem iguais
- * (triagem, sequência, quem abriu atribuído, aviso à Qualidade, tempo real e
- * trilha LGPD). O portal do cliente tem caminho próprio porque não há usuário
- * do Plane por trás (ver modules/portal/solicitacoes.ts).
+ * Opens the request in triage on behalf of someone on the team. Single source of
+ * `POST /inbox-issues/` and of opening from the chat: both are born the same
+ * (triage, sequence, opener assigned, notice to Quality, realtime and
+ * LGPD trail). The client portal has its own path because there is no Plane user
+ * behind it (see modules/portal/solicitacoes.ts).
  */
 export async function createSolicitacao(dados: NovaSolicitacaoDoTime) {
   const { workspaceId, projectId, user } = dados;
@@ -234,7 +234,7 @@ export async function createSolicitacao(dados: NovaSolicitacaoDoTime) {
       ...(dados.externalSource ? { externalSource: dados.externalSource, externalId: dados.externalId ?? null } : {}),
     },
   });
-  // A solicitação é o chamado: nasce com o mesmo "criou" que o chamado aberto no quadro.
+  // The request is the ticket: born with the same "created" as the ticket opened on the board.
   await recordActivities({ issueId: issue.id, workspaceId, projectId, actorId: user.id }, [
     { verb: "created", field: "issue", comment: "created the work item" },
   ]);
@@ -242,9 +242,9 @@ export async function createSolicitacao(dados: NovaSolicitacaoDoTime) {
     await prisma.moduleIssue.create({ data: { moduleId: dados.moduleId, issueId: issue.id, projectId, workspaceId } });
   const intake = await findOrCreateIntake(projectId, workspaceId);
   await prisma.intakeIssue.create({
-    // `createdById` é quem fica esperando a resposta quando o chamado for
-    // concluído (ver modules/portal/resposta). Sem ele a fila não sabe o nome
-    // de quem pediu, nem para quem tocar o sino.
+    // `createdById` is whoever waits for the answer when the ticket is
+    // completed (see modules/portal/resposta). Without it the queue does not know the name
+    // of the requester, nor whom to ring the bell for.
     data: {
       intakeId: intake.id,
       issueId: issue.id,
@@ -277,7 +277,7 @@ export async function createSolicitacao(dados: NovaSolicitacaoDoTime) {
     id: issue.id,
     actor: user.id,
   });
-  // LGPD: abertura de solicitação (pedido de chamado) pelo cliente.
+  // LGPD: opening of a request (ticket request) by the client.
   recordAudit({
     workspaceId,
     entity: AUDIT_ENTITIES.INTAKE,

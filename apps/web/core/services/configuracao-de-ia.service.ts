@@ -1,48 +1,48 @@
 /**
- * Configuração da IA de requisitos por espaço de trabalho — chave
- * `ia_requisitos` da tabela `WorkspaceSetting`. Contrato em
+ * AI requirements configuration per workspace — key
+ * `ia_requisitos` of the `WorkspaceSetting` table. Contract in
  * `.claude/CONTRATO_IA_REQUISITOS.md`.
  *
- * Duas frentes usam este arquivo: quem **consome** o recurso (texto fantasma,
- * análise ao salvar) e a tela de configurações do espaço, que também **grava**.
+ * Two sides use this file: whoever **consumes** the feature (ghost text,
+ * analysis on save) and the workspace settings screen, which also **writes**.
  *
- * A leitura rejeita quando o servidor não responde, e é de propósito: quem
- * consome cai no padrão do contrato pelo hook (`useConfiguracaoDeIa`, que
- * devolve `configuracao` já com o padrão), e quem administra precisa da
- * diferença entre "está assim" e "não consegui ler" — senão a tela mostra os
- * padrões como se fossem o que está gravado e o próximo salvar apaga o que
- * havia.
+ * Reading rejects when the server does not respond, and that is on purpose: whoever
+ * consumes falls back to the contract default through the hook (`useConfiguracaoDeIa`, which
+ * returns `configuracao` already with the default), and whoever administers needs the
+ * difference between "it is like this" and "I could not read it" — otherwise the screen shows the
+ * defaults as if they were what is saved and the next save erases what
+ * was there.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { API_BASE_URL } from "@plane/constants";
 import { APIService } from "@/services/api.service";
 
 /**
- * - `avisar` — mostra a análise e deixa salvar assim mesmo (o padrão).
- * - `exigir` — abaixo do mínimo o salvar fica bloqueado.
- * - `silencioso` — analisa e guarda, sem interromper.
+ * - `avisar` — shows the analysis and lets you save anyway (the default).
+ * - `exigir` — below the minimum, saving is blocked.
+ * - `silencioso` — analyzes and stores, without interrupting.
  */
 export type TModoDeAnalise = "avisar" | "exigir" | "silencioso";
 
 export type TConfiguracaoDeIa = {
-  /** O texto fantasma enquanto digita. */
+  /** The ghost text while typing. */
   fantasma_ativo: boolean;
-  /** A análise ao salvar. */
+  /** The analysis on save. */
   analise_ativa: boolean;
   analise_em_comentarios: boolean;
   modo: TModoDeAnalise;
-  /** Só usado no modo `exigir`. */
+  /** Only used in `exigir` mode. */
   minimo_aceitacao: number;
-  /** O medidor de % na modal. */
+  /** The % meter in the modal. */
   mostrar_indicador: boolean;
 };
 
-/** O que o servidor devolve: a configuração do espaço mais o estado do serviço. */
+/** What the server returns: the workspace configuration plus the service state. */
 export type TConfiguracaoDeIaLida = TConfiguracaoDeIa & {
   /**
-   * `false` quando o servidor está sem provedor de IA configurado. As opções
-   * continuam gravando, mas nenhuma delas produz efeito nesse estado — a tela
-   * de configurações avisa antes que alguém procure o efeito.
+   * `false` when the server has no AI provider configured. The options
+   * still save, but none of them has any effect in that state — the settings
+   * screen warns before anyone goes looking for the effect.
    */
   ia_disponivel: boolean;
 };
@@ -65,7 +65,7 @@ const MODOS = MODOS_DE_ANALISE;
 
 const lerBooleano = (valor: unknown, padrao: boolean): boolean => (typeof valor === "boolean" ? valor : padrao);
 
-/** Modo desconhecido vira `avisar`: o modo que nunca atrapalha ninguém. */
+/** An unknown mode becomes `avisar`: the mode that never gets in anyone's way. */
 const lerModo = (valor: unknown): TModoDeAnalise =>
   MODOS.find((modo) => modo === valor) ?? CONFIGURACAO_DE_IA_PADRAO.modo;
 
@@ -88,15 +88,15 @@ const normalizar = (dados: any): TConfiguracaoDeIa => ({
 });
 
 /**
- * Na dúvida, a IA está disponível: dizer "não há IA configurada" sem certeza
- * assusta à toa, e o caminho de quem consome já degrada sozinho.
+ * When in doubt, the AI is available: saying "no AI configured" without certainty
+ * scares needlessly, and the consumer's path already degrades on its own.
  */
 const normalizarLida = (dados: any): TConfiguracaoDeIaLida => ({
   ...normalizar(dados),
   ia_disponivel: lerBooleano(dados?.ia_disponivel, true),
 });
 
-/** Caminho único do recurso: se o backend renomear, muda só aqui. */
+/** Single path of the resource: if the backend renames it, it changes only here. */
 const CAMINHO = (workspaceSlug: string) => `/api/workspaces/${workspaceSlug}/ia/configuracao/`;
 
 export class ConfiguracaoDeIaService extends APIService {
@@ -104,7 +104,7 @@ export class ConfiguracaoDeIaService extends APIService {
     super(API_BASE_URL);
   }
 
-  /** Leitura para qualquer membro do espaço. */
+  /** Read for any workspace member. */
   async ler(workspaceSlug: string): Promise<TConfiguracaoDeIaLida> {
     return this.get(CAMINHO(workspaceSlug))
       .then((res) => normalizarLida(res?.data))
@@ -113,7 +113,7 @@ export class ConfiguracaoDeIaService extends APIService {
       });
   }
 
-  /** Escrita parcial — só administrador do espaço. O servidor mescla com o gravado. */
+  /** Partial write — workspace admin only. The server merges with what is saved. */
   async salvar(workspaceSlug: string, valores: Partial<TConfiguracaoDeIa>): Promise<TConfiguracaoDeIaLida> {
     return this.patch(CAMINHO(workspaceSlug), valores)
       .then((res) => normalizarLida(res?.data))

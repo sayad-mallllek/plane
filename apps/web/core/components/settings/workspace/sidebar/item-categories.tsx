@@ -36,7 +36,7 @@ export const WorkspaceSettingsSidebarItemCategories = observer(function Workspac
     <div className="mt-3 flex flex-col divide-y divide-subtle px-3">
       {WORKSPACE_SETTINGS_CATEGORIES.map((category) => {
         const categoryItems = GROUPED_WORKSPACE_SETTINGS[category];
-        // Cada item pede a ação que a tela de destino exige.
+        // Each item requires the action that the destination screen demands.
         const accessibleItems = categoryItems.filter((item) => isRequiredActionAllowed(item.action, can));
 
         if (accessibleItems.length === 0) return null;

@@ -1,8 +1,8 @@
 /**
- * Banco anexado: o link do servidor de backups expira a cada hora, então o
- * bloco guarda só o número do backup e o link nasce a cada clique. Quem vê o
- * chamado baixa; o Plane só pede ao plugin o backup que está anexado num texto
- * do sistema (descrição ou comentário). Regras em `banco-anexo.rules.ts`.
+ * Attached database: the backup server link expires every hour, so the
+ * block stores only the backup number and the link is generated on each click. Whoever sees the
+ * ticket downloads; Plane only asks the plugin for the backup that is attached in a system
+ * text (description or comment). Rules in `banco-anexo.rules.ts`.
  */
 import prisma from "@db";
 import {
@@ -21,7 +21,7 @@ export async function isEnvioAnexadoNoSistema(projectId: string, envio: string):
   return chamados + comentarios > 0;
 }
 
-/** Nome das entidades do espaço pelo código do SAC (é o código que o plugin conhece). */
+/** Name of the workspace entities by service desk code (the code the plugin knows). */
 export async function findNomesPorCodigoDoSac(workspaceId: string): Promise<Map<string, string>> {
   const entidades = await prisma.entity.findMany({
     where: { workspaceId, deletedAt: null, sacCode: { not: null } },
@@ -42,7 +42,7 @@ type Pedido = {
   workspaceId: string;
 };
 
-/** Pede ao plugin que prepare o arquivo (202, com o id da preparação para acompanhar). */
+/** Asks the plugin to prepare the file (202, with the preparation id to track). */
 export const sendPreparacao = (pedido: Pedido, envio: string): Promise<RespostaDoPlugin> =>
   sendAoBackendDoPlugin({
     ...pedido,
@@ -53,11 +53,11 @@ export const sendPreparacao = (pedido: Pedido, envio: string): Promise<RespostaD
     perms: PERMISSOES_DO_DOWNLOAD,
   });
 
-/** Um nível da busca do seletor (mês, sistema, entidade, arquivos). */
+/** One level of the picker search (month, system, entity, files). */
 export const readBusca = (pedido: Pedido, caminho: string, query: Record<string, unknown>): Promise<RespostaDoPlugin> =>
   sendAoBackendDoPlugin({ ...pedido, method: "GET", subPath: caminho, query, perms: PERMISSOES_DO_DOWNLOAD });
 
-/** Como está a preparação: `pronto` traz a URL do arquivo. */
+/** Preparation status: `pronto` carries the file URL. */
 export const readPreparacao = (pedido: Pedido, preparacaoId: string): Promise<RespostaDoPlugin> =>
   sendAoBackendDoPlugin({
     ...pedido,

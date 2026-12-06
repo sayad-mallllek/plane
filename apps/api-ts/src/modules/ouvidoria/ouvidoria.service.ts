@@ -1,8 +1,8 @@
 /**
- * Service da ouvidoria: registro vindo do robô (CNPJ → entidade), lista da
- * tela, marcar como lida e contador de não lidas. A permissão
- * (`ouvidoria.read`) é checada na rota; a autenticação de serviço, na rota
- * interna. Dependências injetadas para o teste unitário.
+ * Ombudsman service: record coming from the bot (CNPJ → entity), screen list,
+ * mark as read and unread counter. The permission
+ * (`ouvidoria.read`) is checked in the route; the service authentication, in the
+ * internal route. Dependencies injected for the unit test.
  */
 import type { OuvidoriaDao, OuvidoriaRow } from "@modules/ouvidoria/ouvidoria.dao";
 import {
@@ -82,7 +82,7 @@ export function createOuvidoriaService({ dao, publish, now }: OuvidoriaDeps) {
 
   const findOrFail = async (workspaceId: string, id: string) => {
     const linha = await dao.findOne(workspaceId, id);
-    if (!linha) throw new NotFoundError("Registro da ouvidoria não encontrado.");
+    if (!linha) throw new NotFoundError("Ombudsman record not found.");
     return linha;
   };
 
@@ -93,7 +93,7 @@ export function createOuvidoriaService({ dao, publish, now }: OuvidoriaDeps) {
       const entidade = await dao.findEntidadePorCnpj(workspaceId, data.cnpj);
       if (!entidade) {
         throw new FieldValidationError([
-          { path: "cnpj", message: "CNPJ não encontrado. Confira os números e envie de novo." },
+          { path: "cnpj", message: "CNPJ not found. Check the numbers and send again." },
         ]);
       }
       const linha = await dao.create({ ...data, workspaceId, entityId: entidade.id });
@@ -116,14 +116,14 @@ export function createOuvidoriaService({ dao, publish, now }: OuvidoriaDeps) {
       return { count: await dao.count({ workspaceId, readAt: null }) };
     },
 
-    /** O registro já com a solicitação e o processo, para a resposta da criação. */
+    /** The record already with the requester and the process, for the creation response. */
     async readOne(workspaceId: string, id: string) {
       return (await hydrate([await findOrFail(workspaceId, id)]))[0];
     },
 
     findOrFail,
 
-    /** A primeira leitura fica: marcar de novo não troca quem leu. */
+    /** The first read stays: marking again does not change who read it. */
     async markRead(ctx: OuvidoriaContext, id: string) {
       const linha = await findOrFail(ctx.workspaceId, id);
       if (linha.readAt) return (await hydrate([linha]))[0];

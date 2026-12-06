@@ -96,7 +96,7 @@ export const CycleListItemAction = observer(function CycleListItemAction(props: 
 
   const projectUTCOffset = getProjectUTCOffset();
 
-  // Só gate da estrela de favorito: preferência pessoal, basta participar do sistema.
+  // Only gates the favorite star: personal preference, being part of the system is enough.
   const isEditingAllowed = canDoInProject(undefined, workspaceSlug, projectId);
 
   // handlers

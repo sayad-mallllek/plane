@@ -1,8 +1,8 @@
 /**
- * A entidade que o chamado mostra. A lista compartilhada (`useEntities`) traz
- * só as ATIVAS; a do chamado pode estar inativa, e aí vale a que veio com ele.
- * Buscar a lista de novo até achar a inativa deixava a tela num laço infinito
- * de pedidos (23/11/2026).
+ * The entity the ticket shows. The shared list (`useEntities`) only brings
+ * the ACTIVE ones; the ticket's own may be inactive, and then the one that came with it applies.
+ * Fetching the list again until the inactive one was found left the screen in an infinite loop
+ * of requests (23/11/2026).
  */
 type EntidadeComId = { id: string };
 

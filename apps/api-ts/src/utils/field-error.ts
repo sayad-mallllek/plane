@@ -1,11 +1,11 @@
-// Erro de validação ligado a um campo. O tratador global transforma em
-// `{ detail, errors: [{ path, message }] }`, e a tela injeta a mensagem no campo
-// com `setError(path, ...)` além do aviso.
+// Validation error tied to a field. The global handler turns it into
+// `{ detail, errors: [{ path, message }] }`, and the screen injects the message into the field
+// with `setError(path, ...)` besides the notice.
 
 export type FieldErrorItem = { path: string; message: string };
 
-// `errors` cobre a recusa com vários campos de uma vez (ex.: encerrar a visita
-// sem resumo e sem conclusão); `path` cobre o caso de um campo só.
+// `errors` covers refusal with several fields at once (e.g. closing the visit
+// without a summary and without a conclusion); `path` covers the single-field case.
 export type HttpError = { status: number; message: string; path?: string; errors?: FieldErrorItem[] };
 
 export type ErrorBody = { detail: string; errors?: FieldErrorItem[] };

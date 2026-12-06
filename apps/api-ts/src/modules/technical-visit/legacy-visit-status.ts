@@ -1,12 +1,12 @@
 /**
- * Tradução da situação de uma visita do SAC legado (tabela `visita`) para o
- * `VISIT_STATUS` do Plane. Usada pelo importador (`scripts/migrate-sac.ts`) e pelo
- * script de correção (`scripts/fix-legacy-visit-status.ts`).
+ * Translation of the status of a legacy service desk visit (`visita` table) to the
+ * Plane `VISIT_STATUS`. Used by the importer (`scripts/migrate-sac.ts`) and by the
+ * fix script (`scripts/fix-legacy-visit-status.ts`).
  *
  * No PHP legado (`sac_visitas.php`, `criaRelatorioVisita.php`,
- * `includes/funcoesAjax.php` case 11) são DUAS colunas:
- *   - `visita_situacao`: 0 = agendada, 1 = concluída;
- *   - `visita_status`:   0 = cancelada (exclusão lógica), 1 = ativa.
+ * `includes/funcoesAjax.php` case 11) there are TWO columns:
+ *   - `visita_situacao`: 0 = scheduled, 1 = completed;
+ *   - `visita_status`:   0 = canceled (soft delete), 1 = active.
  */
 import { VISIT_STATUS, type VisitStatus } from "@modules/technical-visit/visit-status";
 
@@ -32,10 +32,10 @@ const STATUS_POR_SITUACAO: Record<number, VisitStatus> = {
   1: VISIT_STATUS.CONCLUIDA,
 };
 
-/** Filtro do SELECT: as ativas e as canceladas. Linhas com status nulo ou fora disso ficam de fora. */
+/** SELECT filter: the active and the canceled. Rows with null status or outside this are left out. */
 export const LEGACY_VISITA_STATUS_SQL = "v.visita_status IN (0, 1)";
 
-// `Number(null)` é 0: sem esta checagem, status nulo viraria "cancelada".
+// `Number(null)` is 0: without this check, a null status would become "canceled".
 const toLegacyNumber = (value: unknown): number | null => {
   if (value === null || value === undefined || value === "") return null;
   return Number(value);
@@ -50,16 +50,16 @@ export const mapLegacyVisitStatus = (visita: ILegacyVisitaSituacao): VisitStatus
 };
 
 /**
- * O que a primeira versão do importador gravou (`visita_situacao === 1 ? 1 : 0`).
- * A correção só mexe na visita cujo status ainda é este: se alguém já alterou a
- * visita pela tela, ela fica como está.
+ * What the first version of the importer wrote (`visita_situacao === 1 ? 1 : 0`).
+ * The fix only touches the visit whose status is still this one: if someone already changed
+ * the visit via the screen, it stays as is.
  */
 export const getLegacyImportStatusV1 = (visita: ILegacyVisitaSituacao): number =>
   toLegacyNumber(visita.visita_situacao) === 1 ? 1 : 0;
 
 const buildCorrectionKey = (from: number, to: number): string => `${from}->${to}`;
 
-/** Agrupa as visitas legadas por (status antigo, status certo), só onde os dois diferem. */
+/** Groups legacy visits by (old status, correct status), only where the two differ. */
 export const planVisitStatusCorrections = (visitas: ILegacyVisita[]): IVisitStatusCorrection[] => {
   const grupos = new Map<string, IVisitStatusCorrection>();
 

@@ -26,7 +26,7 @@ export type SidebarWorkspaceMenuItemProps = {
     key: string;
     href: string;
     Icon: any;
-    /** Ação da matriz exigida; sem ação, todo membro do espaço vê. */
+    /** Matrix action required; with no action, every workspace member sees it. */
     action?: TRequiredAction;
   };
 };

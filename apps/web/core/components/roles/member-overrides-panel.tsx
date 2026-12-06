@@ -9,9 +9,9 @@ import rolesService, { type TMemberOverrides, type TRoleAction, type TWorkflowRo
 type TEscolha = "role" | "grant" | "revoke";
 
 const ESCOLHAS: { value: TEscolha; label: string }[] = [
-  { value: "role", label: "Da função" },
-  { value: "grant", label: "Conceder" },
-  { value: "revoke", label: "Negar" },
+  { value: "role", label: "From role" },
+  { value: "grant", label: "Grant" },
+  { value: "revoke", label: "Deny" },
 ];
 
 type TFieldError = { path: string; message: string };
@@ -22,7 +22,7 @@ const readEscolha = (pessoa: TMemberOverrides | undefined, key: string): TEscolh
   return "role";
 };
 
-/** O erro da API aponta `granted[i]` / `revoked[i]`; a tela marca a linha da ação. */
+/** The API error points to `granted[i]` / `revoked[i]`; the screen marks the action row. */
 const mapErrorsToActions = (errors: TFieldError[], granted: string[], revoked: string[]): Record<string, string> => {
   const listas: Record<string, string[]> = { granted, revoked };
   return Object.fromEntries(
@@ -35,9 +35,9 @@ const mapErrorsToActions = (errors: TFieldError[], granted: string[], revoked: s
 };
 
 /**
- * Exceções por pessoa sobre a função: conceder uma ação que a função não dá
- * (ex.: alterar prioridade, atender no chat) ou negar uma que ela dá. Vale no
- * espaço e em todos os sistemas dele. Quem barra é a API; aqui só se edita.
+ * Per-person exceptions over the role: grant an action the role does not give
+ * (e.g. change priority, answer in chat) or deny one that it gives. Applies to the
+ * workspace and all of its systems. The API is what blocks; here we only edit.
  */
 export function MemberOverridesPanel(props: { slug: string; catalog: TRoleAction[]; roles: TWorkflowRole[] }) {
   const { slug, catalog, roles } = props;
@@ -75,16 +75,16 @@ export function MemberOverridesPanel(props: { slug: string; catalog: TRoleAction
       await mutate();
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Salvo",
-        message: `Permissões de ${pessoa.display_name} atualizadas.`,
+        title: "Saved",
+        message: `Permissions for ${pessoa.display_name} updated.`,
       });
     } catch (e: unknown) {
       const data = (e as { response?: { data?: { detail?: string; errors?: TFieldError[] } } })?.response?.data;
       setErros(mapErrorsToActions(data?.errors ?? [], granted, revoked));
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro",
-        message: data?.detail ?? "Não foi possível salvar as permissões.",
+        title: "Error",
+        message: data?.detail ?? "Could not save the permissions.",
       });
     } finally {
       setSaving(false);
@@ -95,14 +95,14 @@ export function MemberOverridesPanel(props: { slug: string; catalog: TRoleAction
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="text-13 font-semibold text-primary">Exceções por pessoa</h4>
-          <p className="text-11 text-tertiary">Conceda ou negue uma permissão a alguém sem mudar a função.</p>
+          <h4 className="text-13 font-semibold text-primary">Per-person exceptions</h4>
+          <p className="text-11 text-tertiary">Grant or deny a permission to someone without changing the role.</p>
         </div>
         <div className="flex items-center gap-2">
           <CustomSelect
             value={memberId ?? ""}
             onChange={(v: string) => setMemberId(v)}
-            label={<span className="truncate">{pessoa ? pessoa.display_name || pessoa.email : "Escolher pessoa"}</span>}
+            label={<span className="truncate">{pessoa ? pessoa.display_name || pessoa.email : "Choose person"}</span>}
             buttonClassName="h-7 w-64 rounded-md border border-subtle bg-surface-2 px-2 text-12 text-primary"
             maxHeight="lg"
             input
@@ -114,7 +114,7 @@ export function MemberOverridesPanel(props: { slug: string; catalog: TRoleAction
             ))}
           </CustomSelect>
           <Button variant="primary" size="sm" loading={saving} disabled={!pessoa} onClick={save}>
-            Salvar exceções
+            Save exceptions
           </Button>
         </div>
       </div>
@@ -131,7 +131,7 @@ export function MemberOverridesPanel(props: { slug: string; catalog: TRoleAction
                   <span className="text-12 text-primary">
                     {acao.label}
                     <span className="ml-2 text-11 text-tertiary">
-                      {permissoesDaFuncao.has(acao.key) ? "a função dá" : "a função não dá"}
+                      {permissoesDaFuncao.has(acao.key) ? "the role grants it" : "the role does not grant it"}
                     </span>
                   </span>
                   <div className="flex overflow-hidden rounded-md border border-subtle">

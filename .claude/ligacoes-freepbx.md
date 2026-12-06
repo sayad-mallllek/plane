@@ -1,80 +1,80 @@
-# Registro de ligações do FreePBX
+# FreePBX call logging
 
-Data: 2026-09-22 · Worker W06. Substitui o módulo "tickets" da intranet legada: os
-tickets morrem e viram parte do atendimento. O FreePBX chama uma API do chat que
-registra a ligação; o atendente só marca quem era (se o telefone não identificou),
-qual sistema queria suporte e um texto descritivo. A partir da ligação pode abrir
-um chamado.
+Date: 2026-09-22 · Worker W06. Replaces the legacy intranet's "tickets" module: the
+tickets die and become part of the service. FreePBX calls a chat API that
+records the call; the agent only marks who it was (if the phone did not identify them),
+which system they wanted support for and a descriptive text. From the call, they can open
+a ticket.
 
-## 1. Modelo
+## 1. Model
 
 ```
-chat_sessions (channel = "phone")        ← caixa, protocolo, histórico, relatórios
-   └─ chat_ligacoes (1:1, session_id)    ← dados do PBX + conclusão + chamado vinculado
-chat_telefonia_config (por espaço)       ← hash SHA-256 do token + 4 últimos caracteres
-chat_ramais (espaço, ramal → user_id)    ← de quem é a ligação atendida no ramal
+chat_sessions (channel = "phone")        ← inbox, protocol, history, reports
+   └─ chat_ligacoes (1:1, session_id)    ← PBX data + conclusion + linked ticket
+chat_telefonia_config (per workspace)    ← SHA-256 hash of the token + last 4 characters
+chat_ramais (workspace, extension → user_id)    ← whose call is answered on the extension
 ```
 
-- `chat_ligacoes.call_id` é único por espaço (`workspace_id` = slug): é o que torna a
-  entrada idempotente.
-- Sistema atendido fica em `chat_sessions.project_id/identifier/name` (o mesmo campo
-  da conversa). Quem ligou fica em `chat_sessions.entity_contact_id` (Responsáveis,
-  `entity_contacts`) e `client_name`/`client_phone`.
-- O chamado vinculado fica em `chat_ligacoes.ticket_kind` (`intake`/`issue`),
-  `ticket_id`, `ticket_project_id`, `ticket_label` (`SIST-42`). Sem FK: `issues` é do
+- `chat_ligacoes.call_id` is unique per workspace (`workspace_id` = slug): this is what makes
+  the intake idempotent.
+- The system served is kept in `chat_sessions.project_id/identifier/name` (the same field
+  as the conversation). Who called is kept in `chat_sessions.entity_contact_id` (Contact persons,
+  `entity_contacts`) and `client_name`/`client_phone`.
+- The linked ticket is kept in `chat_ligacoes.ticket_kind` (`intake`/`issue`),
+  `ticket_id`, `ticket_project_id`, `ticket_label` (`SIST-42`). No FK: `issues` belongs to
   api-ts.
-- Migração: `apps/chat-backend/prisma/sql/0012_ligacoes.sql` (também cria o índice
+- Migration: `apps/chat-backend/prisma/sql/0012_ligacoes.sql` (also creates the index
   `chat_sessions(workspace_id, channel)`).
 
-### Situação em que a ligação entra (`src/ligacoes/situacao-inicial.ts`)
+### State in which the call enters (`src/ligacoes/situacao-inicial.ts`)
 
-| Status do PBX | Ramal conhecido                     | Situação                                                     |
+| PBX status    | Known extension                     | State                                                        |
 | ------------- | ----------------------------------- | ------------------------------------------------------------ |
-| `answered`    | sim (e a pessoa tem `chat.atender`) | `active`, com o atendente do ramal                           |
-| `answered`    | não                                 | `queued`, sem atendente (espera "Assumir")                   |
-| `missed`      | qualquer                            | `closed` (fim = `ended_at` ou agora); guarda o dono do ramal |
+| `answered`    | yes (and the person has `chat.atender`) | `active`, with the extension's agent                     |
+| `answered`    | no                                  | `queued`, no agent (waits for "Take over")                   |
+| `missed`      | any                                 | `closed` (end = `ended_at` or now); keeps the extension's owner |
 
-Ligação **não** entra em: SLA de primeira resposta (`reports.ts slaReport` e o alerta
-de `timers.ts checkSla`), timer de inatividade (`checkIdle`) e fila automática
-(`routeQueuedSession` / `drainQueuesForWorkspace`). Tudo pelo `WITHOUT_PHONE` /
-`isPhoneSession` de `src/canais.ts`. Ao assumir, o aviso "fulano entrou no
-atendimento" para o cliente não é enviado (não há cliente do outro lado); o evento
-interno continua.
+A call does **not** enter: first-response SLA (`reports.ts slaReport` and the alert
+in `timers.ts checkSla`), inactivity timer (`checkIdle`) and automatic queue
+(`routeQueuedSession` / `drainQueuesForWorkspace`). All through `WITHOUT_PHONE` /
+`isPhoneSession` in `src/canais.ts`. On taking over, the "so-and-so joined the
+service" notice to the client is not sent (there is no client on the other side); the
+internal event still happens.
 
-## 2. Contrato da API (chat-backend)
+## 2. API contract (chat-backend)
 
-Base: a mesma do chat (`/chat-api` atrás do nginx; `http://localhost:8002` em dev).
-Erros de validação: `400 { detail, errors: [{ path, message }] }`, com `path` no nome
-do campo do formulário (`descricao`, `ramais[1].extension`).
+Base: the same as the chat (`/chat-api` behind nginx; `http://localhost:8002` in dev).
+Validation errors: `400 { detail, errors: [{ path, message }] }`, with `path` as the
+form field name (`descricao`, `ramais[1].extension`).
 
-### 2.1 Entrada do PBX
+### 2.1 PBX intake
 
 `POST /workspaces/:slug/telefonia/ligacoes/`
 
-Autenticação: `Authorization: Bearer <token>` **ou** `X-Api-Token: <token>`. Token
-ausente, errado ou revogado: `401 { detail: "Token de serviço inválido." }`.
+Authentication: `Authorization: Bearer <token>` **or** `X-Api-Token: <token>`. Missing,
+wrong or revoked token: `401 { detail: "Invalid service token." }`.
 
-| Campo           | Tipo                                                                                 | Obrigatório | Observação                                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------- |
-| `call_id`       | string (até 128)                                                                     | sim         | `UNIQUEID`/`linkedid` do Asterisk. Mesmo valor = mesma ligação.                                                 |
-| `caller`        | string                                                                               | não         | Número de origem, em qualquer formato. Casado com `entity_contacts.phone_digits` (com e sem DDI e nono dígito). |
-| `extension`     | string/número                                                                        | não         | Ramal que atendeu (ou tocou).                                                                                   |
-| `started_at`    | ISO 8601, `AAAA-MM-DD HH:MM:SS` ou epoch em segundos                                 | não         | Prefira epoch (`${CDR(start,u)}`): o formato sem fuso é lido no fuso do servidor do chat.                       |
-| `ended_at`      | idem                                                                                 | não         |                                                                                                                 |
-| `duration_sec`  | inteiro ≥ 0                                                                          | não         | `billsec`.                                                                                                      |
-| `recording_url` | URL http(s)                                                                          | não         | Link para ouvir a gravação (o chat não copia o arquivo).                                                        |
-| `status`        | `answered`/`missed` ou disposição do CDR (`ANSWERED`, `NO ANSWER`, `BUSY`, `FAILED`) | não         | Padrão `answered`.                                                                                              |
+| Field           | Type                                                                                 | Required | Note                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------- |
+| `call_id`       | string (up to 128)                                                                   | yes      | Asterisk `UNIQUEID`/`linkedid`. Same value = same call.                                                         |
+| `caller`        | string                                                                               | no       | Origin number, in any format. Matched with `entity_contacts.phone_digits` (with and without country code and ninth digit). |
+| `extension`     | string/number                                                                        | no       | Extension that answered (or rang).                                                                              |
+| `started_at`    | ISO 8601, `YYYY-MM-DD HH:MM:SS` or epoch in seconds                                  | no       | Prefer epoch (`${CDR(start,u)}`): the format without a time zone is read in the chat server's time zone.        |
+| `ended_at`      | same                                                                                 | no       |                                                                                                                 |
+| `duration_sec`  | integer ≥ 0                                                                          | no       | `billsec`.                                                                                                      |
+| `recording_url` | http(s) URL                                                                          | no       | Link to listen to the recording (the chat does not copy the file).                                              |
+| `status`        | `answered`/`missed` or CDR disposition (`ANSWERED`, `NO ANSWER`, `BUSY`, `FAILED`)   | no       | Default `answered`.                                                                                             |
 
-Respostas:
+Responses:
 
-- `201` primeiro envio do `call_id`: cria a sessão + ligação, grava o evento "Ligação
-  recebida de X no ramal Y." e, se houver atendente, manda `session.assigned` a ele
-  pelo WS.
-- `200` reenvio do mesmo `call_id`: atualiza **só** `ended_at`, `duration_sec` e
-  `recording_url` (os que vierem). Dois envios simultâneos caem no índice único e o
-  segundo vira atualização.
+- `201` first send of the `call_id`: creates the session + call, records the event "Call
+  received from X on extension Y." and, if there is an agent, sends `session.assigned` to them
+  over WS.
+- `200` resend of the same `call_id`: updates **only** `ended_at`, `duration_sec` and
+  `recording_url` (the ones that come in). Two simultaneous sends hit the unique index and the
+  second becomes an update.
 
-Corpo das duas: `{ session: <sessão serializada>, ligacao: <ligação> }`.
+Body of both: `{ session: <serialized session>, ligacao: <call> }`.
 
 ```jsonc
 // ligacao
@@ -100,51 +100,51 @@ Corpo das duas: `{ session: <sessão serializada>, ligacao: <ligação> }`.
 }
 ```
 
-### 2.2 Atendente (`chat.atender`)
+### 2.2 Agent (`chat.atender`)
 
-Visibilidade igual à da lista de atendimentos: quem tem `chat.ver_todas` vê todas;
-os demais, as suas e as sem atendente. Ligação de outra pessoa responde 404.
+Visibility is the same as the conversation list: whoever has `chat.ver_todas` sees all;
+the others, their own and those without an agent. Another person's call answers 404.
 
-| Rota                                                              | Corpo                                     | Resposta                                                                           |
+| Route                                                             | Body                                      | Response                                                                           |
 | ----------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------- |
-| `GET /workspaces/:slug/ligacoes/:sessionId/`                      |                                           | `{ session, ligacao, responsavel }` (`responsavel` traz `entity_id`/`entity_name`) |
-| `POST .../assumir/`                                               |                                           | detalhe; `409` se já é de outra pessoa ou está encerrada                           |
-| `POST .../concluir/`                                              | `{ project_id, descricao, contact? }`     | detalhe; `409` se já concluída                                                     |
-| `POST .../chamado/`                                               | `{ kind: "intake" \| "issue", issue_id }` | detalhe; `404` se o chamado não é do espaço                                        |
-| `GET /workspaces/:slug/sessions/:sessionId/historico-do-cliente/` |                                           | `{ results: [sessão + attendant_name + ligacao] }`, até 50, mais novas primeiro    |
+| `GET /workspaces/:slug/ligacoes/:sessionId/`                      |                                           | `{ session, ligacao, responsavel }` (`responsavel` carries `entity_id`/`entity_name`) |
+| `POST .../assumir/`                                               |                                           | detail; `409` if it already belongs to someone else or is closed                   |
+| `POST .../concluir/`                                              | `{ project_id, descricao, contact? }`     | detail; `409` if already concluded                                                 |
+| `POST .../chamado/`                                               | `{ kind: "intake" \| "issue", issue_id }` | detail; `404` if the ticket is not in the workspace                                |
+| `GET /workspaces/:slug/sessions/:sessionId/historico-do-cliente/` |                                           | `{ results: [session + attendant_name + ligacao] }`, up to 50, newest first        |
 
-Concluir:
+Conclude:
 
-- `project_id` (sistema) e `descricao` são obrigatórios.
-- `contact` é obrigatório só quando o telefone não identificou ninguém
-  (`entity_contact_id` nulo). Forma igual à do `agent.close`: `{ contact_id }` para um
-  contato existente, ou `{ name, email?, phone?, entity_id?, type_id? }` para cadastrar
-  (passa por `registrarEncerramento` → `salvarResponsavel`).
-- Encerra a sessão (`closed_at` mantém o de ligação perdida), grava quem concluiu e
-  quando, e o evento "Ligação concluída por Fulano.". Ligação sem atendente passa a ser
-  de quem concluiu.
+- `project_id` (system) and `descricao` are required.
+- `contact` is required only when the phone did not identify anyone
+  (`entity_contact_id` null). Same shape as `agent.close`: `{ contact_id }` for an
+  existing contact, or `{ name, email?, phone?, entity_id?, type_id? }` to register
+  (goes through `registrarEncerramento` → `salvarResponsavel`).
+- It closes the session (`closed_at` keeps that of a missed call), records who concluded and
+  when, and the event "Call concluded by So-and-so.". A call without an agent becomes
+  the concluder's.
 
-Chamado: o front cria a solicitação pela rota que já existe no api-ts
-(`POST /api/workspaces/:slug/projects/:project_id/inbox-issues/`, com `name`,
-`description_html` e `entity_id` já preenchidos) e depois chama `.../chamado/` com o id
-devolvido. O chat confere que a issue existe no espaço e grava o número
-`IDENTIFICADOR-sequencial`.
+Ticket: the front end creates the request through the route that already exists in api-ts
+(`POST /api/workspaces/:slug/projects/:project_id/inbox-issues/`, with `name`,
+`description_html` and `entity_id` already filled in) and then calls `.../chamado/` with the id
+returned. The chat checks that the issue exists in the workspace and stores the number
+`IDENTIFIER-sequential`.
 
-Lista: `GET /workspaces/:slug/sessions/?channel=phone` (ligações) ou
-`?channel=whatsapp,native` (conversas). Canal desconhecido é ignorado.
+List: `GET /workspaces/:slug/sessions/?channel=phone` (calls) or
+`?channel=whatsapp,native` (conversations). An unknown channel is ignored.
 
-### 2.3 Configuração (`chat.configurar`)
+### 2.3 Configuration (`chat.configurar`)
 
-| Rota                                               | Corpo                                  | Resposta                                                                                                  |
+| Route                                              | Body                                   | Response                                                                                                  |
 | -------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `GET /workspaces/:slug/config/telefonia/`          |                                        | `{ has_token, token_last4, updated_at, ramais: [{ id, extension, user_id, name }] }`                      |
-| `POST /workspaces/:slug/config/telefonia/token/`   |                                        | `201 { token, token_last4 }`. O token só aparece aqui; o anterior deixa de valer.                         |
+| `POST /workspaces/:slug/config/telefonia/token/`   |                                        | `201 { token, token_last4 }`. The token only appears here; the previous one stops working.                |
 | `DELETE /workspaces/:slug/config/telefonia/token/` |                                        | `{ has_token: false }`                                                                                    |
-| `PUT /workspaces/:slug/config/telefonia/ramais/`   | `{ ramais: [{ extension, user_id }] }` | configuração; a lista é SUBSTITUÍDA. Ramal vazio/repetido e pessoa sem `chat.atender` voltam em `errors`. |
+| `PUT /workspaces/:slug/config/telefonia/ramais/`   | `{ ramais: [{ extension, user_id }] }` | configuration; the list is REPLACED. An empty/duplicate extension and a person without `chat.atender` come back in `errors`. |
 
-### 2.4 Relatório (`chat.relatorios`)
+### 2.4 Report (`chat.relatorios`)
 
-`GET /workspaces/:slug/reports/ligacoes/?days=30` (1 a 365):
+`GET /workspaces/:slug/reports/ligacoes/?days=30` (1 to 365):
 
 ```jsonc
 {
@@ -154,31 +154,31 @@ Lista: `GET /workspaces/:slug/sessions/?channel=phone` (ligações) ou
   "missed": 2,
   "concluded": 9,
   "by_attendant": [{ "id": "uuid", "name": "Ana", "count": 7, "missed": 1 }],
-  "by_entity": [{ "id": "uuid", "name": "Prefeitura X", "count": 5 }],
+  "by_entity": [{ "id": "uuid", "name": "City Hall X", "count": 5 }],
   "by_system": [{ "id": "uuid", "name": "SIART", "count": 6 }],
 }
 ```
 
-Linhas sem atendente/entidade/sistema vêm com `id: null` e nome "Sem …".
+Rows without agent/entity/system come with `id: null` and the name "No …".
 
-## 3. Exemplo de configuração no FreePBX
+## 3. FreePBX configuration example
 
-1. No Avião: Atendimento → Configurações → **Telefonia**. Gere o token, copie o
-   endereço e cadastre os ramais (ramal → atendente).
-2. No FreePBX, em `/etc/asterisk/extensions_custom.conf`, um _hangup handler_ nas
-   rotas de entrada manda a ligação ao encerrar (dá `Apply Config` depois):
+1. In Avião: Service → Settings → **Telephony**. Generate the token, copy the
+   address and register the extensions (extension → agent).
+2. In FreePBX, in `/etc/asterisk/extensions_custom.conf`, a _hangup handler_ on the inbound
+   routes sends the call when it ends (then `Apply Config`):
 
 ```ini
-; Toda ligação que entra pelas rotas de entrada ganha o handler de encerramento.
+; Every call that comes in through the inbound routes gets the hangup handler.
 [from-pstn-custom]
 exten => _X.,1,Set(CHANNEL(hangup_handler_push)=aviao-ligacao,s,1)
 
 [aviao-ligacao]
 exten => s,1,NoOp(Aviao: registrando ${UNIQUEID})
- ; Ramal que atendeu: "PJSIP/201-0000001a" -> "201".
+ ; Extension that answered: "PJSIP/201-0000001a" -> "201".
  same => n,Set(RAMAL=${CUT(CUT(CDR(dstchannel),/,2),-,1)})
  same => n,Set(STATUS=${IF($["${CDR(disposition)}" = "ANSWERED"]?answered:missed)})
- ; Ajuste para onde as gravações ficam publicadas (UCP, nginx, etc.). Vazio = sem gravação.
+ ; Adjust to where the recordings are published (UCP, nginx, etc.). Empty = no recording.
  same => n,Set(GRAVACAO=${IF($["${MIXMONITOR_FILENAME}" = ""]?:https://pbx.exemplo.gov.br/gravacoes/${CUT(MIXMONITOR_FILENAME,/,-1)})})
  same => n,System(curl -s -m 5 -X POST \
      -H "X-Api-Token: pbx_COLE_O_TOKEN_AQUI" -H "Content-Type: application/json" \
@@ -187,12 +187,12 @@ exten => s,1,NoOp(Aviao: registrando ${UNIQUEID})
  same => n,Return()
 ```
 
-- `System(... &)` roda em segundo plano: o PBX não espera o Avião responder.
-- Para avisar o atendente **enquanto** a ligação ainda está em curso, mande também um
-  POST no atendimento (por exemplo, numa macro de `Dial` com a opção `U()`), só com
-  `call_id`, `caller`, `extension` e `started_at`. O POST do encerramento, com o mesmo
-  `call_id`, completa fim, duração e gravação (responde 200).
-- Teste manual:
+- `System(... &)` runs in the background: the PBX does not wait for Avião to answer.
+- To notify the agent **while** the call is still in progress, also send a
+  POST at pickup (for example, in a `Dial` macro with the `U()` option), with only
+  `call_id`, `caller`, `extension` and `started_at`. The hangup POST, with the same
+  `call_id`, fills in end, duration and recording (answers 200).
+- Manual test:
 
 ```bash
 curl -i -X POST https://aviao.exemplo.gov.br/chat-api/workspaces/quality/telefonia/ligacoes/ \
@@ -202,46 +202,46 @@ curl -i -X POST https://aviao.exemplo.gov.br/chat-api/workspaces/quality/telefon
 
 ## 4. Frontend (`apps/web`)
 
-Arquivos novos em `core/components/chat/ligacoes/`:
+New files in `core/components/chat/ligacoes/`:
 
-- `painel-da-ligacao.tsx`: dados do PBX (gravação com player), quem ligou, "Assumir
-  ligação", formulário de conclusão (sistema, contato quando não identificado,
-  descrição, erros voltando para o campo) e "Abrir chamado" (cria a solicitação no
-  api-ts com `entity_id` e vincula).
-- `historico-do-cliente.tsx`: conversas e ligações da mesma pessoa, no painel lateral
-  de qualquer atendimento.
-- `config-de-telefonia.tsx`: aba **Telefonia** da configuração do chat (só com
-  `chat.configurar`): endereço, token (mostrado uma vez) e ramais.
-- `relatorio-de-ligacoes.tsx`: no dashboard do atendimento.
-- `filtro-de-canal.tsx`: filtro Todos / Conversas / Ligações e a marca "Ligação" na
-  lista.
-- `ligacao-helpers.ts` (+ teste), `use-ligacoes.ts` (SWR), `services/ligacoes.service.ts`.
+- `painel-da-ligacao.tsx`: PBX data (recording with player), who called, "Take over
+  call", conclusion form (system, contact when not identified,
+  description, errors going back to the field) and "Open ticket" (creates the request in
+  api-ts with `entity_id` and links it).
+- `historico-do-cliente.tsx`: conversations and calls of the same person, in the side panel
+  of any service.
+- `config-de-telefonia.tsx`: **Telephony** tab of the chat settings (only with
+  `chat.configurar`): address, token (shown once) and extensions.
+- `relatorio-de-ligacoes.tsx`: in the service dashboard.
+- `filtro-de-canal.tsx`: All / Conversations / Calls filter and the "Call" mark in the
+  list.
+- `ligacao-helpers.ts` (+ test), `use-ligacoes.ts` (SWR), `services/ligacoes.service.ts`.
 
-`attendant-app.tsx` mudou o mínimo: filtro por tipo, marca na lista, painel quando o
-canal é `phone`, histórico no painel lateral; para ligação, somem o compositor de
-mensagem e os botões "Assumir"/"Encerrar" do chat (as ações ficam no painel).
-`chat.service.ts` ganhou `chatRequest` (reaproveitado pelo serviço de ligações) e o
-parâmetro `canal` em `listSessions`.
+`attendant-app.tsx` changed minimally: filter by type, mark in the list, panel when the
+channel is `phone`, history in the side panel; for a call, the message composer and the chat's
+"Take over"/"Close" buttons disappear (the actions are in the panel).
+`chat.service.ts` gained `chatRequest` (reused by the calls service) and the
+`canal` parameter in `listSessions`.
 
-## 5. Decisões e pendências
+## 5. Decisions and pending items
 
-- **Sem ação nova na matriz.** Receber/assumir/concluir = `chat.atender`; configurar =
-  `chat.configurar`; relatório = `chat.relatorios` (eram `chat.administrar`/`chat.gerenciar`
-  até a W38, ver `.claude/permissoes-v2.md` §9). O PBX não é pessoa: entra pelo token
-  de serviço do espaço.
-- **Ligação sem ramal conhecido fica `queued`**: pela regra da lista, só quem tem
-  `chat.ver_fila` vê fila. O atendente comum só a vê se abrir pelo histórico. Se a
-  operação quiser que qualquer atendente veja ligações sem dono, é mudar a regra da
-  lista para o canal `phone`.
-- **Ligação perdida guarda o dono do ramal** (aparece nos encerrados dele, para retornar).
-- O histórico do cliente mostra só o resumo (canal, sistema, atendente, descrição), não
-  o conteúdo das conversas, para qualquer atendente.
-- Pendência: `modal-de-encerramento.tsx` tem a mesma busca de contato que
-  `ligacoes/seletor-de-contato.tsx`. Não foi trocada para não colidir com o W04, que
-  mexe no encerramento; trocar quando os dois estiverem no `preview`.
-- Pendência: `resolveProject` de `src/index.ts` e `findProjetoDoEspaco` do DAO fazem a
-  mesma consulta; unificar quando o `index.ts` estiver livre de trabalho paralelo.
-- Pendência: `src/responsaveis.ts` ainda usa verbos em português (`buscar*`, `salvar*`,
-  `atualizar*`); renomear junto com o bot quando não houver outro worker no chat.
-- Pendência: WS `agent.close` numa sessão `phone` ainda passaria pelo encerramento de
-  conversa (mensagem + pesquisa). A tela não oferece esse botão para ligação.
+- **No new action in the matrix.** Receive/take over/conclude = `chat.atender`; configure =
+  `chat.configurar`; report = `chat.relatorios` (they were `chat.administrar`/`chat.gerenciar`
+  until W38, see `.claude/permissoes-v2.md` §9). The PBX is not a person: it comes in through the
+  workspace's service token.
+- **A call with an unknown extension stays `queued`**: by the list rule, only whoever has
+  `chat.ver_fila` sees the queue. An ordinary agent only sees it if they open it from the history. If
+  operations want any agent to see calls with no owner, change the list rule
+  for the `phone` channel.
+- **A missed call keeps the extension's owner** (it shows in their closed ones, to call back).
+- The client history shows only the summary (channel, system, agent, description), not
+  the conversation contents, for any agent.
+- Pending: `modal-de-encerramento.tsx` has the same contact search as
+  `ligacoes/seletor-de-contato.tsx`. It was not swapped so as not to collide with W04, which
+  touches closing; swap it when both are in `preview`.
+- Pending: `resolveProject` in `src/index.ts` and `findProjetoDoEspaco` in the DAO run the
+  same query; unify when `index.ts` is free of parallel work.
+- Pending: `src/responsaveis.ts` still uses Portuguese verbs (`buscar*`, `salvar*`,
+  `atualizar*`); rename together with the bot when there is no other worker on the chat.
+- Pending: WS `agent.close` on a `phone` session would still go through conversation
+  closing (message + survey). The screen does not offer that button for a call.

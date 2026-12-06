@@ -4,11 +4,11 @@
  * See the LICENSE file for details.
  */
 
-// O tema (`@plane/tailwind-config/variables.css`) desliga a paleta padrão do
-// Tailwind com `--color-*: initial`. Classe de cor sem token (`bg-indigo-600`,
-// `bg-primary`, `text-green-600`) não gera CSS e some em silêncio: a bolha do
-// atendente e o botão de enviar ficavam transparentes. Puro: usado pelos testes
-// para varrer o código do chat.
+// The theme (`@plane/tailwind-config/variables.css`) turns off the default
+// Tailwind palette with `--color-*: initial`. A color class without a token (`bg-indigo-600`,
+// `bg-primary`, `text-green-600`) generates no CSS and vanishes silently: the
+// agent bubble and the send button were transparent. Pure: used by the tests
+// to sweep the chat code.
 
 const PREFIXOS_DA_UTILIDADE: Record<string, string[]> = {
   bg: ["--background-color-", "--color-"],
@@ -22,7 +22,7 @@ const PREFIXOS_DA_UTILIDADE: Record<string, string[]> = {
 
 const PALAVRA_RESERVADA = "transparent|current|inherit|none";
 
-// Utilidades com o mesmo prefixo que NÃO são cor (tamanho, alinhamento, largura...).
+// Utilities with the same prefix that are NOT color (size, alignment, width...).
 const WITHOUT_COR: Record<string, RegExp> = {
   bg: new RegExp(
     `^(${PALAVRA_RESERVADA}|clip-.*|origin-.*|blend-.*|fixed|local|scroll|cover|contain|auto|center|top|bottom|left|right|left-.*|right-.*|no-repeat|repeat.*|gradient-.*|linear-.*|radial-.*|conic-.*)$`
@@ -40,7 +40,7 @@ const WITHOUT_COR: Record<string, RegExp> = {
 const CLASSE =
   /(?<![\w-])(?:[\w-]+:)*(bg|text|border|divide|ring|outline|fill)-([a-z0-9][a-z0-9-]*)(?:\/[0-9]+)?(?![\w([-])/g;
 
-// `border-t-subtle`: o lado vem antes da cor.
+// `border-t-subtle`: the side comes before the color.
 const LADO_DA_BORDA = /^[trblxyse]-(?![0-9]+$)/;
 
 const COMENTARIO = /\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm;
@@ -55,7 +55,7 @@ const isLadoSemCor = (utilidade: string, nome: string) => utilidade === "border"
 const isCorDoTema = (tema: string, utilidade: string, nome: string) =>
   (PREFIXOS_DA_UTILIDADE[utilidade] ?? []).some((prefixo) => tema.includes(`${prefixo}${nome}:`));
 
-/** Classes de cor do código que o tema não gera (sem repetir, na ordem em que aparecem). */
+/** Color classes in the code that the theme does not generate (no repeats, in order of appearance). */
 export function findClassesForaDoTema(codigo: string, tema: string): string[] {
   const achadas = [...withoutComentario(codigo).matchAll(CLASSE)]
     .filter(([, utilidade = "", nome = ""]) => !isLadoSemCor(utilidade, nome))

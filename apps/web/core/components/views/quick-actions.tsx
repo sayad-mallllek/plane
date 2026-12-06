@@ -43,8 +43,8 @@ export const ViewQuickActions = observer(function ViewQuickActions(props: Props)
   const { canInProject } = useMyWorkspaceActions(workspaceSlug);
   // auth
   const isOwner = view?.owned_by === data?.id;
-  // Excluir e publicar visão de outro: o api-ts não tem ação própria para isso (só exige
-  // participar do sistema); a matriz libera para quem gerencia visões (`view.create`).
+  // Delete and publish someone else's view: api-ts has no action of its own for this (it only requires
+  // taking part in the system); the matrix allows it for whoever manages views (`view.create`).
   const isAdmin = canInProject("view.create", projectId);
 
   const { isPublishModalOpen, setPublishModalOpen, publishContextMenu } = useViewPublish(
@@ -58,7 +58,7 @@ export const ViewQuickActions = observer(function ViewQuickActions(props: Props)
       setToast({
         type: TOAST_TYPE.SUCCESS,
         title: "Link copiado!",
-        message: "Link da visualização copiado para a área de transferência.",
+        message: "View link copied to the clipboard.",
       });
     });
   const handleOpenInNewTab = () => window.open(`/${viewLink}`, "_blank");

@@ -106,13 +106,13 @@ type Props = {
    */
   issueSequenceId?: number;
   /**
-   * @description Optional context for the AI "Melhorar com IA" button.
+   * @description Optional context for the AI "Improve with AI" button.
    * Pass issue title, project name and recent comments for better results.
    */
   aiContext?: AiContext;
   /**
-   * @description Chamado a que esta descrição pertence. É o que liga o texto
-   * fantasma da IA de requisitos; sem ele o editor se comporta como antes.
+   * @description Ticket this description belongs to. It is what drives the requirements AI ghost
+   * text; without it the editor behaves as before.
    */
   chamado?: {
     titulo?: string;
@@ -323,7 +323,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
                 return asset_id;
               } catch (error) {
                 console.log("Error in uploading asset:", error);
-                throw new Error("Falha ao enviar o arquivo. Tente novamente mais tarde.");
+                throw new Error("Failed to upload the file. Please try again later.");
               }
             }}
             duplicateFile={async (assetId: string) => {
@@ -336,7 +336,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
                 });
                 return asset_id;
               } catch {
-                throw new Error("Falha ao duplicar o arquivo. Tente novamente mais tarde.");
+                throw new Error("Failed to duplicate the file. Please try again later.");
               }
             }}
           />

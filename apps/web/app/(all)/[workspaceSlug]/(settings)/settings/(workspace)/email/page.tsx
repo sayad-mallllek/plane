@@ -44,16 +44,16 @@ type TEmailForm = {
 };
 
 const SECURITY_OPTIONS: { value: TSmtpSecurity; label: string }[] = [
-  { value: "starttls", label: "STARTTLS (porta 587)" },
-  { value: "ssl", label: "SSL/TLS (porta 465)" },
-  { value: "none", label: "Sem criptografia" },
+  { value: "starttls", label: "STARTTLS (port 587)" },
+  { value: "ssl", label: "SSL/TLS (port 465)" },
+  { value: "none", label: "No encryption" },
 ];
 
-// Situação atual, em uma frase para o administrador.
+// Current status, in one sentence for the administrator.
 const ORIGIN_LABELS: Record<TEmailConfig["origin"], string> = {
-  instance: "O envio usa a configuração desta tela.",
-  env: "O envio usa a configuração do servidor. Salve aqui para substituí-la.",
-  none: "O envio de e-mail está desligado. Preencha os dados abaixo para ligar.",
+  instance: "Sending uses the configuration on this screen.",
+  env: "Sending uses the server configuration. Save here to replace it.",
+  none: "Email sending is off. Fill in the details below to turn it on.",
 };
 
 type TTextFieldConfig = {
@@ -64,12 +64,12 @@ type TTextFieldConfig = {
 };
 
 const TEXT_FIELDS: TTextFieldConfig[] = [
-  { name: "host", label: "Servidor SMTP", placeholder: "smtp.empresa.com.br" },
-  { name: "port", label: "Porta", type: "number", placeholder: "587" },
-  { name: "username", label: "Usuário", placeholder: "Usuário da conta de e-mail" },
-  { name: "password", label: "Senha", type: "password" },
-  { name: "from_address", label: "E-mail do remetente", type: "email", placeholder: "nao-responda@empresa.com.br" },
-  { name: "from_name", label: "Nome do remetente", placeholder: "Suporte" },
+  { name: "host", label: "SMTP server", placeholder: "smtp.company.com" },
+  { name: "port", label: "Port", type: "number", placeholder: "587" },
+  { name: "username", label: "Username", placeholder: "Email account username" },
+  { name: "password", label: "Password", type: "password" },
+  { name: "from_address", label: "Sender email", type: "email", placeholder: "no-reply@company.com" },
+  { name: "from_name", label: "Sender name", placeholder: "Support" },
 ];
 
 function buildFormValues(config?: TEmailConfig): TEmailForm {
@@ -115,18 +115,18 @@ function EmailSettingsPage() {
       await emailConfigService.save(slug, {
         ...form,
         port: Number(form.port),
-        // Senha em branco mantém a gravada.
+        // A blank password keeps the saved one.
         password: form.password || undefined,
       });
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Salvo", message: "Configuração de e-mail atualizada." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Saved", message: "Email configuration updated." });
       await refetch();
     } catch (error) {
       const message = applyApiFieldErrors(
         error,
         (path, text) => setError(path as keyof TEmailForm, { message: text }),
-        "Não foi possível salvar."
+        "Could not save."
       );
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message });
     }
   };
 
@@ -134,10 +134,10 @@ function EmailSettingsPage() {
     setIsTesting(true);
     try {
       const result = await emailConfigService.sendTest(slug);
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Enviado", message: result.detail });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Sent", message: result.detail });
     } catch (error) {
-      const message = (error as { detail?: string })?.detail ?? "Não foi possível enviar o e-mail de teste.";
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message });
+      const message = (error as { detail?: string })?.detail ?? "Could not send the test email.";
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message });
     } finally {
       setIsTesting(false);
     }
@@ -150,11 +150,11 @@ function EmailSettingsPage() {
       <PageHead title={currentWorkspace?.name ? `${currentWorkspace.name} - ${title}` : undefined} />
       <SettingsHeading
         title={title}
-        description="Servidor usado para enviar os e-mails do sistema, como o link de nova senha."
+        description="Server used to send the system emails, such as the new password link."
       />
 
       {isLoading ? (
-        <div className="text-sm py-6 text-secondary">Carregando…</div>
+        <div className="text-sm py-6 text-secondary">Loading…</div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="flex max-w-2xl flex-col gap-4 py-2">
           {config && (
@@ -181,7 +181,7 @@ function EmailSettingsPage() {
                     hasError={Boolean(errors[field.name])}
                     placeholder={
                       field.name === "password" && config?.has_password
-                        ? "Mantém a senha atual se ficar em branco"
+                        ? "Keeps the current password if left blank"
                         : field.placeholder
                     }
                     className="w-full"
@@ -193,7 +193,7 @@ function EmailSettingsPage() {
           ))}
 
           <div>
-            <span className="text-sm mb-1 block font-medium text-secondary">Segurança</span>
+            <span className="text-sm mb-1 block font-medium text-secondary">Security</span>
             <Controller
               control={control}
               name="security"
@@ -205,7 +205,7 @@ function EmailSettingsPage() {
 
           <div className="flex gap-2">
             <Button variant="primary" size="sm" type="submit" loading={isSubmitting}>
-              {isSubmitting ? "Salvando…" : "Salvar"}
+              {isSubmitting ? "Saving…" : "Save"}
             </Button>
             <Button
               variant="secondary"
@@ -215,7 +215,7 @@ function EmailSettingsPage() {
               loading={isTesting}
               disabled={!config?.is_configured}
             >
-              Enviar e-mail de teste
+              Send test email
             </Button>
           </div>
         </form>

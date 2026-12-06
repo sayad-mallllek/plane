@@ -5,8 +5,8 @@
  */
 
 /**
- * Hierarquia da página (wiki do espaço e páginas de sistema): a mãe, a posição
- * entre as irmãs e quantas filhas ativas ela tem.
+ * Page hierarchy (workspace wiki and system pages): the parent, the position
+ * among siblings and how many active children it has.
  */
 export type TPageExtended = {
   parent_id?: string | null;
@@ -14,7 +14,7 @@ export type TPageExtended = {
   sub_pages_count?: number;
 };
 
-/** Uma página achada pela busca da wiki (`GET /workspaces/:slug/wiki/search/`). */
+/** A page found by the wiki search (`GET /workspaces/:slug/wiki/search/`). */
 export type TWikiSearchResult = {
   id: string;
   name: string;

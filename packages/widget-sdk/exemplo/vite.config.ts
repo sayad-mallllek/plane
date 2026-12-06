@@ -2,8 +2,8 @@ import { defineConfig, type Plugin } from "vite";
 import { readDadosDeTeste } from "./dev/dados-de-teste";
 
 /**
- * Em `npm run dev`, responde as rotas do gateway (/api/v1/widget-sdk/...) com os
- * dados de `dev/dados-de-teste.ts`: dá para desenvolver sem a plataforma.
+ * In `npm run dev`, answers the gateway routes (/api/v1/widget-sdk/...) with the
+ * data from `dev/dados-de-teste.ts`: you can develop without the platform.
  */
 const gatewayDeTeste = (): Plugin => ({
   name: "gateway-de-teste",
@@ -13,7 +13,7 @@ const gatewayDeTeste = (): Plugin => ({
       const dados = readDadosDeTeste(rota);
       res.statusCode = dados === undefined ? 404 : 200;
       res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify(dados ?? { detail: `Sem dado de teste para ${rota}.` }));
+      res.end(JSON.stringify(dados ?? { detail: `No test data for ${rota}.` }));
     });
   },
 });
@@ -28,7 +28,7 @@ export default defineConfig({
       fileName: () => "widget.js",
     },
     rollupOptions: {
-      // A plataforma entrega React e o SDK já inicializado: o widget não os empacota.
+      // The platform provides React and the already-initialized SDK: the widget does not bundle them.
       external: ["react", "react-dom", "react/jsx-runtime", "@mateusseiboth/widgets-aviao"],
     },
   },

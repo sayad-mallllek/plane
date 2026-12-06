@@ -33,7 +33,7 @@ export const ExtendedAppSidebar = observer(function ExtendedAppSidebar() {
   const sortedNavigationItems = useMemo(() => {
     const slug = workspaceSlug.toString();
 
-    // A ação de cada item (sem ação, todo membro do espaço).
+    // The action for each item (with no action, every workspace member).
     const permitidos = ITENS_DO_MENU_MAIS.filter((item) => canDo(item.action, slug));
 
     return buildItensDoMenuMais(permitidos, currentWorkspaceNavigationPreferences);

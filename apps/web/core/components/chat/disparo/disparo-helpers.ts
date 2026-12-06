@@ -4,35 +4,35 @@
  * See the LICENSE file for details.
  */
 
-// Regras de tela do disparo em massa. Puro: sem React, sem rede.
+// Bulk messaging screen rules. Pure: no React, no network.
 
 import type { FiltrosDoEnvio, ResumoDoEnvio } from "@/services/disparo.service";
 
-/** Chave da matriz de ações que libera a tela e o botão no atendimento. */
+/** Key of the action matrix that unlocks the screen and the button in the service view. */
 export const ACAO_DO_DISPARO = "chat.disparo";
 
 export const ABAS_DO_DISPARO = [
   { key: "mensagens", label: "Mensagens" },
-  { key: "enviar", label: "Enviar" },
-  { key: "historico", label: "Histórico" },
-  { key: "fila", label: "Fila Z-API" },
-  { key: "configuracao", label: "Configuração" },
+  { key: "enviar", label: "Send" },
+  { key: "historico", label: "History" },
+  { key: "fila", label: "Z-API queue" },
+  { key: "configuracao", label: "Settings" },
 ] as const;
 
 export type AbaDoDisparo = (typeof ABAS_DO_DISPARO)[number]["key"];
 
 const ROTULO_DO_ITEM: Record<string, string> = {
-  pendente: "Na fila",
-  processando: "Enviando",
-  enviado: "Enviado",
-  falhou: "Falhou",
-  cancelado: "Cancelado",
+  pendente: "Queued",
+  processando: "Sending",
+  enviado: "Sent",
+  falhou: "Failed",
+  cancelado: "Canceled",
 };
 
 const ROTULO_DO_ENVIO: Record<string, string> = {
-  em_andamento: "Enviando",
-  concluida: "Concluído",
-  cancelada: "Cancelado",
+  em_andamento: "Sending",
+  concluida: "Completed",
+  cancelada: "Canceled",
 };
 
 export const statusDoItemLabel = (status: string): string => ROTULO_DO_ITEM[status] ?? status;
@@ -49,7 +49,7 @@ export type EstadoDosFiltros = {
   entityType: number | null;
   entityId: string;
   projectId: string;
-  /** Tipos de responsável que recebem (Prefeito, Contador…); vazio = todos. */
+  /** Responsible-person types that receive it (Mayor, Accountant…); empty = all. */
   contactTypeIds: string[];
 };
 
@@ -88,19 +88,19 @@ type FiltrosGravados = {
 };
 
 const describeTiposDeContato = (ids: string[] | null | undefined, nomes: Record<string, string> = {}) =>
-  ids?.length ? ids.map((id) => nomes[id] ?? "Tipo de contato").join(", ") : null;
+  ids?.length ? ids.map((id) => nomes[id] ?? "Contact type").join(", ") : null;
 
 export function describeFiltros(filtros: FiltrosGravados, nomes: NomesDosFiltros): string {
   const partes = [
-    filtros.entity_type != null ? (nomes.tipos[filtros.entity_type] ?? `Tipo ${filtros.entity_type}`) : null,
-    filtros.entity_id ? (nomes.entidades[filtros.entity_id] ?? "Entidade") : null,
-    filtros.project_id ? (nomes.sistemas[filtros.project_id] ?? "Sistema") : null,
+    filtros.entity_type != null ? (nomes.tipos[filtros.entity_type] ?? `Type ${filtros.entity_type}`) : null,
+    filtros.entity_id ? (nomes.entidades[filtros.entity_id] ?? "Entity") : null,
+    filtros.project_id ? (nomes.sistemas[filtros.project_id] ?? "System") : null,
     describeTiposDeContato(filtros.contact_type_ids, nomes.tiposDeContato),
   ].filter((p): p is string => !!p);
-  return partes.length ? partes.join(" · ") : "Todos os responsáveis";
+  return partes.length ? partes.join(" · ") : "All responsible people";
 }
 
-/** Percentual do que já foi tentado (enviado, falhou ou cancelado). */
+/** Share of what was already attempted (sent, failed or canceled). */
 export function getProgresso(resumo: ResumoDoEnvio): number {
   if (!resumo.total) return 100;
   return Math.round(((resumo.total - resumo.pendente - resumo.processando) / resumo.total) * 100);

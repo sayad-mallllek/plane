@@ -33,13 +33,13 @@ export interface IInboxIssueStore {
   duplicate_issue_detail: TInboxDuplicateIssueDetails | undefined;
   // actions
   updateInboxIssueStatus: (status: TInboxIssueStatus) => Promise<void>; // accept, decline
-  /** Recusa com o motivo (HTML do editor), que vai para quem abriu. Repassa a recusa do servidor para a tela mostrar no campo. */
+  /** Declines with the reason (editor HTML), which goes to whoever opened it. Passes the server's refusal on so the screen can show it in the field. */
   declineInboxIssue: (motivoHtml: string) => Promise<void>;
-  /** O atendimento diz que o cliente não foi atendido: volta para a triagem. */
+  /** Service says the customer was not served: goes back to triage. */
   markNaoAtendido: (motivoHtml: string) => Promise<void>;
-  /** O cliente não aceitou a recusa: a solicitação recusada volta para a triagem. */
+  /** The customer did not accept the refusal: the declined request goes back to triage. */
   reopenInboxIssue: (motivoHtml: string) => Promise<void>;
-  /** No atendimento: encaminha para a triagem ou encerra com a resposta. */
+  /** In service: forwards to triage or closes with the reply. */
   sendParaATriagem: () => Promise<void>;
   closeNoAtendimento: (respostaHtml: string) => Promise<void>;
   updateInboxIssueDuplicateTo: (issueId: string) => Promise<void>; // connecting the inbox issue to the project existing issue
@@ -185,7 +185,7 @@ export class InboxIssueStore implements IInboxIssueStore {
     await this.refetchDepoisDaDecisao();
   };
 
-  /** Depois da decisão o servidor é quem sabe o status e a etapa: relê a solicitação. */
+  /** After the decision the server is the one that knows the status and stage: rereads the request. */
   private refetchDepoisDaDecisao = async () => {
     if (!this.issue.id) return;
     await this.store.projectInbox.fetchInboxIssueById(this.workspaceSlug, this.projectId, this.issue.id);

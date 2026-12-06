@@ -10,17 +10,17 @@ import { useMuralLeitores } from "@/hooks/use-mural";
 
 type Props = { workspaceSlug: string; recadoId: string };
 
-/** Confirmação de leitura: quem leu (com data) e quem ainda não leu. Só para quem publica. */
+/** Read receipt: who has read (with date) and who has not. Only for those who publish. */
 export function MuralLeitores({ workspaceSlug, recadoId }: Props) {
   const { data, isLoading, error } = useMuralLeitores(workspaceSlug, recadoId, true);
 
   if (isLoading) return <div className="h-20 animate-pulse rounded border border-subtle bg-surface-2" />;
-  if (error || !data) return <p className="text-danger-text text-12">Não foi possível carregar as leituras.</p>;
+  if (error || !data) return <p className="text-danger-text text-12">Could not load the read receipts.</p>;
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <div>
-        <p className="mb-1 text-12 font-semibold text-primary">Leram ({data.read.length})</p>
+        <p className="mb-1 text-12 font-semibold text-primary">Read ({data.read.length})</p>
         <ul className="max-h-48 space-y-1 overflow-y-auto">
           {data.read.map((p) => (
             <li key={p.id} className="flex justify-between gap-2 text-12">
@@ -33,7 +33,7 @@ export function MuralLeitores({ workspaceSlug, recadoId }: Props) {
         </ul>
       </div>
       <div>
-        <p className="mb-1 text-12 font-semibold text-primary">Não leram ({data.unread.length})</p>
+        <p className="mb-1 text-12 font-semibold text-primary">Not read ({data.unread.length})</p>
         <ul className="max-h-48 space-y-1 overflow-y-auto">
           {data.unread.map((p) => (
             <li key={p.id} className="truncate text-12 text-secondary">

@@ -1,7 +1,7 @@
 /**
- * Extensões de "Chamados por sistema" e "Chamados por tipo": a situação do
- * chamado no painel do SAC (pendente, em andamento, a homologar, concluído) e o
- * cruzamento sistema × tipo. Os dois relatórios leem a mesma contagem.
+ * Extensions of "Tickets by system" and "Tickets by type": the ticket status
+ * on the service-desk panel (pending, in progress, awaiting approval, done) and the
+ * system × type cross-tab. Both reports read the same count.
  */
 import type { Prisma } from "@prisma/client";
 import { projectNameMap } from "@modules/reports/comum/filtros";
@@ -13,14 +13,14 @@ export async function findVisaoPorSistema(where: Prisma.IssueWhereInput): Promis
   return buildVisaoPorSistema(await findChamadosDoSistema(where));
 }
 
-/** Campos que "Chamados por sistema" acrescenta a cada linha. */
+/** Fields that "Tickets by system" adds to each row. */
 export function serializeSituacoesDoSistema(contagem: ContagemDoSistema | undefined) {
   if (!contagem) return { situacoes: null, por_tipo: null };
   const { por_tipo, ...situacoes } = contagem;
   return { situacoes, por_tipo };
 }
 
-/** Matriz sistema × tipo de "Chamados por tipo". */
+/** System × type matrix of "Tickets by type". */
 export async function findMatrizSistemaPorTipo(workspaceId: string, where: Prisma.IssueWhereInput) {
   const visao = await findVisaoPorSistema(where);
   const nomes = await projectNameMap(workspaceId, [...visao.keys()]);

@@ -1,9 +1,9 @@
 /**
- * Contexto que acompanha todo pedido à IA de levantamento de requisitos:
- * projeto e entidade (cliente/órgão) resolvidos por nome, porque o modelo lê
- * texto e não conhece UUID.
+ * Context that goes with every request to the requirements-gathering AI:
+ * project and entity (customer/agency) resolved by name, because the model reads
+ * text and does not know UUIDs.
  *
- * Ambos saem de caches que a tela já mantém — nenhuma chamada nova.
+ * Both come from caches the screen already maintains — no new call.
  */
 import { useProject } from "@/hooks/store/use-project";
 import { useEntities } from "@/hooks/use-entities";

@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-// A barra lateral do atendimento tem largura fixa (w-72): título + cinco ícones
-// não cabem e o último saía cortado. Adicionar e Disparo ficam à vista; o que é
-// de gestão vai para o menu "Mais ações", cada item pela sua ação do chat.
+// The service sidebar has a fixed width (w-72): title + five icons
+// do not fit and the last one got cut off. Add and Bulk messaging stay visible; what is
+// for management goes to the "More actions" menu, each item by its chat action.
 import type { PermissoesDoAtendimento } from "@/components/chat/permissoes-do-atendimento";
 
 export const ACOES_DO_GESTOR = ["gerenciador", "dashboard", "configuracoes"] as const;

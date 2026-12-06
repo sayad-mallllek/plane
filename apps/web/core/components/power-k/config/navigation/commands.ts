@@ -57,10 +57,10 @@ export const usePowerKNavigationCommandsRecord = (): Record<TPowerKNavigationCom
   } = useUser();
   const { getPartialProjectById } = useProject();
   // derived values
-  // Tela de destino do espaço: a ação que ela exige; sem ação, todo membro do espaço.
+  // Destination screen of the workspace: the action it requires; with no action, every workspace member.
   const canOpenWorkspaceScreen = (ctx: TPowerKContext, action?: string) =>
     canDo(action, ctx.params.workspaceSlug?.toString());
-  // Telas do sistema são leitura: basta participar dele (vínculo).
+  // System screens are read-only: being in the system (link) is enough.
   const isProjectMember = (ctx: TPowerKContext) =>
     getProjectRoleByWorkspaceSlugAndProjectId(
       ctx.params.workspaceSlug?.toString() ?? "",

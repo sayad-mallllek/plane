@@ -2,12 +2,12 @@ import prisma from "@db";
 import { seedWorkflowRoles } from "@utils/permissions";
 
 /**
- * Grava (ou sincroniza) as funções de sistema em todo espaço de trabalho.
+ * Writes (or syncs) the system roles in every workspace.
  *
- * Roda no boot da API. Sem isto as funções só existiam onde alguém rodou o
- * `scripts/seed.ts`: espaço criado depois ficava sem função gravada, a tela de
- * Funções abria vazia e ação nova do catálogo nunca chegava a quem já existia.
- * É idempotente; edições do admin sobrevivem (ver `mergeNewActions`).
+ * Runs on API boot. Without it the roles only existed where someone ran
+ * `scripts/seed.ts`: a workspace created later had no stored role, the Roles
+ * screen opened empty and a new catalog action never reached existing ones.
+ * It is idempotent; admin edits survive (see `mergeNewActions`).
  */
 export async function seedWorkflowRolesForAllWorkspaces(): Promise<number> {
   const espacos = await prisma.workspace.findMany({ where: { deletedAt: null }, select: { id: true } });

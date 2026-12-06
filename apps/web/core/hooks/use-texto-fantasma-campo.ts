@@ -1,12 +1,12 @@
 /**
- * Estado de um campo com texto fantasma: quem está em foco pergunta à IA, quem
- * recusou com `Esc` não vê a mesma sugestão de novo.
+ * State of a field with ghost text: whoever is focused asks the AI, whoever
+ * refused with `Esc` does not see the same suggestion again.
  *
- * Só o campo em foco pergunta porque o contexto da descrição carrega o título:
- * sem essa trava, digitar o título dispararia dois pedidos por tecla.
+ * Only the focused field asks because the description context carries the title:
+ * without this lock, typing the title would fire two requests per keystroke.
  *
- * `projectId` ou `issueId` é obrigatório — é contra o projeto que a rota confere
- * permissão. Na abertura de chamado temos o projeto; no comentário, o chamado.
+ * `projectId` or `issueId` is required — the route checks permission against the
+ * project. When opening a ticket we have the project; on a comment, the ticket.
  */
 import { useState } from "react";
 // hooks
@@ -18,13 +18,13 @@ import type { TCampoDeRequisito, TContextoDeRequisito } from "@/services/sugesta
 type TParametros = {
   workspaceSlug: string | undefined;
   campo: TCampoDeRequisito;
-  /** O que já foi digitado, em texto puro. */
+  /** What has already been typed, as plain text. */
   texto: string;
   projectId?: string | null;
   issueId?: string | null;
   entityId?: string | null;
   tipo?: string | null;
-  /** Campo somente leitura não recebe ajuda para escrever. */
+  /** A read-only field gets no writing help. */
   ativo?: boolean;
   contexto: TContextoDeRequisito;
 };
@@ -33,9 +33,9 @@ export const useTextoFantasmaCampo = (params: TParametros) => {
   const { workspaceSlug, campo, texto, projectId, issueId, entityId, tipo, ativo = true, contexto } = params;
   const [emFoco, setEmFoco] = useState(false);
   const [recusada, setRecusada] = useState("");
-  // `fantasma_ativo` desligado no espaço de trabalho: nenhum pedido sai e, sem
-  // resposta, nem o fantasma nem o checklist têm o que desenhar. A trava mora
-  // aqui, e não em cada um dos seis campos que usam o hook.
+  // `fantasma_ativo` turned off in the workspace: no request goes out and, without
+  // a response, neither the ghost nor the checklist has anything to draw. The lock lives
+  // here, not in each of the six fields that use the hook.
   const { configuracao } = useConfiguracaoDeIa(workspaceSlug);
 
   const { sugestao, faltando, isFetching } = useSugestaoDeRequisito({
@@ -57,13 +57,13 @@ export const useTextoFantasmaCampo = (params: TParametros) => {
     sugestao: sugestao === recusada ? "" : sugestao,
     faltando,
     /**
-     * Há consulta em andamento. Só vira indicador na tela quando a espera passa
-     * de um instante — piscar um carregando a cada tecla seria trocar um
-     * incômodo por outro.
+     * A query is in progress. It only becomes an on-screen indicator when the wait goes
+     * past an instant — flashing a loader on every keystroke would trade one
+     * annoyance for another.
      */
     consultando: isFetching,
     descartar: () => setRecusada(sugestao),
-    /** Espalhe no campo (ou no contêiner do editor, que o foco borbulha). */
+    /** Spread on the field (or on the editor container, since focus bubbles). */
     propsDeFoco: {
       onFocus: () => setEmFoco(true),
       onBlur: () => setEmFoco(false),

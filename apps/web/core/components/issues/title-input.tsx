@@ -32,7 +32,7 @@ export type IssueTitleInputProps = {
   issueId: string;
   className?: string;
   containerClassName?: string;
-  /** Etiquetas do chamado — é delas que sai o `tipo` para a IA de requisitos. */
+  /** Ticket labels — the `tipo` for the requirements AI comes from them. */
   labelIds?: string[];
 };
 
@@ -181,7 +181,7 @@ export const IssueTitleInput = observer(function IssueTitleInput(props: IssueTit
           valor={title}
           sugestao={sugestao}
           classNameCampo="px-3 py-0 text-20 font-medium"
-          // o contador "37/255" mora no canto: o fantasma para antes dele
+          // the "37/255" counter lives in the corner: the ghost stops before it
           reservaDireita="pr-16"
           consultando={consultando}
           classNameIndicador="right-14"

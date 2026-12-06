@@ -42,7 +42,7 @@ function ProjectViewsPage({ params }: Route.ComponentProps) {
   // derived values
   const project = getProjectById(projectId);
   const pageTitle = project?.name ? `${project?.name} - Views` : undefined;
-  // O botão leva à tela de recursos do sistema, onde se ligam as visões.
+  // The button leads to the system features screen, where views are enabled.
   const canEditProjectFeatures = canInProject("project.settings", projectId);
   const resolvedPath = resolvedTheme === "light" ? lightViewsAsset : darkViewsAsset;
 

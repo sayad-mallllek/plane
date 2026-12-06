@@ -193,7 +193,7 @@ export const ModuleAnalyticsProgress = observer(function ModuleAnalyticsProgress
                         <ProgressChart
                           distribution={completionChartDistributionData}
                           totalIssues={totalIssues}
-                          plotTitle={"chamados"}
+                          plotTitle={"tickets"}
                         />
                       )}
                     </Fragment>

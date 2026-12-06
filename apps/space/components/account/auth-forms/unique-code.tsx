@@ -126,7 +126,7 @@ export function AuthUniqueCodeForm(props: TAuthUniqueCodeForm) {
         <div className="flex w-full items-center justify-between px-1 pt-1 text-11">
           <p className="flex items-center gap-1 font-medium text-success-primary">
             <CircleCheck height={12} width={12} />
-            Cole o código enviado para o seu e-mail
+            Paste the code sent to your email
           </p>
           <button
             type="button"
@@ -141,7 +141,7 @@ export function AuthUniqueCodeForm(props: TAuthUniqueCodeForm) {
             {resendTimerCode > 0
               ? `Resend in ${resendTimerCode}s`
               : isRequestingNewCode
-                ? "Solicitando novo código"
+                ? "Requesting new code"
                 : "Resend"}
           </button>
         </div>

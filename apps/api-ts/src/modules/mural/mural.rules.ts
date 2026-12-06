@@ -1,13 +1,13 @@
 /**
- * Regras puras do mural de recados: validação do que chega na criação e na
- * edição, vigência, período do histórico e ordem da seção da home. Nada aqui
- * toca o banco; o service orquestra e o DAO consulta.
+ * Pure message board rules: validation of what arrives on creation and
+ * editing, validity, history period and home section order. Nothing here
+ * touches the database; the service orchestrates and the DAO queries.
  */
 import { inicioRecebido, vencimentoRecebido } from "@utils/prazo";
 
 export type MuralFieldError = { path: string; message: string };
 
-/** O que o service grava, já com os nomes do Prisma. */
+/** What the service writes, already with Prisma names. */
 export type RecadoData = Partial<{
   title: string;
   descriptionHtml: string;
@@ -23,8 +23,8 @@ type ValidateOptions = { partial: boolean; now: Date };
 
 const TITULO_MAXIMO = 200;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// Imagem colada no editor não tem texto, mas é conteúdo: um recado só com o
-// cartaz do evento é recado válido.
+// An image pasted in the editor has no text, but it is content: a message with only
+// the event poster is a valid message.
 const MIDIA = /<(img|image-component)\b/i;
 
 export const stripHtml = (html: string): string =>
@@ -40,8 +40,8 @@ type FieldReader = (valor: unknown, data: RecadoData, now: Date) => MuralFieldEr
 
 const readTitle: FieldReader = (valor, data) => {
   const title = typeof valor === "string" ? valor.trim() : "";
-  if (!title) return { path: "title", message: "Informe o título do recado." };
-  if (title.length > TITULO_MAXIMO) return { path: "title", message: "Use no máximo 200 caracteres no título." };
+  if (!title) return { path: "title", message: "Enter the message title." };
+  if (title.length > TITULO_MAXIMO) return { path: "title", message: "Use at most 200 characters in the title." };
   data.title = title;
   return null;
 };
@@ -49,7 +49,7 @@ const readTitle: FieldReader = (valor, data) => {
 const readDescription: FieldReader = (valor, data) => {
   const html = typeof valor === "string" ? valor : "";
   const texto = stripHtml(html);
-  if (!texto && !MIDIA.test(html)) return { path: "description_html", message: "Escreva o recado." };
+  if (!texto && !MIDIA.test(html)) return { path: "description_html", message: "Write the message." };
   data.descriptionHtml = html;
   data.descriptionStripped = texto;
   return null;
@@ -61,9 +61,9 @@ const readExpiresAt: FieldReader = (valor, data, now) => {
     return null;
   }
   const instante = vencimentoRecebido(valor);
-  if (!instante) return { path: "expires_at", message: "Data de validade inválida." };
+  if (!instante) return { path: "expires_at", message: "Invalid expiry date." };
   if (instante.getTime() <= now.getTime())
-    return { path: "expires_at", message: "A validade precisa ser uma data futura." };
+    return { path: "expires_at", message: "The expiry must be a future date." };
   data.expiresAt = instante;
   return null;
 };
@@ -73,7 +73,7 @@ const readAttachment: FieldReader = (valor, data) => {
     data.attachmentId = null;
     return null;
   }
-  if (typeof valor !== "string" || !UUID.test(valor)) return { path: "attachment_id", message: "Anexo inválido." };
+  if (typeof valor !== "string" || !UUID.test(valor)) return { path: "attachment_id", message: "Invalid attachment." };
   data.attachmentId = valor;
   return null;
 };
@@ -85,7 +85,7 @@ const readFlag =
     return null;
   };
 
-/** Campo do corpo → leitor. A ordem é a ordem das mensagens de erro. */
+/** Body field → reader. The order is the order of the error messages. */
 const LEITORES: Record<string, FieldReader> = {
   title: readTitle,
   description_html: readDescription,
@@ -96,12 +96,12 @@ const LEITORES: Record<string, FieldReader> = {
   is_active: readFlag("isActive"),
 };
 
-// Na criação, título e texto são lidos mesmo ausentes, para a falta virar erro no campo.
+// On creation, title and text are read even when absent, so the omission becomes a field error.
 const OBRIGATORIOS_NA_CRIACAO = new Set(["title", "description_html"]);
 
 /**
- * Valida o corpo do recado e o traduz para o formato do banco. Na edição
- * (`partial`) só o que veio no corpo é lido; `null` limpa validade e anexo.
+ * Validates the message body and translates it to the database format. On edit
+ * (`partial`) only what came in the body is read; `null` clears expiry and attachment.
  */
 export function validateRecadoInput(
   body: Record<string, unknown>,
@@ -116,11 +116,11 @@ export function validateRecadoInput(
   return { data, errors };
 }
 
-/** Recado que ainda vale para a home e para o aviso de entrada. */
+/** Message that still counts for the home and for the entry notice. */
 export const isRecadoVigente = (r: { isActive: boolean; expiresAt: Date | null }, now: Date): boolean =>
   r.isActive && (!r.expiresAt || r.expiresAt.getTime() > now.getTime());
 
-/** Filtro de `publishedAt` do histórico. Data pura cobre o dia inteiro no fuso do escritório. */
+/** `publishedAt` filter of the history. A plain date covers the whole day in the office time zone. */
 export function buildPeriodoDoMural(query: { desde?: unknown; ate?: unknown }): { gte?: Date; lte?: Date } | undefined {
   const gte = query.desde ? inicioRecebido(query.desde) : null;
   const lte = query.ate ? vencimentoRecebido(query.ate) : null;
@@ -135,8 +135,8 @@ const pesoNaHome = (r: RecadoDaHome) => (r.isRead ? 0 : 2) + (r.isPinned ? 1 : 0
 const isSempreVisivel = (r: RecadoDaHome) => !r.isRead || r.isPinned;
 
 /**
- * Seção da home: TODO não lido e TODO fixado aparecem; dos lidos comuns só os
- * `lidosComuns` mais novos, para a seção não virar o histórico inteiro.
+ * Home section: EVERY unread and EVERY pinned one appear; of the ordinary read ones only the
+ * newest `lidosComuns`, so the section does not become the whole history.
  */
 export function selectRecadosDaHome<T extends RecadoDaHome>(recados: T[], lidosComuns: number): T[] {
   const ordenados = recados.toSorted(

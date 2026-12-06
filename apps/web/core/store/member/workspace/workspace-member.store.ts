@@ -267,7 +267,7 @@ export class WorkspaceMemberStore implements IWorkspaceMemberStore {
       runInAction(() => {
         set(this.workspaceMemberMap, [workspaceSlug, userId, "role"], data.role);
       });
-      // A rota do api-ts endereça a pessoa pelo id do usuário, não pelo da associação.
+      // The api-ts route addresses the person by the user id, not the membership id.
       await this.workspaceService.updateWorkspaceMember(workspaceSlug, userId, data);
     } catch (error) {
       // revert back to original members in case of error

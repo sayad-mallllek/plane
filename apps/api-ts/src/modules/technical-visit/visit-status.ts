@@ -1,6 +1,6 @@
 /**
- * Situação da visita técnica, como gravada em `technical_visits.status`.
- * Fonte única: rota, relatório e importador do SAC leem daqui.
+ * Technical visit status, as stored in `technical_visits.status`.
+ * Single source: route, report and service desk importer read from here.
  */
 export const VISIT_STATUS = {
   AGENDADA: 0,
@@ -14,13 +14,13 @@ export const VISIT_STATUS = {
 export type VisitStatus = (typeof VISIT_STATUS)[keyof typeof VISIT_STATUS];
 
 export const VISIT_STATUS_LABELS: Record<VisitStatus, string> = {
-  [VISIT_STATUS.AGENDADA]: "Agendada",
-  [VISIT_STATUS.EM_ANDAMENTO]: "Em Andamento",
-  [VISIT_STATUS.RELATORIO]: "Relatório em Elaboração",
-  [VISIT_STATUS.AGUARDANDO_ASSINATURA]: "Aguardando Assinatura",
-  [VISIT_STATUS.CONCLUIDA]: "Concluída",
-  [VISIT_STATUS.CANCELADA]: "Cancelada",
+  [VISIT_STATUS.AGENDADA]: "Scheduled",
+  [VISIT_STATUS.EM_ANDAMENTO]: "In Progress",
+  [VISIT_STATUS.RELATORIO]: "Report in Progress",
+  [VISIT_STATUS.AGUARDANDO_ASSINATURA]: "Awaiting Signature",
+  [VISIT_STATUS.CONCLUIDA]: "Completed",
+  [VISIT_STATUS.CANCELADA]: "Cancelled",
 };
 
 export const getVisitStatusLabel = (status: number): string =>
-  VISIT_STATUS_LABELS[status as VisitStatus] ?? "Desconhecido";
+  VISIT_STATUS_LABELS[status as VisitStatus] ?? "Unknown";

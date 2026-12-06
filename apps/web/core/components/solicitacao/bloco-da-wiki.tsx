@@ -21,12 +21,12 @@ const AVISO = "text-12 text-tertiary";
 
 type Props = {
   workspaceSlug: string;
-  /** Título e complemento, em texto puro. */
+  /** Title and details, as plain text. */
   texto: string;
   projectId?: string;
 };
 
-/** Página da wiki da Quality: abre em nova aba, fora do Plane. */
+/** Quality wiki page: opens in a new tab, outside Plane. */
 function PaginaDaWiki({ pagina }: { pagina: TSugestaoDaWiki }) {
   return (
     <li>
@@ -64,7 +64,7 @@ function SugestaoDeSolucao(props: { workspaceSlug: string; texto: string; pagina
         disabled={isMutating}
         className="rounded-md border border-subtle px-2.5 py-1 text-12 text-secondary hover:bg-layer-1 disabled:cursor-wait disabled:opacity-60"
       >
-        {isMutating ? "Sugerindo…" : "Sugerir solução"}
+        {isMutating ? "Suggesting…" : "Suggest a solution"}
       </button>
       {isRespondida && <p className="text-13 whitespace-pre-line text-primary">{readMensagemDaSugestao(solucao)}</p>}
       {isRespondida && (
@@ -88,8 +88,8 @@ function SugestaoDeSolucao(props: { workspaceSlug: string; texto: string; pagina
 }
 
 function ListaDaWiki({ paginas }: { paginas: TSugestaoDaWiki[] | undefined }) {
-  if (!paginas) return <p className={AVISO}>Procurando na wiki…</p>;
-  if (!paginas.length) return <p className={AVISO}>Nada parecido na wiki.</p>;
+  if (!paginas) return <p className={AVISO}>Searching the wiki…</p>;
+  if (!paginas.length) return <p className={AVISO}>Nothing similar in the wiki.</p>;
   return (
     <ul className="space-y-0.5">
       {paginas.map((pagina) => (
@@ -100,20 +100,20 @@ function ListaDaWiki({ paginas }: { paginas: TSugestaoDaWiki[] | undefined }) {
 }
 
 /**
- * Páginas da wiki da Quality parecidas com o problema que está sendo descrito
- * e o botão que pede à IA da Quality o que fazer. Só ajuda: nada aqui bloqueia
- * o envio da solicitação.
+ * Quality wiki pages similar to the problem being described
+ * and the button that asks the Quality AI what to do. Help only: nothing here blocks
+ * submitting the request.
  */
 export function BlocoDaWiki({ workspaceSlug, texto, projectId }: Props) {
   const { sugestoes, textoBuscado, error } = useSugestoesDaWiki(workspaceSlug, texto, projectId);
-  // Sem permissão para a busca, o modal segue como era, sem aviso.
+  // Without permission to search, the modal stays as it was, with no notice.
   if (error || !isHoraDeBuscarNaWiki(texto)) return null;
 
   return (
     <section className="rounded-md border border-subtle bg-surface-2 p-3">
       <p className="mb-1 text-12 font-medium text-secondary">Na wiki</p>
       <ListaDaWiki paginas={sugestoes} />
-      {/* Outro relato é outro pedido: a sugestão anterior some junto. */}
+      {/* Another report is another request: the previous suggestion goes away with it. */}
       <SugestaoDeSolucao
         key={textoBuscado}
         workspaceSlug={workspaceSlug}

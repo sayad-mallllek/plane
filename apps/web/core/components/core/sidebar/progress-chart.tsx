@@ -17,7 +17,7 @@ type Props = {
   plotTitle?: string;
 };
 
-function ProgressChart({ distribution, totalIssues, className = "", plotTitle = "chamados" }: Props) {
+function ProgressChart({ distribution, totalIssues, className = "", plotTitle = "tickets" }: Props) {
   const chartData: TChartData<string, string>[] = Object.keys(distribution ?? []).map((key, index) => ({
     name: renderFormattedDateWithoutYear(key),
     current: distribution[key] ?? 0,
@@ -56,8 +56,8 @@ function ProgressChart({ distribution, totalIssues, className = "", plotTitle = 
             },
           },
         ]}
-        xAxis={{ key: "name", label: "Data" }}
-        yAxis={{ key: "current", label: "Conclusão" }}
+        xAxis={{ key: "name", label: "Date" }}
+        yAxis={{ key: "current", label: "Completion" }}
         margin={{ bottom: 30 }}
         className="h-[370px] w-full"
         legend={{

@@ -29,8 +29,8 @@ export class InboxIssueService extends APIService {
   }
 
   /**
-   * Todos os sistemas do espaço para abrir solicitação (quem tem `intake.create`),
-   * sem filtro por vínculo: o Atendimento abre pedido para qualquer sistema.
+   * All the workspace's systems for opening a request (whoever has `intake.create`),
+   * with no filter by link: Support opens requests for any system.
    */
   async listSistemasParaSolicitacao(
     workspaceSlug: string
@@ -42,7 +42,7 @@ export class InboxIssueService extends APIService {
       });
   }
 
-  /** O número do menu Solicitação/Triagem (ver `resumo-da-triagem.ts`). */
+  /** The Request/Triage menu number (see `resumo-da-triagem.ts`). */
   async readResumoDaTriagem(workspaceSlug: string): Promise<TResumoDaTriagem> {
     return this.get(`/api/workspaces/${workspaceSlug}/global-intake-issues/resumo/`)
       .then((response) => response?.data)
@@ -51,7 +51,7 @@ export class InboxIssueService extends APIService {
       });
   }
 
-  /** Quem abriu viu a solicitação resolvida; devolve o número novo do menu. */
+  /** Whoever opened it saw the resolved request; returns the new menu number. */
   async markSolicitacaoVista(workspaceSlug: string, issueId: string): Promise<TResumoDaTriagem> {
     return this.post(`/api/workspaces/${workspaceSlug}/global-intake-issues/${issueId}/visto/`, {})
       .then((response) => response?.data)
@@ -94,7 +94,7 @@ export class InboxIssueService extends APIService {
       });
   }
 
-  /** "Não atendido": o chamado volta para a triagem com o motivo do editor (mínimo de 10 caracteres de texto). */
+  /** "Not served": the ticket goes back to triage with the editor's reason (minimum of 10 text characters). */
   async markNaoAtendido(workspaceSlug: string, projectId: string, issueId: string, motivoHtml: string): Promise<void> {
     return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/inbox-issues/${issueId}/nao-atendido/`, {
       motivo_html: motivoHtml,
@@ -105,7 +105,7 @@ export class InboxIssueService extends APIService {
       });
   }
 
-  /** Reabrir a solicitação recusada: volta para a triagem com o motivo do editor. */
+  /** Reopen the declined request: goes back to triage with the editor's reason. */
   async reopen(workspaceSlug: string, projectId: string, issueId: string, motivoHtml: string): Promise<void> {
     return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/inbox-issues/${issueId}/reabrir/`, {
       motivo_html: motivoHtml,
@@ -116,7 +116,7 @@ export class InboxIssueService extends APIService {
       });
   }
 
-  /** No atendimento: encaminha para a triagem da Qualidade. */
+  /** In service: forwards to Quality triage. */
   async sendParaATriagem(workspaceSlug: string, projectId: string, issueId: string): Promise<void> {
     return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/inbox-issues/${issueId}/encaminhar/`, {})
       .then(() => undefined)
@@ -125,7 +125,7 @@ export class InboxIssueService extends APIService {
       });
   }
 
-  /** No atendimento: encerra sem virar chamado, com a resposta para quem pediu. */
+  /** In service: closes without becoming a ticket, with the reply for whoever asked. */
   async closeNoAtendimento(workspaceSlug: string, projectId: string, issueId: string, respostaHtml: string) {
     return this.post(
       `/api/workspaces/${workspaceSlug}/projects/${projectId}/inbox-issues/${issueId}/encerrar-no-atendimento/`,

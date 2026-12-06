@@ -14,12 +14,12 @@ import { usePermissions } from "@/permissions/usePermissions";
 import { useTheme } from "@/theme";
 
 const MOTIVATIONS: { key: string; label: string }[] = [
-  { key: "mot_update", label: "Atualização" },
-  { key: "mot_bug_fix", label: "Correção de erros" },
-  { key: "mot_training", label: "Acompanhamento/Treinamento" },
-  { key: "mot_improvement", label: "Solicitação de melhoria" },
-  { key: "mot_commercial", label: "Comercial" },
-  { key: "mot_other", label: "Outros" },
+  { key: "mot_update", label: "Update" },
+  { key: "mot_bug_fix", label: "Bug fix" },
+  { key: "mot_training", label: "Follow-up/Training" },
+  { key: "mot_improvement", label: "Improvement request" },
+  { key: "mot_commercial", label: "Commercial" },
+  { key: "mot_other", label: "Other" },
 ];
 
 export default function NewVisitScreen() {
@@ -45,7 +45,7 @@ export default function NewVisitScreen() {
   const [contactSheet, setContactSheet] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // A lista é a da entidade escolhida; sem entidade não há o que carregar.
+  // The list is the chosen entity's; without an entity there is nothing to load.
   const directory = useEntityContacts(entityId ? slug : undefined, entityId);
 
   const toggle = (k: string) => setMot((m) => ({ ...m, [k]: !m[k] }));
@@ -53,7 +53,7 @@ export default function NewVisitScreen() {
   const toggleContact = (contactId: string) =>
     setContactIds((ids) => (ids.includes(contactId) ? ids.filter((c) => c !== contactId) : [...ids, contactId]));
 
-  // Trocar de entidade invalida a escolha: os contatos são de outro órgão.
+  // Changing the entity invalidates the choice: the contacts belong to another agency.
   const selectEntity = (value: string) => {
     setEntityId(value);
     setContactIds([]);
@@ -61,13 +61,13 @@ export default function NewVisitScreen() {
 
   const openContacts = () => {
     if (!entityId) {
-      Alert.alert("Entidade obrigatória", "Escolha a entidade antes de informar os contatos.");
+      Alert.alert("Entity required", "Choose the entity before entering the contacts.");
       return;
     }
     if (!online) {
       Alert.alert(
-        "Sem conexão",
-        "Os contatos vêm do cadastro da entidade. Salve a visita agora e vincule-os quando a conexão voltar.",
+        "No connection",
+        "The contacts come from the entity record. Save the visit now and link them when the connection returns.",
       );
       return;
     }
@@ -96,11 +96,11 @@ export default function NewVisitScreen() {
     setSaving(true);
     try {
       if (online) await endpoints.visits.create(slug, body);
-      else await enqueue({ kind: "visit", slug, label: city || "Visita", body: body as Record<string, unknown> });
+      else await enqueue({ kind: "visit", slug, label: city || "Visit", body: body as Record<string, unknown> });
       router.back();
     } catch {
-      await enqueue({ kind: "visit", slug, label: city || "Visita", body: body as Record<string, unknown> });
-      Alert.alert("Salvo offline", "A visita será sincronizada quando a conexão voltar.");
+      await enqueue({ kind: "visit", slug, label: city || "Visit", body: body as Record<string, unknown> });
+      Alert.alert("Saved offline", "The visit will be synced when the connection returns.");
       router.back();
     } finally {
       setSaving(false);
@@ -113,36 +113,36 @@ export default function NewVisitScreen() {
   return (
     <Screen scroll>
       <Pressable onPress={() => setEntitySheet(true)} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: spacing.md }}>
-        <Text variant="caption">Entidade</Text>
-        <Text weight="medium">{selectedEntity?.name ?? "Selecionar"}</Text>
+        <Text variant="caption">Entity</Text>
+        <Text weight="medium">{selectedEntity?.name ?? "Select"}</Text>
       </Pressable>
 
       <View style={{ gap: spacing.xs }}>
-        <Text variant="caption">Responsáveis (quem recebeu)</Text>
+        <Text variant="caption">Contacts (who received)</Text>
         <Pressable onPress={openContacts} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md }}>
-          <Text weight="medium">{selectedContacts.length ? selectedContacts.map((c) => c.name).join(", ") : "Selecionar contatos"}</Text>
+          <Text weight="medium">{selectedContacts.length ? selectedContacts.map((c) => c.name).join(", ") : "Select contacts"}</Text>
         </Pressable>
-        {!entityId ? <Text variant="tertiary">Escolha a entidade para listar seus contatos.</Text> : null}
-        {!online ? <Text variant="tertiary" color={colors.pending}>Offline — os contatos exigem conexão; a visita pode ser salva mesmo assim.</Text> : null}
+        {!entityId ? <Text variant="tertiary">Choose the entity to list its contacts.</Text> : null}
+        {!online ? <Text variant="tertiary" color={colors.pending}>Offline — contacts need a connection; the visit can still be saved.</Text> : null}
       </View>
 
       <Row gap={spacing.md}>
         <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text variant="caption">Município</Text>
-          <Input value={city} onChangeText={setCity} placeholder="Cidade" />
+          <Text variant="caption">Municipality</Text>
+          <Input value={city} onChangeText={setCity} placeholder="City" />
         </View>
         <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text variant="caption">Período</Text>
-          <Input value={period} onChangeText={setPeriod} placeholder="Manhã/Tarde" />
+          <Text variant="caption">Period</Text>
+          <Input value={period} onChangeText={setPeriod} placeholder="Morning/Afternoon" />
         </View>
       </Row>
 
       <View style={{ gap: spacing.xs }}>
-        <Text variant="caption">Data programada (AAAA-MM-DD)</Text>
+        <Text variant="caption">Scheduled date (YYYY-MM-DD)</Text>
         <Input value={scheduledDate} onChangeText={setScheduledDate} placeholder="2026-06-15" autoCapitalize="none" />
       </View>
 
-      <Text variant="heading">Motivações</Text>
+      <Text variant="heading">Reasons</Text>
       <Card>
         {MOTIVATIONS.map((m) => (
           <Pressable key={m.key} onPress={() => toggle(m.key)} style={{ paddingVertical: spacing.sm }}>
@@ -165,25 +165,25 @@ export default function NewVisitScreen() {
             </Row>
           </Pressable>
         ))}
-        {mot.mot_other ? <Input value={motOther} onChangeText={setMotOther} placeholder="Descreva outros motivos" /> : null}
+        {mot.mot_other ? <Input value={motOther} onChangeText={setMotOther} placeholder="Describe other reasons" /> : null}
       </Card>
 
-      <Text variant="heading">Resumo</Text>
+      <Text variant="heading">Summary</Text>
       <Card style={{ padding: 0, overflow: "hidden" }}>
-        <RichTextEditor value={summary} onChange={setSummary} placeholder="Resumo da visita…" minHeight={160} />
+        <RichTextEditor value={summary} onChange={setSummary} placeholder="Visit summary…" minHeight={160} />
       </Card>
 
-      <Text variant="heading">Conclusão</Text>
+      <Text variant="heading">Conclusion</Text>
       <Card style={{ padding: 0, overflow: "hidden" }}>
-        <RichTextEditor value={conclusion} onChange={setConclusion} placeholder="Conclusão / próximos passos…" minHeight={160} />
+        <RichTextEditor value={conclusion} onChange={setConclusion} placeholder="Conclusion / next steps…" minHeight={160} />
       </Card>
 
-      {!online ? <Text variant="tertiary" color={colors.pending}>Offline — será sincronizado depois.</Text> : null}
-      <Button title="Salvar visita" onPress={submit} loading={saving} />
+      {!online ? <Text variant="tertiary" color={colors.pending}>Offline — will be synced later.</Text> : null}
+      <Button title="Save visit" onPress={submit} loading={saving} />
 
       <OptionSheet
         visible={entitySheet}
-        title="Entidade"
+        title="Entity"
         selected={entityId}
         onSelect={(v) => selectEntity(String(v))}
         onClose={() => setEntitySheet(false)}
@@ -198,7 +198,7 @@ export default function NewVisitScreen() {
         selectedIds={contactIds}
         loading={directory.loading}
         canCreate={online && can("createIntake")}
-        emptyHint="Nenhum contato cadastrado nesta entidade — cadastre quem recebeu a equipe."
+        emptyHint="No contact registered for this entity — register who received the team."
         onToggle={(contact) => toggleContact(contact.id)}
         onCreate={async (draft) => {
           const created = await directory.create(draft);

@@ -7,9 +7,9 @@
 "use client";
 
 /**
- * Configurações > Plugins: o que está instalado, o envio de um pacote novo, o
- * liga/desliga, a grade de permissões por função e a configuração de cada
- * plugin. Exige `plugin.manage`. Ver .claude/plugins.md.
+ * Settings > Plugins: what is installed, uploading a new package, the
+ * on/off switch, the per-role permission grid and each plugin's
+ * configuration. Requires `plugin.manage`. See .claude/plugins.md.
  */
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
@@ -41,13 +41,13 @@ function PluginsSettingsPage() {
   return (
     <SettingsContentWrapper header={<PluginsSettingsHeader />} hugging>
       <PageHead title={currentWorkspace?.name ? `${currentWorkspace.name} - Plugins` : undefined} />
-      <SettingsHeading title="Plugins" description="Pacotes que acrescentam páginas e itens de menu ao sistema." />
+      <SettingsHeading title="Plugins" description="Packages that add pages and menu items to the system." />
 
       <div className="space-y-6 py-3">
         <EnvioDePlugin workspaceSlug={slug} recarregar={() => void refetch()} />
 
         {isLoading ? (
-          <div className="py-6 text-13 text-secondary">Carregando…</div>
+          <div className="py-6 text-13 text-secondary">Loading…</div>
         ) : (
           <ListaDePlugins workspaceSlug={slug} plugins={plugins} recarregar={() => void refetch()} />
         )}

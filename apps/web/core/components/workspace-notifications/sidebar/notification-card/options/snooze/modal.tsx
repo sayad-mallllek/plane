@@ -127,11 +127,11 @@ export function NotificationSnoozeModal(props: TNotificationSnoozeModal) {
 
         <div className="mt-5 flex flex-col gap-3 md:!flex-row md:items-center">
           <div className="flex-1 pb-3 md:pb-0">
-            <h6 className="mb-2 block text-body-xs-medium text-placeholder">Escolha uma data</h6>
+            <h6 className="mb-2 block text-body-xs-medium text-placeholder">Pick a date</h6>
             <Controller
               name="date"
               control={control}
-              rules={{ required: "Selecione uma data" }}
+              rules={{ required: "Select a date" }}
               render={({ field: { value, onChange } }) => (
                 <DateDropdown
                   value={value || null}
@@ -150,11 +150,11 @@ export function NotificationSnoozeModal(props: TNotificationSnoozeModal) {
             />
           </div>
           <div className="flex-1">
-            <h6 className="mb-2 block text-body-xs-medium text-placeholder">Escolha um horário</h6>
+            <h6 className="mb-2 block text-body-xs-medium text-placeholder">Pick a time</h6>
             <Controller
               control={control}
               name="time"
-              rules={{ required: "Selecione um horário" }}
+              rules={{ required: "Select a time" }}
               render={({ field: { value, onChange } }) => (
                 <CustomSelect
                   value={value}
@@ -166,7 +166,7 @@ export function NotificationSnoozeModal(props: TNotificationSnoozeModal) {
                           {value} {watch("period").toLowerCase()}
                         </span>
                       ) : (
-                        <span className="text-body-xs-medium text-placeholder">Selecione um horário</span>
+                        <span className="text-body-xs-medium text-placeholder">Select a time</span>
                       )}
                     </div>
                   }
@@ -205,7 +205,7 @@ export function NotificationSnoozeModal(props: TNotificationSnoozeModal) {
                       </CustomSelect.Option>
                     ))
                   ) : (
-                    <p className="p-3 text-center text-secondary">Nenhum horário disponível para esta data.</p>
+                    <p className="p-3 text-center text-secondary">No times available for this date.</p>
                   )}
                 </CustomSelect>
               )}
@@ -216,7 +216,7 @@ export function NotificationSnoozeModal(props: TNotificationSnoozeModal) {
         <div className="mt-5 flex items-center justify-between gap-2">
           <div className="flex w-full items-center justify-end gap-2">
             <Button variant="secondary" size="lg" onClick={handleClose}>
-              Cancelar
+              Cancel
             </Button>
             <Button variant="primary" size="lg" type="submit" loading={isSubmitting}>
               {isSubmitting ? "Submitting..." : "Submit"}

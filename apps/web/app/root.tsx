@@ -34,7 +34,7 @@ import interVariableWoff2 from "@fontsource-variable/inter/files/inter-latin-wgh
 import "@fontsource/material-symbols-rounded";
 import "@fontsource/ibm-plex-mono";
 
-const APP_TITLE = "Avião | Ferramenta de gestão de projetos simples, extensível e de código aberto.";
+const APP_TITLE = "Avião | Simple, extensible, open-source project management tool.";
 
 export const links: LinksFunction = () => [
   { rel: "icon", type: "image/png", sizes: "32x32", href: favicon32 },
@@ -59,7 +59,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const isSessionRecorderEnabled = parseInt(process.env.VITE_ENABLE_SESSION_RECORDER || "0");
 
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -80,8 +80,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <ThemeProvider themes={["light", "dark", "light-contrast", "dark-contrast", "custom"]} defaultTheme="system">
           {children}
         </ThemeProvider>
-        {/* Cobre a tela até a aplicação montar e o avião pousar. Fica fora do
-            roteador para aparecer já no HTML pré-renderizado. */}
+        {/* Covers the screen until the app mounts and the plane lands. Sits outside the
+            router so it shows up already in the prerendered HTML. */}
         <AberturaDoAviao />
         <Scripts />
         {!!isSessionRecorderEnabled && process.env.VITE_SESSION_RECORDER_KEY && (
@@ -105,27 +105,27 @@ export const meta: Route.MetaFunction = () => [
   {
     property: "og:description",
     content:
-      "Ferramenta de gestão de projetos de código aberto para gerenciar chamados, ciclos e roadmaps de produto com facilidade",
+      "Open-source project management tool to manage tickets, cycles and product roadmaps with ease",
   },
   { property: "og:image", content: ogImage },
   { property: "og:image:width", content: "1200" },
   { property: "og:image:height", content: "630" },
-  { property: "og:image:alt", content: "Avião - Gestão de projetos moderna" },
+  { property: "og:image:alt", content: "Avião - Modern project management" },
   {
     name: "keywords",
     content:
-      "chamados, service desk, atendimento, suporte, gestão de projetos, triagem, kanban, ciclos, módulos, SLA, quality sistemas",
+      "tickets, service desk, support, project management, triage, kanban, cycles, modules, SLA, quality systems",
   },
   { name: "twitter:card", content: "summary_large_image" },
   { name: "twitter:image", content: ogImage },
   { name: "twitter:image:width", content: "1200" },
   { name: "twitter:image:height", content: "630" },
-  { name: "twitter:image:alt", content: "Avião - Gestão de projetos moderna" },
+  { name: "twitter:image:alt", content: "Avião - Modern project management" },
 ];
 
 export default function Root() {
-  // A raiz montou: o bundle chegou e os loaders rodaram. A abertura sai no
-  // próximo pouso do avião.
+  // The root mounted: the bundle arrived and the loaders ran. The opening leaves on the
+  // plane's next landing.
   useEffect(() => prontidaoDaApp.markPronta(), []);
 
   return (
@@ -140,17 +140,17 @@ export default function Root() {
 }
 
 /**
- * Enquanto os loaders da rota rodam a tela fica vazia: quem cobre tudo é a
- * `AberturaDoAviao`, no layout. Precisa bater com o HTML pré-renderizado
- * (`<div></div>`), senão o React acusa erro de hidratação a cada carregamento.
+ * While the route loaders run the screen stays empty: `AberturaDoAviao`, in the layout,
+ * covers everything. It must match the prerendered HTML
+ * (`<div></div>`), otherwise React reports a hydration error on every load.
  */
 export function HydrateFallback() {
   return <div />;
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  // Se o loader falhou, é esta tela que aparece: a abertura precisa sair do
-  // mesmo jeito, senão a pessoa fica olhando o avião sem ver o erro.
+  // If the loader failed, this is the screen that shows: the opening must leave
+  // all the same, otherwise the person keeps looking at the plane without seeing the error.
   useEffect(() => prontidaoDaApp.markPronta(), []);
 
   return <CustomErrorComponent error={error} />;

@@ -28,16 +28,16 @@ import { buildRecadoPayload, editorInicial, getFieldErrors, toRecadoForm, type T
 const fileService = new FileService();
 const workspaceService = new WorkspaceService();
 
-// O tipo de arquivo não tem um valor próprio do mural (e `EFileAssetType` é
-// herdado do Plane): imagem colada no texto entra como a de página do espaço, e o
-// anexo como arquivo do espaço, que é o que a API guarda sem projeto.
+// The file type has no mural-specific value (and `EFileAssetType` is
+// inherited from Plane): an image pasted into the text goes in as the workspace page one, and the
+// attachment as a workspace file, which is what the API stores without a project.
 const TIPO_DA_IMAGEM = EFileAssetType.PAGE_DESCRIPTION;
 const TIPO_DO_ANEXO = EFileAssetType.WORKSPACE_LOGO;
 
 type Props = {
   workspaceSlug: string;
   open: boolean;
-  /** Ausente cria; presente edita. */
+  /** Absent creates; present edits. */
   recado?: TMuralRecado | null;
   onClose: () => void;
 };
@@ -54,13 +54,13 @@ function ErroDoCampo({ mensagem }: { mensagem?: string }) {
 type FormProps = Omit<Props, "open">;
 
 /**
- * Corpo do formulário. Monta uma vez por abertura (o modal só o renderiza com
- * `open`), então o estado e o editor rico nascem do MESMO recado.
+ * Form body. Mounts once per opening (the modal only renders it with
+ * `open`), so the state and the rich editor are born from the SAME message.
  *
- * Semear o estado por efeito depois da montagem publicava recado vazio: o
- * editor continuava com o texto da abertura anterior (mesma `key`, sem
- * remontar) enquanto o estado já tinha voltado ao vazio, e a API recusava
- * "Escreva o recado." com o texto à vista de quem publicava.
+ * Seeding the state through an effect after mounting published an empty message: the
+ * editor kept the text from the previous opening (same `key`, without
+ * remounting) while the state had already gone back to empty, and the API rejected
+ * "Write the message." with the text in plain view of the publisher.
  */
 const RecadoForm = observer(function RecadoForm(props: FormProps) {
   const { workspaceSlug, recado, onClose } = props;
@@ -88,7 +88,7 @@ const RecadoForm = observer(function RecadoForm(props: FormProps) {
       );
       setForm((atual) => ({ ...atual, attachment_id: asset_id, attachment_name: arquivo.name }));
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Não foi possível anexar o arquivo. Tente de novo." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Could not attach the file. Try again." });
     } finally {
       setIsEnviandoAnexo(false);
     }
@@ -102,13 +102,13 @@ const RecadoForm = observer(function RecadoForm(props: FormProps) {
       await (recado ? update(recado.id, payload) : create(payload));
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: recado ? "Recado salvo" : "Recado publicado",
+        title: recado ? "Message saved" : "Message published",
         message: payload.title ?? "",
       });
       onClose();
     } catch (erro) {
       setErros(getFieldErrors(erro));
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Revise os campos do recado." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Check the message fields." });
     } finally {
       setIsSalvando(false);
     }
@@ -117,11 +117,11 @@ const RecadoForm = observer(function RecadoForm(props: FormProps) {
   return (
     <div className="max-h-[90vh] space-y-4 overflow-y-auto p-6">
       <div className="flex items-center justify-between">
-        <Dialog.Title>{recado ? "Editar recado" : "Novo recado"}</Dialog.Title>
+        <Dialog.Title>{recado ? "Edit message" : "New message"}</Dialog.Title>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Fechar"
+          aria-label="Close"
           className="rounded p-1 text-secondary transition-colors hover:bg-surface-2"
         >
           <X className="h-4 w-4" />
@@ -130,7 +130,7 @@ const RecadoForm = observer(function RecadoForm(props: FormProps) {
 
       <div>
         <label className={rotulo} htmlFor="mural-titulo">
-          Título *
+          Title *
         </label>
         <input
           id="mural-titulo"
@@ -143,7 +143,7 @@ const RecadoForm = observer(function RecadoForm(props: FormProps) {
       </div>
 
       <div>
-        <span className={rotulo}>Recado *</span>
+        <span className={rotulo}>Message *</span>
         <div
           className={cn("min-h-[160px] rounded border border-subtle bg-surface-1 py-2", {
             "border-danger-strong": !!erros.description_html,
@@ -185,7 +185,7 @@ const RecadoForm = observer(function RecadoForm(props: FormProps) {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className={rotulo} htmlFor="mural-validade">
-            Válido até
+            Valid until
           </label>
           <input
             id="mural-validade"
@@ -197,11 +197,11 @@ const RecadoForm = observer(function RecadoForm(props: FormProps) {
           <ErroDoCampo mensagem={erros.expires_at} />
         </div>
         <div>
-          <span className={rotulo}>Anexo</span>
+          <span className={rotulo}>Attachment</span>
           <div className="flex items-center gap-2">
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-subtle px-2 py-1.5 text-12 hover:bg-surface-2">
               <Paperclip className="h-3.5 w-3.5" />
-              {isEnviandoAnexo ? "Enviando..." : "Escolher arquivo"}
+              {isEnviandoAnexo ? "Uploading..." : "Choose file"}
               <input
                 type="file"
                 className="hidden"
@@ -211,10 +211,10 @@ const RecadoForm = observer(function RecadoForm(props: FormProps) {
             </label>
             {form.attachment_id && (
               <span className="flex min-w-0 items-center gap-1 text-12">
-                <span className="truncate">{form.attachment_name || "Arquivo anexado"}</span>
+                <span className="truncate">{form.attachment_name || "Attached file"}</span>
                 <button
                   type="button"
-                  aria-label="Remover anexo"
+                  aria-label="Remove attachment"
                   onClick={() => setForm((atual) => ({ ...atual, attachment_id: "", attachment_name: "" }))}
                   className="rounded p-0.5 text-secondary hover:bg-surface-2"
                 >
@@ -230,7 +230,7 @@ const RecadoForm = observer(function RecadoForm(props: FormProps) {
       <div className="flex flex-wrap items-center gap-6">
         <label className="flex items-center gap-2 text-13 text-primary">
           <input type="checkbox" checked={form.is_pinned} onChange={(e) => setCampo("is_pinned", e.target.checked)} />
-          Fixar no topo
+          Pin to top
         </label>
         <label className="flex items-center gap-2 text-13 text-primary">
           <input
@@ -238,19 +238,19 @@ const RecadoForm = observer(function RecadoForm(props: FormProps) {
             checked={form.is_required}
             onChange={(e) => setCampo("is_required", e.target.checked)}
           />
-          Leitura obrigatória
+          Mandatory read
         </label>
       </div>
       {form.is_required && (
-        <p className="text-11 text-tertiary">Abre para cada pessoa ao entrar, até ela confirmar a leitura.</p>
+        <p className="text-11 text-tertiary">Opens for each person on entry, until they confirm they have read it.</p>
       )}
 
       <div className="flex justify-end gap-2 border-t border-subtle pt-4">
         <Button variant="secondary" size="sm" onClick={onClose}>
-          Cancelar
+          Cancel
         </Button>
         <Button variant="primary" size="sm" onClick={save} loading={isSalvando} disabled={isEnviandoAnexo}>
-          {recado ? "Salvar" : "Publicar"}
+          {recado ? "Save" : "Publish"}
         </Button>
       </div>
     </div>

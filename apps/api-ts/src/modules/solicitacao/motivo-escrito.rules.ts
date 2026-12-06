@@ -1,9 +1,9 @@
 /**
- * O motivo das decisões sobre a solicitação (recusar, não atendido, reabrir),
- * sem banco. A tela manda o que foi escrito no editor de texto rico em
- * `motivo_html`; o HTML passa pela lista de permissão do portal, porque vira
- * comentário e chega a quem abriu. O `motivo` em texto puro continua valendo
- * para quem já chamava a API assim. O erro volta para o campo que veio.
+ * The reason for decisions on the request (refuse, not served, reopen),
+ * no database. The UI sends what was written in the rich text editor in
+ * `motivo_html`; the HTML goes through the portal allowlist, because it becomes a
+ * comment and reaches whoever opened the request. The plain-text `motivo` stays valid
+ * for callers already using the API that way. The error is returned on the field it came in.
  */
 import { escapeHtml } from "@utils/email-template";
 import { createFieldError } from "@utils/field-error";
@@ -30,13 +30,13 @@ const readDeTextoPuro = (bruto: unknown): MotivoEscrito => {
   return { html: `<p>${escapeHtml(texto).replace(/\n/g, "<br />")}</p>`, texto };
 };
 
-/** O motivo pronto para virar comentário; curto demais volta para o campo que veio. */
+/** The reason ready to become a comment; too short is returned on the field it came in. */
 export const readMotivoEscrito = (corpo: CorpoComMotivo, mensagemSemMotivo: string): MotivoEscrito =>
   corpo.motivo_html === undefined
     ? requireMinimo(readDeTextoPuro(corpo.motivo), "motivo", mensagemSemMotivo)
     : requireMinimo(readDoEditor(corpo.motivo_html), "motivo_html", mensagemSemMotivo);
 
-/** O comentário da decisão: o título em negrito e, abaixo, o motivo como foi escrito. */
+/** The decision comment: the title in bold and, below, the reason as written. */
 export const buildComentarioComMotivo = (titulo: string, motivo: MotivoEscrito): MotivoEscrito => ({
   html: `<p><strong>${titulo}</strong></p>${motivo.html}`,
   texto: `${titulo} ${motivo.texto}`,

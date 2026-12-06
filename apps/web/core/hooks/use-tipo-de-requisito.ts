@@ -1,25 +1,25 @@
 /**
- * O `tipo` que o contrato da IA pede ("correcao" | "melhoria") sai das
- * ETIQUETAS do chamado, não do `type_id` — a taxonomia da empresa vive em
- * `labels`, com três nomes repetidos em todos os projetos.
+ * The `tipo` that the AI contract asks for ("correcao" | "melhoria") comes from the ticket's
+ * LABELS, not from `type_id` — the company taxonomy lives in
+ * `labels`, with three names repeated in every project.
  *
- * É esse campo que faz o modelo escolher o que cobrar: passo a passo e
- * reprodutibilidade numa correção, dor e escopo numa melhoria. Sem etiqueta
- * reconhecida ficamos sem `tipo`, e o modelo decide sozinho.
+ * It is this field that makes the model choose what to demand: steps and
+ * reproducibility on a fix, pain and scope on an improvement. Without a recognized
+ * label we end up with no `tipo`, and the model decides on its own.
  */
 import { useLabel } from "@/hooks/store/use-label";
 
-/** "Projeto" é evolução: a aula só tem os templates de correção e melhoria. */
+/** "Projeto" is an evolution: the class only has the fix and improvement templates. */
 const TIPO_POR_ETIQUETA: Record<string, string> = {
   correcao: "correcao",
   melhoria: "melhoria",
   projeto: "melhoria",
 };
 
-/** Correção ganha de melhoria quando as duas etiquetas estão no chamado. */
+/** Fix beats improvement when both labels are on the ticket. */
 const PRECEDENCIA = ["correcao", "melhoria"];
 
-/** Aceita "Correção", "correcao" e "CORREÇÃO" como o mesmo nome. */
+/** Accepts "Correção", "correcao" and "CORREÇÃO" as the same name. */
 const normalizarNome = (nome: string): string =>
   nome
     .trim()
@@ -32,7 +32,7 @@ export const useTipoDeRequisito = (labelIds: string[] | null | undefined): strin
 
   if (!labelIds?.length) return undefined;
 
-  // etiqueta apagada ou de outro projeto simplesmente não casa com nada
+  // a deleted label or one from another project simply matches nothing
   const encontrados = new Set(
     labelIds.map((id) => TIPO_POR_ETIQUETA[normalizarNome(getLabelById(id)?.name ?? "")]).filter(Boolean)
   );

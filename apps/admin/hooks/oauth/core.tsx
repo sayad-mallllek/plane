@@ -35,9 +35,9 @@ export const getCoreAuthenticationModesMap: (
 }) => ({
   "unique-codes": {
     key: "unique-codes",
-    name: "Códigos únicos",
+    name: "Unique codes",
     description:
-      "Entre ou cadastre-se no Avião usando códigos enviados por e-mail. É necessário ter o SMTP configurado para usar este método.",
+      "Sign in or sign up to Avião using codes sent by email. SMTP must be configured to use this method.",
     icon: <Mails className="h-6 w-6 p-0.5 text-tertiary" />,
     config: <EmailCodesConfiguration disabled={disabled} updateConfig={updateConfig} />,
     enabledConfigKey: "ENABLE_MAGIC_LINK_LOGIN",
@@ -45,7 +45,7 @@ export const getCoreAuthenticationModesMap: (
   "passwords-login": {
     key: "passwords-login",
     name: "Senhas",
-    description: "Permita que membros criem contas com senhas e as usem com seus e-mails para entrar.",
+    description: "Allow members to create accounts with passwords and use them with their emails to sign in.",
     icon: <KeyRound className="h-6 w-6 p-0.5 text-tertiary" />,
     config: <PasswordLoginConfiguration disabled={disabled} updateConfig={updateConfig} />,
     enabledConfigKey: "ENABLE_EMAIL_PASSWORD",
@@ -53,21 +53,21 @@ export const getCoreAuthenticationModesMap: (
   google: {
     key: "google",
     name: "Google",
-    description: "Permita que membros entrem ou se cadastrem no Avião com suas contas do Google.",
-    icon: <img src={googleLogo} height={20} width={20} alt="Logo do Google" />,
+    description: "Allow members to sign in or sign up to Avião with their Google accounts.",
+    icon: <img src={googleLogo} height={20} width={20} alt="Google logo" />,
     config: <GoogleConfiguration disabled={disabled} updateConfig={updateConfig} />,
     enabledConfigKey: "IS_GOOGLE_ENABLED",
   },
   github: {
     key: "github",
     name: "GitHub",
-    description: "Permita que membros entrem ou se cadastrem no Avião com suas contas do GitHub.",
+    description: "Allow members to sign in or sign up to Avião with their GitHub accounts.",
     icon: (
       <img
         src={resolvedTheme === "dark" ? githubDarkModeImage : githubLightModeImage}
         height={20}
         width={20}
-        alt="Logo do GitHub"
+        alt="GitHub logo"
       />
     ),
     config: <GithubConfiguration disabled={disabled} updateConfig={updateConfig} />,
@@ -76,16 +76,16 @@ export const getCoreAuthenticationModesMap: (
   gitlab: {
     key: "gitlab",
     name: "GitLab",
-    description: "Permita que membros entrem ou se cadastrem no Avião com suas contas do GitLab.",
-    icon: <img src={gitlabLogo} height={20} width={20} alt="Logo do GitLab" />,
+    description: "Allow members to sign in or sign up to Avião with their GitLab accounts.",
+    icon: <img src={gitlabLogo} height={20} width={20} alt="GitLab logo" />,
     config: <GitlabConfiguration disabled={disabled} updateConfig={updateConfig} />,
     enabledConfigKey: "IS_GITLAB_ENABLED",
   },
   gitea: {
     key: "gitea",
     name: "Gitea",
-    description: "Permita que membros entrem ou se cadastrem no Avião com suas contas do Gitea.",
-    icon: <img src={giteaLogo} height={20} width={20} alt="Logo do Gitea" />,
+    description: "Allow members to sign in or sign up to Avião with their Gitea accounts.",
+    icon: <img src={giteaLogo} height={20} width={20} alt="Gitea logo" />,
     config: <GiteaConfiguration disabled={disabled} updateConfig={updateConfig} />,
     enabledConfigKey: "IS_GITEA_ENABLED",
   },

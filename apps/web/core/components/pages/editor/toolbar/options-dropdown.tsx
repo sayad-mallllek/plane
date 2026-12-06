@@ -79,11 +79,11 @@ export const PageOptionsDropdown = observer(function PageOptionsDropdown(props: 
             editorRef.copyMarkdownToClipboard();
             setToast({
               type: TOAST_TYPE.SUCCESS,
-              title: "Sucesso!",
-              message: "Markdown copiado para a área de transferência.",
+              title: "Success!",
+              message: "Markdown copied to the clipboard.",
             });
           },
-          title: "Copiar markdown",
+          title: "Copy markdown",
           icon: Clipboard,
           shouldRender: true,
         },
@@ -98,14 +98,14 @@ export const PageOptionsDropdown = observer(function PageOptionsDropdown(props: 
             });
             router.push(updatedRoute);
           },
-          title: "Histórico de versões",
+          title: "Version history",
           icon: History,
           shouldRender: true,
         },
         {
           key: "export",
           action: () => setIsExportModalOpen(true),
-          title: "Exportar",
+          title: "Export",
           icon: ArrowUpToLine,
           shouldRender: true,
         },

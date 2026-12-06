@@ -1,8 +1,8 @@
 import type { VisitFieldError } from "@modules/technical-visit/visit-closing";
 
 /**
- * Erro de negócio da visita com o status HTTP. O `errorHandler` da API devolve
- * `{detail, errors}`, e a tela põe cada `errors[i]` no campo de mesmo nome.
+ * Business error of the visit with the HTTP status. The API `errorHandler` returns
+ * `{detail, errors}`, and the screen puts each `errors[i]` on the field of the same name.
  */
 export class VisitError extends Error {
   constructor(
@@ -16,20 +16,20 @@ export class VisitError extends Error {
 }
 
 export class VisitNotFoundError extends VisitError {
-  constructor(message = "Visita não encontrada.") {
+  constructor(message = "Visit not found.") {
     super(message, 404);
   }
 }
 
-/** Referência inválida (técnico, entidade, sistema, módulo, chamado): volta para o campo. */
+/** Invalid reference (technician, entity, system, module, ticket): goes back to the field. */
 export class VisitReferenceError extends VisitError {
   constructor(errors: VisitFieldError[]) {
-    super("Revise os campos destacados.", 400, errors);
+    super("Review the highlighted fields.", 400, errors);
   }
 }
 
 export class VisitClosingError extends VisitError {
   constructor(errors: VisitFieldError[]) {
-    super("A visita ainda não pode ser encerrada.", 422, errors);
+    super("The visit cannot be closed yet.", 422, errors);
   }
 }

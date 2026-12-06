@@ -1,25 +1,25 @@
 /**
- * Regras do relatório de backup do legado (`siteintranet/backup/relatorio_backup.php`),
- * as mesmas que o plugin backup-manager já implementou e testou. Puras: entram
- * as linhas de `backup.envio_autom` em texto, sai o último envio por par.
+ * Rules of the legacy backup report (`siteintranet/backup/relatorio_backup.php`),
+ * the same ones the backup-manager plugin already implemented and tested. Pure: the
+ * `backup.envio_autom` rows come in as text, the latest upload per pair comes out.
  *
- * Duas armadilhas que a tabela legada guarda:
- *  - o DATETIME vem sem fuso; o legado grava em `-04:00`, então a leitura tem
- *    de dizer o fuso, e não deixar o driver decidir;
- *  - todo sistema que usa o banco de INTEGRAÇÃO grava um backup só, com o
- *    código 8. Sem isso, dez sistemas apareceriam sem backup.
+ * Two traps the legacy table holds:
+ *  - the DATETIME comes without a time zone; the legacy writes in `-04:00`, so the reading has
+ *    to state the time zone, and not let the driver decide;
+ *  - every system that uses the INTEGRATION database writes a single backup, with
+ *    code 8. Without this, ten systems would appear with no backup.
  */
 
 import type { BackupDaEntidade, EntidadeParaBackup, EnvioDeBackup } from "@modules/painel-tv/backups/fonte";
 
 const SISTEMAS_DO_BANCO_INTEGRACAO = new Set(["8", "9", "10", "11", "12", "13", "15", "18", "21", "22", "23"]);
 const SISTEMA_INTEGRACAO = "8";
-/** Os sistemas que fazem backup (já normalizados): o resto do legado não conta. */
+/** The systems that make backups (already normalized): the rest of the legacy does not count. */
 const SISTEMAS_ACOMPANHADOS = new Set(["1", "3", "4", SISTEMA_INTEGRACAO]);
 
 /**
- * Códigos SAC que o relatório legado (`relatorio_backup.php`) deixa de fora:
- * a própria Quality (79) e entidades de teste ou desativadas no SAC.
+ * Service desk codes that the legacy report (`relatorio_backup.php`) leaves out:
+ * Quality itself (79) and test or deactivated entities in the service desk.
  */
 export const ENTIDADES_FORA_DO_BACKUP: ReadonlySet<string> = new Set([
   "79",
@@ -37,9 +37,9 @@ export const ENTIDADES_FORA_DO_BACKUP: ReadonlySet<string> = new Set([
 export const ROTULO_INTEGRACAO = "Integração";
 
 /**
- * Nomes dos sistemas acompanhados, sem depender da tabela `sistemas` da
- * intranet: em produção o banco de backups e a intranet moram em servidores
- * diferentes, e a lista é fechada (1, 3, 4 e o grupo do banco de integração).
+ * Names of the tracked systems, without depending on the intranet's `sistemas`
+ * table: in production the backups database and the intranet live on different
+ * servers, and the list is closed (1, 3, 4 and the integration database group).
  */
 export const NOMES_FIXOS_DOS_SISTEMAS: ReadonlyMap<string, string> = new Map([
   ["1", "Contabilidade"],
@@ -49,9 +49,9 @@ export const NOMES_FIXOS_DOS_SISTEMAS: ReadonlyMap<string, string> = new Map([
 ]);
 
 /**
- * Sem a intranet, o código que o `envio_autom` usa é o `sacCode` gravado na
- * entidade (código do SAC desktop, que a sincronização com a intranet mantém).
- * O `legacyId` é OUTRO número (id da intranet): só 41 das 269 coincidem.
+ * Without the intranet, the code `envio_autom` uses is the `sacCode` stored on the
+ * entity (desktop service desk code, which the sync with the intranet maintains).
+ * The `legacyId` is a DIFFERENT number (intranet id): only 41 of 269 coincide.
  */
 export const buildCodigoPorSac = (entidades: EntidadeParaBackup[]): Map<number, string> =>
   new Map(
@@ -79,7 +79,7 @@ const parseOffsetMinutos = (tzOffset: string): number => {
   return partes[1] === "-" ? -minutos : minutos;
 };
 
-/** DATETIME do MySQL legado (hora local, sem fuso) → ISO em UTC. */
+/** Legacy MySQL DATETIME (local time, no time zone) → ISO in UTC. */
 export function parseDataHoraLegado(valor: string, tzOffset: string): string | null {
   const partes = DATA_HORA_LEGADO.exec(valor.trim());
   if (!partes) return null;
@@ -89,7 +89,7 @@ export function parseDataHoraLegado(valor: string, tzOffset: string): string | n
   return new Date(utc).toISOString();
 }
 
-/** Meia-noite local de (hoje − N dias): backup a partir daí está em dia. */
+/** Local midnight of (today − N days): a backup from then on is up to date. */
 export function buildStaleSince(agora: Date, dias: number, tzOffset: string): Date {
   const atraso = Math.max(1, Math.floor(dias) || 1);
   const offsetMs = parseOffsetMinutos(tzOffset) * 60_000;
@@ -103,7 +103,7 @@ export type EnvioAutom = {
   id_entidade: string;
   id_sistema: string;
   datahora_envio: string;
-  /** Só nas consultas do painel de backups; a lateral do mapa não precisa. */
+  /** Only in the backups panel queries; the map's side list does not need it. */
   tamanho_banco?: string | number | null;
   corrompido?: string | number | null;
   envio_ftp?: string | number | null;
@@ -117,7 +117,7 @@ const isMaisRecente = (novo: EnvioAutom, atual: EnvioAutom | undefined) => {
   return Number(novo.id) > Number(atual.id);
 };
 
-/** Chave `<entidade>|<sistema já normalizado>` → último envio. */
+/** Key `<entity>|<already normalized system>` → latest upload. */
 export function readUltimoEnvioPorPar(envios: EnvioAutom[]): Map<string, EnvioAutom> {
   return envios.reduce((mapa, envio) => {
     const chave = `${envio.id_entidade.trim()}|${normalizeSistemaBackup(envio.id_sistema)}`;
@@ -128,12 +128,12 @@ export function readUltimoEnvioPorPar(envios: EnvioAutom[]): Map<string, EnvioAu
 
 const nomeDoSistema = (codigo: string, nomes: ReadonlyMap<string, string>): string => {
   if (codigo === SISTEMA_INTEGRACAO) return ROTULO_INTEGRACAO;
-  return nomes.get(codigo) ?? `Sistema ${codigo}`;
+  return nomes.get(codigo) ?? `System ${codigo}`;
 };
 
 type EntradaDoLegado = {
   entidades: EntidadeParaBackup[];
-  /** Id legado da entidade no Plane (`entidades_id`) → código do SAC desktop. */
+  /** Legacy entity id in Plane (`entidades_id`) → desktop service desk code. */
   codigoPorLegado: Map<number, string>;
   envios: EnvioAutom[];
   nomes: ReadonlyMap<string, string>;
@@ -142,12 +142,12 @@ type EntradaDoLegado = {
 };
 
 /**
- * Entidades atrasadas, como o relatório legado conta: o atraso é da ENTIDADE,
- * não do par entidade × sistema. Basta um dos quatro sistemas ter enviado
- * dentro da janela para ela estar em dia; parada é quem não enviou nada. O que
- * volta é o envio mais recente da entidade, com o sistema dele. Quem nunca
- * enviou nos quatro sistemas não faz backup e fica de fora. Envio de entidade
- * que não foi migrada é ignorado: a lateral só fala de cliente que existe aqui.
+ * Overdue entities, as the legacy report counts them: the delay belongs to the ENTITY,
+ * not to the entity × system pair. It is enough for one of the four systems to have uploaded
+ * within the window for it to be up to date; stalled is whoever uploaded nothing. What
+ * comes back is the entity's most recent upload, with its system. Whoever never
+ * uploaded in the four systems does not make backups and is left out. Uploads from an entity
+ * that was not migrated are ignored: the side list only speaks of customers that exist here.
  */
 export function buildAtrasadosDoLegado(entrada: EntradaDoLegado): BackupDaEntidade[] {
   const porCodigo = indexEntidadesPorCodigo(entrada.entidades, entrada.codigoPorLegado);
@@ -177,8 +177,8 @@ export function buildAtrasadosDoLegado(entrada: EntradaDoLegado): BackupDaEntida
 }
 
 /**
- * Entidade do Plane de cada envio, pelo código do SAC. Envio de entidade que
- * não foi migrada é ignorado: os painéis só falam de cliente que existe aqui.
+ * Plane entity of each upload, by service desk code. Uploads from an entity that
+ * was not migrated are ignored: the panels only speak of customers that exist here.
  */
 export function indexEntidadesPorCodigo(
   entidades: EntidadeParaBackup[],
@@ -196,7 +196,7 @@ const isSim = (valor: unknown) =>
     .trim()
     .toUpperCase() === "S";
 
-/** Os envios recentes com os sinalizadores do relatório legado. */
+/** The recent uploads with the legacy report flags. */
 export function buildEnviosDoLegado(entrada: EntradaDoLegado): EnvioDeBackup[] {
   const porCodigo = indexEntidadesPorCodigo(entrada.entidades, entrada.codigoPorLegado);
 

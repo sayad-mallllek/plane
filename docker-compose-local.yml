@@ -53,8 +53,8 @@ services:
 
   db-migrate:
     container_name: plane-db-migrate
-    # Mesma imagem do api-ts: construir uma cópia por serviço já deixou o seeder
-    # sem o client Prisma gerado (build paralelo com cache diferente).
+    # Same image as api-ts: building one copy per service once left the seeder
+    # without the generated Prisma client (parallel build with a different cache).
     image: plane-api-ts
     restart: "no"
     networks:
@@ -67,8 +67,8 @@ services:
 
   seeder:
     container_name: plane-seeder
-    # Mesma imagem do api-ts: construir uma cópia por serviço já deixou o seeder
-    # sem o client Prisma gerado (build paralelo com cache diferente).
+    # Same image as api-ts: building one copy per service once left the seeder
+    # without the generated Prisma client (parallel build with a different cache).
     image: plane-api-ts
     restart: "no"
     networks:
@@ -93,8 +93,8 @@ services:
       context: ./apps/api-ts
       dockerfile: Dockerfile.dev
     restart: unless-stopped
-    # Anexos (chamados, avatares, wiki, portal) ficam em disco quando não há S3.
-    # Sem volume eles moravam na camada do container e SUMIAM a cada deploy.
+    # Attachments (tickets, avatars, wiki, portal) are stored on disk when there is no S3.
+    # Without a volume they lived in the container layer and VANISHED on every deploy.
     volumes:
       - apimedia:/app/media
     networks:
@@ -103,14 +103,14 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-plane}:${POSTGRES_PASSWORD:-plane}@plane-db:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-plane}
       PORT: 8001
       NODE_ENV: development
-      # Onde a API busca os arquivos da conversa ao abrir chamado a partir do chat.
+      # Where the API fetches the conversation files when opening a ticket from the chat.
       CHAT_INTERNAL_URL: ${CHAT_INTERNAL_URL:-http://chat-backend:8002}
-      # Segredo das rotas internas que o robô do chat chama (ouvidoria, currículo,
-      # e-mail do responsável). Vazio = rotas desligadas (503). O MESMO valor vai
-      # no chat-backend. Gere com: openssl rand -hex 32
+      # Secret for the internal routes the chat bot calls (ombudsman, résumé,
+      # owner email). Empty = routes turned off (503). The SAME value goes
+      # in the chat-backend. Generate with: openssl rand -hex 32
       CHAT_SERVICE_TOKEN: ${CHAT_SERVICE_TOKEN:-}
-      # Painéis de TV (W18): backups do MySQL legado e status dos servidores no
-      # gateway dos bservers. Vazio = painel sem essas informações, nunca quebrado.
+      # TV panels (W18): legacy MySQL backups and server status on the
+      # bservers gateway. Empty = panel without that information, never broken.
       LEGACY_BACKUP_DB_URL: ${LEGACY_BACKUP_DB_URL:-}
       LEGACY_INTRANET_DB: ${LEGACY_INTRANET_DB:-}
       LEGACY_BACKUP_TZ: ${LEGACY_BACKUP_TZ:-}
@@ -118,9 +118,9 @@ services:
       GATEWAY_ADMIN_TOKEN: ${GATEWAY_ADMIN_TOKEN:-}
       CORS_ALLOWED_ORIGINS: http://localhost,http://localhost:80,http://localhost:3000
       JWT_SECRET: ${SECRET_KEY:-plane-jwt-secret}
-      # IA de levantamento de requisitos ("texto fantasma"). Sem URL o recurso
-      # fica desligado e escrever chamado segue igual. A credencial nunca vai
-      # para o navegador: fica só aqui. Detalhes em .claude/DEPLOY.md.
+      # Requirements-gathering AI ("ghost text"). Without a URL the feature
+      # is off and writing a ticket works as before. The credential never goes
+      # to the browser: it stays only here. Details in .claude/DEPLOY.md.
       IA_REQUISITOS_URL: ${IA_REQUISITOS_URL:-}
       IA_REQUISITOS_FORMATO: ${IA_REQUISITOS_FORMATO:-aviao}
       IA_REQUISITOS_CHAVE: ${IA_REQUISITOS_CHAVE:-}
@@ -129,16 +129,16 @@ services:
       IA_REQUISITOS_ENABLED: ${IA_REQUISITOS_ENABLED:-true}
       IA_REQUISITOS_OCR_URL: ${IA_REQUISITOS_OCR_URL:-}
       IA_REQUISITOS_OCR_TIMEOUT_MS: ${IA_REQUISITOS_OCR_TIMEOUT_MS:-1500}
-      # IA da Quality (busca na wiki da Quality + IA com a base de conhecimento),
-      # usada no bloco "Na wiki" do modal de solicitação. Fora do ar, o bloco
-      # fica vazio e a solicitação segue. Detalhes em .claude/DEPLOY.md.
+      # Quality AI (Quality wiki search + AI with the knowledge base),
+      # used in the "In the wiki" block of the request modal. When it is down, the block
+      # stays empty and the request goes on. Details in .claude/DEPLOY.md.
       IA_DA_QUALITY_URL: ${IA_DA_QUALITY_URL:-https://ia.qualitysistemas.inf.br}
       WIKI_DA_QUALITY_URL: ${WIKI_DA_QUALITY_URL:-https://wiki.qualitysistemas.inf.br}
       INFORME_DA_QUALITY_URL: ${INFORME_DA_QUALITY_URL:-https://informe.qualitysistemas.inf.br}
       IA_DA_QUALITY_TIMEOUT_MS: ${IA_DA_QUALITY_TIMEOUT_MS:-6000}
       IA_DA_QUALITY_RESPOSTA_TIMEOUT_MS: ${IA_DA_QUALITY_RESPOSTA_TIMEOUT_MS:-30000}
-      # Segredo da ponte entre a plataforma e o backend dos plugins. Sem ele o
-      # proxy /plugin-sdk/backend/* responde 503. Veja o README.
+      # Secret of the bridge between the platform and the plugins backend. Without it the
+      # /plugin-sdk/backend/* proxy answers 503. See the README.
       PLUGIN_BRIDGE_SECRET: ${PLUGIN_BRIDGE_SECRET:-}
     depends_on:
       - plane-db
@@ -174,9 +174,9 @@ services:
     command: ["bun", "run", "--watch", "src/index.ts"]
     volumes:
       - ./apps/chat-backend/src:/app/src
-      # Anexos do chat gravados em disco. Sem este volume os arquivos ficam na
-      # camada gravável do container e somem em qualquer recriação — inclusive
-      # nos `docker compose run --rm` usados pelos importadores.
+      # Chat attachments written to disk. Without this volume the files stay in the
+      # container writable layer and vanish on any recreation — including
+      # in the `docker compose run --rm` runs used by the importers.
       - chatmedia:/app/media
     restart: unless-stopped
     networks:
@@ -185,7 +185,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-plane}:${POSTGRES_PASSWORD:-plane}@plane-db:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-plane}
       CHAT_PORT: 8002
       JWT_SECRET: ${SECRET_KEY:-plane-jwt-secret}
-      # Rotas internas do api-ts para o passo "ação" do robô (mesmo segredo do api-ts).
+      # api-ts internal routes for the bot "action" step (same secret as api-ts).
       API_TS_INTERNAL_URL: ${API_TS_INTERNAL_URL:-http://api-ts:8001}
       CHAT_SERVICE_TOKEN: ${CHAT_SERVICE_TOKEN:-}
       NODE_ENV: development
@@ -203,16 +203,16 @@ services:
     ports:
       - "8002:8002"
 
-  # ── Edição colaborativa das páginas (Hocuspocus/Yjs) ──────────────────────
-  # Sem este serviço o editor das páginas de projeto abre com a tarja
-  # "Conexão perdida": o navegador tenta o WebSocket em ${origem}/live/collaboration
-  # e não há ninguém do outro lado.
+  # ── Collaborative page editing (Hocuspocus/Yjs) ──────────────────────
+  # Without this service the project page editor opens with the
+  # "Connection lost" banner: the browser tries the WebSocket at ${origin}/live/collaboration
+  # and nobody is on the other side.
   live:
     container_name: plane-live
     build:
       context: ./apps/live
-      # Igual a web e admin: o Dockerfile .local só COPIA o que foi construído
-      # fora (dist + as dependências resolvidas por `pnpm deploy`). Ver .claude/DEPLOY.md.
+      # Same as web and admin: the .local Dockerfile only COPIES what was built
+      # outside (dist + the dependencies resolved by `pnpm deploy`). See .claude/DEPLOY.md.
       dockerfile: Dockerfile.live.local
     restart: unless-stopped
     networks:
@@ -220,21 +220,21 @@ services:
     environment:
       PORT: 3100
       NODE_ENV: production
-      # O `live` fala com a API pelo PROXY, não direto com o api-ts: ele monta
-      # caminhos SEM o `v1` (`/api/users/me/`, `/api/workspaces/.../pages/...`) e
-      # quem traduz para `/api/v1/...` é o nginx do proxy.
-      # Por isso o `live` NÃO pode entrar no `depends_on` do proxy como
-      # dependência reversa — seria um ciclo. O nginx resolve o nome a cada
-      # requisição (resolver + variável), então a ordem de subida não importa.
+      # `live` talks to the API through the PROXY, not directly to api-ts: it builds
+      # paths WITHOUT the `v1` (`/api/users/me/`, `/api/workspaces/.../pages/...`) and
+      # the proxy nginx translates them to `/api/v1/...`.
+      # That is why `live` MUST NOT go in the proxy `depends_on` as a
+      # reverse dependency — it would be a cycle. nginx resolves the name on every
+      # request (resolver + variable), so the startup order does not matter.
       API_BASE_URL: ${LIVE_API_BASE_URL:-http://proxy}
-      # Precisa casar com o VITE_LIVE_BASE_PATH usado no build do web.
+      # Must match the VITE_LIVE_BASE_PATH used in the web build.
       LIVE_BASE_PATH: ${LIVE_BASE_PATH:-/live}
-      # Protege só as rotas administrativas do live (pdf-export, convert-document).
-      # Nunca chega ao navegador.
+      # Protects only the admin routes of live (pdf-export, convert-document).
+      # Never reaches the browser.
       LIVE_SERVER_SECRET_KEY: ${LIVE_SERVER_SECRET_KEY:-plane-live-secret}
-      # O CORS aqui vale para as rotas HTTP; o WebSocket não passa por CORS.
+      # CORS here applies to the HTTP routes; the WebSocket does not go through CORS.
       CORS_ALLOWED_ORIGINS: ${LIVE_CORS_ALLOWED_ORIGINS:-http://localhost,http://10.1.2.12,https://plane.qualitysistemas.inf.br}
-      # Sem Redis cada réplica ficaria com a própria cópia do documento.
+      # Without Redis each replica would keep its own copy of the document.
       REDIS_URL: ${LIVE_REDIS_URL:-redis://plane-redis:6379/}
     depends_on:
       - plane-redis
@@ -282,7 +282,7 @@ services:
 
   # On-demand password reset. Does NOT run on a normal `docker compose up` (gated
   # behind the "tools" profile). Run it explicitly:
-  #   RESET_EMAIL=fulano@empresa.com RESET_PASSWORD=novaSenha \
+  #   RESET_EMAIL=someone@company.com RESET_PASSWORD=newPassword \
   #     docker compose -f docker-compose-local.yml --profile tools run --rm password-reset
   #   # or reset everyone back to the default:
   #   RESET_ALL=true docker compose -f docker-compose-local.yml --profile tools run --rm password-reset
@@ -309,11 +309,11 @@ services:
 
   sac-migrator:
     container_name: plane-sac-migrator
-    # Mesma imagem do api-ts: construir uma cópia por serviço já deixou o seeder
-    # sem o client Prisma gerado (build paralelo com cache diferente).
+    # Same image as api-ts: building one copy per service once left the seeder
+    # without the generated Prisma client (parallel build with a different cache).
     image: plane-api-ts
     restart: "no"
-    # Mesmo volume do api-ts: os importadores de anexos gravam onde a API lê.
+    # Same volume as api-ts: the attachment importers write where the API reads.
     volumes:
       - apimedia:/app/media
     networks:

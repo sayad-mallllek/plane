@@ -1,9 +1,9 @@
 /**
- * Filtros da lista de visitas e o indicador de vencida. Sem banco.
+ * Visit list filters and the overdue indicator. No database.
  *
- * Vencida segue o SAC (`visita_dataprogramada < CURDATE()`): a data programada
- * ficou num dia anterior ao de hoje, no fuso do escritório, e a visita não foi
- * encerrada. Visita marcada para hoje cedo ainda não está vencida.
+ * Overdue follows the SAC (`visita_dataprogramada < CURDATE()`): the scheduled date
+ * stayed on a day before today, in the office time zone, and the visit was not
+ * closed. A visit scheduled for early today is not overdue yet.
  */
 import { inicioDeHoje, instanteDaEntrada } from "@utils/prazo";
 import { VISIT_STATUS } from "@modules/technical-visit/visit-status";

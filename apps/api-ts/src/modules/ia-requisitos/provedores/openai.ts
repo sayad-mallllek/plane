@@ -1,9 +1,9 @@
 /**
- * Provedor `openai` — qualquer serviço que fale o protocolo de chat da OpenAI
- * (a própria, vLLM, LM Studio, OpenRouter, Groq…).
+ * `openai` provider — any service that speaks the OpenAI chat protocol
+ * (OpenAI itself, vLLM, LM Studio, OpenRouter, Groq…).
  *
- * `POST {base}/v1/chat/completions`, credencial em `Authorization: Bearer`,
- * texto em `choices[0].message.content`.
+ * `POST {base}/v1/chat/completions`, credential in `Authorization: Bearer`,
+ * text in `choices[0].message.content`.
  */
 
 import type {ConfigIaRequisitos} from "@modules/ia-requisitos/config";
@@ -30,7 +30,7 @@ import type {
 } from "@modules/ia-requisitos/tipos";
 
 export function criarProvedorOpenai(cfg: ConfigIaRequisitos): ProvedorDeIa {
-  /** Devolve o texto gerado, ou `null` quando não houve resposta aproveitável. */
+  /** Returns the generated text, or `null` when there was no usable response. */
   async function conversar(
     sistema: string,
     usuario: string,
@@ -45,8 +45,8 @@ export function criarProvedorOpenai(cfg: ConfigIaRequisitos): ProvedorDeIa {
           {role: "system", content: sistema},
           {role: "user", content: usuario},
         ],
-        // Sugestão e análise são trabalho de revisor, não de redator:
-        // temperatura baixa evita invenção.
+        // Suggestion and analysis are reviewer work, not writer work:
+        // low temperature avoids invention.
         temperature: 0.2,
         response_format: {type: "json_object"},
         stream: false,
@@ -67,9 +67,9 @@ export function criarProvedorOpenai(cfg: ConfigIaRequisitos): ProvedorDeIa {
         await conversar(instrucaoDeAnaliseSistema(), instrucaoDeAnaliseUsuario(pedido)),
       );
     },
-    // A proposta sai daqui sem `avisos` e sem nota de aceitação: um LLM genérico
-    // não tem a guarda nem o checklist do serviço nativo, e a tela trata a
-    // ausência mostrando só o diff.
+    // The proposal leaves here without `avisos` and without an acceptance score: a generic LLM
+    // has neither the guard nor the checklist of the native service, and the screen handles the
+    // absence by showing only the diff.
     async melhorar(pedido: PedidoMelhoria): Promise<RespostaMelhoria> {
       const texto = await conversar(
         instrucaoDeMelhoriaSistema(),

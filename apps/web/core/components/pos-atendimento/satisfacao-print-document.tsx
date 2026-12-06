@@ -1,6 +1,6 @@
 /**
- * Impressão do relatório de satisfação: distribuição das notas, por sistema e por
- * entidade, e a lista da nota escolhida.
+ * Satisfaction report printout: distribution of scores, by system and
+ * entity, and the list for the chosen score.
  */
 import { PrintDocument, PrintSection } from "@/components/print";
 import { formatData } from "@/components/pos-atendimento/helpers";
@@ -17,7 +17,7 @@ type Props = {
 };
 
 const NOTAS = ["3", "2", "1", "0"] as const;
-const NOTA_LABEL: Record<(typeof NOTAS)[number], string> = { "3": "Ótimo", "2": "Bom", "1": "Ruim", "0": "Sem nota" };
+const NOTA_LABEL: Record<(typeof NOTAS)[number], string> = { "3": "Excellent", "2": "Good", "1": "Poor", "0": "No score" };
 
 function TabelaDeGrupos({ titulo, grupos }: { titulo: string; grupos: TSatisfacao["por_sistema"] }) {
   return (
@@ -25,7 +25,7 @@ function TabelaDeGrupos({ titulo, grupos }: { titulo: string; grupos: TSatisfaca
       <table className="w-full border-collapse text-[10px]">
         <thead>
           <tr>
-            <th className={CELL}>Nome</th>
+            <th className={CELL}>Name</th>
             {NOTAS.map((n) => (
               <th key={n} className={CELL}>
                 {NOTA_LABEL[n]}
@@ -55,14 +55,14 @@ function TabelaDeGrupos({ titulo, grupos }: { titulo: string; grupos: TSatisfaca
 export function SatisfacaoPrintDocument({ satisfacao, itens, subtitle, periodo, notaLabel }: Props) {
   return (
     <PrintDocument
-      title="Relatório de satisfação"
+      title="Satisfaction report"
       subtitle={subtitle}
       meta={[
-        { label: "Período", value: periodo },
-        { label: "Total", value: `${satisfacao.total} pós-atendimento(s)` },
+        { label: "Period", value: periodo },
+        { label: "Total", value: `${satisfacao.total} after-service follow-up(s)` },
       ]}
     >
-      <PrintSection title="Classificação">
+      <PrintSection title="Rating">
         <table className="w-full border-collapse text-[10px]">
           <tbody>
             {satisfacao.classificacao.map((f) => (
@@ -75,7 +75,7 @@ export function SatisfacaoPrintDocument({ satisfacao, itens, subtitle, periodo, 
           </tbody>
         </table>
       </PrintSection>
-      <PrintSection title="Atendeu a expectativa">
+      <PrintSection title="Met expectations">
         <table className="w-full border-collapse text-[10px]">
           <tbody>
             {satisfacao.expectativa.map((f) => (
@@ -88,18 +88,18 @@ export function SatisfacaoPrintDocument({ satisfacao, itens, subtitle, periodo, 
           </tbody>
         </table>
       </PrintSection>
-      <TabelaDeGrupos titulo="Por sistema" grupos={satisfacao.por_sistema} />
-      <TabelaDeGrupos titulo="Por entidade" grupos={satisfacao.por_entidade} />
-      <PrintSection title={`Lista: ${notaLabel}`}>
+      <TabelaDeGrupos titulo="By system" grupos={satisfacao.por_sistema} />
+      <TabelaDeGrupos titulo="By entity" grupos={satisfacao.por_entidade} />
+      <PrintSection title={`List: ${notaLabel}`}>
         <table className="w-full border-collapse text-[10px]">
           <thead>
             <tr>
-              <th className={CELL}>Número</th>
-              <th className={CELL}>Entidade</th>
-              <th className={CELL}>Título</th>
-              <th className={CELL}>Nota</th>
-              <th className={CELL}>Contato</th>
-              <th className={CELL}>Observação</th>
+              <th className={CELL}>Number</th>
+              <th className={CELL}>Entity</th>
+              <th className={CELL}>Title</th>
+              <th className={CELL}>Score</th>
+              <th className={CELL}>Contact</th>
+              <th className={CELL}>Note</th>
             </tr>
           </thead>
           <tbody>

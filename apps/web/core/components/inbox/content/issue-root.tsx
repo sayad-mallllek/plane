@@ -82,9 +82,9 @@ export const InboxIssueMainContent = observer(function InboxIssueMainContent(pro
   // derived values
   const issue = inboxIssue.issue;
 
-  // A solicitação não é recarregada ao reabrir (revalidateIfStale: false em
-  // ./root.tsx); a atividade e os comentários, sim, como no detalhe do chamado:
-  // o trabalho acontece no quadro, e reabrir tem de mostrar o que mudou lá.
+  // The request is not reloaded on reopening (revalidateIfStale: false in
+  // ./root.tsx); the activity and comments are, as in the ticket detail:
+  // the work happens on the board, and reopening must show what changed there.
   useSWR(issue?.id ? `INTAKE_ISSUE_ACTIVITY_${workspaceSlug}_${projectId}_${issue.id}` : null, () =>
     Promise.all([
       fetchActivities(workspaceSlug, projectId, issue.id!),
@@ -94,7 +94,7 @@ export const InboxIssueMainContent = observer(function InboxIssueMainContent(pro
   const projectDetails = issue?.project_id ? getProjectById(issue?.project_id) : undefined;
   const isIntakeAccepted = inboxIssue.status === EInboxIssueStatus.ACCEPTED;
 
-  // Quem abriu a solicitação e a vê resolvida: ela sai do número do menu Solicitação/Triagem.
+  // Whoever opened the request and sees it resolved: it leaves the number of the Requests/Triage menu.
   const { getStateById } = useProjectState();
   const { markVisto } = useVistoDaSolicitacao(workspaceSlug);
   const isResolvida = isSolicitacaoResolvida(inboxIssue.status, getStateById(issue?.state_id)?.group);
@@ -125,16 +125,16 @@ export const InboxIssueMainContent = observer(function InboxIssueMainContent(pro
         try {
           await removeIssue(workspaceSlug, projectId, _issueId);
           setToast({
-            title: "Sucesso!",
+            title: "Success!",
             type: TOAST_TYPE.SUCCESS,
-            message: "Solicitação excluída com sucesso",
+            message: "Request deleted successfully",
           });
         } catch (error) {
           console.log("Error in deleting work item:", error);
           setToast({
-            title: "Erro!",
+            title: "Error!",
             type: TOAST_TYPE.ERROR,
-            message: "Falha ao excluir solicitação",
+            message: "Failed to delete request",
           });
         }
       },
@@ -143,9 +143,9 @@ export const InboxIssueMainContent = observer(function InboxIssueMainContent(pro
           await inboxIssue.updateIssue(data);
         } catch (_error) {
           setToast({
-            title: "Falha ao atualizar solicitação",
+            title: "Failed to update request",
             type: TOAST_TYPE.ERROR,
-            message: "Falha ao atualizar solicitação",
+            message: "Failed to update request",
           });
         }
       },
@@ -234,7 +234,7 @@ export const InboxIssueMainContent = observer(function InboxIssueMainContent(pro
                 createdAt: issue.created_at ? new Date(issue.created_at) : new Date(),
                 createdByDisplayName:
                   inboxIssue.source === EInboxIssueSource.FORMS
-                    ? "Usuário do formulário de solicitação"
+                    ? "Request form user"
                     : (getUserDetails(issue.created_by ?? "")?.display_name ?? ""),
                 id: issue.id,
                 isRestoreDisabled: !isEditable,

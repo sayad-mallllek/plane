@@ -1,20 +1,20 @@
 /**
  * `POST /workspaces/:slug/projects/:project_id/inbox-issues/from-chat/`
  *
- * Abre o chamado a partir de uma conversa do chat: a solicitação nasce na
- * triagem como qualquer outra (`createSolicitacao`), com a transcrição na
- * descrição, os arquivos da conversa anexados, a prioridade (urgente é o
- * "cliente parado" do SAC), o módulo e a entidade (a escolhida no modal ou, sem
- * escolha, a da conversa). O complemento vem do editor de texto rico e entra
- * antes da transcrição.
+ * Opens the ticket from a chat conversation: the request is born in
+ * triage like any other (`createSolicitacao`), with the transcript in the
+ * description, the conversation files attached, the priority (urgent is the
+ * service desk "client blocked"), the module and the entity (the one chosen in the modal or, with no
+ * choice, the conversation's). The addendum comes from the rich text editor and goes
+ * before the transcript.
  *
- * O chamado aponta para a conversa (`external_source = "chat"`, `external_id =
- * <sessão>`); a conversa guarda o atalho para o chamado quando o atendente
- * confirma no chat-backend (`POST /workspaces/:slug/sessions/:id/chamado/`),
- * que só aceita chamado que aponte para ela. Uma conversa, um chamado.
+ * The ticket points to the conversation (`external_source = "chat"`, `external_id =
+ * <session>`); the conversation keeps the shortcut to the ticket when the agent
+ * confirms in the chat-backend (`POST /workspaces/:slug/sessions/:id/chamado/`),
+ * which only accepts a ticket that points to it. One conversation, one ticket.
  *
- * As tabelas do chat (`chat_sessions`, `chat_messages`) são lidas por SQL: são
- * do chat-backend, e este schema não as declara.
+ * The chat tables (`chat_sessions`, `chat_messages`) are read by SQL: they belong
+ * to the chat-backend, and this schema does not declare them.
  */
 
 import { Elysia } from "elysia";
@@ -47,7 +47,7 @@ type Corpo = {
   priority?: unknown;
   module_id?: unknown;
   description_html?: unknown;
-  /** Ausente: a entidade da conversa. Vazio ou null: sem entidade. */
+  /** Absent: the conversation's entity. Empty or null: no entity. */
   entity_id?: unknown;
   chat_url?: unknown;
 };
@@ -76,7 +76,7 @@ const findChamadoDaConversa = (sessionId: string) =>
 
 const readTexto = (valor: unknown): string => (typeof valor === "string" ? valor.trim() : "");
 
-/** A entidade do chamado: a informada no corpo prevalece sobre a da conversa. */
+/** The ticket entity: the one given in the body takes precedence over the conversation's. */
 const readEntidade = (corpo: Corpo, sessao: Sessao): string | null =>
   corpo.entity_id === undefined ? sessao.entity_id : readTexto(corpo.entity_id) || null;
 
@@ -84,8 +84,8 @@ const isHtml = (texto: string) => texto.startsWith("<");
 const readTextoDoHtml = (html: string) => html.replace(/<[^>]+>/g, "").trim();
 
 /**
- * O complemento como vai na descrição: o HTML do editor como veio; texto puro
- * (cliente antigo) escapado num parágrafo. Editor vazio (`<p></p>`) não entra.
+ * The addendum as it goes in the description: the editor HTML as received; plain text
+ * (old client) escaped in a paragraph. An empty editor (`<p></p>`) is not included.
  */
 function buildComplemento(valor: unknown): string {
   const texto = readTexto(valor);
@@ -95,11 +95,11 @@ function buildComplemento(valor: unknown): string {
 
 function buildTitulo(corpo: Corpo, sessao: Sessao): string {
   const informado = readTexto(corpo.name);
-  const quem = sessao.client_name || sessao.client_phone || "Cliente";
+  const quem = sessao.client_name || sessao.client_phone || "Client";
   return (informado || `Chat ${sessao.protocol}: ${quem}`).slice(0, LIMITE_DO_TITULO);
 }
 
-/** Recusa de negócio, com a mensagem que o atendente lê. */
+/** Business refusal, with the message the agent reads. */
 function refuse(
   set: { status?: number | string },
   status: number,
@@ -114,9 +114,9 @@ export const chatChamadoModule = new Elysia({ prefix: "/workspaces/:slug/project
   .use(authPlugin)
   .post("/:project_id/inbox-issues/from-chat/", async ({ params: { slug, project_id }, body, user, set, headers }) => {
     const ws = await getWorkspaceOrFail(slug);
-    // Uma pergunta só: abrir chamado pela conversa é ação do chat, no espaço.
-    // O atendimento abre solicitação para QUALQUER sistema, inclusive os de
-    // que não é membro: a triagem é de quem recebe o pedido, não de quem o abre.
+    // One question only: opening a ticket from the conversation is a chat action, in the workspace.
+    // Support opens a request for ANY system, including those
+    // it is not a member of: triage belongs to whoever receives the request, not whoever opens it.
     await requireWorkspaceAction(ws.id, user.id, EProjectAction.CHAT_ABRIR_CHAMADO);
     await requireSistemaDoEspaco(project_id, ws.id);
     const corpo = (body ?? {}) as Corpo;
@@ -125,12 +125,12 @@ export const chatChamadoModule = new Elysia({ prefix: "/workspaces/:slug/project
     const moduleId = readTexto(corpo.module_id);
 
     const sessao = sessionId ? await readConversa(slug, sessionId) : null;
-    if (!sessao) return refuse(set, 404, "Conversa não encontrada.");
+    if (!sessao) return refuse(set, 404, "Conversation not found.");
     const existente = await findChamadoDaConversa(sessao.id);
-    if (existente) return refuse(set, 409, "Esta conversa já tem chamado.", { issue_id: existente.id });
-    if (!PRIORIDADES.has(prioridade)) return refuse(set, 422, "Prioridade inválida.");
+    if (existente) return refuse(set, 409, "This conversation already has a ticket.", { issue_id: existente.id });
+    if (!PRIORIDADES.has(prioridade)) return refuse(set, 422, "Invalid priority.");
     const entityId = readEntidade(corpo, sessao);
-    // A descrição é a transcrição da conversa: aqui só a entidade é exigida.
+    // The description is the conversation transcript: only the entity is required here.
     const erros = [
       ...findCamposQueFaltamNaSolicitacao({ entityId, exigeDescricao: false }),
       ...(await findErrosDaSolicitacao({ projectId: project_id, workspaceId: ws.id, moduleId, entityId })),

@@ -25,8 +25,8 @@ export const WORKSPACE_SETTINGS_CATEGORY_LABELS: Record<WORKSPACE_SETTINGS_CATEG
   [WORKSPACE_SETTINGS_CATEGORY.DEVELOPER]: "common.developer",
 };
 
-// `action`: a ação da matriz que a tela exige (a mesma que a rota do api-ts confere).
-// Lista = qualquer uma libera. Sem `action`, todo membro do espaço vê o item.
+// `action`: the matrix action the screen requires (the same one the api-ts route checks).
+// List = any one grants access. Without `action`, every member of the workspace sees the item.
 export const WORKSPACE_SETTINGS: Record<TWorkspaceSettingsTabs, TWorkspaceSettingsItem> = {
   general: {
     key: "general",
@@ -116,7 +116,7 @@ export const WORKSPACE_SETTINGS: Record<TWorkspaceSettingsTabs, TWorkspaceSettin
     key: "chat",
     i18n_label: "workspace_settings.settings.chat.title",
     href: `/settings/chat`,
-    // A tela só liga o chat e aponta o backend (PATCH /chat-config/); as frases do espaço ficam no Atendimento.
+    // The screen only turns the chat on and points to the backend (PATCH /chat-config/); the workspace phrases live under Service.
     action: "chat.configurar",
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/settings/chat/`,
   },
@@ -164,7 +164,7 @@ export const WORKSPACE_SETTINGS: Record<TWorkspaceSettingsTabs, TWorkspaceSettin
   },
 };
 
-/** href da tela de configuração → ação que ela exige (sem ação: todo membro). */
+/** href of the settings screen → action it requires (no action: every member). */
 export const WORKSPACE_SETTINGS_ACTIONS: Record<string, TWorkspaceSettingsItem["action"]> = Object.fromEntries(
   Object.values(WORKSPACE_SETTINGS).map(({href, action}) => [href, action]),
 );

@@ -1,5 +1,5 @@
 /**
- * DAO da ouvidoria: só acesso a dados. Regra (tipo, CNPJ, quem leu) vive em
+ * Ombudsman DAO: data access only. Rules (type, CNPJ, who read) live in
  * `ouvidoria.rules.ts` e `ouvidoria.service.ts`.
  */
 import prisma from "@db";
@@ -11,7 +11,7 @@ const SELECT_PESSOA = { id: true, displayName: true } as const;
 const SELECT_ENTIDADE = { id: true, name: true } as const;
 
 export const ouvidoriaDao = {
-  /** O CNPJ do cadastro pode estar com máscara: compara só os dígitos. */
+  /** The CNPJ in the record may be masked: compares only the digits. */
   findEntidadePorCnpj: async (workspaceId: string, cnpj: string) => {
     const linhas = await prisma.$queryRaw<Array<{ id: string; name: string }>>`
       SELECT id::text AS id, name FROM entities
@@ -37,7 +37,7 @@ export const ouvidoriaDao = {
 
   findUsuarios: (ids: string[]) => prisma.user.findMany({ where: { id: { in: ids } }, select: SELECT_PESSOA }),
 
-  /** As solicitações criadas a partir das ouvidorias, com o que o processo precisa. */
+  /** The requests created from ombudsman reports, with what the process needs. */
   findSolicitacoes: (ids: string[]) =>
     prisma.issue.findMany({
       where: { id: { in: ids }, deletedAt: null },

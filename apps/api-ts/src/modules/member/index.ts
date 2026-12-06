@@ -9,15 +9,15 @@ export const memberModule = new Elysia({prefix: "/workspaces/:slug"})
 
   .get("/members/", async ({params: {slug}, user}) => {
     const ws = await getWorkspaceOrFail(slug);
-    // Esta rota sobrescreve a homônima do workspaceModule. Sem a checagem de
-    // associação, qualquer usuário autenticado listava nome e e-mail de TODOS os
-    // membros de QUALQUER workspace, bastando conhecer o slug.
+    // This route overrides the namesake in workspaceModule. Without the membership
+    // check, any authenticated user could list name and email of ALL
+    // members of ANY workspace, just by knowing the slug.
     await requireWorkspaceMember(ws.id, user.id);
     // Return only non-guest members (role > 5) or all active members
     // Excludes entity contacts migrated from SAC (role=5, externalSource=sac_migration)
-    // `member: {isActive: true}` deixa de fora quem foi desligado: a associação
-    // continua no banco para o histórico não perder o autor, mas a pessoa some
-    // das listas de escolher responsável, que é onde ela só atrapalha.
+    // `member: {isActive: true}` leaves out whoever was deactivated: the membership
+    // stays in the database so the history does not lose the author, but the person disappears
+    // from the assignee pickers, which is the only place where they get in the way.
     const members = await prisma.workspaceMember.findMany({
       where: {workspaceId: ws.id, isActive: true, deletedAt: null, member: {isActive: true}},
       include: {
@@ -127,11 +127,11 @@ export const memberModule = new Elysia({prefix: "/workspaces/:slug"})
     const ws = await getWorkspaceOrFail(slug);
     const {member} = await getProjectOrFail(ws.id, project_id, user.id, {allowInstanceAdmin: true});
     // Managing project members is a project-role capability (MEMBER_MANAGE), not an
-    // instance-admin one: a workspace admin or Gestor de Projeto must be able to do it.
+    // instance-admin one: a workspace admin or Project Manager must be able to do it.
     const role = await resolveRole(ws.id, member.role, (member as any).workflowRoleId);
     if (!roleCan(role, EProjectAction.MEMBER_MANAGE)) {
       set.status = 403;
-      return {detail: "Apenas administradores ou gestores de projeto podem adicionar membros."};
+      return {detail: "Only admins or project managers can add members."};
     }
     const b = body as any;
     const m = await prisma.projectMember.create({
@@ -145,11 +145,11 @@ export const memberModule = new Elysia({prefix: "/workspaces/:slug"})
     const ws = await getWorkspaceOrFail(slug);
     const {member} = await getProjectOrFail(ws.id, project_id, user.id, {allowInstanceAdmin: true});
     // Managing project members is a project-role capability (MEMBER_MANAGE), not an
-    // instance-admin one: a workspace admin or Gestor de Projeto must be able to do it.
+    // instance-admin one: a workspace admin or Project Manager must be able to do it.
     const role = await resolveRole(ws.id, member.role, (member as any).workflowRoleId);
     if (!roleCan(role, EProjectAction.MEMBER_MANAGE)) {
       set.status = 403;
-      return {detail: "Apenas administradores ou gestores de projeto podem atualizar funções de membros."};
+      return {detail: "Only admins or project managers can update member roles."};
     }
     const m = await prisma.projectMember.update({where: {id: pk}, data: {role: (body as any).role}});
     return {id: m.id, member: m.memberId, role: m.role, original_role: m.role};
@@ -159,11 +159,11 @@ export const memberModule = new Elysia({prefix: "/workspaces/:slug"})
     const ws = await getWorkspaceOrFail(slug);
     const {member} = await getProjectOrFail(ws.id, project_id, user.id, {allowInstanceAdmin: true});
     // Managing project members is a project-role capability (MEMBER_MANAGE), not an
-    // instance-admin one: a workspace admin or Gestor de Projeto must be able to do it.
+    // instance-admin one: a workspace admin or Project Manager must be able to do it.
     const role = await resolveRole(ws.id, member.role, (member as any).workflowRoleId);
     if (!roleCan(role, EProjectAction.MEMBER_MANAGE)) {
       set.status = 403;
-      return {detail: "Apenas administradores ou gestores de projeto podem remover membros."};
+      return {detail: "Only admins or project managers can remove members."};
     }
     await prisma.projectMember.update({where: {id: pk}, data: {deletedAt: new Date(), isActive: false}});
     set.status = 204;

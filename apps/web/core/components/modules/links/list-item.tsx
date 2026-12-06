@@ -42,8 +42,8 @@ export const ModulesLinksListItem = observer(function ModulesLinksListItem(props
     copyTextToClipboard(text).then(() =>
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Copiado para a área de transferência",
-        message: "A URL foi copiada para a área de transferência",
+        title: "Copied to the clipboard",
+        message: "The URL was copied to the clipboard",
       })
     );
   };

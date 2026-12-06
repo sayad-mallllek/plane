@@ -33,15 +33,15 @@ const POR_PAGINA = 20;
 
 const SIM_NAO = (rotulo: string) => [
   { value: "", label: rotulo },
-  { value: "true", label: "Sim" },
-  { value: "false", label: "Não" },
+  { value: "true", label: "Yes" },
+  { value: "false", label: "No" },
 ];
 
 type TMarcaProps = { rotulo: string; isMarcado: boolean; quem?: string | null; onToggle: () => void };
 
 function Marca({ rotulo, isMarcado, quem, onToggle }: TMarcaProps) {
   return (
-    <label className="flex items-center gap-1.5 text-12" title={isMarcado && quem ? `Marcado por ${quem}` : undefined}>
+    <label className="flex items-center gap-1.5 text-12" title={isMarcado && quem ? `Marked by ${quem}` : undefined}>
       <input type="checkbox" checked={isMarcado} onChange={onToggle} />
       {rotulo}
     </label>
@@ -76,7 +76,7 @@ function CurriculosPage() {
     try {
       await mark(id, marcacao);
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Não foi possível salvar. Tente de novo." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Could not save. Try again." });
     }
   };
 
@@ -87,34 +87,34 @@ function CurriculosPage() {
       await remove(excluindo.id);
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Excluído",
-        message: `O currículo de ${excluindo.name} foi excluído.`,
+        title: "Deleted",
+        message: `${excluindo.name}'s résumé was deleted.`,
       });
       setExcluindo(null);
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Erro", message: "Não foi possível excluir. Tente de novo." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Could not delete. Try again." });
     } finally {
       setIsExcluindo(false);
     }
   };
 
   const total = data?.total_count ?? 0;
-  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Currículos` : "Currículos";
+  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Résumés` : "Résumés";
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       <PageHead title={pageTitle} />
       <CabecalhoDaPagina
         icone={<FileUser className="h-5 w-5 text-secondary" />}
-        titulo="Currículos"
-        subtitulo={canReadCurriculos ? `${total} ${total === 1 ? "currículo" : "currículos"}` : undefined}
+        titulo="Résumés"
+        subtitulo={canReadCurriculos ? `${total} ${total === 1 ? "résumé" : "résumés"}` : undefined}
       >
         {canReadCurriculos && <RetencaoDeCurriculos slug={slug} />}
       </CabecalhoDaPagina>
 
       {!isLoadingPermissoes && !canReadCurriculos && (
         <div className="p-6">
-          <AvisoDaPagina>Você não tem permissão para ver os currículos.</AvisoDaPagina>
+          <AvisoDaPagina>You do not have permission to view the résumés.</AvisoDaPagina>
         </div>
       )}
 
@@ -124,9 +124,9 @@ function CurriculosPage() {
 
           <div className="flex flex-wrap items-center gap-3 border-b border-subtle px-6 py-3 text-12">
             <input
-              aria-label="Vaga"
+              aria-label="Job opening"
               list="vagas-dos-curriculos"
-              placeholder="Vaga"
+              placeholder="Job opening"
               value={vaga}
               onChange={(e) => setFiltro(() => setVaga(e.target.value))}
               className={campoFiltro}
@@ -137,26 +137,26 @@ function CurriculosPage() {
               ))}
             </datalist>
             <select
-              aria-label="Lido"
+              aria-label="Read"
               value={read}
               onChange={(e) => setFiltro(() => setRead(e.target.value))}
               className={campoFiltro}
             >
-              {SIM_NAO("Lido").map((o) => (
+              {SIM_NAO("Read").map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.value ? `Lido: ${o.label}` : o.label}
+                  {o.value ? `Read: ${o.label}` : o.label}
                 </option>
               ))}
             </select>
             <select
-              aria-label="Entrevistado"
+              aria-label="Interviewed"
               value={interviewed}
               onChange={(e) => setFiltro(() => setInterviewed(e.target.value))}
               className={campoFiltro}
             >
-              {SIM_NAO("Entrevistado").map((o) => (
+              {SIM_NAO("Interviewed").map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.value ? `Entrevistado: ${o.label}` : o.label}
+                  {o.value ? `Interviewed: ${o.label}` : o.label}
                 </option>
               ))}
             </select>
@@ -164,11 +164,11 @@ function CurriculosPage() {
 
           <div className="flex-1 space-y-2 overflow-y-auto p-6">
             {error && (
-              <AvisoDaPagina>Não foi possível carregar os currículos. Tente de novo em instantes.</AvisoDaPagina>
+              <AvisoDaPagina>Could not load the résumés. Try again shortly.</AvisoDaPagina>
             )}
             {isLoading && <div className="h-32 animate-pulse rounded-lg border border-subtle bg-surface-2" />}
             {!isLoading && !error && !data?.results.length && (
-              <p className="py-10 text-center text-13 text-secondary">Nenhum currículo encontrado.</p>
+              <p className="py-10 text-center text-13 text-secondary">No résumés found.</p>
             )}
             {data?.results.map((c) => (
               <div
@@ -193,24 +193,24 @@ function CurriculosPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <Marca
-                    rotulo="Lido"
+                    rotulo="Read"
                     isMarcado={c.is_read}
                     quem={c.read_by?.display_name}
                     onToggle={() => void onMark(c.id, { is_read: !c.is_read })}
                   />
                   <Marca
-                    rotulo="Entrevistado"
+                    rotulo="Interviewed"
                     isMarcado={c.is_interviewed}
                     quem={c.interviewed_by?.display_name}
                     onToggle={() => void onMark(c.id, { is_interviewed: !c.is_interviewed })}
                   />
                   <a href={getDownloadUrl(c.id)} className={botaoSecundario}>
                     <Download className="h-3.5 w-3.5" />
-                    Baixar
+                    Download
                   </a>
                   <button type="button" className={botaoSecundario} onClick={() => setExcluindo(c)}>
                     <Trash2 className="h-3.5 w-3.5" />
-                    Excluir
+                    Delete
                   </button>
                 </div>
               </div>
@@ -230,8 +230,8 @@ function CurriculosPage() {
         handleClose={() => setExcluindo(null)}
         handleSubmit={() => void onExcluir()}
         isSubmitting={isExcluindo}
-        title="Excluir currículo"
-        content={<>O currículo de {excluindo?.name} e o arquivo serão apagados de vez. Não é possível desfazer.</>}
+        title="Delete résumé"
+        content={<>The résumé of {excluindo?.name} and its file will be permanently deleted. This cannot be undone.</>}
       />
     </div>
   );

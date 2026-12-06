@@ -125,7 +125,7 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
           <div className="text-caption-sm-regular text-tertiary">
             comentou{" "}
             <Tooltip
-              tooltipContent={`${renderFormattedDate(comment.created_at)} às ${renderFormattedTime(comment.created_at)}`}
+              tooltipContent={`${renderFormattedDate(comment.created_at)} at ${renderFormattedTime(comment.created_at)}`}
               position="bottom"
             >
               <span className="text-tertiary">
@@ -135,7 +135,7 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
                     type="button"
                     onClick={() => setShowHistory(true)}
                     className="ml-1 underline hover:text-primary transition-colors"
-                    title="Ver histórico de edições"
+                    title="View edit history"
                   >
                     (editado)
                   </button>

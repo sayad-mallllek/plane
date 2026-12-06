@@ -1,16 +1,16 @@
 /**
- * Select do design system a partir de uma lista de opções.
+ * Design system select built from a list of options.
  *
- * Existe para tirar do caminho os dois problemas do `<select>` nativo, que
- * ainda estava espalhado por várias telas:
+ * It exists to get rid of two problems of the native `<select>`, which
+ * was still scattered across several screens:
  *
- *   1. **não dá para pesquisar** — em lista de 8, 20, 269 itens o usuário
- *      precisa rolar procurando com o olho;
- *   2. **ignora o tema** — o navegador pinta a lista de opções de branco, e no
- *      modo escuro a letra branca some no fundo branco.
+ *   1. **it cannot be searched**: in a list of 8, 20, 269 items the user
+ *      has to scroll looking by eye;
+ *   2. **it ignores the theme**: the browser paints the option list white, and in
+ *      dark mode the white text disappears on the white background.
  *
- * A busca vem do próprio `CustomSelect`, que a mostra sozinho quando a lista é
- * longa. `searchable` força nos dois sentidos.
+ * Search comes from `CustomSelect` itself, which shows it automatically when the list is
+ * long. `searchable` forces it either way.
  */
 import type { ReactNode } from "react";
 import { CustomSelect } from "@plane/ui";
@@ -19,7 +19,7 @@ import { cn } from "@plane/utils";
 export type TOpcaoSelect<T> = {
   value: T;
   label: string;
-  /** Segunda linha da opção (cidade, tipo, código). Também entra na busca. */
+  /** Second line of the option (city, type, code). Also included in the search. */
   descricao?: string;
   disabled?: boolean;
 };
@@ -28,9 +28,9 @@ type Props<T> = {
   value: T;
   onChange: (valor: T) => void;
   opcoes: TOpcaoSelect<T>[];
-  /** Rótulo do botão quando nada está selecionado. */
+  /** Button label when nothing is selected. */
   placeholder?: string;
-  /** Quando informado, adiciona uma opção no topo que limpa a seleção. */
+  /** When provided, adds an option at the top that clears the selection. */
   opcaoVazia?: { value: T; label: string };
   label?: ReactNode;
   disabled?: boolean;
@@ -46,7 +46,7 @@ export function SelectPesquisavel<T extends string | number | null>(props: Props
     value,
     onChange,
     opcoes,
-    placeholder = "Selecione",
+    placeholder = "Select",
     opcaoVazia,
     label,
     disabled = false,

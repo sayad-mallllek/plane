@@ -13,8 +13,8 @@ import { SelectPesquisavel } from "@/components/common/select-pesquisavel";
 import type { TEscopoDaListagem } from "@/services/widget.service";
 
 const ABAS: Array<{ escopo: TEscopoDaListagem; rotulo: string }> = [
-  { escopo: "global", rotulo: "Globais" },
-  { escopo: "users", rotulo: "De usuários" },
+  { escopo: "global", rotulo: "Global" },
+  { escopo: "users", rotulo: "From users" },
 ];
 
 export const WidgetAdminPage: React.FC = observer(() => {
@@ -48,7 +48,7 @@ export const WidgetAdminPage: React.FC = observer(() => {
   if (!canManage) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-16 text-center text-13 text-tertiary">
-        Sua função não permite gerenciar widgets.
+        Your role does not allow managing widgets.
       </div>
     );
   }
@@ -57,16 +57,16 @@ export const WidgetAdminPage: React.FC = observer(() => {
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-20 font-bold text-primary">Loja de widgets</h1>
+          <h1 className="text-20 font-bold text-primary">Widget store</h1>
           <p className="mt-1 text-13 text-tertiary">
-            Os globais aparecem na página inicial de todos. Os de usuários, só para quem enviou.
+            Global ones appear on everyone's home page. User ones, only for whoever uploaded them.
           </p>
         </div>
         <button
           onClick={() => setUploadOpen(true)}
           className="rounded-lg bg-accent-primary px-4 py-2 text-13 font-medium text-on-color hover:opacity-90"
         >
-          + Enviar widget
+          + Upload widget
         </button>
       </div>
 
@@ -94,7 +94,7 @@ export const WidgetAdminPage: React.FC = observer(() => {
       <div className="mb-4 flex gap-3">
         <input
           type="text"
-          placeholder="Buscar por nome…"
+          placeholder="Search by name…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="rounded-lg border border-subtle px-3 py-2 text-13 outline-none focus:ring-2 focus:ring-accent-strong"
@@ -103,19 +103,19 @@ export const WidgetAdminPage: React.FC = observer(() => {
           value={statusFilter}
           onChange={setStatusFilter}
           opcoes={[
-            { value: "ACTIVE", label: "Ativo" },
-            { value: "INACTIVE", label: "Inativo" },
-            { value: "PENDING_APPROVAL", label: "Pendente" },
-            { value: "ARCHIVED", label: "Arquivado" },
+            { value: "ACTIVE", label: "Active" },
+            { value: "INACTIVE", label: "Inactive" },
+            { value: "PENDING_APPROVAL", label: "Pending" },
+            { value: "ARCHIVED", label: "Archived" },
           ]}
-          opcaoVazia={{ value: "", label: "Todos os status" }}
+          opcaoVazia={{ value: "", label: "All statuses" }}
           className="w-44"
         />
         <button
           onClick={refetch}
           className="rounded-lg border border-subtle px-3 py-2 text-13 text-secondary hover:bg-layer-1"
         >
-          Atualizar
+          Refresh
         </button>
       </div>
 
@@ -125,11 +125,11 @@ export const WidgetAdminPage: React.FC = observer(() => {
             widgets={filtered}
             isLoading={isLoading}
             onMakeGlobal={(widget) => {
-              if (window.confirm(`Mostrar "${widget.name}" na página inicial de todos?`))
+              if (window.confirm(`Show "${widget.name}" on everyone's home page?`))
                 void makeWidgetGlobal(widget.id);
             }}
             onRemove={(widget) => {
-              if (window.confirm(`Remover o widget "${widget.name}"?`)) void removeWidget(widget.id);
+              if (window.confirm(`Remove the widget "${widget.name}"?`)) void removeWidget(widget.id);
             }}
             onSelect={setSelectedWidget}
           />

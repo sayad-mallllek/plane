@@ -22,7 +22,7 @@ export interface SidebarUserMenuItemProps {
   item: {
     key: string;
     href: string;
-    /** Ação da matriz exigida; sem ação, todo membro do espaço vê. */
+    /** Matrix action required; with no action, every workspace member sees it. */
     action?: TRequiredAction;
     labelTranslationKey: string;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

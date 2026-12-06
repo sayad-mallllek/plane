@@ -52,8 +52,8 @@ export const BillingRoot = observer(function BillingRoot() {
         />
         <div className="mt-6">
           <SettingsBoxedControlItem
-            title="Comunidade"
-            description="Projetos, itens, ciclos, módulos, páginas e armazenamento ilimitados"
+            title="Community"
+            description="Unlimited projects, work items, cycles, modules, pages and storage"
           />
         </div>
       </div>

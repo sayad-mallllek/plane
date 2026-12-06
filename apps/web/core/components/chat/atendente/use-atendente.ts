@@ -11,10 +11,10 @@ import { chatApi } from "@/services/chat.service";
 
 const SWR_OPTIONS = { revalidateOnFocus: false, keepPreviousData: true } as const;
 
-/** O monitor é "ao vivo": revalida sozinho a cada 10 segundos. */
+/** The monitor is "live": it revalidates on its own every 10 seconds. */
 const MONITOR_INTERVALO_MS = 10_000;
 
-/** Um `atendenteApi` por URL do chat-backend (vem da configuração do chat). */
+/** One `atendenteApi` per chat-backend URL (comes from the chat configuration). */
 export const useAtendenteApi = (apiUrl: string): AtendenteApi => useMemo(() => atendenteApi(apiUrl), [apiUrl]);
 
 export function useFrasesProntas(apiUrl: string, slug: string) {
@@ -27,7 +27,7 @@ export function useFrasesProntas(apiUrl: string, slug: string) {
   return { frases: data?.results ?? [], data, error, isLoading, isFetching: isValidating, refetch: mutate, api };
 }
 
-/** Só as frases do espaço, para a aba Frases da configuração. */
+/** Only the workspace phrases, for the Phrases tab of the settings. */
 export function useFrasesDoEspaco(apiUrl: string, slug: string) {
   const api = useAtendenteApi(apiUrl);
   const { data, error, isLoading, isValidating, mutate } = useSWR(
@@ -38,7 +38,7 @@ export function useFrasesDoEspaco(apiUrl: string, slug: string) {
   return { frases: data?.results ?? [], data, error, isLoading, isFetching: isValidating, refetch: mutate, api };
 }
 
-/** `versao` muda a cada atividade da conversa: o painel recarrega sozinho. */
+/** `versao` changes with every conversation activity: the panel reloads on its own. */
 export function useCadastroDaConversa(apiUrl: string, slug: string, sessionId: string, versao: string) {
   const api = useAtendenteApi(apiUrl);
   const { data, error, isLoading, isValidating, mutate } = useSWR(
@@ -79,7 +79,7 @@ export function useMonitor(apiUrl: string, slug: string) {
   return { monitor: data, data, error, isLoading, isFetching: isValidating, refetch: mutate };
 }
 
-/** Quem atende no espaço (filtro do gerenciador). */
+/** Who is serving in the workspace (manager filter). */
 export function useAtendentesDoChat(apiUrl: string, slug: string) {
   const { data, error, isLoading, isValidating, mutate } = useSWR(
     ["CHAT_ATENDENTES", apiUrl, slug],

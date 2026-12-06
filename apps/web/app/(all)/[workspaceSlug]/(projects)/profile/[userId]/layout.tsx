@@ -39,7 +39,7 @@ function UseProfileLayout({ params }: Route.ComponentProps) {
   // derived values
   const isIssuesTab = pathname.includes("assigned") || pathname.includes("created") || pathname.includes("subscribed");
 
-  // O perfil é leitura: todo membro do espaço vê todas as abas.
+  // The profile is read-only: every workspace member sees all the tabs.
   const tabsList = [...PROFILE_VIEWER_TAB, ...PROFILE_ADMINS_TAB];
   const currentTab = tabsList.find((tab) => pathname === `/${workspaceSlug}/profile/${userId}${tab.selected}`);
 

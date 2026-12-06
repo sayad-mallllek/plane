@@ -1,21 +1,21 @@
 /**
- * Número anual do chamado ("12-2026"), como no SAC legado.
+ * Yearly ticket number ("12-2026"), as in the legacy service desk.
  *
- * Quem GERA o número é o banco: o gatilho `issues_assign_ticket_number`
- * (migração 20260922120000_numero_anual_e_nao_lido) preenche `ticket_sequence`
- * e `ticket_year` em todo INSERT de `issues`, por qualquer caminho. Este módulo
- * só lê e escreve a grafia, e expõe o backfill.
+ * Whoever GENERATES the number is the database: the trigger `issues_assign_ticket_number`
+ * (migration 20260922120000_numero_anual_e_nao_lido) fills `ticket_sequence`
+ * and `ticket_year` on every INSERT into `issues`, by any path. This module
+ * only reads and writes the notation, and exposes the backfill.
  *
- * Regras:
- *  - a contagem é por ESPAÇO DE TRABALHO e reinicia a cada ano (o legado era
- *    global, mas o legado só tinha um espaço);
- *  - o ano é o da abertura no horário de Brasília;
- *  - chamado migrado com número legado N-AAAA fica com esse número, e a
- *    contagem nova continua depois dele.
+ * Rules:
+ *  - the count is per WORKSPACE and restarts every year (the legacy was
+ *    global, but the legacy had only one workspace);
+ *  - the year is the opening year in Brasília time;
+ *  - a migrated ticket with legacy number N-YYYY keeps that number, and the
+ *    new count continues after it.
  */
 import prisma from "@db";
 
-/** Menor e maior ano aceitos na busca: fora disso é outro número qualquer. */
+/** Smallest and largest year accepted in the search: outside that it is some other number. */
 const ANO_MINIMO = 1990;
 const ANO_MAXIMO = 2099;
 
@@ -23,7 +23,7 @@ type ComNumero = { ticketSequence?: number | null; ticketYear?: number | null };
 
 export type NumeroDoChamado = { sequencial: number; ano: number };
 
-/** "12-2026", ou null enquanto o chamado não tem número. */
+/** "12-2026", or null while the ticket has no number. */
 export function formatNumeroDoChamado({ ticketSequence, ticketYear }: ComNumero): string | null {
   if (!ticketSequence || !ticketYear) return null;
   return `${ticketSequence}-${ticketYear}`;
@@ -38,9 +38,9 @@ type SolicitacaoCriada = ComNumero & {
 };
 
 /**
- * O que a abertura de solicitação devolve (avulsa e pela conversa): o número
- * anual que o atendimento passa ao cliente, o do sistema (`label`) e o NOME do
- * sistema, porque a sigla gerada na importação ("RECUR1") não diz qual é.
+ * What opening a request returns (standalone and from the conversation): the yearly
+ * number the service gives the customer, the system's (`label`) and the system NAME,
+ * because the acronym generated on import ("RECUR1") does not say which one it is.
  */
 export const buildNumerosDaSolicitacao = (issue: SolicitacaoCriada, projeto: { identifier: string; name: string }) => ({
   id: issue.id,
@@ -55,14 +55,14 @@ export const buildNumerosDaSolicitacao = (issue: SolicitacaoCriada, projeto: { i
 
 const isAnoPlausivel = (ano: number) => ano >= ANO_MINIMO && ano <= ANO_MAXIMO;
 
-/** Grafias com separador: "12-2026", "12/2026", "12 2026", "12.2026". */
+/** Notations with a separator: "12-2026", "12/2026", "12 2026", "12.2026". */
 const COM_SEPARADOR = /^(\d{1,9})\s*[-/._\s]\s*(\d{4})$/;
-/** Grafia colada: "122026". Os quatro últimos dígitos são o ano. */
+/** Joined notation: "122026". The last four digits are the year. */
 const COLADA = /^(\d{1,9})(\d{4})$/;
 
 /**
- * Lê o número do chamado do jeito que a pessoa digita, ou null quando o termo
- * não tem essa cara. O "#" decorativo é ignorado.
+ * Reads the ticket number the way the person types it, or null when the term
+ * does not look like that. The decorative "#" is ignored.
  */
 export function parseNumeroDoChamado(termo: string): NumeroDoChamado | null {
   const limpo = termo.trim().replace(/^#/, "");
@@ -75,9 +75,9 @@ export function parseNumeroDoChamado(termo: string): NumeroDoChamado | null {
 }
 
 /**
- * Numera os chamados que ainda estão sem número. Idempotente: a segunda chamada
- * devolve 0. Roda na migração e fica disponível para depois de uma importação
- * feita com o gatilho desligado (scripts/backfill-ticket-number.ts).
+ * Numbers the tickets that are still without a number. Idempotent: the second call
+ * returns 0. Runs in the migration and stays available for after an import
+ * done with the trigger off (scripts/backfill-ticket-number.ts).
  */
 export async function backfillNumerosDosChamados(): Promise<number> {
   const [linha] = await prisma.$queryRaw<{ numerados: number }[]>`SELECT backfill_issue_ticket_numbers() AS numerados`;

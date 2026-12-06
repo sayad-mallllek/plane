@@ -11,7 +11,7 @@ type Props = {
   onSubmit: (motivoHtml: string) => Promise<void>;
 };
 
-/** Reabrir a solicitação recusada: o motivo vai para a Qualidade e ela volta para a triagem. */
+/** Reopen the refused request: the reason goes to Quality and it goes back to triage. */
 export function ReabrirModal(props: Props) {
   const { isOpen, onClose, data, onSubmit } = props;
   const { getProjectById } = useProject();
@@ -24,16 +24,16 @@ export function ReabrirModal(props: Props) {
       onClose={onClose}
       onSubmit={onSubmit}
       regras={REGRAS_DA_REABERTURA}
-      titulo="Reabrir solicitação"
+      titulo="Reopen request"
       descricao={
         <>
-          <span className="font-medium text-primary">{formatNumeroNoSistema(sistema, data.sequence_id)}</span> volta
-          para a triagem. A Qualidade recebe o motivo.
+          <span className="font-medium text-primary">{formatNumeroNoSistema(sistema, data.sequence_id)}</span> goes
+          back to triage. Quality receives the reason.
         </>
       }
-      rotulo="Por que reabrir"
-      placeholder="O que o cliente respondeu sobre a recusa"
-      botao={{ texto: "Reabrir", enviando: "Reabrindo", variante: "primary" }}
+      rotulo="Why reopen"
+      placeholder="What the client replied about the refusal"
+      botao={{ texto: "Reopen", enviando: "Reopening", variante: "primary" }}
     />
   );
 }

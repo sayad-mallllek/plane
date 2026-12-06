@@ -1,8 +1,8 @@
 /**
- * Service do painel da página inicial: série de abertos x encerrados, tarefas
- * com prazo (e se a pessoa pode concluí-las), métricas do mês do papel dela,
- * chamados por sistema, cartão da pessoa e a atividade dela. A rota só resolve o espaço e a sessão; o contrato
- * snake_case que a tela consome sai daqui. Dependências injetadas para o teste.
+ * Home page panel service: opened vs closed series, tasks
+ * with due dates (and whether the person can complete them), the person's role metrics for the month,
+ * tickets by system, the person's card and their activity. The route only resolves the workspace and session; the snake_case
+ * contract the screen consumes comes from here. Dependencies injected for testing.
  */
 import type { ChamadoResumido, EscopoDaPessoa, PainelDao } from "@modules/home/painel.dao";
 import {
@@ -56,7 +56,7 @@ export type EventoDaAtividade = {
   comentario?: string;
 };
 
-/** Texto do comentário sem HTML, cortado para caber no cartão da citação. */
+/** Comment text without HTML, trimmed to fit the quote card. */
 const buildCitacao = (texto: string, html: string) => {
   const limpo = (texto || html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
   return limpo.length > TAMANHO_DA_CITACAO ? `${limpo.slice(0, TAMANHO_DA_CITACAO - 1)}…` : limpo;
@@ -78,7 +78,7 @@ export function createPainelService({ dao, now }: PainelDeps) {
     };
   };
 
-  /** Função e regras de transição da pessoa em cada sistema, lidas uma vez por sistema. */
+  /** Role and transition rules of the person in each system, read once per system. */
   const readPermissoesPorSistema = async (escopo: EscopoDaPessoa, projectIds: string[]) =>
     new Map(
       await Promise.all(
@@ -97,12 +97,12 @@ export function createPainelService({ dao, now }: PainelDeps) {
       dao.findEtapasDeConclusao(projectIds),
       readPermissoesPorSistema(escopo, projectIds),
     ]);
-    // A lista vem por `sequence`: a primeira de cada sistema é a que vale.
+    // The list comes ordered by `sequence`: the first of each system is the one that counts.
     const conclusaoPorSistema = new Map(etapas.toReversed().map((etapa) => [etapa.projectId, etapa]));
     return tarefas.map((t) => {
       const conclusao = conclusaoPorSistema.get(t.projectId) ?? null;
       const permissao = permissoes.get(t.projectId);
-      // Etapa de origem como o PATCH do chamado a lê: sem etapa, conta como pendência.
+      // Source stage as the ticket PATCH reads it: no stage counts as pending.
       const de = { group: t.state?.group ?? "backlog", name: t.state?.name ?? "" };
       return Object.assign(serializeChamado(t), {
         priority: t.priority,
@@ -152,7 +152,7 @@ export function createPainelService({ dao, now }: PainelDeps) {
     movimentacao: findMetricasDeMovimentacao,
   };
 
-  /** As quatro métricas já com rótulo e valor: o papel decide quais, a tela só desenha. */
+  /** The four metrics already with label and value: the role decides which, the screen only draws. */
   const findMetricasDoMes = async (escopo: EscopoDaPessoa) => {
     const funcao = await dao.findFuncaoNoEspaco(escopo);
     return METRICAS_POR_PERFIL[readPerfilDeMetricas(funcao?.key ?? "guest")](escopo, resolveMesCorrente(now()));
@@ -192,7 +192,7 @@ export function createPainelService({ dao, now }: PainelDeps) {
       sistemas,
       sistemas_resumo: summarizeSistemas(sistemas, ativosNoEspaco),
       ultimo_acesso: ultimoLogin?.toISOString() ?? null,
-      // Não há gestor cadastrado no vínculo; a tela omite a linha quando vem nulo.
+      // There is no manager registered on the link; the screen omits the row when null.
       gestor: null,
     };
   };

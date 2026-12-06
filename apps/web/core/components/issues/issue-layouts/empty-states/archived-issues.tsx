@@ -27,7 +27,7 @@ export const ProjectArchivedEmptyState = observer(function ProjectArchivedEmptyS
   const { canInProject } = useMyWorkspaceActions(workspaceSlug);
   // derived values
   const archivedWorkItemFilter = useWorkItemFilterInstance(EIssuesStoreType.ARCHIVED, projectId);
-  // O botão leva às automações do sistema (arquivar automático): project.settings.
+  // The button leads to the system's automations (auto-archive): project.settings.
   const canConfigureAutomations = canInProject("project.settings", projectId);
 
   return (

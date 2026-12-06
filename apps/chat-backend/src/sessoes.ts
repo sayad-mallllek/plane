@@ -1,16 +1,16 @@
 /**
- * A conversa como cada espectador pode vê-la.
+ * The conversation as each viewer may see it.
  *
- * `serializeSession` é a forma completa, do banco para o JSON da API. O que muda
- * de espectador para espectador sai daqui como função à parte, para a rota
- * escolher explicitamente — e para caber em teste sem subir o servidor.
+ * `serializeSession` is the full form, from the database to the API JSON. What changes
+ * from viewer to viewer comes out of here as a separate function, so the route
+ * picks explicitly — and so it fits in a test without starting the server.
  */
 
 import { readAlertaPausadoAte } from "@/atendente/alerta";
 import { parseClientInfo } from "@/atendente/client-info";
 import { isAbandonado, rotuloDoAbandono } from "@/ciclo-de-vida/abandono";
 
-/** Nada aqui lê o banco: a entrada é o registro do Prisma já carregado. */
+/** Nothing here reads the database: the input is the already loaded Prisma record. */
 export function serializeSession(s: any, agora: Date = new Date()) {
   return {
     id: s.id,
@@ -18,7 +18,7 @@ export function serializeSession(s: any, agora: Date = new Date()) {
     channel: s.channel,
     workspace_id: s.workspaceId,
     contact_id: s.contactId ?? null,
-    // Responsável (cadastro do cliente) já vinculado a este atendimento.
+    // Contact (client record) already linked to this conversation.
     entity_contact_id: s.entityContactId ?? null,
     client_name: s.clientName ?? s.contact?.name ?? null,
     contact_email: s.contact?.email ?? null,
@@ -39,8 +39,8 @@ export function serializeSession(s: any, agora: Date = new Date()) {
     rating_state: s.ratingState ?? null,
     created_at: s.createdAt,
     closed_at: s.closedAt ?? null,
-    // Ciclo de vida (src/ciclo-de-vida/): classificação do encerramento, abandono,
-    // pausa e o chamado aberto a partir da conversa.
+    // Lifecycle (src/ciclo-de-vida/): closing classification, abandonment,
+    // pause and the ticket opened from the conversation.
     entity_id: s.entityId ?? null,
     close_reason: s.closeReason ?? null,
     close_module_id: s.closeModuleId ?? null,
@@ -53,7 +53,7 @@ export function serializeSession(s: any, agora: Date = new Date()) {
     issue_id: s.issueId ?? null,
     issue_project_id: s.issueProjectId ?? null,
     issue_label: s.issueLabel ?? null,
-    // Ferramentas do atendente (src/atendente/): alerta pausado e dados técnicos do cliente.
+    // Agent tools (src/atendente/): paused alert and the client technical data.
     sla_alert_paused_until: readAlertaPausadoAte(s.slaAlertPausedAt ?? null, agora),
     client_info: parseClientInfo(s.clientInfo),
   };
@@ -62,27 +62,27 @@ export function serializeSession(s: any, agora: Date = new Date()) {
 export type SessaoSerializada = ReturnType<typeof serializeSession>;
 
 /**
- * A mesma conversa, sem a avaliação do cliente.
+ * The same conversation, without the client rating.
  *
- * A pesquisa de satisfação é instrumento de gestão: quem lê é quem tem
- * `chat.ver_avaliacao` (por padrão, só o administrador). Mostrar a nota e o
- * comentário ao atendente que acabou de ser avaliado muda a conversa seguinte:
- * ele pode descontar no cliente, e não é para isso que se pergunta.
+ * The satisfaction survey is a management instrument: whoever reads it is whoever has
+ * `chat.ver_avaliacao` (by default, only the administrator). Showing the score and
+ * comment to the agent who was just rated changes the next conversation:
+ * they may take it out on the client, and that is not what the survey is for.
  */
 export function withoutAvaliacao<T extends SessaoSerializada>(sessao: T): T {
   return { ...sessao, rating_score: null, rating_comment: null };
 }
 
-/** A conversa como sai para a equipe: com a avaliação só para quem tem `chat.ver_avaliacao`. */
+/** The conversation as it goes out to the team: with the rating only for whoever has `chat.ver_avaliacao`. */
 export function applyVisaoDaAvaliacao<T extends SessaoSerializada>(sessao: T, canVerAvaliacao: boolean): T {
   return canVerAvaliacao ? sessao : withoutAvaliacao(sessao);
 }
 
 /**
- * Alguém chegou a atender esta conversa?
+ * Did anyone actually serve this conversation?
  *
- * É o que separa "o atendimento acabou" de "não houve atendimento": quem abriu o
- * chat, esperou e desistiu não tem o que avaliar.
+ * It is what separates "the service ended" from "there was no service": whoever opened the
+ * chat, waited and gave up has nothing to rate.
  */
 export function hasAtendimento(s: { assignedAttendantId?: string | null }): boolean {
   return Boolean(s.assignedAttendantId);

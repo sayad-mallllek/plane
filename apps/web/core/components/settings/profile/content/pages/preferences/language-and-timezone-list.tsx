@@ -32,14 +32,14 @@ export const ProfileSettingsLanguageAndTimezonePreferencesList = observer(
       try {
         await updateCurrentUser({ user_timezone: value });
         setToast({
-          title: "Sucesso!",
-          message: "Fuso horário atualizado com sucesso",
+          title: "Success!",
+          message: "Time zone updated successfully",
           type: TOAST_TYPE.SUCCESS,
         });
       } catch (_error) {
         setToast({
-          title: "Erro!",
-          message: "Falha ao atualizar o fuso horário",
+          title: "Error!",
+          message: "Failed to update the time zone",
           type: TOAST_TYPE.ERROR,
         });
       }
@@ -49,14 +49,14 @@ export const ProfileSettingsLanguageAndTimezonePreferencesList = observer(
       try {
         await updateUserProfile({ language: value });
         setToast({
-          title: "Sucesso!",
-          message: "Idioma atualizado com sucesso",
+          title: "Success!",
+          message: "Language updated successfully",
           type: TOAST_TYPE.SUCCESS,
         });
       } catch (_error) {
         setToast({
-          title: "Erro!",
-          message: "Falha ao atualizar o idioma",
+          title: "Error!",
+          message: "Failed to update the language",
           type: TOAST_TYPE.ERROR,
         });
       }
@@ -98,8 +98,8 @@ export const ProfileSettingsLanguageAndTimezonePreferencesList = observer(
         />
         <StartOfWeekPreference
           option={{
-            title: "Primeiro dia da semana",
-            description: "Isso mudará a aparência de todos os calendários no seu aplicativo.",
+            title: "First day of the week",
+            description: "This will change how all calendars look in your app.",
           }}
         />
       </div>

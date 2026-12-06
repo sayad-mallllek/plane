@@ -1,14 +1,14 @@
 /**
- * Rotas das ligações do FreePBX. Finas: autenticam, checam a ação da matriz,
- * chamam o service e traduzem `LigacaoError` por `instanceof`.
+ * FreePBX call routes. Thin: authenticate, check the matrix action,
+ * call the service and translate `LigacaoError` via `instanceof`.
  *
- *   PBX (token de serviço)   POST /workspaces/:slug/telefonia/ligacoes/
+ *   PBX (service token)      POST /workspaces/:slug/telefonia/ligacoes/
  *   chat.configurar          /workspaces/:slug/config/telefonia/...
- *   chat.atender             /workspaces/:slug/ligacoes/:id/...  e o histórico do cliente
+ *   chat.atender             /workspaces/:slug/ligacoes/:id/...  and the customer history
  *   chat.relatorios          GET /workspaces/:slug/reports/ligacoes/
  *
- * Caminhos completos (sem prefixo com :slug) pelo mesmo bug do Elysia 1.4
- * descrito em config-routes.ts.
+ * Full paths (no prefix with :slug) because of the same Elysia 1.4
+ * bug described in config-routes.ts.
  */
 
 import { Elysia } from "elysia";
@@ -41,7 +41,7 @@ async function requireAction(slug: string, headers: Headers, action: ChatAction)
   return user;
 }
 
-/** `okStatus` omitido: vale o que o handler definiu (ou o 200 do Elysia). */
+/** `okStatus` omitted: whatever the handler set applies (or the Elysia 200). */
 async function respond<T>(set: Set, fn: () => Promise<T>, okStatus?: number) {
   try {
     const body = await fn();
@@ -58,7 +58,7 @@ const MAX_DIAS = 365;
 const readDays = (raw: unknown) => Math.min(MAX_DIAS, Math.max(1, Number(raw) || 30));
 
 export const ligacoesModule = new Elysia()
-  // ── Entrada do PBX ──
+  // ── PBX input ──
   .post("/workspaces/:slug/telefonia/ligacoes/", ({ params: { slug }, headers, body, set }) =>
     respond(set, async () => {
       const registro = await registerLigacao(slug, headers, body);
@@ -67,7 +67,7 @@ export const ligacoesModule = new Elysia()
     })
   )
 
-  // ── Configuração (chat.configurar) ──
+  // ── Configuration (chat.configurar) ──
   .get("/workspaces/:slug/config/telefonia/", ({ params: { slug }, headers, set }) =>
     respond(set, async () => {
       await requireAction(slug, headers, CHAT_ACTION.CONFIGURAR);
@@ -117,7 +117,7 @@ export const ligacoesModule = new Elysia()
     })
   )
 
-  // ── Relatório (chat.relatorios) ──
+  // ── Report (chat.relatorios) ──
   .get("/workspaces/:slug/reports/ligacoes/", ({ params: { slug }, query, headers, set }) =>
     respond(set, async () => {
       await requireAction(slug, headers, CHAT_ACTION.RELATORIOS);

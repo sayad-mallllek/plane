@@ -145,8 +145,8 @@
     --priority-medium: oklch(0.79 0.1466 82.04);
     --priority-low: oklch(0.579 0.1807 262.31);
     --priority-none: oklch(0.6376 0.0129 231.77);
-    /* Séries de gráfico: as duas primeiras cores categóricas da skill dataviz,
-       validadas (CVD e contraste) no claro e, com passos próprios, no escuro. */
+    /* Chart series: the first two categorical colors of the dataviz skill,
+       validated (CVD and contrast) in light and, with their own steps, in dark. */
     --chart-series-1: #2a78d6;
     --chart-series-2: #eb6834;
 
@@ -402,7 +402,7 @@
 
     /* ---------- Dark mode color tokens ---------- */
     @variant dark {
-      /* Séries de gráfico no escuro (passos do escuro, não inversão do claro) */
+      /* Chart series in dark (dark steps, not an inversion of light) */
       --chart-series-1: #3987e5;
       --chart-series-2: #d95926;
       /* Neutral colors */

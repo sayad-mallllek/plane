@@ -54,23 +54,23 @@ export function CreateUpdateModuleLinkModal(props: Props) {
         await createLink(payload);
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Sucesso!",
-          message: "Link do módulo criado com sucesso.",
+          title: "Success!",
+          message: "Module link created successfully.",
         });
       } else {
         await updateLink(payload, data.id);
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "Sucesso!",
-          message: "Link do módulo atualizado com sucesso.",
+          title: "Success!",
+          message: "Module link updated successfully.",
         });
       }
       onClose();
     } catch (error: any) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: error?.data?.error ?? "Ocorreu um erro. Tente novamente.",
+        title: "Error!",
+        message: error?.data?.error ?? "An error occurred. Please try again.",
       });
     }
   };
@@ -96,7 +96,7 @@ export function CreateUpdateModuleLinkModal(props: Props) {
                 control={control}
                 name="url"
                 rules={{
-                  required: "A URL é obrigatória",
+                  required: "The URL is required",
                 }}
                 render={({ field: { value, onChange, ref } }) => (
                   <Input
@@ -106,7 +106,7 @@ export function CreateUpdateModuleLinkModal(props: Props) {
                     onChange={onChange}
                     ref={ref}
                     hasError={Boolean(errors.url)}
-                    placeholder="Digite ou cole uma URL"
+                    placeholder="Type or paste a URL"
                     className="w-full"
                   />
                 )}
@@ -128,7 +128,7 @@ export function CreateUpdateModuleLinkModal(props: Props) {
                     onChange={onChange}
                     ref={ref}
                     hasError={Boolean(errors.title)}
-                    placeholder="Como você gostaria de exibir este link"
+                    placeholder="How you would like to display this link"
                     className="w-full"
                   />
                 )}
@@ -138,7 +138,7 @@ export function CreateUpdateModuleLinkModal(props: Props) {
         </div>
         <div className="flex items-center justify-end gap-2 border-t-[0.5px] border-subtle px-5 py-4">
           <Button variant="secondary" size="lg" onClick={onClose}>
-            Cancelar
+            Cancel
           </Button>
           <Button variant="primary" size="lg" type="submit" loading={isSubmitting}>
             {data ? (isSubmitting ? "Updating link" : "Update link") : isSubmitting ? "Adding link" : "Add link"}

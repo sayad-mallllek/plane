@@ -1,15 +1,15 @@
 /**
- * O crachá do portal do cliente.
+ * The customer portal badge.
  *
- * É deliberadamente OUTRO crachá: a conta do portal não é usuário do Plane, não
- * ocupa cadeira e não pode abrir nenhuma rota autenticada do produto. O papel
- * gravado dentro do token é o que separa os dois mundos — o `authPlugin` do
- * Plane procura um usuário por `sub` e não encontraria nada, mas depender disso
- * seria depender de um acidente. Aqui a recusa é explícita.
+ * It is deliberately a DIFFERENT badge: the portal account is not a Plane user, does not
+ * take a seat and cannot open any authenticated route of the product. The role
+ * stored inside the token is what separates the two worlds: Plane's `authPlugin`
+ * looks up a user by `sub` and would find nothing, but relying on that
+ * would be relying on an accident. Here the refusal is explicit.
  *
- * `tv` é a versão da sessão (`portal_accounts.token_updated_at` em ms), com a
- * mesma regra do Plane (`utils/session-rules.ts`): trocar a senha derruba os
- * crachás emitidos antes.
+ * `tv` is the session version (`portal_accounts.token_updated_at` in ms), with the
+ * same rule as Plane (`utils/session-rules.ts`): changing the password invalidates
+ * the badges issued earlier.
  */
 
 import { SignJWT, jwtVerify } from "jose";
@@ -34,7 +34,7 @@ export async function signTokenDoPortal(
     .sign(SEGREDO);
 }
 
-/** `null` para token ausente, expirado, adulterado ou que não é do portal. */
+/** `null` for a missing, expired or tampered token, or one that is not from the portal. */
 export async function readTokenDoPortal(bruto: string | null | undefined): Promise<CrachaDoPortal | null> {
   if (!bruto) return null;
   try {

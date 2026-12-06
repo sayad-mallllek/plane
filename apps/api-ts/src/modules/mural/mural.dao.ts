@@ -1,6 +1,6 @@
 /**
- * DAO do mural: só acesso a dados. Toda regra (vigência, ordem da home, quem
- * vê inativo) vive em `mural.service.ts` e `mural.rules.ts`.
+ * Message board DAO: data access only. Every rule (validity, home order, who
+ * sees inactive) lives in `mural.service.ts` and `mural.rules.ts`.
  */
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
@@ -41,7 +41,7 @@ export const muralDao = {
     prisma.muralLeitura.findMany({ where: { userId, recadoId: { in: recadoIds } } }),
 
   saveLeitura: async (recadoId: string, userId: string) => {
-    // A primeira leitura é a que vale: abrir de novo não muda a data.
+    // The first read is the one that counts: opening again does not change the date.
     await prisma.muralLeitura.upsert({
       where: { recadoId_userId: { recadoId, userId } },
       create: { recadoId, userId },

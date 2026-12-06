@@ -1,7 +1,7 @@
 /**
- * O chamado como os relatórios o mostram: número anual (N-AAAA), identificador
- * do sistema (PROJ-123), título, sistema, entidade, etapa, prioridade e tipo.
- * Um `select` e um serializador para todos os relatórios novos.
+ * The ticket as the reports show it: yearly number (N-YYYY), system identifier
+ * (PROJ-123), title, system, entity, stage, priority and type.
+ * One `select` and one serializer for all the new reports.
  */
 import type { Prisma } from "@prisma/client";
 import { formatNumeroDoChamado } from "@utils/numero-do-chamado";

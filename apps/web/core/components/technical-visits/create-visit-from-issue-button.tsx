@@ -1,6 +1,6 @@
 /**
- * Ação "Criar visita técnica" no detalhe do chamado. A visita nasce vinculada ao
- * chamado; entidade, cidade e sistema vêm dele (a API completa).
+ * "Create technical visit" action in the ticket detail. The visit is born linked to the
+ * ticket; entity, city and system come from it (the API fills them in).
  */
 import { useState } from "react";
 import { MapPin } from "lucide-react";
@@ -26,13 +26,13 @@ export function CreateVisitFromIssueButton({ workspaceSlug, issue }: Props) {
 
   return (
     <>
-      <Tooltip tooltipContent="Criar visita técnica" isMobile={isMobile}>
+      <Tooltip tooltipContent="Create technical visit" isMobile={isMobile}>
         <IconButton
           variant="secondary"
           size="lg"
           icon={MapPin}
           onClick={() => setAberto(true)}
-          aria-label="Criar visita técnica"
+          aria-label="Create technical visit"
         />
       </Tooltip>
       {aberto && (

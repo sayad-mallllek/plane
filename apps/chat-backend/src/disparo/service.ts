@@ -1,8 +1,8 @@
 /**
- * Disparo em massa: cadastro de mensagens, prévia e envio filtrado, histórico
- * por execução, Status do WhatsApp, fila da Z-API e ritmo. A permissão já foi
- * conferida na rota (`requireDisparo`); aqui ficam as regras e a orquestração.
- * O envio em si é do worker (`worker.ts`): a rota só enfileira.
+ * Bulk messaging: message registration, filtered preview and send, history
+ * per run, WhatsApp Status, Z-API queue and pace. Permission was already
+ * checked in the route (`requireDisparo`); the rules and orchestration live here.
+ * The send itself belongs to the worker (`worker.ts`): the route only enqueues.
  */
 
 import { randomUUID } from "crypto";
@@ -39,7 +39,7 @@ import { attendantName } from "@/users";
 const PUBLIC_URL = (process.env.CHAT_PUBLIC_URL || "").replace(/\/$/, "");
 const HISTORICO_LIMITE = 100;
 
-// ── Serialização (snake_case, como o resto da API do chat) ────────────────────
+// ── Serialization (snake_case, like the rest of the chat API) ─────────────────
 
 const serializeMensagem = (m: dao.MensagemWithUltimoEnvio) => ({
   id: m.id,
@@ -134,7 +134,7 @@ export async function createMensagem(slug: string, user: PlaneUser, body: unknow
 
 const WITHOUT_ARQUIVO = { mediaKey: null, mediaMime: null, mediaName: null };
 
-/** Arquivo novo substitui; `remover_arquivo` tira; nenhum dos dois mantém o que havia. */
+/** A new file replaces; `remover_arquivo` removes; neither keeps what was there. */
 async function resolveMidiaDaEdicao(slug: string, body: unknown, atual: { mediaKey: string | null }) {
   const arquivo = readArquivoDoCorpo(body);
   if (arquivo) return saveArquivo(slug, arquivo);
@@ -149,13 +149,13 @@ export async function updateMensagem(slug: string, id: string, body: unknown) {
   return serializeMensagem(await dao.updateMensagem(id, { ...dados, ...midia }));
 }
 
-/** Exclusão lógica: o histórico de envios continua de pé. */
+/** Logical delete: the send history stays standing. */
 export async function deleteMensagem(slug: string, id: string) {
   await requireMensagem(slug, id);
   await dao.updateMensagem(id, { deletedAt: new Date() });
 }
 
-// ── Prévia e envio ────────────────────────────────────────────────────────────
+// ── Preview and send ──────────────────────────────────────────────────────────
 
 async function buildLista(slug: string, body: unknown) {
   const filtros = requireValid(readFiltros(body));
@@ -215,7 +215,7 @@ export async function sendMensagem(slug: string, id: string, user: PlaneUser, bo
   return serializada!;
 }
 
-// ── Histórico ─────────────────────────────────────────────────────────────────
+// ── History ───────────────────────────────────────────────────────────────────
 
 export async function readExecucoes(slug: string, query: unknown) {
   const mensagemId = asCorpo(query).mensagem_id;
@@ -235,7 +235,7 @@ export async function readExecucaoDetalhe(slug: string, id: string, query: unkno
   return { ...execucao!, itens: itens.map(serializeItem) };
 }
 
-/** Para o que ainda não saiu. O que já foi enviado fica como está. */
+/** For what has not gone out yet. What was already sent stays as it is. */
 export async function cancelEnvio(slug: string, id: string, user: PlaneUser, headers: unknown) {
   const execucao = await requireExecucao(slug, id);
   if (execucao.status !== DISPARO_EXECUCAO_STATUS.EM_ANDAMENTO) return readExecucaoDetalhe(slug, id, {});
@@ -252,14 +252,14 @@ export async function cancelEnvio(slug: string, id: string, user: PlaneUser, hea
   return readExecucaoDetalhe(slug, id, {});
 }
 
-// ── Mídia de saída (envio e Status) ───────────────────────────────────────────
+// ── Provider media (outbound) ────────────────────────────────────────────────
 
 type Midia = { mediaKey: string | null; mediaMime: string | null; mediaName: string | null };
 
 /**
- * Com `CHAT_PUBLIC_URL`, a Z-API baixa o arquivo pela URL pública; sem ela, o
- * arquivo vai em base64 (a Z-API aceita `data:<mime>;base64,...`). Sem isso o
- * provedor receberia um endereço vazio.
+ * With `CHAT_PUBLIC_URL`, Z-API downloads the file from the public URL; without it, the
+ * file goes as base64 (Z-API accepts `data:<mime>;base64,...`). Without this the
+ * provider would receive an empty address.
  */
 async function readConteudoDaMidia(midia: Midia): Promise<{ url?: string; base64?: string }> {
   if (PUBLIC_URL) return { url: `${PUBLIC_URL}/media/${midia.mediaKey}` };
@@ -282,7 +282,7 @@ export async function buildMidiaDeSaida(midia: Midia, legenda: string | null): P
   };
 }
 
-// ── Status do WhatsApp ────────────────────────────────────────────────────────
+// ── WhatsApp Status ───────────────────────────────────────────────────────────
 
 export async function sendStatus(slug: string, id: string, user: PlaneUser, headers: unknown) {
   const mensagem = await requireMensagem(slug, id);
@@ -302,7 +302,7 @@ export async function sendStatus(slug: string, id: string, user: PlaneUser, head
   return { ok: true, external_id: externalId };
 }
 
-// ── Fila da Z-API e ritmo ─────────────────────────────────────────────────────
+// ── Z-API queue and pace ──────────────────────────────────────────────────────
 
 export async function readFilaZapi(slug: string) {
   const { provider } = await requireProvedor(slug);

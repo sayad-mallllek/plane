@@ -1,6 +1,6 @@
-// Núcleo do "esqueci minha senha", comum ao usuário do Plane (`user`) e à conta
-// do portal do cliente (`portal`): emitir o token, conferir o token e gastá-lo.
-// O `kind` separa os dois mundos: token de um nunca vale no outro.
+// Core of "forgot my password", shared by the Plane user (`user`) and the
+// customer portal account (`portal`): issue the token, check the token and spend it.
+// The `kind` separates the two worlds: one's token is never valid in the other.
 
 import prisma from "@db";
 import type { Prisma } from "@prisma/client";
@@ -16,7 +16,7 @@ import {
 export const RESET_KINDS = { USER: "user", PORTAL: "portal" } as const;
 export type ResetKind = (typeof RESET_KINDS)[keyof typeof RESET_KINDS];
 
-/** Grava o hash de um token novo e devolve o token em claro (só vai no link). */
+/** Stores the hash of a new token and returns the plain token (it only goes in the link). */
 export async function issueResetToken(kind: ResetKind, subjectId: string, requestIp: string | null): Promise<string> {
   const token = generateResetToken();
   await prisma.passwordResetToken.create({
@@ -31,7 +31,7 @@ export async function issueResetToken(kind: ResetKind, subjectId: string, reques
   return token;
 }
 
-/** Situação do token para este alvo: válido, usado, vencido ou inexistente. */
+/** Token state for this target: valid, used, expired or nonexistent. */
 export async function readResetState(
   kind: ResetKind,
   subjectId: string | null,
@@ -44,7 +44,7 @@ export async function readResetState(
   return readResetTokenState(row, new Date());
 }
 
-/** Na troca, todos os links pendentes do alvo deixam de valer. */
+/** On change, all of the target's pending links stop being valid. */
 export function consumeResetTokens(tx: Prisma.TransactionClient, kind: ResetKind, subjectId: string, now: Date) {
   return tx.passwordResetToken.updateMany({ where: { kind, subjectId, usedAt: null }, data: { usedAt: now } });
 }

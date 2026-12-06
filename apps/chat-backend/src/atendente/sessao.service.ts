@@ -1,8 +1,8 @@
 /**
- * Ações do atendente sobre uma conversa aberta: enviar a chave de acesso
- * remoto, pausar/retomar o alerta de cliente sem resposta e definir entidade,
- * sistema e responsável durante o atendimento. Toda ação confere que a conversa
- * é do espaço da URL (o `workspaceId` do chat é o slug).
+ * Agent actions on an open conversation: sending the remote access
+ * key, pausing/resuming the unanswered-customer alert and setting entity,
+ * system and requester during the conversation. Every action checks that the conversation
+ * belongs to the URL space (the chat `workspaceId` is the slug).
  */
 
 import prisma from "@db";
@@ -28,12 +28,12 @@ export async function requireSessao(slug: string, id: string): Promise<Sessao> {
 
 const serializeParaEquipe = (s: Sessao) => withoutAvaliacao(serializeSession(s));
 
-// ── Chave de acesso remoto ────────────────────────────────────────────────────
+// ── Remote access key ─────────────────────────────────────────────────────────
 
 export async function sendChave(slug: string, id: string, userId: string, body: unknown) {
   const chave = requireValid(parseChave(body));
   const sessao = await requireSessao(slug, id);
-  if (sessao.status === "closed") throw new AtendenteError("Esta conversa já foi encerrada.", 409);
+  if (sessao.status === "closed") throw new AtendenteError("This conversation has already been closed.", 409);
   const mensagem = await deliverOutbound(sessao, {
     sender: "attendant",
     type: TIPO_CHAVE,
@@ -43,7 +43,7 @@ export async function sendChave(slug: string, id: string, userId: string, body: 
   return serializeMessage(mensagem, { full: true });
 }
 
-// ── Alerta de cliente sem resposta ────────────────────────────────────────────
+// ── Unanswered-customer alert ─────────────────────────────────────────────────
 
 export async function changeAlerta(slug: string, id: string, pausar: boolean) {
   await requireSessao(slug, id);
@@ -54,7 +54,7 @@ export async function changeAlerta(slug: string, id: string, pausar: boolean) {
   return serializeParaEquipe(sessao);
 }
 
-// ── Entidade, sistema e responsável ───────────────────────────────────────────
+// ── Entity, system and requester ──────────────────────────────────────────────
 
 const serializeResponsavel = (r: Responsavel) => ({
   id: r.id,
@@ -97,13 +97,13 @@ async function findReferencias(slug: string, m: MudancaDoCadastro): Promise<Enco
   return { entidade, projeto, responsavel };
 }
 
-/** Id bem formado que não é deste espaço volta no campo, como o formato inválido. */
+/** A well-formed id that does not belong to this space comes back on the field, like an invalid format. */
 function requireEncontrados(m: MudancaDoCadastro, achados: Encontrados) {
   const errors: CampoComErro[] = [
-    m.entityId && !achados.entidade ? erro("entity_id", "Entidade não encontrada neste espaço.") : null,
-    m.projectId && !achados.projeto ? erro("project_id", "Sistema não encontrado neste espaço.") : null,
+    m.entityId && !achados.entidade ? erro("entity_id", "Entity not found in this space.") : null,
+    m.projectId && !achados.projeto ? erro("project_id", "System not found in this space.") : null,
     m.entityContactId && !achados.responsavel
-      ? erro("entity_contact_id", "Responsável não encontrado neste espaço.")
+      ? erro("entity_contact_id", "Requester not found in this space.")
       : null,
   ].filter((e): e is CampoComErro => e !== null);
   if (errors.length) throw new CamposInvalidosError(errors);
@@ -116,8 +116,8 @@ const buildProjeto = (p: ProjetoDoEspaco | null) => ({
 });
 
 /**
- * O responsável é de uma entidade: escolhê-lo já define a entidade, a menos que
- * o atendente tenha escolhido outra na mesma gravação.
+ * The requester belongs to an entity: choosing one already sets the entity, unless
+ * the agent chose another in the same save.
  */
 const buildMudanca = (m: MudancaDoCadastro, e: Encontrados) => ({
   ...(e.responsavel?.entityId ? { entityId: e.responsavel.entityId } : {}),

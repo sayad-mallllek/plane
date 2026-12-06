@@ -1,8 +1,8 @@
 /**
- * Banco anexado no texto (testes da nova intranet 3, 19/11/2026), sem React:
- * o que o bloco grava, o que ele mostra e a espera da preparação. O link do
- * servidor de backups expira a cada hora; o bloco guarda só QUAL backup é, e o
- * link nasce a cada clique (`POST .../bancos/:envio/preparar/`).
+ * Database attached to the text (new intranet tests 3, 11/19/2026), without React:
+ * what the block stores, what it shows and the wait for preparation. The backup
+ * server link expires every hour; the block stores only WHICH backup it is, and the
+ * link is born on each click (`POST .../bancos/:envio/preparar/`).
  */
 import type { TBancoAnexoAttrs } from "@plane/editor";
 
@@ -26,18 +26,18 @@ const formatDia = (iso: string | null) =>
 
 export const readRotuloDoBanco = (attrs: TBancoAnexoAttrs): string => {
   const partes = [attrs.nome, attrs.entidade, attrs.sistema, formatDia(attrs.recebidoEm)].filter(Boolean);
-  return partes.length ? partes.join(" · ") : `Banco ${attrs.envio ?? ""}`.trim();
+  return partes.length ? partes.join(" · ") : `Database ${attrs.envio ?? ""}`.trim();
 };
 
 const INTERVALO_MS = 2000;
-/** Um banco grande leva minutos para ser copiado no servidor; depois disso desiste. */
+/** A large database takes minutes to be copied on the server; after that it gives up. */
 const LIMITE_DE_PERGUNTAS = 450;
-const MENSAGEM_DEMOROU = "O servidor de backups demorou demais. Tente de novo em instantes.";
-const MENSAGEM_ERRO = "Não foi possível preparar o banco.";
+const MENSAGEM_DEMOROU = "The backup server took too long. Try again in a moment.";
+const MENSAGEM_ERRO = "Could not prepare the database.";
 
 type TEstrategiaDaPreparacao = (p: TPreparacao) => { url: string } | { erro: string } | null;
 
-/** O que fazer com cada estado; estado desconhecido segue esperando. */
+/** What to do with each state; an unknown state keeps waiting. */
 const POR_ESTADO: Record<string, TEstrategiaDaPreparacao> = {
   pronto: (p) => (p.url ? { url: p.url } : { erro: MENSAGEM_ERRO }),
   erro: (p) => ({ erro: p.mensagem ?? MENSAGEM_ERRO }),
@@ -45,7 +45,7 @@ const POR_ESTADO: Record<string, TEstrategiaDaPreparacao> = {
 
 const espera = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** Pergunta pela preparação até ficar pronta e devolve a URL do arquivo. */
+/** Asks about the preparation until it is ready and returns the file URL. */
 export async function waitPreparacao(
   inicial: TPreparacao,
   ler: (id: string) => Promise<TPreparacao>,
@@ -56,9 +56,9 @@ export async function waitPreparacao(
     const desfecho = POR_ESTADO[atual.estado]?.(atual) ?? null;
     if (desfecho && "url" in desfecho) return desfecho.url;
     if (desfecho) throw new Error(desfecho.erro);
-    // oxlint-disable-next-line no-await-in-loop -- uma pergunta por vez, de propósito.
+    // oxlint-disable-next-line no-await-in-loop -- one question at a time, on purpose.
     await aguardar(INTERVALO_MS);
-    // oxlint-disable-next-line no-await-in-loop -- idem.
+    // oxlint-disable-next-line no-await-in-loop -- same.
     atual = await ler(atual.id);
   }
   throw new Error(MENSAGEM_DEMOROU);

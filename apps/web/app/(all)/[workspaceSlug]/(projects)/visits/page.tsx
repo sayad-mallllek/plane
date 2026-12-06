@@ -49,8 +49,8 @@ function TechnicalVisitsPage() {
   const visits = data?.results ?? [];
   const total = data?.total_count ?? 0;
   const totalDePaginas = Math.max(1, Math.ceil(total / VISITAS_POR_PAGINA));
-  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Visitas Técnicas` : "Visitas Técnicas";
-  const statusLabel = VISIT_STATUS_OPTIONS.find((o) => o.value === filtros.status)?.label ?? "Todas";
+  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Technical Visits` : "Technical Visits";
+  const statusLabel = VISIT_STATUS_OPTIONS.find((o) => o.value === filtros.status)?.label ?? "All";
 
   const applyFiltro = (parcial: Partial<TVisitListFilters>) => {
     setFiltros((atual) => ({ ...atual, ...parcial }));
@@ -63,14 +63,14 @@ function TechnicalVisitsPage() {
 
       <div className="flex items-center justify-between border-b border-subtle px-6 py-4">
         <div>
-          <h1 className="text-lg font-semibold">Visitas Técnicas</h1>
+          <h1 className="text-lg font-semibold">Technical Visits</h1>
           <p className="text-13 text-secondary">
-            {total} visita{total !== 1 ? "s" : ""}
+            {total} visit{total !== 1 ? "s" : ""}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <PrintButton
-            documentTitle="Visitas técnicas"
+            documentTitle="Technical visits"
             auditEntity="technical_visit"
             auditEntityId={currentWorkspace?.id ?? ""}
             auditMetadata={{ escopo: "listagem" }}
@@ -81,7 +81,7 @@ function TechnicalVisitsPage() {
               className="inline-flex items-center gap-1.5 rounded bg-accent-primary px-3 py-2 text-13 font-medium text-white hover:bg-accent-primary/90"
             >
               <Plus className="h-4 w-4" />
-              Nova visita
+              New visit
             </button>
           )}
         </div>
@@ -94,13 +94,13 @@ function TechnicalVisitsPage() {
           onClick={() => applyFiltro({ status: null, overdue: false })}
           className={chipClass(filtros.status === null && !filtros.overdue)}
         >
-          Todas
+          All
         </button>
         <button
           onClick={() => applyFiltro({ status: null, overdue: !filtros.overdue })}
           className={chipClass(!!filtros.overdue)}
         >
-          Vencidas
+          Overdue
         </button>
         {VISIT_STATUS_OPTIONS.map((opcao) => (
           <button
@@ -115,29 +115,29 @@ function TechnicalVisitsPage() {
 
       <div className="flex flex-wrap items-end gap-3 border-b border-subtle px-6 py-3">
         <div className="w-48">
-          <label className="mb-1 block text-11 text-secondary">Técnico</label>
+          <label className="mb-1 block text-11 text-secondary">Technician</label>
           <MemberDropdown
             value={filtros.technicianId ?? null}
             onChange={(id) => applyFiltro({ technicianId: id })}
             multiple={false}
             buttonVariant="border-with-text"
-            placeholder="Todos"
+            placeholder="All"
             className="w-full"
             buttonClassName="w-full"
           />
         </div>
         <div className="w-56">
-          <label className="mb-1 block text-11 text-secondary">Entidade</label>
+          <label className="mb-1 block text-11 text-secondary">Entity</label>
           <EntityDropdown
             workspaceSlug={slug}
             value={filtros.entityId}
             onChange={(id) => applyFiltro({ entityId: id })}
-            placeholder="Todas"
+            placeholder="All"
             className="w-full"
           />
         </div>
         <div>
-          <label className="mb-1 block text-11 text-secondary">De</label>
+          <label className="mb-1 block text-11 text-secondary">From</label>
           <input
             type="date"
             className={cn(INPUT_CLASS, "py-1.5")}
@@ -146,7 +146,7 @@ function TechnicalVisitsPage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-11 text-secondary">Até</label>
+          <label className="mb-1 block text-11 text-secondary">To</label>
           <input
             type="date"
             className={cn(INPUT_CLASS, "py-1.5")}
@@ -159,16 +159,16 @@ function TechnicalVisitsPage() {
           onClick={() => applyFiltro(FILTROS_VAZIOS)}
           className="rounded px-3 py-1.5 text-12 text-secondary hover:text-primary"
         >
-          Limpar filtros
+          Clear filters
         </button>
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {isLoading && <div className="text-sm p-6 text-secondary">Carregando...</div>}
+        {isLoading && <div className="text-sm p-6 text-secondary">Loading...</div>}
         {!isLoading && visits.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-secondary">
             <Calendar className="h-12 w-12 opacity-50" />
-            <p className="text-sm">Nenhuma visita técnica encontrada.</p>
+            <p className="text-sm">No technical visits found.</p>
           </div>
         )}
         {!isLoading &&
@@ -219,7 +219,7 @@ function TechnicalVisitsPage() {
 
       <div className="flex items-center justify-between border-t border-subtle px-6 py-2 text-12 text-secondary">
         <span>
-          Página {pagina + 1} de {totalDePaginas}
+          Page {pagina + 1} of {totalDePaginas}
         </span>
         <div className="flex gap-1">
           <button
@@ -227,7 +227,7 @@ function TechnicalVisitsPage() {
             disabled={!data?.prev_page_results}
             onClick={() => setPagina((p) => Math.max(0, p - 1))}
             className="rounded border border-subtle p-1.5 disabled:opacity-40"
-            aria-label="Página anterior"
+            aria-label="Previous page"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -236,7 +236,7 @@ function TechnicalVisitsPage() {
             disabled={!data?.next_page_results}
             onClick={() => setPagina((p) => p + 1)}
             className="rounded border border-subtle p-1.5 disabled:opacity-40"
-            aria-label="Próxima página"
+            aria-label="Next page"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

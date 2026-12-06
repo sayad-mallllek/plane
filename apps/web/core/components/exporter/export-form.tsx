@@ -77,7 +77,7 @@ export const ExportForm = observer(function ExportForm(props: Props) {
   // derived values
   const hasProjects = workspaceProjectIds && workspaceProjectIds.length > 0;
   const canExportIssues = can("issue.export");
-  // Exporta dos sistemas em que a pessoa participa; quem exporta é decidido por `issue.export`.
+  // Exports from the systems the user takes part in; who may export is decided by `issue.export`.
   const wsProjectIdsWithCreatePermisisons = intersection(workspaceProjectIds, joinedProjectIds);
   const options = wsProjectIdsWithCreatePermisisons?.map((projectId) => {
     const projectDetails = getProjectById(projectId);
@@ -167,7 +167,7 @@ export const ExportForm = observer(function ExportForm(props: Props) {
                             return projectDetails?.identifier;
                           })
                           .join(", ")
-                      : "Todos os sistemas"
+                      : "All systems"
                   }
                   optionsClassName="max-w-48 sm:max-w-[532px]"
                   placement="bottom-end"

@@ -33,7 +33,7 @@ function MembersSettingsPage({ params }: Route.ComponentProps) {
   const { workspaceUserInfo, getProjectRoleByWorkspaceSlugAndProjectId } = useUserPermissions();
   // derived values
   const pageTitle = currentProjectDetails?.name ? `${currentProjectDetails?.name} - Members` : undefined;
-  // Todo membro do sistema lê a lista; adicionar, trocar e remover (`member.manage`) é decidido dentro dela.
+  // Every system member can read the list; adding, changing and removing (`member.manage`) is decided inside it.
   const isProjectMember = getProjectRoleByWorkspaceSlugAndProjectId(workspaceSlug, projectId) !== undefined;
 
   if (workspaceUserInfo && !isProjectMember) {

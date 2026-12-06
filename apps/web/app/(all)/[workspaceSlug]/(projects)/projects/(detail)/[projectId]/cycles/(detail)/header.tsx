@@ -134,7 +134,7 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
               <Breadcrumbs.Item
                 component={
                   <BreadcrumbLink
-                    label="Ciclos"
+                    label="Cycles"
                     href={`/${workspaceSlug}/projects/${projectId}/cycles/`}
                     icon={<CycleIcon className="h-4 w-4 text-tertiary" />}
                   />
@@ -164,7 +164,7 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
               <Tooltip
                 isMobile={isMobile}
                 tooltipContent={`There are ${workItemsCount} ${
-                  workItemsCount > 1 ? "chamados" : "chamado"
+                  workItemsCount > 1 ? "tickets" : "ticket"
                 } in this cycle`}
                 position="bottom"
               >
@@ -176,9 +176,9 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
           </div>
         </Header.LeftItem>
         <Header.RightItem className="items-center">
-          {/* Antes escondida no celular (`hidden md:flex`): sem ela não havia como
-              filtrar nem trocar de layout fora do desktop. Os controles se
-              compactam para ícone e o excedente rola na horizontal. */}
+          {/* Previously hidden on mobile (`hidden md:flex`): without it there was no way to
+              filter or switch layouts outside desktop. The controls
+              collapse to icons and the overflow scrolls horizontally. */}
           <div className="flex min-w-0 items-center gap-2 overflow-x-auto scrollbar-hide">
             <div className="hidden @4xl:flex">
               <LayoutSelection
@@ -229,7 +229,7 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
             {canUserCreateIssue && (
               <>
                 <Button onClick={() => setAnalyticsModal(true)} variant="secondary" size="lg">
-                  <span className="hidden @4xl:flex">Análises</span>
+                  <span className="hidden @4xl:flex">Analytics</span>
                   <span className="@4xl:hidden">
                     <ChartNoAxesColumn className="size-3.5" />
                   </span>

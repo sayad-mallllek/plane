@@ -43,8 +43,8 @@ export const ArchivedModulesView = observer(function ArchivedModulesView(props: 
           <h5 className="mt-7 mb-1 text-18 font-medium">No matching modules</h5>
           <p className="text-14 text-placeholder">
             {archivedModulesSearchQuery.trim() === ""
-              ? "Remova os filtros para ver todos os módulos"
-              : "Remova os critérios de busca para ver todos os módulos"}
+              ? "Remove the filters to see all modules"
+              : "Remove the search criteria to see all modules"}
           </p>
         </div>
       </div>

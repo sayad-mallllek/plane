@@ -1,13 +1,13 @@
 /**
- * Quem é avisado, pelo socket, quando um atendimento troca de dono.
+ * Who is notified, via the socket, when a conversation changes owner.
  *
- *  - quem RECEBE ganha `session.transferred` (toca o alerta e a conversa entra
- *    na lista dele);
- *  - quem ATENDIA e quem TRANSFERIU ganham `session.transferred_out`: a tela
- *    tira a conversa da lista na hora quando a pessoa não administra o chat
+ *  - the RECEIVER gets `session.transferred` (the alert sounds and the conversation enters
+ *    their list);
+ *  - whoever HANDLED it and whoever TRANSFERRED it get `session.transferred_out`: the screen
+ *    removes the conversation from the list right away when the person does not administer the chat
  *    (ver `src/visibilidade.ts`).
  *
- * Puro: a rota envia cada aviso com `sendToUser`.
+ * Pure: the route sends each notice with `sendToUser`.
  */
 
 export type AvisoDaTransferencia = { userId: string; payload: Record<string, unknown> };
@@ -15,9 +15,9 @@ export type AvisoDaTransferencia = { userId: string; payload: Record<string, unk
 type Transferencia = {
   sessionId: string;
   clientName: string | null;
-  /** Quem atendia antes (nulo quando a conversa estava sem dono). */
+  /** Who handled it before (null when the conversation had no owner). */
   anteriorUserId: string | null;
-  /** Quem pediu a transferência. */
+  /** Who requested the transfer. */
   porUserId: string;
   paraUserId: string;
 };

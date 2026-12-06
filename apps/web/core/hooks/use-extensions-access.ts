@@ -4,11 +4,11 @@
  * See the LICENSE file for details.
  */
 
-// Quem pode gerenciar extensões (plugins/widgets) no UI: admin da instância, ou
-// quem tem `extension.upload` ou `plugin.manage` em algum espaço de que participa.
-// As telas de extensões ficam em /settings/ (sem espaço na rota), e o backend
-// (utils/registry-access.ts) aceita a ação em QUALQUER espaço: por isso a matriz
-// de todos os espaços da pessoa. Use dentro de componentes `observer` (lê mobx).
+// Who can manage extensions (plugins/widgets) in the UI: instance admin, or
+// whoever has `extension.upload` or `plugin.manage` in some workspace they take part in.
+// The extensions screens live under /settings/ (no workspace in the route), and the backend
+// (utils/registry-access.ts) accepts the action in ANY workspace: hence the matrix
+// of all the person's workspaces. Use inside `observer` components (reads mobx).
 
 import useSWR from "swr";
 import { isExtensionManager } from "@/hooks/extensions-access";

@@ -1,6 +1,6 @@
-// "Esqueci minha senha" do usuário do Plane: pede o link por e-mail e troca a
-// senha com o token do link. O token vale uma vez, expira e só o hash fica
-// gravado. Trocar a senha derruba todas as sessões abertas.
+// "Forgot my password" for the Plane user: requests the link by email and changes the
+// password with the link token. The token is single-use, expires, and only its hash is
+// stored. Changing the password drops all open sessions.
 
 import prisma from "@db";
 import { readAppBaseUrl, sendEmail } from "@utils/email";
@@ -11,7 +11,7 @@ const RESET_KIND = RESET_KINDS.USER;
 const BCRYPT = { algorithm: "bcrypt", cost: 12 } as const;
 export const MIN_PASSWORD_LENGTH = 8;
 
-// Códigos que a tela de redefinição já entende (packages/constants, EAuthErrorCodes).
+// Codes the reset screen already understands (packages/constants, EAuthErrorCodes).
 export const RESET_ERROR_CODES = {
   INVALID_PASSWORD: "5020",
   PASSWORD_TOO_WEAK: "5021",
@@ -36,20 +36,20 @@ export function buildResetUrl(userId: string, token: string, email: string): str
 
 async function sendResetEmail(user: { id: string; email: string; firstName: string }, token: string) {
   await sendEmail(user.email, {
-    subject: "Redefinição de senha",
-    title: user.firstName ? `Olá, ${user.firstName}` : "Olá",
+    subject: "Password reset",
+    title: user.firstName ? `Hello, ${user.firstName}` : "Hello",
     paragraphs: [
-      "Recebemos um pedido para criar uma nova senha para a sua conta.",
-      `O link vale por ${RESET_TOKEN_MINUTES} minutos e pode ser usado uma única vez.`,
-      "Se você não pediu, ignore esta mensagem. A senha atual continua valendo.",
+      "We received a request to create a new password for your account.",
+      `The link is valid for ${RESET_TOKEN_MINUTES} minutes and can be used only once.`,
+      "If you did not request this, ignore this message. Your current password remains valid.",
     ],
-    action: { label: "Criar nova senha", url: buildResetUrl(user.id, token, user.email) },
+    action: { label: "Create new password", url: buildResetUrl(user.id, token, user.email) },
   });
 }
 
 /**
- * Gera o token e envia o link. E-mail desconhecido, conta inativa ou congelada
- * não recebem nada, e quem chamou não fica sabendo: a resposta é sempre a mesma.
+ * Generates the token and sends the link. Unknown email, inactive or frozen account
+ * receive nothing, and the caller is not told: the response is always the same.
  */
 export async function requestPasswordReset(email: string, requestIp: string | null): Promise<void> {
   const user = await prisma.user.findFirst({
@@ -67,9 +67,9 @@ function readPasswordError(password: unknown): ResetErrorCode | null {
 }
 
 /**
- * Troca a senha com o token do link. Senha fraca não gasta o token: a pessoa
- * volta para a tela e tenta outra. Na troca, todos os links pendentes do
- * usuário deixam de valer e todas as sessões caem.
+ * Changes the password with the link token. A weak password does not spend the token: the person
+ * goes back to the screen and tries another. On change, all pending links of the
+ * user become invalid and all sessions drop.
  */
 export async function applyPasswordReset(uidb64: string, token: string, password: unknown): Promise<ResetOutcome> {
   const userId = decodeUid(uidb64);

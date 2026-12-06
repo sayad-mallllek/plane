@@ -1,6 +1,6 @@
 /**
- * Esquema do bloco de anexo, sem visualização. É o que o servidor `live` usa para
- * converter HTML em documento Yjs: sem o nó aqui, o anexo sumiria da página.
+ * Attachment block schema, without a view. It is what the `live` server uses to
+ * convert HTML into a Yjs document: without the node here, the attachment would vanish from the page.
  */
 import { Node, mergeAttributes } from "@tiptap/core";
 import type { MarkdownSerializerState } from "@tiptap/pm/markdown";
@@ -26,7 +26,7 @@ declare module "@tiptap/core" {
 
 const NOVO_ANEXO: TAttachmentAttributes = { id: null, src: null, name: null, size: null, mimetype: null, width: null };
 
-/** O tamanho volta do HTML como texto; o bloco trabalha com número. */
+/** The size comes back from HTML as text; the block works with a number. */
 const parseSize = (element: HTMLElement) => {
   const valor = Number(element.getAttribute(ATTACHMENT_ATTRIBUTES.SIZE));
   return Number.isFinite(valor) && valor > 0 ? valor : null;
@@ -59,10 +59,10 @@ export const AttachmentExtensionConfig: AttachmentExtensionType = Node.create<
       pendingFiles: new Map(),
       openPicker: new Set(),
       maxFileSize: 0,
-      // O Markdown copiado leva só o nome do arquivo.
+      // Copied Markdown carries only the file name.
       markdown: {
         serialize(state: MarkdownSerializerState, node: ProseMirrorNode) {
-          state.write(`Anexo: ${(node.attrs as TAttachmentAttributes).name ?? "arquivo"}`);
+          state.write(`Attachment: ${(node.attrs as TAttachmentAttributes).name ?? "file"}`);
           state.closeBlock(node);
         },
       },

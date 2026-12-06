@@ -1,8 +1,8 @@
 /**
- * Chamados devolvidos por período (`chamados_flag_devolvido.php` do SAC):
- * chamado que voltou de "Em Teste" para "Em Desenvolvimento". O legado marcava a
- * mensagem de devolução (tipo 3); aqui a devolução é a própria transição de etapa.
- * Sem período, vale todo o histórico.
+ * Returned tickets by period (`chamados_flag_devolvido.php` of the SAC):
+ * a ticket that went back from "Em Teste" to "Em Desenvolvimento". The legacy flagged the
+ * return message (type 3); here the return is the stage transition itself.
+ * Without a period, the whole history applies.
  */
 import { STATE } from "@utils/permissions";
 import { serializeChamadoDoRelatorio } from "@modules/reports/comum/chamado-do-relatorio";

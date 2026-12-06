@@ -38,15 +38,15 @@ function ReportsLandingPage() {
   const { workspaceSlug } = useParams();
   const router = useRouter();
   const { currentWorkspace } = useWorkspace();
-  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Relatórios` : "Relatórios";
+  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Reports` : "Reports";
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       <PageHead title={pageTitle} />
       <div className="border-b border-subtle px-6 py-4">
-        <h1 className="text-lg font-semibold">Relatórios Gerenciais</h1>
+        <h1 className="text-lg font-semibold">Management Reports</h1>
         <p className="text-13 text-secondary">
-          Indicadores detalhados de chamados, visitas, produtividade e SLA. Cada relatório pode ser impresso ou salvo em
+          Detailed indicators for tickets, visits, productivity and SLA. Each report can be printed or saved as
           PDF.
         </p>
       </div>

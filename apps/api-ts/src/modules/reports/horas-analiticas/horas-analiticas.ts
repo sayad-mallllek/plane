@@ -1,7 +1,7 @@
 /**
- * Horas analíticas por analista (`listar_relatorio_semanal_horas.php` do SAC):
- * os lançamentos de tempo de cada pessoa, do que mais lançou ao que menos, cada
- * grupo em ordem de data. Puro.
+ * Analytical hours per analyst (`listar_relatorio_semanal_horas.php` of the service desk):
+ * each person's time entries, from the one who logged most to the one who logged least, each
+ * group in date order. Pure.
  */
 export type LancamentoDeHoras = { id: string; usuarioId: string; minutos: number; data: Date };
 

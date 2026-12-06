@@ -1,13 +1,13 @@
 /**
- * Empacota o SDK e o projeto de exemplo para a própria instância servir: o
- * pacote não está no npm. Gera em `dist/publico/`:
+ * Packages the SDK and the example project for the instance itself to serve: the
+ * package is not on npm. Generates in `dist/publico/`:
  *
- * - `widgets-aviao-<versão>.tgz` e `widgets-aviao.tgz` (a última): o tarball no
- *   formato do `npm pack`, que `npm install https://<host>/sdk/widgets-aviao.tgz` entende;
- * - `widget-exemplo.zip`: o projeto Vite de `exemplo/`, com o tarball em `vendor/`.
+ * - `widgets-aviao-<version>.tgz` e `widgets-aviao.tgz` (the latest): the tarball in the
+ *   `npm pack` format, which `npm install https://<host>/sdk/widgets-aviao.tgz` understands;
+ * - `widget-exemplo.zip`: the Vite project from `exemplo/`, with the tarball in `vendor/`.
  *
- * O build do web copia essa pasta para `/sdk/`. Sem dependência: tar, gzip e zip
- * saem do `node:zlib`. Roda no build do pacote (`node scripts/empacotar.ts`).
+ * The web build copies this folder to `/sdk/`. No dependencies: tar, gzip and zip
+ * come from `node:zlib`. Runs in the package build (`node scripts/empacotar.ts`).
  */
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -18,7 +18,7 @@ export type TArquivo = { caminho: string; conteudo: Uint8Array };
 
 const encoder = new TextEncoder();
 
-/** Mesma data fixa do `npm pack`: o tarball só muda quando o conteúdo muda. */
+/** Same fixed date as `npm pack`: the tarball only changes when the content changes. */
 const MTIME_DO_NPM = 499162500;
 const PASTA_PUBLICA = "dist/publico";
 const PASTA_DO_EXEMPLO = "widget-exemplo";
@@ -32,7 +32,7 @@ const writeCampo = (cabecalho: Uint8Array, offset: number, valor: string) =>
 const toOctal = (valor: number, digitos: number) => `${valor.toString(8).padStart(digitos, "0")}\0`;
 
 function buildCabecalhoTar(caminho: string, tamanho: number): Uint8Array {
-  if (encoder.encode(caminho).length > 100) throw new Error(`Caminho longo demais para o tar: ${caminho}`);
+  if (encoder.encode(caminho).length > 100) throw new Error(`Path too long for tar: ${caminho}`);
   const cabecalho = new Uint8Array(512);
   writeCampo(cabecalho, 0, caminho);
   writeCampo(cabecalho, 100, "0000644\0");
@@ -58,7 +58,7 @@ const concat = (partes: Uint8Array[]) => {
   return total;
 };
 
-/** Tar ustar dos arquivos, terminado pelos dois blocos vazios. */
+/** Ustar tar of the files, ended by the two empty blocks. */
 export function buildTar(arquivos: TArquivo[]): Uint8Array {
   const blocos = arquivos.flatMap(({ caminho, conteudo }) => [
     buildCabecalhoTar(caminho, conteudo.length),
@@ -77,7 +77,7 @@ const TABELA_CRC = Array.from({ length: 256 }, (_, n) =>
 const buildCrc32 = (dados: Uint8Array) =>
   (dados.reduce((crc, byte) => TABELA_CRC[(crc ^ byte) & 0xff] ^ (crc >>> 8), 0xffffffff) ^ 0xffffffff) >>> 0;
 
-/** 01/01/1980, a menor data do formato: o zip só muda quando o conteúdo muda. */
+/** 01/01/1980, the smallest date of the format: the zip only changes when the content changes. */
 const DATA_DO_ZIP = (0 << 9) | (1 << 5) | 1;
 const UTF8 = 0x0800;
 
@@ -128,7 +128,7 @@ function writeNumero(view: DataView, offset: number, valor: number, bytes: numbe
   view.setUint16(offset, valor, true);
 }
 
-/** Zip com deflate, nomes em UTF-8. */
+/** Zip with deflate, UTF-8 names. */
 export function buildZip(arquivos: TArquivo[]): Uint8Array {
   const locais: Uint8Array[] = [];
   const centrais: Uint8Array[] = [];
@@ -153,13 +153,13 @@ export function buildZip(arquivos: TArquivo[]): Uint8Array {
 
 // ── pacote do SDK e exemplo ───────────────────────────────────────────────────
 
-/** O package.json como o npm publicaria: `publishConfig` aplicado, sem scripts nem devDependencies. */
+/** The package.json as npm would publish it: `publishConfig` applied, without scripts or devDependencies. */
 export function buildPackageJsonPublicado(pacote: Record<string, unknown>): Record<string, unknown> {
   const { publishConfig, scripts, devDependencies, ...publicado } = pacote;
   return { ...publicado, ...(publishConfig as Record<string, unknown> | undefined) };
 }
 
-/** Arquivos de uma pasta, com caminho relativo, em ordem estável; `fora` corta pastas de primeiro nível. */
+/** Files of a folder, with relative path, in stable order; `fora` skips first-level folders. */
 function findArquivos(raiz: string, pasta: string, fora: Set<string> = new Set()): string[] {
   const base = path.join(raiz, pasta);
   return readdirSync(base)
@@ -174,7 +174,7 @@ function findArquivos(raiz: string, pasta: string, fora: Set<string> = new Set()
 
 const readArquivo = (raiz: string, relativo: string) => new Uint8Array(readFileSync(path.join(raiz, relativo)));
 
-/** O tarball do SDK no formato do `npm pack`: tudo dentro de `package/`. */
+/** The SDK tarball in the `npm pack` format: everything inside `package/`. */
 export function buildPacoteDoSdk(raiz: string) {
   const pacote = JSON.parse(readFileSync(path.join(raiz, "package.json"), "utf8"));
   const publicado = buildPackageJsonPublicado(pacote);
@@ -189,7 +189,7 @@ export function buildPacoteDoSdk(raiz: string) {
   return { versao: pacote.version as string, tarball: new Uint8Array(gzipSync(buildTar(arquivos))) };
 }
 
-/** O projeto de `exemplo/` dentro de `widget-exemplo/`, com o SDK em `vendor/widgets-aviao.tgz`. */
+/** The `exemplo/` project inside `widget-exemplo/`, with the SDK in `vendor/widgets-aviao.tgz`. */
 export function buildZipDoExemplo(raiz: string, tarball: Uint8Array): Uint8Array {
   const arquivos = findArquivos(raiz, "exemplo", FORA_DO_EXEMPLO)
     .filter((relativo) => !relativo.endsWith(".zip"))
@@ -200,7 +200,7 @@ export function buildZipDoExemplo(raiz: string, tarball: Uint8Array): Uint8Array
   return buildZip([...arquivos, { caminho: `${PASTA_DO_EXEMPLO}/vendor/widgets-aviao.tgz`, conteudo: tarball }]);
 }
 
-/** Grava os três arquivos em `dist/publico/`, de onde o build do web os copia para `/sdk/`. */
+/** Writes the three files to `dist/publico/`, from where the web build copies them to `/sdk/`. */
 export function saveArquivosPublicos(raiz: string) {
   const destino = path.join(raiz, PASTA_PUBLICA);
   mkdirSync(destino, { recursive: true });
@@ -213,5 +213,5 @@ export function saveArquivosPublicos(raiz: string) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-  console.log(`SDK e exemplo empacotados em ${saveArquivosPublicos(raiz)}`);
+  console.log(`SDK and example packaged in ${saveArquivosPublicos(raiz)}`);
 }

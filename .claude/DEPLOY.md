@@ -1,174 +1,174 @@
 # Deploy
 
-Servidor de teste/homologação: **10.1.2.12** (Debian 12, 2 vCPU, 8 GB, root).
-Diretório: `/root/plane`. Orquestração: `docker compose -f docker-compose-local.yml`.
-A aplicação é servida pelo proxy na porta **80** (`http://10.1.2.12`).
+Test/staging server: **10.1.2.12** (Debian 12, 2 vCPU, 8 GB, root).
+Directory: `/root/plane`. Orchestration: `docker compose -f docker-compose-local.yml`.
+The application is served by the proxy on port **80** (`http://10.1.2.12`).
 
-## Caminho rápido: `deploy-homolog.sh`
+## Quick path: `deploy-homolog.sh`
 
-O script da raiz executa a receita abaixo inteira, de ponta a ponta, a partir da
-máquina de desenvolvimento (na branch que vai subir, normalmente `preview`):
+The script at the repo root runs the whole recipe below, end to end, from the
+development machine (on the branch that will go up, normally `preview`):
 
 ```bash
-./deploy-homolog.sh                                       # tudo
-./deploy-homolog.sh up check                              # só algumas etapas
-SSHPASS='<senha do root>' ./deploy-homolog.sh             # senha só neste comando
+./deploy-homolog.sh                                       # everything
+./deploy-homolog.sh up check                              # only some steps
+SSHPASS='<root password>' ./deploy-homolog.sh             # password only for this command
 ```
 
-Etapas, nesta ordem: `backup sync deps packages web admin live images up migrate check`.
-Cada uma é idempotente; se uma falhar, corrija e rode dali em diante. A senha
-**nunca** vai para o repositório nem para commit. Sem `SSHPASS` no comando, o script
-lê `~/.config/plane/deploy.env` (fora do repositório, `chmod 600`, uma linha
-`SSHPASS='...'`; outro caminho em `DEPLOY_ENV`).
-Um deploy completo leva ~25 min (os builds do web e das imagens dominam).
+Steps, in this order: `backup sync deps packages web admin live images up migrate check`.
+Each one is idempotent; if one fails, fix it and rerun from there. The password
+**never** goes into the repository or a commit. Without `SSHPASS` on the command, the script
+reads `~/.config/plane/deploy.env` (outside the repository, `chmod 600`, one line
+`SSHPASS='...'`; another path via `DEPLOY_ENV`).
+A full deploy takes ~25 min (the web and image builds dominate).
 
-> **Agentes com o hook do rtk:** o hook reescreve `rsync`, `git`, `grep`, `cat`
-> digitados no Bash e TRUNCA a saída (aparece `... (N lines truncated)` dentro
-> do próprio arquivo redirecionado). Para inspecionar um `rsync --dry-run`, use
-> `rtk proxy rsync ...`. Comandos dentro do script não passam pelo hook.
+> **Agents with the rtk hook:** the hook rewrites `rsync`, `git`, `grep`, `cat`
+> typed in Bash and TRUNCATES the output (`... (N lines truncated)` shows up inside
+> the redirected file itself). To inspect an `rsync --dry-run`, use
+> `rtk proxy rsync ...`. Commands inside the script do not go through the hook.
 
-## Passo a passo
+## Step by step
 
 ```bash
-# 1. Sincronizar o código (do repositório local para o servidor)
+# 1. Sync the code (from the local repository to the server)
 rsync -az --delete --exclude-from=deploy-excludes.txt ./ root@10.1.2.12:/root/plane/
 
-# 2. Dependências (só quando package.json mudar)
+# 2. Dependencies (only when package.json changed)
 cd /root/plane && pnpm install
 
-# 2b. Pacotes do workspace (@plane/utils, constants, types, i18n, editor...).
-# O web e o admin leem o `dist` deles: sem este passo o build do web cai com
+# 2b. Workspace packages (@plane/utils, constants, types, i18n, editor...).
+# web and admin read their `dist`: without this step the web build fails with
 # `"getPaginaPath" is not exported by "../../packages/utils/dist/index.js"`.
-# O dist NÃO vai mais no rsync (deploy-excludes.txt): é sempre gerado aqui.
+# The dist NO LONGER goes in the rsync (deploy-excludes.txt): it is always built here.
 pnpm turbo run build --filter="web^..." --filter="admin^..." --filter="live^..."
 
-# 3. Build do frontend — os Dockerfiles .local só COPIAM build/client, não buildam
-# O web PRECISA do caminho do servidor de edição colaborativa embutido no
-# bundle, senão o editor das páginas abre com a tarja "Conexão perdida".
+# 3. Frontend build — the .local Dockerfiles only COPY build/client, they do not build
+# The web build NEEDS the collaborative editing server path embedded in the
+# bundle, otherwise the page editor opens with the "Connection lost" banner.
 VITE_LIVE_BASE_PATH=/live pnpm --filter web build
-# O admin (god-mode) PRECISA do base path, senão os assets são pedidos em
-# /assets/... , o nginx entrega o index.html do app web e a tela abre EM BRANCO.
+# The admin (god-mode) NEEDS the base path, otherwise assets are requested at
+# /assets/... , nginx serves the web app's index.html and the screen opens BLANK.
 VITE_ADMIN_BASE_PATH=/god-mode pnpm --filter admin build
 
-# 3b. Build do `live` (edição colaborativa) — ver a seção própria mais abaixo
+# 3b. Build `live` (collaborative editing) — see its own section further below
 pnpm turbo run build --filter=live
 rm -rf apps/live/.deploy
 pnpm --filter live deploy --legacy --prod apps/live/.deploy
 
-# 4. Imagens
+# 4. Images
 docker compose -f docker-compose-local.yml build \
   api-ts chat-backend web admin live proxy db-migrate seeder chat-migrate sac-migrator
 
-# 5. Subir + migrar
+# 5. Bring up + migrate
 docker compose -f docker-compose-local.yml up -d api-ts chat-backend web admin live proxy
 docker compose -f docker-compose-local.yml run --rm db-migrate     # Prisma (api-ts)
-docker compose -f docker-compose-local.yml run --rm chat-migrate   # SQL idempotente do chat
+docker compose -f docker-compose-local.yml run --rm chat-migrate   # idempotent chat SQL
 docker compose -f docker-compose-local.yml run --rm seeder
 ```
 
-## Excluir do rsync (obrigatório)
+## Exclude from rsync (mandatory)
 
 `node_modules/`, `.git/`, `.turbo/`, `coverage/`, `apps/web/build/`,
 `apps/live/dist/`, `apps/live/.deploy/`,
 `apps/chat-backend/media/`, `apps/chat-backend/generated/`, `.react-router/`,
-`.next/`, `*.log` e — **crítico** — `apps/web/.env`, `apps/admin/.env`,
+`.next/`, `*.log` and — **critical** — `apps/web/.env`, `apps/admin/.env`,
 `apps/space/.env`.
 
-> **Por que os `.env` importam:** o Vite embute `VITE_API_BASE_URL` no bundle. Em
-> produção ele precisa ficar **vazio** (o proxy serve API e frontend na mesma
-> origem). Se o `.env` de desenvolvimento (`http://localhost:8001`) for para o
-> servidor, o frontend de todo mundo passa a chamar a máquina do próprio usuário.
-> Conferir depois do build:
-> `grep -o 'VITE_API_BASE_URL[^,}]*' apps/web/build/client/assets/*.js` → deve
-> mostrar `VITE_API_BASE_URL||""`.
+> **Why the `.env` files matter:** Vite embeds `VITE_API_BASE_URL` in the bundle. In
+> production it must be **empty** (the proxy serves API and frontend on the same
+> origin). If the development `.env` (`http://localhost:8001`) goes to the
+> server, everyone's frontend starts calling the user's own machine.
+> Check after the build:
+> `grep -o 'VITE_API_BASE_URL[^,}]*' apps/web/build/client/assets/*.js` → it must
+> show `VITE_API_BASE_URL||""`.
 >
-> **Atenção com o caminho do exclude:** os padrões do rsync são relativos à
-> RAIZ DA TRANSFERÊNCIA. Sincronizando `apps/web/ → .../apps/web/`, o padrão
-> `apps/web/.env` não casa com nada — ali o certo é `.env`. Sempre confira
-> `ls apps/web/.env` no servidor antes de buildar.
+> **Watch the exclude path:** rsync patterns are relative to the TRANSFER
+> ROOT. When syncing `apps/web/ → .../apps/web/`, the pattern
+> `apps/web/.env` matches nothing — the right one there is `.env`. Always check
+> `ls apps/web/.env` on the server before building.
 
-## Variáveis do `.env` da raiz no servidor
+## Root `.env` variables on the server
 
-O `.env` de `/root/plane` **não** vai no rsync (é do servidor). O que cada chave faz:
+The `.env` in `/root/plane` does **not** go in the rsync (it belongs to the server). What each key does:
 
-| variável | para que serve | sem ela |
+| variable | what it is for | without it |
 |---|---|---|
-| `IA_REQUISITOS_*` | IA de requisitos (seção própria abaixo) | recurso desligado |
-| `IA_DA_QUALITY_URL` | serviço "IA da Quality" (busca na wiki da Quality e a IA que responde com ela), usado no bloco "Na wiki" do modal de solicitação | padrão `https://ia.qualitysistemas.inf.br`; fora do ar, o bloco mostra "Nada parecido na wiki." |
-| `WIKI_DA_QUALITY_URL` | endereço público da wiki da Quality, só para a página citada pela IA cujo id não se acha | padrão `https://wiki.qualitysistemas.inf.br` |
-| `INFORME_DA_QUALITY_URL` | informe da Quality: os links das sugestões abrem `/document/<id>` | padrão `https://informe.qualitysistemas.inf.br` |
-| `IA_DA_QUALITY_TIMEOUT_MS` / `IA_DA_QUALITY_RESPOSTA_TIMEOUT_MS` | teto da busca (enquanto digita) e da resposta da IA (no clique em "Sugerir solução") | `6000` / `30000` |
-| `CHAT_SERVICE_TOKEN` | segredo das rotas internas que o robô do chat chama no api-ts (ouvidoria, currículo, e-mail do responsável). O MESMO valor vai para os dois serviços pelo compose | essas rotas respondem 503 e o passo "ação" do robô avisa e segue |
-| `PLUGIN_BRIDGE_SECRET` | assina o proxy `/plugin-sdk/backend/*` até o backend de cada plugin (o backup-manager usa) | o proxy responde 503; não há mais valor padrão |
-| `CHAT_PUBLIC_URL` | endereço público que a Z-API usa para baixar mídia e arquivos do disparo | padrão `http://localhost/chat-api`: a Z-API não alcança, e o disparo cai para base64 |
+| `IA_REQUISITOS_*` | requirements AI (its own section below) | feature off |
+| `IA_DA_QUALITY_URL` | "Quality AI" service (search in the Quality wiki and the AI that answers with it), used in the "In the wiki" block of the request modal | default `https://ia.qualitysistemas.inf.br`; when down, the block shows "Nothing similar in the wiki." |
+| `WIKI_DA_QUALITY_URL` | public address of the Quality wiki, only for the page cited by the AI whose id cannot be found | default `https://wiki.qualitysistemas.inf.br` |
+| `INFORME_DA_QUALITY_URL` | Quality bulletin: suggestion links open `/document/<id>` | default `https://informe.qualitysistemas.inf.br` |
+| `IA_DA_QUALITY_TIMEOUT_MS` / `IA_DA_QUALITY_RESPOSTA_TIMEOUT_MS` | cap for the search (while typing) and for the AI answer (on clicking "Suggest solution") | `6000` / `30000` |
+| `CHAT_SERVICE_TOKEN` | secret for the internal routes the chat bot calls on api-ts (ombudsman, résumé, manager e-mail). The SAME value goes to both services via compose | those routes answer 503 and the bot's "action" step warns and moves on |
+| `PLUGIN_BRIDGE_SECRET` | signs the `/plugin-sdk/backend/*` proxy to each plugin's backend (backup-manager uses it) | the proxy answers 503; there is no default value anymore |
+| `CHAT_PUBLIC_URL` | public address Z-API uses to download media and files for bulk messaging | default `http://localhost/chat-api`: Z-API cannot reach it, and bulk messaging falls back to base64 |
 
-`CHAT_SERVICE_TOKEN` e `PLUGIN_BRIDGE_SECRET` foram gerados em 22/09/2026 com
-`openssl rand -hex 32`. Trocar um deles é só editar o `.env` e
+`CHAT_SERVICE_TOKEN` and `PLUGIN_BRIDGE_SECRET` were generated on 22/09/2026 with
+`openssl rand -hex 32`. Changing one of them is just editing the `.env` and
 `docker compose -f docker-compose-local.yml up -d --force-recreate api-ts chat-backend`.
-O backup do `.env` anterior fica em `/root/backups/env-*.bak` a cada deploy.
+The backup of the previous `.env` stays in `/root/backups/env-*.bak` on every deploy.
 
-SMTP (e-mail de "esqueci a senha", avisos) **não** vem do `.env`: configura-se em
-*Configurações → E-mail (SMTP)* e fica no banco. As variáveis `SMTP_*` do api-ts
-são só reserva e o compose não as repassa.
+SMTP (e-mail for "forgot password", notices) does **not** come from the `.env`: it is configured in
+*Settings → E-mail (SMTP)* and stored in the database. The api-ts `SMTP_*` variables
+are only a fallback and compose does not pass them on.
 
-## Scripts de dados pós-deploy (idempotentes, rodam no `sac-migrator`)
+## Post-deploy data scripts (idempotent, run in `sac-migrator`)
 
-Rodados no deploy de 22/09/2026. Só repetir se a base for reimportada:
+Run in the 22/09/2026 deploy. Only repeat if the database is reimported:
 
 ```bash
 C="docker compose -f docker-compose-local.yml run --rm sac-migrator bun run"
-DRY_RUN=true $C scripts/fix-legacy-visit-status.ts   # visitas do SAC com a situação certa
+DRY_RUN=true $C scripts/fix-legacy-visit-status.ts   # service desk visits with the right status
 $C scripts/fix-legacy-visit-status.ts
-$C scripts/fix-papeis-legado.ts                      # papel 10 e setores de campo
-$C scripts/import-pos-atendimento.ts                 # pós-atendimento do MySQL legado
-# disco virtual → página "Processos" da wiki: os 8 arquivos do legado estão em
-# /root/legado/arquivos_disco no servidor e entram montados no container
+$C scripts/fix-papeis-legado.ts                      # role 10 and field departments
+$C scripts/import-pos-atendimento.ts                 # after-service follow-up from legacy MySQL
+# virtual disk → wiki "Processos" page: the 8 legacy files are in
+# /root/legado/arquivos_disco on the server and are mounted into the container
 docker compose -f docker-compose-local.yml run --rm \
   -v /root/legado/arquivos_disco:/legado/arquivos_disco:ro -e DISCO_DIR=/legado/arquivos_disco \
   sac-migrator bun run scripts/import-wiki-legado.ts
 ```
 
-Resultado em 22/09/2026: 730 visitas corrigidas para Concluída, 11.609 pós-atendimentos
-importados, página "Processos" com 8 anexos.
+Result on 22/09/2026: 730 visits corrected to Completed, 11,609 after-service follow-ups
+imported, "Processos" page with 8 attachments.
 
-**`fix-papeis-legado.ts` com `REATIVAR_CAMPO=true` NÃO foi rodado de propósito:** ele
-reativaria dezenas de contas de consultores de vendas externos como Visualizador
-(acesso de leitura aos chamados). É decisão de acesso do responsável pelo sistema.
+**`fix-papeis-legado.ts` with `REATIVAR_CAMPO=true` was deliberately NOT run:** it
+would reactivate dozens of external sales consultant accounts as Viewer
+(read access to tickets). That is an access decision for the system owner.
 
-Número anual N-AAAA e `completed_at` têm backfill dentro das próprias migrations.
+The yearly number N-YYYY and `completed_at` are backfilled inside the migrations themselves.
 
-## Anexos: volume `apimedia` (obrigatório)
+## Attachments: `apimedia` volume (mandatory)
 
-Sem S3 configurado (*Configurações → Armazenamento*), o api-ts grava os anexos
-em disco, em `/app/media`. Até 22/09/2026 esse caminho **não tinha volume**: os
-arquivos moravam na camada do container e sumiam a cada deploy (que recria o
-container), e o que existia lá era a pasta `apps/api-ts/media` da máquina de
-desenvolvimento embutida na imagem.
+Without S3 configured (*Settings → Storage*), api-ts writes attachments
+to disk, at `/app/media`. Until 22/09/2026 that path **had no volume**: files
+lived in the container layer and vanished on every deploy (which recreates the
+container), and what was there was the development machine's `apps/api-ts/media`
+folder baked into the image.
 
-Agora `api-ts` e `sac-migrator` montam o volume nomeado `plane_apimedia` em
-`/app/media` (os importadores gravam onde a API lê), e `apps/api-ts/media/` saiu
-do rsync. Conferir:
+Now `api-ts` and `sac-migrator` mount the named volume `plane_apimedia` at
+`/app/media` (importers write where the API reads), and `apps/api-ts/media/` was removed
+from the rsync. Check:
 
 ```bash
 docker inspect plane-api-ts --format '{{range .Mounts}}{{.Name}} -> {{.Destination}}{{println}}{{end}}'
 # plane_apimedia -> /app/media
 ```
 
-Backup dos anexos junto com o do banco:
+Back up the attachments together with the database:
 `docker run --rm -v plane_apimedia:/m -v /root/backups:/b alpine tar czf /b/media-$(date +%F).tgz -C /m .`
 
-O banco tem mais registros de arquivo (`file_assets`) do que arquivos no disco:
-os binários dos anexos do SAC legado nunca foram copiados (pendência antiga, ver
+The database has more file records (`file_assets`) than files on disk:
+the binaries of the legacy service desk attachments were never copied (old pending item, see
 `.claude/MIGRACAO_LEGADO.md`).
 
-## Rebuild obrigatório das imagens de migração
+## Mandatory rebuild of the migration images
 
-`db-migrate`, `seeder`, `chat-migrate` e `sac-migrator` usam os mesmos Dockerfiles
-do api-ts/chat-backend, mas **não são reconstruídas junto** com os serviços de
-runtime. Se você só reconstruir api-ts/chat-backend, os importadores continuam
-rodando o código antigo.
+`db-migrate`, `seeder`, `chat-migrate` and `sac-migrator` use the same Dockerfiles
+as api-ts/chat-backend, but are **not rebuilt along with** the runtime
+services. If you only rebuild api-ts/chat-backend, the importers keep
+running the old code.
 
-## Importadores (ver `.claude/MIGRACAO_LEGADO.md`)
+## Importers (see `.claude/MIGRACAO_LEGADO.md`)
 
 ```bash
 docker compose -f docker-compose-local.yml run --rm sac-migrator
@@ -177,110 +177,110 @@ docker compose -f docker-compose-local.yml run --rm sac-migrator bun run scripts
 docker compose -f docker-compose-local.yml run --rm chat-backend bun run scripts/migrate-sac-chat.ts
 ```
 
-Todos são idempotentes. O MySQL legado (10.1.2.32) é alcançável a partir do servidor.
+All are idempotent. The legacy MySQL (10.1.2.32) is reachable from the server.
 
-O serviço `sac-migrator` é o mesmo para os três importadores do api-ts — só o
-`command` muda. **Ordem importa**: `migrate-sac.ts` primeiro (cria entidades e
-usuários), senão os responsáveis entram sem órgão e sem vínculo com usuário.
+The `sac-migrator` service is the same for the three api-ts importers — only the
+`command` changes. **Order matters**: `migrate-sac.ts` first (creates entities and
+users), otherwise the assignees come in without an agency and without a link to a user.
 
-## Reset da base (só ambientes de teste)
+## Database reset (test environments only)
 
 ```bash
 docker compose -f docker-compose-local.yml stop api-ts chat-backend
 docker exec plane-plane-db psql -U plane -d postgres -c "DROP DATABASE IF EXISTS plane WITH (FORCE);"
 docker exec plane-plane-db psql -U plane -d postgres -c "CREATE DATABASE plane OWNER plane;"
-# depois: db-migrate → chat-migrate → seeder → importadores
+# then: db-migrate → chat-migrate → seeder → importers
 ```
 
-Backup antes, se houver qualquer dúvida:
+Back up first, if in any doubt:
 `docker exec plane-plane-db pg_dump -U plane -d plane --clean --if-exists | gzip > /root/backups/plane-$(date +%F-%H%M).sql.gz`
 
-## Edição colaborativa das páginas (serviço `live`)
+## Collaborative page editing (`live` service)
 
-O editor das páginas de projeto (wiki) é colaborativo: o navegador abre um
-WebSocket com o serviço `apps/live` (Hocuspocus/Yjs) e é ele quem lê e grava a
-descrição da página pela API. Sem esse serviço no ar, a página **abre e deixa
-digitar**, mas com a tarja vermelha **"Conexão perdida — Estamos com dificuldade
-para conectar ao servidor. Suas alterações serão sincronizadas e salvas a cada
-10 segundos."** no cabeçalho.
+The project page (wiki) editor is collaborative: the browser opens a
+WebSocket to the `apps/live` service (Hocuspocus/Yjs), which reads and writes the
+page description through the API. With that service down, the page **opens and lets you
+type**, but with the red banner **"Connection lost — We are having trouble
+connecting to the server. Your changes will be synced and saved every
+10 seconds."** in the header.
 
-São **três** peças, e faltar qualquer uma reproduz a mesma tarja:
+There are **three** pieces, and missing any one reproduces the same banner:
 
-| peça | onde | o que acontece se faltar |
+| piece | where | what happens if missing |
 |---|---|---|
-| serviço `live` | `docker-compose-local.yml` | ninguém atende o WebSocket |
-| rota `/live/` | `apps/proxy-ts/nginx.conf` | o handshake cai no app web e volta HTML |
-| `VITE_LIVE_BASE_PATH=/live` | **build do web** | o navegador tenta `ws://origem/collaboration` |
+| `live` service | `docker-compose-local.yml` | nobody answers the WebSocket |
+| `/live/` route | `apps/proxy-ts/nginx.conf` | the handshake falls to the web app and returns HTML |
+| `VITE_LIVE_BASE_PATH=/live` | **web build** | the browser tries `ws://origin/collaboration` |
 
-### A variável é de BUILD, não de runtime
+### The variable is BUILD-time, not runtime
 
-`VITE_LIVE_BASE_PATH` é embutida no bundle pelo Vite (`define: process.env`),
-igual ao `VITE_API_BASE_URL` e ao `VITE_ADMIN_BASE_PATH`. Reiniciar container
-não muda nada: é preciso **reconstruir o web**.
+`VITE_LIVE_BASE_PATH` is embedded in the bundle by Vite (`define: process.env`),
+like `VITE_API_BASE_URL` and `VITE_ADMIN_BASE_PATH`. Restarting the container
+changes nothing: you must **rebuild web**.
 
 ```bash
 VITE_LIVE_BASE_PATH=/live pnpm --filter web build
-# conferir DEPOIS do build (tem que aparecer, com o /live dentro):
+# check AFTER the build (it must show up, with /live inside):
 grep -o 'VITE_LIVE_BASE_PATH:"[^"]*"' apps/web/build/client/assets/*.js
 ```
 
-Se a busca não devolver nada, ou devolver `VITE_LIVE_BASE_PATH||""`, o bundle
-saiu sem o caminho e a tarja volta.
+If the search returns nothing, or returns `VITE_LIVE_BASE_PATH||""`, the bundle
+came out without the path and the banner comes back.
 
-### Build do `live` — e a armadilha do `pnpm deploy`
+### Building `live` — and the `pnpm deploy` trap
 
-O `Dockerfile.live.local` só COPIA (mesmo padrão de web e admin). Mas o `dist`
-do live **não embute as dependências** (`express`, `@hocuspocus/*`,
-`@plane/editor`, `sharp`…) e o `node_modules` do pnpm é uma teia de symlinks
-que o `COPY` do Docker não segue. Por isso existe o passo do `pnpm deploy`, que
-materializa essa árvore em `apps/live/.deploy`:
+`Dockerfile.live.local` only COPIES (same pattern as web and admin). But live's `dist`
+does **not embed the dependencies** (`express`, `@hocuspocus/*`,
+`@plane/editor`, `sharp`…) and pnpm's `node_modules` is a web of symlinks
+that Docker's `COPY` does not follow. That is why the `pnpm deploy` step exists, which
+materializes that tree in `apps/live/.deploy`:
 
 ```bash
-pnpm turbo run build --filter=live                     # gera apps/live/dist
+pnpm turbo run build --filter=live                     # generates apps/live/dist
 rm -rf apps/live/.deploy
 pnpm --filter live deploy --legacy --prod apps/live/.deploy
-pnpm install                                           # ← OBRIGATÓRIO, leia abaixo
+pnpm install                                           # ← MANDATORY, read below
 ```
 
-> **`pnpm deploy --prod` PODA o `node_modules` do workspace inteiro.** Depois
-> dele, `apps/web/node_modules`, `packages/*/node_modules` etc. ficam vazios e
-> qualquer build seguinte morre com
-> `ERR_PNPM_OUTDATED_LOCKFILE` / `pnpm install --production`. O conserto é um
-> `pnpm install` normal — então **rode o `pnpm deploy` por último**, depois dos
-> builds de web e admin, e sempre com o `pnpm install` logo atrás.
+> **`pnpm deploy --prod` PRUNES the whole workspace's `node_modules`.** After
+> it, `apps/web/node_modules`, `packages/*/node_modules` etc. are empty and
+> any following build dies with
+> `ERR_PNPM_OUTDATED_LOCKFILE` / `pnpm install --production`. The fix is a
+> normal `pnpm install` — so **run `pnpm deploy` last**, after the
+> web and admin builds, and always with `pnpm install` right behind it.
 >
-> O `--legacy` também é obrigatório: sem ele o pnpm 10+ recusa
+> `--legacy` is also mandatory: without it pnpm 10+ refuses
 > (`ERR_PNPM_DEPLOY_NONINJECTED_WORKSPACE`).
 >
-> O `.deploy` só precisa ser refeito quando `apps/live/package.json` mudar.
+> `.deploy` only needs to be redone when `apps/live/package.json` changes.
 
-A imagem usa `node:22-bookworm-slim`, **não Alpine**: o `sharp` e os demais
-binários nativos vêm resolvidos pelo host (Debian/glibc) e no musl do Alpine o
-processo morre no primeiro `import`.
+The image uses `node:22-bookworm-slim`, **not Alpine**: `sharp` and the other native
+binaries come resolved by the host (Debian/glibc) and on Alpine's musl the
+process dies on the first `import`.
 
-### Variáveis do serviço
+### Service variables
 
-| variável | valor no servidor | por quê |
+| variable | value on the server | why |
 |---|---|---|
-| `PORT` | `3100` | porta do express do live |
-| `API_BASE_URL` | `http://proxy` | o live monta caminhos **sem** o `v1` (`/api/users/me/`); quem traduz para `/api/v1/...` é o nginx do proxy |
-| `LIVE_BASE_PATH` | `/live` | tem que casar com o `VITE_LIVE_BASE_PATH` do build |
-| `LIVE_SERVER_SECRET_KEY` | `plane-live-secret` | protege só `/live/pdf-export/` e `/live/convert-document/`; nunca vai ao navegador |
-| `REDIS_URL` | `redis://plane-redis:6379/` | sem ele cada réplica teria a própria cópia do documento |
-| `CORS_ALLOWED_ORIGINS` | origens do site | vale para as rotas HTTP; WebSocket não passa por CORS |
+| `PORT` | `3100` | live's express port |
+| `API_BASE_URL` | `http://proxy` | live builds paths **without** `v1` (`/api/users/me/`); the proxy's nginx translates to `/api/v1/...` |
+| `LIVE_BASE_PATH` | `/live` | must match the build's `VITE_LIVE_BASE_PATH` |
+| `LIVE_SERVER_SECRET_KEY` | `plane-live-secret` | protects only `/live/pdf-export/` and `/live/convert-document/`; never goes to the browser |
+| `REDIS_URL` | `redis://plane-redis:6379/` | without it each replica would have its own copy of the document |
+| `CORS_ALLOWED_ORIGINS` | site origins | applies to HTTP routes; WebSocket does not go through CORS |
 
-O `live` **não pode** entrar no `depends_on` do proxy como dependência reversa
-(`live` → `proxy` → `live` é ciclo). Não é problema: o nginx resolve o nome a
-cada requisição (`resolver` + upstream em variável), então a ordem de subida é
-indiferente.
+`live` **must not** go into the proxy's `depends_on` as a reverse dependency
+(`live` → `proxy` → `live` is a cycle). Not a problem: nginx resolves the name on
+every request (`resolver` + upstream in a variable), so the startup order
+does not matter.
 
-### Conferir depois
+### Check afterwards
 
 ```bash
 docker compose -f docker-compose-local.yml ps live          # Up
 curl -s -o /dev/null -w "%{http_code}\n" http://10.1.2.12/live/health/   # 200
 
-# o que de fato importa: o handshake precisa devolver 101
+# what really matters: the handshake must return 101
 curl -s -i -N --max-time 8 \
   -H "Connection: Upgrade" -H "Upgrade: websocket" \
   -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
@@ -288,68 +288,68 @@ curl -s -i -N --max-time 8 \
 # HTTP/1.1 101 Switching Protocols
 ```
 
-`200` no lugar do `101` = o nginx respondeu sem repassar o upgrade (falta
-`proxy_http_version 1.1` + `Upgrade`/`Connection` no location `/live/`).
-`404`/HTML = a rota `/live/` não existe e o pedido caiu no app web.
+`200` instead of `101` = nginx answered without passing the upgrade along (missing
+`proxy_http_version 1.1` + `Upgrade`/`Connection` in the `/live/` location).
+`404`/HTML = the `/live/` route does not exist and the request fell to the web app.
 
-## Plugin backup-manager
+## backup-manager plugin
 
-O plugin **Backup Manager** (repositório próprio, `~/dev/backup-manager-plugin`) roda ao
-lado do Plane: o frontend é um `.zip` enviado ao registry (`POST /api/v1/plugins/`) e o
-backend é uma stack separada, com Postgres, Redis e MinIO próprios.
+The **Backup Manager** plugin (its own repository, `~/dev/backup-manager-plugin`) runs
+alongside Plane: the frontend is a `.zip` uploaded to the registry (`POST /api/v1/plugins/`) and the
+backend is a separate stack, with its own Postgres, Redis and MinIO.
 
-O deploy dele tem script e receita **no repositório do plugin**:
-`backup-manager-plugin/deploy-homolog.sh` e a seção "Deploy em homologação" do README de
-lá. Nada disso entra no `./deploy-homolog.sh` do Plane.
+Its deploy has a script and recipe **in the plugin repository**:
+`backup-manager-plugin/deploy-homolog.sh` and the "Deploy to staging" section of the README
+there. None of it goes into Plane's `./deploy-homolog.sh`.
 
 ```bash
-SSHPASS='<senha do root>' PLANE_API_KEY='<chave de API de um admin>' ./deploy-homolog.sh
+SSHPASS='<root password>' PLANE_API_KEY='<an admin API key>' ./deploy-homolog.sh
 ```
 
-O que fica no servidor (10.1.2.12), fora do compose do Plane:
+What stays on the server (10.1.2.12), outside Plane's compose:
 
-| container | porta | para que |
+| container | port | what for |
 |---|---|---|
-| `backup-backend` | interna 8090 | backend do plugin, na rede `plane_dev_env` (o api-ts o alcança por nome) |
-| `backup-manager-bm-postgres-1` | interna | banco próprio do plugin (`bm_*`) |
-| `backup-manager-bm-redis-1` | interna | filas BullMQ |
-| `backup-manager-bm-minio-1` | 9010 / 9011 | storage S3 do plugin (o Plane já usa 9000/9001) |
-| `backup-manager-bm-nginx-1` | 8091 | só `/v1/ingest/*`, `/v1/webhooks/*` e `/health` |
+| `backup-backend` | internal 8090 | plugin backend, on the `plane_dev_env` network (api-ts reaches it by name) |
+| `backup-manager-bm-postgres-1` | internal | the plugin's own database (`bm_*`) |
+| `backup-manager-bm-redis-1` | internal | BullMQ queues |
+| `backup-manager-bm-minio-1` | 9010 / 9011 | the plugin's S3 storage (Plane already uses 9000/9001) |
+| `backup-manager-bm-nginx-1` | 8091 | only `/v1/ingest/*`, `/v1/webhooks/*` and `/health` |
 
-Pontos de contato com o Plane:
+Contact points with Plane:
 
-- `PLUGIN_BRIDGE_SECRET` do `.env` da raiz assina o proxy `/api/v1/plugin-sdk/backend/*`.
-  O `.env` do plugin (`/root/backup-manager-plugin/infra/.env`, chmod 600) tem o **mesmo**
-  valor, copiado no próprio servidor.
-- `manifest.backend.baseUrl` é interno: `http://backup-backend:8090`. Por isso o backend
-  entra na rede docker do compose do Plane (`plane_dev_env`).
-- Permissões do plugin (`backup-manager.view/request/download/delete/admin`) são
-  concedidas por papel na tabela `plugin_permission_grants` (não há tela ainda). Estão
-  concedidas ao papel 20 (administrador) e, sem `delete`/`admin`, ao 18 (gestor de
-  projeto). Admin de instância recebe todas por definição.
-- Upload exige admin da instância, superusuário ou o grupo TI (`requireUploader`), e a
-  versão precisa ser maior que a instalada.
+- `PLUGIN_BRIDGE_SECRET` in the root `.env` signs the `/api/v1/plugin-sdk/backend/*` proxy.
+  The plugin's `.env` (`/root/backup-manager-plugin/infra/.env`, chmod 600) has the **same**
+  value, copied on the server itself.
+- `manifest.backend.baseUrl` is internal: `http://backup-backend:8090`. That is why the backend
+  joins the docker network of Plane's compose (`plane_dev_env`).
+- Plugin permissions (`backup-manager.view/request/download/delete/admin`) are
+  granted per role in the `plugin_permission_grants` table (no screen yet). They are
+  granted to role 20 (administrator) and, without `delete`/`admin`, to 18 (project
+  manager). Instance admins get all of them by definition.
+- Upload requires an instance admin, superuser or the IT group (`requireUploader`), and the
+  version must be greater than the installed one.
 
-O `api-ts` guarda a config não-secreta do plugin (`plugin_configs`, escopo `instance`) e o
-backend do plugin lê uma cópia local: o próprio plugin sincroniza ao abrir, com um
-administrador logado.
+`api-ts` keeps the plugin's non-secret config (`plugin_configs`, `instance` scope) and the
+plugin backend reads a local copy: the plugin itself syncs on open, with a
+logged-in administrator.
 
-### Resposta grande do proxy de plugin vinha corrompida
+### Large plugin proxy response arrived corrupted
 
-`POST /api/v1/plugin-sdk/backend/...` com resposta de ~169 KB chegava ao navegador com um
-`Content-Length: 0` grudado no fim do JSON (`Unexpected non-whitespace character after
-JSON at position 169086`). O proxy devolvia SEMPRE o corpo em fluxo (`resp.body`), o Bun
-respondia `Transfer-Encoding: chunked` e o nginx, que falava **HTTP/1.0** com o api-ts,
-emendava aquele resto no corpo. Corrigido dos dois lados:
+`POST /api/v1/plugin-sdk/backend/...` with a ~169 KB response reached the browser with a
+`Content-Length: 0` stuck at the end of the JSON (`Unexpected non-whitespace character after
+JSON at position 169086`). The proxy ALWAYS returned the body as a stream (`resp.body`), Bun
+answered `Transfer-Encoding: chunked` and nginx, which spoke **HTTP/1.0** with api-ts,
+appended that remainder to the body. Fixed on both sides:
 
-- `apps/api-ts/src/utils/proxy-response.ts`: só resposta de fluxo contínuo (SSE) segue em
-  streaming; o resto vai com tamanho conhecido.
-- `apps/proxy-ts/nginx.conf`: `proxy_http_version 1.1` + `Connection ""` nas locations
-  `/api/v1/` e `/api/(.*)`.
+- `apps/api-ts/src/utils/proxy-response.ts`: only continuous-stream responses (SSE) keep
+  streaming; the rest goes with a known length.
+- `apps/proxy-ts/nginx.conf`: `proxy_http_version 1.1` + `Connection ""` in the
+  `/api/v1/` and `/api/(.*)` locations.
 
-A segunda parte só entra em vigor com o proxy reconstruído (`build proxy` + `up -d proxy`).
+The second part only takes effect once the proxy is rebuilt (`build proxy` + `up -d proxy`).
 
-## Validação pós-deploy
+## Post-deploy validation
 
 ```bash
 curl -o /dev/null -w "%{http_code}\n" http://10.1.2.12/                    # 200
@@ -358,75 +358,75 @@ curl -o /dev/null -w "%{http_code}\n" http://10.1.2.12/chat-api/health/    # 200
 curl -o /dev/null -w "%{http_code}\n" http://10.1.2.12/live/health/        # 200
 ```
 
-O `./e2e-smoke.sh` da raiz (25 verificações) roda contra qualquer ambiente.
-`API` é a **origem**, não o prefixo — o script já acrescenta `/api/v1` e `/auth`:
+The root `./e2e-smoke.sh` (25 checks) runs against any environment.
+`API` is the **origin**, not the prefix — the script already appends `/api/v1` and `/auth`:
 
 ```bash
 API=http://10.1.2.12 CHAT=http://10.1.2.12/chat-api WEB=http://10.1.2.12 \
-PSQL="sshpass -p SENHA ssh -o StrictHostKeyChecking=no root@10.1.2.12 docker exec -i plane-plane-db psql -U plane -d plane -tA" \
+PSQL="sshpass -p PASSWORD ssh -o StrictHostKeyChecking=no root@10.1.2.12 docker exec -i plane-plane-db psql -U plane -d plane -tA" \
 ./e2e-smoke.sh
 ```
 
-> Passar `API=.../api/v1` faz todas as URLs virarem `/api/v1/api/v1/…` (404), e
-> **esquecer o `PSQL`** faz as verificações de dados migrados consultarem o banco
-> LOCAL — elas passam sem tocar no servidor. Confira sempre os dois.
+> Passing `API=.../api/v1` makes every URL become `/api/v1/api/v1/…` (404), and
+> **forgetting `PSQL`** makes the migrated-data checks query the LOCAL
+> database — they pass without touching the server. Always check both.
 >
-> **Nada de aspas dentro do `PSQL`.** O script expande `$PSQL` sem aspas para
-> separar os argumentos, e o bash faz *word splitting* mas **não** remove aspas
-> nessa expansão: `-p 'senha'` chega ao sshpass como `'senha'` com as aspas, o ssh
-> falha calado e as três verificações da seção 4 acusam "erro" como se os dados
-> migrados tivessem sumido.
+> **No quotes inside `PSQL`.** The script expands `$PSQL` unquoted to
+> split the arguments, and bash does word splitting but does **not** remove quotes
+> in that expansion: `-p 'password'` reaches sshpass as `'password'` with the quotes,
+> ssh fails silently and the three checks in section 4 report "error" as if the migrated
+> data had vanished.
 
-## IA de levantamento de requisitos (texto fantasma + análise ao salvar)
+## Requirements-gathering AI (ghost text + analysis on save)
 
-Alimenta as rotas do módulo `apps/api-ts/src/modules/ia-requisitos/`:
+Feeds the routes of the `apps/api-ts/src/modules/ia-requisitos/` module:
 
-| rota | quando | serviço |
+| route | when | service |
 |---|---|---|
-| `POST /api/v1/workspaces/:slug/ia/sugestao-de-requisito/` | enquanto se digita | `POST {base}/sugerir` |
-| `POST /api/v1/workspaces/:slug/ia/analise-de-chamado/` | ao clicar em salvar | `POST {base}/analisar` |
-| `POST /api/v1/workspaces/:slug/ai-assistant/improve-text/` | no "Melhorar com IA" | `POST {base}/melhorar` |
-| `GET\|PATCH /api/v1/workspaces/:slug/ia/configuracao/` | o que cada espaço decide | — (banco) |
+| `POST /api/v1/workspaces/:slug/ia/sugestao-de-requisito/` | while typing | `POST {base}/sugerir` |
+| `POST /api/v1/workspaces/:slug/ia/analise-de-chamado/` | on clicking save | `POST {base}/analisar` |
+| `POST /api/v1/workspaces/:slug/ai-assistant/improve-text/` | on "Improve with AI" | `POST {base}/melhorar` |
+| `GET\|PATCH /api/v1/workspaces/:slug/ia/configuracao/` | what each workspace decides | — (database) |
 
-As variáveis abaixo valem para o SERVIDOR (endereço, formato, credencial) e vão
-no `.env` da raiz — o `docker-compose-local.yml` já as repassa ao `api-ts`. O que
-cada espaço de trabalho liga ou desliga fica no banco, na seção seguinte.
+The variables below apply to the SERVER (address, format, credential) and go
+in the root `.env` — `docker-compose-local.yml` already passes them to `api-ts`. What
+each workspace turns on or off lives in the database, in the next section.
 
-| variável | para que serve | padrão |
+| variable | what it is for | default |
 |---|---|---|
-| `IA_REQUISITOS_URL` | endereço base do serviço (ex.: `http://10.1.2.189:8101`) | vazio → recurso **desligado** |
-| `IA_REQUISITOS_FORMATO` | `aviao`, `openai`, `llamacpp` ou `ollama` | `aviao` |
-| `IA_REQUISITOS_CHAVE` | credencial; **nunca** chega ao navegador | vazio |
-| `IA_REQUISITOS_MODELO` | nome do modelo, para os formatos que pedem | vazio |
-| `IA_REQUISITOS_TIMEOUT_MS` | teto de espera da sugestão e da análise | `5000` |
-| `IA_REQUISITOS_ENABLED` | interruptor extra, para desligar sem perder a configuração | `true` |
-| `IA_REQUISITOS_OCR_URL` | extração de texto dos prints | `${IA_REQUISITOS_URL}/ocr` |
-| `IA_REQUISITOS_OCR_TIMEOUT_MS` | teto de espera do OCR | `1500` |
+| `IA_REQUISITOS_URL` | service base address (e.g. `http://10.1.2.189:8101`) | empty → feature **off** |
+| `IA_REQUISITOS_FORMATO` | `aviao`, `openai`, `llamacpp` or `ollama` | `aviao` |
+| `IA_REQUISITOS_CHAVE` | credential; **never** reaches the browser | empty |
+| `IA_REQUISITOS_MODELO` | model name, for the formats that ask for it | empty |
+| `IA_REQUISITOS_TIMEOUT_MS` | wait cap for suggestion and analysis | `5000` |
+| `IA_REQUISITOS_ENABLED` | extra switch, to turn off without losing the configuration | `true` |
+| `IA_REQUISITOS_OCR_URL` | text extraction from screenshots | `${IA_REQUISITOS_URL}/ocr` |
+| `IA_REQUISITOS_OCR_TIMEOUT_MS` | OCR wait cap | `1500` |
 
-**Desligado é o padrão.** Sem `IA_REQUISITOS_URL` a sugestão responde `200` com
-`{"sugestao": "", "faltando": []}` e a análise com `{"aceitacao": null, …}`;
-ninguém percebe diferença ao escrever chamado. O mesmo vale para serviço fora do
-ar, erro, tempo estourado e formato inexistente — **trabalhar não depende da IA
-estar de pé**, então não há cenário em que a IA derrube o editor nem trave o
-salvamento.
+**Off is the default.** Without `IA_REQUISITOS_URL` the suggestion answers `200` with
+`{"sugestao": "", "faltando": []}` and the analysis with `{"aceitacao": null, …}`;
+nobody notices a difference when writing a ticket. The same goes for a service that is down,
+an error, a timeout and a nonexistent format — **working does not depend on the AI
+being up**, so there is no scenario where the AI takes down the editor or blocks
+saving.
 
-### Trocar de provedor
+### Switching provider
 
-É mudar variável de ambiente e reiniciar o `api-ts` — não se mexe em código:
+It is just changing an environment variable and restarting `api-ts` — no code changes:
 
 ```bash
-# modelo local (padrão)
+# local model (default)
 IA_REQUISITOS_URL=http://10.1.2.189:8101
 IA_REQUISITOS_FORMATO=aviao
-IA_REQUISITOS_CHAVE=<a chave do capi_api.py>
+IA_REQUISITOS_CHAVE=<the key from capi_api.py>
 
-# qualquer serviço que fale o protocolo da OpenAI (vLLM, LM Studio, OpenRouter…)
+# any service that speaks the OpenAI protocol (vLLM, LM Studio, OpenRouter…)
 IA_REQUISITOS_URL=https://api.openai.com
 IA_REQUISITOS_FORMATO=openai
 IA_REQUISITOS_CHAVE=sk-...
 IA_REQUISITOS_MODELO=gpt-4o-mini
 
-# llama.cpp servido direto
+# llama.cpp served directly
 IA_REQUISITOS_URL=http://10.1.2.189:8083
 IA_REQUISITOS_FORMATO=llamacpp
 
@@ -441,226 +441,226 @@ docker compose -f docker-compose-local.yml up -d --force-recreate api-ts
 docker compose -f docker-compose-local.yml logs api-ts | grep ia-requisitos
 ```
 
-Errar o nome do formato **não derruba o servidor**: cai no comportamento de
-desligado e registra `[ia-requisitos] IA_REQUISITOS_FORMATO="…" não existe` no
-log — é a primeira coisa a conferir quando a sugestão "sumiu".
+Getting the format name wrong **does not bring the server down**: it falls back to the
+off behavior and logs `[ia-requisitos] IA_REQUISITOS_FORMATO="…" não existe` in the
+log — the first thing to check when the suggestion "vanished".
 
-Um provedor novo é **um arquivo em `apps/api-ts/src/modules/ia-requisitos/provedores/`
-e uma linha no mapa** de `provedores/index.ts`. Cada provedor implementa os três
-métodos da interface: `sugerir` (texto fantasma), `analisar` (análise ao salvar)
-e `melhorar` (o botão "Melhorar com IA").
+A new provider is **one file in `apps/api-ts/src/modules/ia-requisitos/provedores/`
+and one line in the map** of `provedores/index.ts`. Each provider implements the three
+methods of the interface: `sugerir` (ghost text), `analisar` (analysis on save)
+and `melhorar` (the "Improve with AI" button).
 
-> A credencial fica só no processo do servidor. Se ela aparecer em
-> `apps/web/.env` ou em qualquer bundle do frontend, está no lugar errado — o
-> navegador fala apenas com o Plane.
+> The credential stays only in the server process. If it shows up in
+> `apps/web/.env` or in any frontend bundle, it is in the wrong place — the
+> browser talks only to Plane.
 
-### Análise ao salvar
+### Analysis on save
 
-`POST /api/v1/workspaces/:slug/ia/analise-de-chamado/` roda o checklist de
-aceitação inteiro, aplica as regras da Aula 18-3 e os cinco porquês, e devolve a
-nota. Mesma permissão da rota irmã (quem pode abrir chamado no projeto), mesma
-trilha LGPD — os eventos se distinguem por `metadata.operacao`
-(`sugestao` ou `analise`) na tela de Auditoria.
+`POST /api/v1/workspaces/:slug/ia/analise-de-chamado/` runs the full acceptance
+checklist, applies the rules of Lesson 18-3 and the five whys, and returns the
+score. Same permission as the sibling route (whoever can open a ticket in the project), same
+LGPD trail — events are told apart by `metadata.operacao`
+(`sugestao` or `analise`) on the Audit screen.
 
 ```jsonc
-// pedido
+// request
 {
   "campo": "chamado",          // "chamado" | "comentario"
   "titulo": "…", "descricao": "…", "comentario": "…",
-  "project_id": "…",           // ou issue_id de um chamado existente
+  "project_id": "…",           // or issue_id of an existing ticket
   "issue_id": "…", "tipo": "correcao", "entity_id": "…",
-  "contexto": { }              // reserva para o que a tela sabe e o banco ainda não
+  "contexto": { }              // reserved for what the screen knows and the database does not yet
 }
 ```
 
 ```jsonc
-// resposta — sempre 200
+// response — always 200
 {
-  "aceitacao": 62,             // 0–100, ou null quando NÃO houve nota
-  "analisado": true,           // o mesmo, dito por extenso
+  "aceitacao": 62,             // 0–100, or null when there was NO score
+  "analisado": true,           // the same, spelled out
   "blocos": [{"bloco": "Números", "percentual": 0, "faltando": ["Falta um exemplo numérico."]}],
   "porques": ["Por que o total sai errado? …"],
-  "feedback": "texto curto dizendo o que melhorar",
-  "sugestoes": ["trecho pronto para colar"]
+  "feedback": "short text saying what to improve",
+  "sugestoes": ["snippet ready to paste"]
 }
 ```
 
-**`aceitacao: null` é o caso que mais importa.** IA desligada, fora do ar, com
-erro, lenta demais ou resposta imprestável → `null` e `analisado: false`, com
-200. Quem bloqueia o salvamento é a TELA, e só com nota na mão: **nem no modo
-`exigir` a rota barra alguma coisa** — travar o chamado porque um serviço está
-indisponível seria pior que não ter o recurso.
+**`aceitacao: null` is the case that matters most.** AI off, down, with an
+error, too slow or an unusable response → `null` and `analisado: false`, with
+200. What blocks saving is the SCREEN, and only with a score in hand: **even in
+`exigir` mode the route blocks nothing** — locking the ticket because a service is
+unavailable would be worse than not having the feature.
 
-No provedor nativo (`aviao`) a nota vem do checklist determinístico do serviço.
-Nos demais formatos ela é **recalculada como a média dos blocos** que o próprio
-modelo devolveu, para o medidor da tela nunca contradizer a lista logo abaixo
-dele; modelo que não devolve o JSON pedido resulta em análise vazia.
+In the native provider (`aviao`) the score comes from the service's deterministic checklist.
+In the other formats it is **recalculated as the average of the blocks** the model
+itself returned, so the screen's gauge never contradicts the list right below
+it; a model that does not return the requested JSON results in an empty analysis.
 
-### Melhorar com IA
+### Improve with AI
 
-`POST /api/v1/workspaces/:slug/ai-assistant/improve-text/` é o botão que já
-existia na descrição e na caixa de comentário. Ele escolhe quem melhora o texto
-**nesta ordem** (`apps/api-ts/src/modules/ai/melhoria-de-texto.ts`):
+`POST /api/v1/workspaces/:slug/ai-assistant/improve-text/` is the button that already
+existed in the description and the comment box. It chooses who improves the text
+**in this order** (`apps/api-ts/src/modules/ai/melhoria-de-texto.ts`):
 
-1. **`AiProvider` padrão e ativo do espaço** — quem cadastrou um modelo grande em
-   *Configurações → Provedores de IA* continua com ele e com o mesmo prompt de
-   antes. Nada muda para quem já usava.
-2. **IA de requisitos** — `POST {base}/melhorar`, com `{"texto", "campo",
-   "contexto"}` e resposta `{"texto", "mudou", "avisos", "aceitacao"}`. A
-   metodologia da Aula 18-3 não vai no prompt: quem sabe aplicá-la é o serviço.
-   Nos formatos genéricos (`openai`, `llamacpp`, `ollama`) ela viaja no prompt,
-   como nas outras rotas.
-3. Nenhum dos dois: `400` com "Nenhum provedor de IA configurado".
+1. **The workspace's default, active `AiProvider`** — whoever registered a large model in
+   *Settings → AI Providers* keeps using it with the same prompt as
+   before. Nothing changes for those who already used it.
+2. **Requirements AI** — `POST {base}/melhorar`, with `{"texto", "campo",
+   "contexto"}` and response `{"texto", "mudou", "avisos", "aceitacao"}`. The
+   Lesson 18-3 methodology is not in the prompt: the service knows how to apply it.
+   In the generic formats (`openai`, `llamacpp`, `ollama`) it travels in the prompt,
+   as in the other routes.
+3. Neither: `400` with "No AI provider configured".
 
-**Quem decide é o autor, não o servidor** (Parte 3 do contrato). A rota entrega a
-proposta e os dados para a tela mostrar o texto do autor e o da IA lado a lado,
-com o diff; ela não veta por suspeita da guarda nem por nota do checklist.
+**The author decides, not the server** (Part 3 of the contract). The route delivers the
+proposal and the data for the screen to show the author's text and the AI's side by side,
+with the diff; it does not veto because of a guard suspicion or a checklist score.
 
 ```jsonc
-// resposta — 200
+// response — 200
 {
-  "response": "<p>a proposta da IA</p>",   // o "depois" do diff
-  "original": "<p>o que o autor escreveu</p>",
+  "response": "<p>the AI's proposal</p>",   // the "after" of the diff
+  "original": "<p>what the author wrote</p>",
   "mudou": true,
-  "avisos": {                               // suspeitas da guarda: informam, não vetam
-    "perdidos":   ["4.2.1"],                // pode ter sumido do original
-    "inventados": []                        // pode não vir do original
+  "avisos": {                               // guard suspicions: they inform, they do not veto
+    "perdidos":   ["4.2.1"],                // may have disappeared from the original
+    "inventados": []                        // may not come from the original
   },
-  "aceitacao": {"antes": 12, "depois": 68}  // referência, ou null quando não houve nota
+  "aceitacao": {"antes": 12, "depois": 68}  // reference, or null when there was no score
 }
 ```
 
-`mudou: false` é o caso honesto de o serviço não ter produzido proposta: vem com
-`200` e um `detail` dizendo isso — nunca "conteúdo atualizado" sem ter
-atualizado. Só o formato nativo (`aviao`) produz `avisos` e `aceitacao`; nos
-genéricos eles chegam ausentes e assim ficam (listas vazias e `null`), porque
-guarda e checklist são contas do serviço, não opinião do modelo.
+`mudou: false` is the honest case of the service not having produced a proposal: it comes with
+`200` and a `detail` saying so — never "content updated" without having
+updated. Only the native format (`aviao`) produces `avisos` and `aceitacao`; in the
+generic ones they arrive absent and stay that way (empty lists and `null`), because
+guard and checklist are the service's computations, not the model's opinion.
 
-Diferente da sugestão e da análise, aqui **falha vira erro na tela** (`502`):
-quem clicou está esperando o texto, e mostrar "melhorado" sem ter melhorado nada
-seria pior. O teto de espera é o próprio (`IA_REQUISITOS_MELHORIA_TIMEOUT_MS`, 30
-s), não o da sugestão. Trilha LGPD nos dois caminhos, distinguidos por
-`metadata.servico` (`ai-provider` ou `ia-requisitos`) e com
+Unlike suggestion and analysis, here **failure becomes an error on screen** (`502`):
+whoever clicked is waiting for the text, and showing "improved" without having improved anything
+would be worse. The wait cap is its own (`IA_REQUISITOS_MELHORIA_TIMEOUT_MS`, 30
+s), not the suggestion's. LGPD trail on both paths, told apart by
+`metadata.servico` (`ai-provider` or `ia-requisitos`) and with
 `metadata.operacao = "melhoria"`.
 
-O corpo aceita `project_id`/`issue_id` opcionais; informados, o contexto passa a
-sair do banco e a permissão do projeto passa a ser exigida, como nas rotas irmãs.
+The body accepts optional `project_id`/`issue_id`; when given, the context is
+taken from the database and the project permission is required, as in the sibling routes.
 
-### Configuração por espaço de trabalho
+### Per-workspace configuration
 
-Vive em `WorkspaceSetting`, chave `ia_requisitos` — tabela chave/valor que já
-existe, **sem migração**. Lida a cada chamada: ligar e desligar vale na hora, sem
-reiniciar o `api-ts`.
+Lives in `WorkspaceSetting`, key `ia_requisitos` — a key/value table that already
+exists, **no migration**. Read on every call: turning on and off takes effect immediately, without
+restarting `api-ts`.
 
-| chave | para que serve | padrão |
+| key | what it is for | default |
 |---|---|---|
-| `fantasma_ativo` | o texto fantasma enquanto digita | `true` |
-| `analise_ativa` | a análise ao salvar | `true` |
-| `analise_em_comentarios` | a análise também na caixa de comentário | `true` |
+| `fantasma_ativo` | the ghost text while typing | `true` |
+| `analise_ativa` | the analysis on save | `true` |
+| `analise_em_comentarios` | the analysis also in the comment box | `true` |
 | `modo` | `avisar` \| `exigir` \| `silencioso` | `avisar` |
-| `minimo_aceitacao` | nota mínima; só usada no modo `exigir` | `70` |
-| `mostrar_indicador` | o medidor de % na modal | `true` |
-| `melhoria_ativa` | o "Melhorar com IA" pode cair na IA de requisitos | `true` |
+| `minimo_aceitacao` | minimum score; only used in `exigir` mode | `70` |
+| `mostrar_indicador` | the % gauge in the modal | `true` |
+| `melhoria_ativa` | "Improve with AI" may fall back to the requirements AI | `true` |
 
-- **avisar** — mostra a análise e deixa salvar assim mesmo. É o padrão.
-- **exigir** — abaixo de `minimo_aceitacao` a TELA bloqueia o salvar, com o que
-  falta à vista. Nunca deve ser o padrão de quem instala o Avião.
-- **silencioso** — analisa e guarda, sem interromper.
+- **avisar** (warn) — shows the analysis and lets you save anyway. This is the default.
+- **exigir** (require) — below `minimo_aceitacao` the SCREEN blocks saving, with what is
+  missing in plain view. Must never be the default for whoever installs Avião.
+- **silencioso** (silent) — analyzes and stores, without interrupting.
 
-`melhoria_ativa` em `false` devolve o botão ao comportamento antigo: sem
-`AiProvider` cadastrado ele volta a avisar que não há provedor. A tela de
-configuração ainda não tem esse interruptor — ele existe para quem precisar
-desligar a saída de texto pela API.
+`melhoria_ativa` set to `false` returns the button to the old behavior: without a registered
+`AiProvider` it goes back to warning that there is no provider. The settings screen
+does not have this switch yet — it exists for whoever needs to
+turn off text output through the API.
 
 ```bash
-# leitura: qualquer membro do espaço (a tela precisa saber se mostra o indicador)
+# read: any workspace member (the screen needs to know whether to show the indicator)
 curl -H "X-Api-Key: $TOKEN" http://localhost:8000/api/v1/workspaces/quality/ia/configuracao/
 
-# escrita: só quem administra o espaço (nível 20); parcial, manda só o que mudou
+# write: only whoever administers the workspace (level 20); partial, send only what changed
 curl -X PATCH -H "X-Api-Key: $TOKEN" -H "Content-Type: application/json" \
   -d '{"modo": "exigir", "minimo_aceitacao": 85}' \
   http://localhost:8000/api/v1/workspaces/quality/ia/configuracao/
 ```
 
-A leitura acrescenta `ia_disponivel`, que diz **se** existe provedor configurado
-no servidor — nunca qual, onde, nem com que chave. Serve para a tela não
-prometer um recurso que jamais vai responder.
+The read adds `ia_disponivel`, which says **whether** a provider is configured
+on the server — never which one, where, or with what key. It lets the screen avoid
+promising a feature that will never respond.
 
-Chave ausente cai no padrão da tabela acima; valor de tipo errado, modo
-inexistente ou porcentagem fora de 0–100 são corrigidos na leitura, e conteúdo
-ilegível no banco **não derruba a rota** — vira os padrões e registra o aviso.
+A missing key falls back to the default in the table above; a wrong-typed value, a nonexistent
+mode or a percentage outside 0–100 are corrected on read, and unreadable
+content in the database **does not bring the route down** — it becomes the defaults and logs the warning.
 
-O seeder (`apps/api-ts/scripts/seed.ts`) garante a configuração no espaço
-`quality` **ativa, modo `avisar`**. Ele roda a cada `docker compose up` e só cria
-o que falta: ajuste feito por administrador na tela não é desfeito.
+The seeder (`apps/api-ts/scripts/seed.ts`) ensures the configuration in the `quality`
+workspace is **on, `avisar` mode**. It runs on every `docker compose up` and only creates
+what is missing: an adjustment an administrator made on screen is not undone.
 
-## Proxy HTTPS (10.1.2.8) — Nginx Proxy Manager
+## HTTPS proxy (10.1.2.8) — Nginx Proxy Manager
 
-`plane.qualitysistemas.inf.br` resolve para **10.1.2.8**, um Nginx Proxy Manager
-(container `reverse-proxy-app-1`, host 92) que encaminha para o 10.1.2.12:80.
-A mesma máquina serve vários sistemas da empresa — mexer ali afeta mais gente.
+`plane.qualitysistemas.inf.br` resolves to **10.1.2.8**, an Nginx Proxy Manager
+(container `reverse-proxy-app-1`, host 92) that forwards to 10.1.2.12:80.
+The same machine serves several company systems — touching it there affects more people.
 
-O host 92 precisa de `proxy_buffering off` no `location /`. Sem isso o nginx
-segura os eventos do SSE e o tempo real morre **só pelo HTTPS**: pelo IP direto
-funciona, o que faz o problema parecer do aplicativo. Medida do sintoma —
-12 s escutando `/api/v1/workspaces/quality/realtime/stream/`:
+Host 92 needs `proxy_buffering off` in `location /`. Without it nginx
+holds back the SSE events and real time dies **only over HTTPS**: through the direct IP
+it works, which makes the problem look like the application's. Symptom measurement —
+12 s listening to `/api/v1/workspaces/quality/realtime/stream/`:
 
-| caminho | recebido |
+| path | received |
 |---|---|
-| `http://10.1.2.12` | 246 bytes (conecta + evento) |
+| `http://10.1.2.12` | 246 bytes (connect + event) |
 | `https://plane.qualitysistemas.inf.br` | **0 bytes** |
 
 ```nginx
 location / {
   proxy_http_version 1.1;
-  proxy_buffering off;      # ← sem isto o SSE não passa
+  proxy_buffering off;      # ← without this SSE does not get through
   proxy_cache off;
   proxy_read_timeout 3600s;
   include conf.d/include/proxy.conf;
 }
 ```
 
-> **O certo é colar isso na aba _Advanced_ do host no painel** (`http://10.1.2.8:81`).
-> A edição direta em `/data/nginx/proxy_host/92.conf` funciona na hora, mas o
-> Nginx Proxy Manager regenera o arquivo a partir do banco dele assim que
-> alguém salvar o host pela interface — e o tempo real cai de novo, sem aviso.
+> **The right way is to paste this into the host's _Advanced_ tab in the panel** (`http://10.1.2.8:81`).
+> Editing `/data/nginx/proxy_host/92.conf` directly works right away, but
+> Nginx Proxy Manager regenerates the file from its database as soon as
+> someone saves the host through the interface — and real time drops again, without warning.
 
-### WebSocket pelo HTTPS: nada a fazer (medido em 24/08/2026)
+### WebSocket over HTTPS: nothing to do (measured on 24/08/2026)
 
-O `/live` é WebSocket, e a suspeita natural era precisar de mais uma
-configuração no host 92 — como aconteceu com o SSE. **Não precisa.** O host já
-repassa o upgrade e já segura a conexão aberta; o `proxy_read_timeout 3600s` da
-receita acima cobre o WebSocket junto com o SSE, e o Hocuspocus ainda manda
-ping a cada ~30 s.
+`/live` is a WebSocket, and the natural suspicion was that it needed one more
+setting on host 92 — as happened with SSE. **It does not.** The host already
+passes the upgrade along and already keeps the connection open; the `proxy_read_timeout 3600s` in the
+recipe above covers the WebSocket along with SSE, and Hocuspocus also sends a
+ping every ~30 s.
 
 ```bash
 curl -s -i -N --http1.1 --max-time 10 \
   -H "Connection: Upgrade" -H "Upgrade: websocket" \
   -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
   "https://plane.qualitysistemas.inf.br/live/collaboration?documentType=project_page"
-# HTTP/1.1 101 Switching Protocols   ← openresty, pelo 10.1.2.8
+# HTTP/1.1 101 Switching Protocols   ← openresty, via 10.1.2.8
 ```
 
-Página de projeto aberta por `https://plane.qualitysistemas.inf.br`, **220 s
-parada**: o `wss://` não caiu uma vez e a tarja não apareceu. Se um dia cair
-por volta dos 60 s, aí sim é o `proxy_read_timeout` do host 92 — e a correção é
-a mesma receita, na aba _Advanced_, nunca no arquivo.
+Project page opened through `https://plane.qualitysistemas.inf.br`, **idle for 220 s**:
+the `wss://` did not drop once and the banner did not appear. If it ever drops
+at around 60 s, then it is host 92's `proxy_read_timeout` — and the fix is
+the same recipe, in the _Advanced_ tab, never in the file.
 
-## Armadilhas já resolvidas (não reintroduzir)
+## Pitfalls already solved (do not reintroduce)
 
-- **Client do Prisma do chat**: gerado em `apps/chat-backend/generated/`, **fora de
-  `src/`**, porque o compose monta `./apps/chat-backend/src:/app/src` e o volume
-  escondia o client da imagem (`Cannot find module '@/generated/prisma'`). O
-  Dockerfile copia `/app/generated` e `/app/bunfig.toml`.
-- **Importador do SAC com base populada**: dedupe de comentários é feito em
-  memória (um `SELECT` só). `issue_comments` não tem índice por
-  `(external_source, external_id)`; o `findFirst` por linha tornava a reimportação
-  O(n²) (~8 h). Se um dia for preciso deduplicar no banco, crie o índice antes.
-- **God-mode em branco**: o admin é servido em `/god-mode/`, mas o Vite embute o
-  caminho dos assets no build. Sem `VITE_ADMIN_BASE_PATH=/god-mode` eles saem
-  como `/assets/…`, o nginx casa com o app web e devolve HTML no lugar de JS/CSS
-  (`Failed to load module script … MIME type "text/html"`). Confira depois do
+- **Chat Prisma client**: generated in `apps/chat-backend/generated/`, **outside
+  `src/`**, because compose mounts `./apps/chat-backend/src:/app/src` and the volume
+  hid the image's client (`Cannot find module '@/generated/prisma'`). The
+  Dockerfile copies `/app/generated` and `/app/bunfig.toml`.
+- **Service desk importer with a populated database**: comment dedupe is done in
+  memory (a single `SELECT`). `issue_comments` has no index on
+  `(external_source, external_id)`; the per-row `findFirst` made reimport
+  O(n²) (~8 h). If it ever becomes necessary to dedupe in the database, create the index first.
+- **Blank god-mode**: the admin is served at `/god-mode/`, but Vite embeds the
+  asset path in the build. Without `VITE_ADMIN_BASE_PATH=/god-mode` they come out
+  as `/assets/…`, nginx matches the web app and returns HTML instead of JS/CSS
+  (`Failed to load module script … MIME type "text/html"`). Check after the
   build: `grep -o '"/god-mode/assets/[^"]*"' apps/admin/build/client/index.html`.
-- **Usuário que trocou de e-mail no legado**: a identidade é o id do SAC
-  (`username = sac_<id>`), não o e-mail — senão o `create` estoura a unique de
-  `username` e derruba a migração inteira.
+- **User who changed e-mail in the legacy system**: the identity is the service desk id
+  (`username = sac_<id>`), not the e-mail — otherwise `create` blows the `username`
+  unique constraint and brings down the whole migration.

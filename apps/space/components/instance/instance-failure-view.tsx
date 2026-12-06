@@ -24,15 +24,15 @@ export function InstanceFailureView() {
       <div className="relative w-auto max-w-2xl space-y-8 py-10">
         <div className="relative flex flex-col items-center justify-center space-y-4">
           <img src={instanceImage} alt="Avião instance failure image" />
-          <h3 className="text-20 font-medium text-on-color">Não foi possível buscar os detalhes da instância.</h3>
+          <h3 className="text-20 font-medium text-on-color">Could not fetch the instance details.</h3>
           <p className="text-center text-14 font-medium">
-            Não conseguimos buscar os detalhes da instância. <br />
-            Não se preocupe, pode ser apenas um problema de conexão.
+            We could not fetch the instance details. <br />
+            Do not worry, it may just be a connection issue.
           </p>
         </div>
         <div className="flex justify-center">
           <Button size="lg" onClick={handleRetry}>
-            Tentar novamente
+            Try again
           </Button>
         </div>
       </div>

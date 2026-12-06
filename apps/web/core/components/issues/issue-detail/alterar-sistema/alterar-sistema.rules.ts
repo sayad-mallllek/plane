@@ -1,9 +1,9 @@
 /**
- * Regras de tela do "Alterar sistema" do chamado.
+ * Screen rules of the ticket's "Change system".
  *
- * Quem pode alterar o sistema vem da matriz de ações (`issue.change_system`),
- * consultada no componente com `canInProject`: a tela não decide por nível.
- * O servidor faz o resto (cancela o antigo, abre o novo e relaciona os dois).
+ * Who can change the system comes from the action matrix (`issue.change_system`),
+ * queried in the component with `canInProject`: the screen does not decide by level.
+ * The server does the rest (cancels the old one, opens the new one and links the two).
  */
 import { sortBy } from "lodash-es";
 import type { TChamadoMovido } from "@plane/types";
@@ -11,8 +11,8 @@ import type { TChamadoMovido } from "@plane/types";
 type Sentido = "para" | "de";
 
 const PREFIXO_DA_DICA: Record<Sentido, string> = {
-  para: "Movido para",
-  de: "Veio de",
+  para: "Moved to",
+  de: "Came from",
 };
 
 const buildIdentificador = (chamado: TChamadoMovido) => `${chamado.project_identifier}-${chamado.sequence_id}`;

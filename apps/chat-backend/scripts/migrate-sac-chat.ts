@@ -1,28 +1,28 @@
 /**
- * Histórico do chat antigo (SAC / MySQL) → chat atual (chat_sessions, chat_messages,
- * chat_contacts) no Postgres do Plane.
+ * History of the old chat (service desk / MySQL) → current chat (chat_sessions, chat_messages,
+ * chat_contacts) in the Plane Postgres.
  *
- *   chat                    → ChatSession   (protocolo LEG-…, sempre encerrada)
- *   chat_mensagens          → ChatMessage   (autor 0/1/2 → attendant/client/bot)
- *   chat_contato            → Contact       (deduplicado por telefone)
- *   chat_mensagens_arq_zap  → mídia no storage (data URI base64 → saveMedia)
+ *   chat                    → ChatSession   (protocol LEG-…, always closed)
+ *   chat_mensagens          → ChatMessage   (author 0/1/2 → attendant/client/bot)
+ *   chat_contato            → Contact       (deduplicated by phone)
+ *   chat_mensagens_arq_zap  → media in storage (data URI base64 → saveMedia)
  *
- * Idempotente: `chat_sessions.legacy_id` / `chat_messages.legacy_id` (únicos,
- * criados por prisma/sql/0008_legacy_import.sql) fazem a deduplicação, e cada
- * sessão totalmente importada é marcada em `flow_state.legacy.messagesImported`.
- * Rodar duas vezes não duplica nada.
+ * Idempotent: `chat_sessions.legacy_id` / `chat_messages.legacy_id` (unique,
+ * created by prisma/sql/0008_legacy_import.sql) do the deduplication, and each
+ * fully imported session is marked in `flow_state.legacy.messagesImported`.
+ * Running twice duplicates nothing.
  *
- * Uso:
+ * Usage:
  *   cd apps/chat-backend
  *   DATABASE_URL=postgresql://... bun run scripts/migrate-sac-chat.ts
  *
- * Opções (env):
- *   DRY_RUN=true          - Só conta/loga, não escreve nada
- *   BATCH_SIZE=200        - Sessões por lote (cursor por chat_id, sem OFFSET)
- *   LIMIT_SESSIONS=0      - Importa no máximo N sessões (0 = todas)
- *   SINCE=YYYY-MM-DD      - Só conversas iniciadas a partir da data
- *   SKIP_ATTACHMENTS=true - Não baixa/gera os anexos (só metadados da mensagem)
- *   START_AFTER_ID=0      - Retoma a partir do chat_id informado (execução interrompida)
+ * Options (env):
+ *   DRY_RUN=true          - Only counts/logs, writes nothing
+ *   BATCH_SIZE=200        - Sessions per batch (cursor by chat_id, no OFFSET)
+ *   LIMIT_SESSIONS=0      - Imports at most N sessions (0 = all)
+ *   SINCE=YYYY-MM-DD      - Only conversations started from the date on
+ *   SKIP_ATTACHMENTS=true - Does not download/generate attachments (message metadata only)
+ *   START_AFTER_ID=0      - Resumes from the given chat_id (interrupted run)
  *   WORKSPACE_SLUG=quality
  *   MYSQL_HOST / MYSQL_PORT / MYSQL_USER / MYSQL_PASS / MYSQL_DB
  */
@@ -57,20 +57,20 @@ const MYSQL_CONFIG = {
 
 const WORKSPACE_SLUG = process.env.WORKSPACE_SLUG ?? "quality";
 const DRY_RUN = process.env.DRY_RUN === "true";
-// Só regrava os binários dos anexos das mensagens já importadas. Serve para
-// recuperar o storage sem reprocessar milhões de registros — foi preciso quando
-// os arquivos foram gravados num container sem volume e sumiram na recriação.
+// Only rewrites the attachment binaries of already imported messages. Used to
+// recover the storage without reprocessing millions of records — it was needed when
+// the files were written in a container without a volume and vanished on recreation.
 const ATTACHMENTS_ONLY = process.env.ATTACHMENTS_ONLY === "true";
 const BATCH_SIZE = Number(process.env.BATCH_SIZE ?? 200);
 const LIMIT_SESSIONS = Number(process.env.LIMIT_SESSIONS ?? 0);
 const SINCE = process.env.SINCE ?? "";
 const SKIP_ATTACHMENTS = process.env.SKIP_ATTACHMENTS === "true";
-// Retomada de uma execução interrompida: pula direto para depois desse chat_id
-// (a idempotência já garante o resto, isso só evita reprocessar o que passou).
+// Resuming an interrupted run: jumps straight to after this chat_id
+// (idempotency already guarantees the rest, this only avoids reprocessing what passed).
 const START_AFTER_ID = Number(process.env.START_AFTER_ID ?? 0);
 const MESSAGE_INSERT_CHUNK = 1000;
 
-// ── Contadores ────────────────────────────────────────────────────────────────
+// ── Counters ────────────────────────────────────────────────────────────────
 
 const stats = {
   sessionsRead: 0,
@@ -106,7 +106,7 @@ function safeDate(v: any): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-// ── Tipos das linhas legadas ──────────────────────────────────────────────────
+// ── Types of the legacy rows ──────────────────────────────────────────────────
 
 type LegacyChat = {
   chat_id: number;
@@ -142,10 +142,10 @@ type LegacyMessage = {
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 async function main() {
-  log(`Migração do histórico de chat do SAC${DRY_RUN ? " (DRY RUN)" : ""}`);
+  log(`Service desk chat history migration${DRY_RUN ? " (DRY RUN)" : ""}`);
   log(`MySQL: ${MYSQL_CONFIG.database}@${MYSQL_CONFIG.host} → workspace "${WORKSPACE_SLUG}"`);
-  if (SINCE) log(`Filtro: conversas a partir de ${SINCE}`);
-  if (LIMIT_SESSIONS) log(`Limite: ${LIMIT_SESSIONS} sessões`);
+  if (SINCE) log(`Filter: conversations from ${SINCE}`);
+  if (LIMIT_SESSIONS) log(`Limit: ${LIMIT_SESSIONS} sessions`);
 
   const mysql2 = await import("mysql2/promise");
   const conn = await mysql2.createConnection({ ...MYSQL_CONFIG });
@@ -153,7 +153,7 @@ async function main() {
     const [rows] = await conn.query(sql, params);
     return rows as T[];
   };
-  log("✅  MySQL conectado");
+  log("✅  MySQL connected");
 
   if (ATTACHMENTS_ONLY) {
     await reimportAttachments(query);
@@ -175,10 +175,10 @@ async function main() {
     `SELECT COUNT(*) total FROM chat WHERE 1 = 1 ${where}`,
     sinceParams
   );
-  log(`📋  ${total} conversas candidatas no legado`);
+  log(`📋  ${total} candidate conversations in the legacy`);
 
-  // Mensagens cuja conversa não existe mais no legado: não há sessão para
-  // ancorá-las, então ficam de fora — contabilizadas para o relatório.
+  // Messages whose conversation no longer exists in the legacy: there is no session to
+  // anchor them, so they are left out — counted for the report.
   const [{ orphans }] = await query<{ orphans: number }>(
     `SELECT COUNT(*) orphans FROM chat_mensagens m
       LEFT JOIN chat c ON c.chat_id = m.chat_mensagens_id_chat
@@ -215,8 +215,8 @@ async function main() {
     await importMessages(chats, sessionByLegacyId, { query, attendantByLegacyId, attachmentZapIds });
 
     log(
-      `… ${stats.sessionsRead}/${total} conversas | ${stats.messagesCreated} mensagens | ` +
-        `${stats.attachmentsSaved} anexos | último chat_id ${cursor}`
+      `… ${stats.sessionsRead}/${total} conversations | ${stats.messagesCreated} messages | ` +
+        `${stats.attachmentsSaved} attachments | last chat_id ${cursor}`
     );
   }
 
@@ -225,19 +225,19 @@ async function main() {
   report();
 }
 
-// ── Reimportação apenas dos anexos ────────────────────────────────────────────
+// ── Re-import of attachments only ────────────────────────────────────────────
 
 /**
- * Percorre as mensagens já importadas que apontam para um arquivo local
- * (`media_key` sem o prefixo `ext:`) e regrava o binário a partir do blob do
- * legado. Idempotente: pula o que já existe no storage.
+ * Walks the already imported messages that point to a local file
+ * (`media_key` without the `ext:` prefix) and rewrites the binary from the legacy
+ * blob. Idempotent: skips what already exists in storage.
  */
 async function reimportAttachments(query: <T>(sql: string, params?: any[]) => Promise<T[]>) {
   const messages = await prisma.chatMessage.findMany({
     where: { legacyId: { not: null }, mediaKey: { not: null }, NOT: { mediaKey: { startsWith: "ext:" } } },
     select: { legacyId: true, mediaKey: true, externalId: true },
   });
-  log(`📎  ${messages.length} mensagens com anexo local para verificar`);
+  log(`📎  ${messages.length} messages with a local attachment to check`);
 
   let restored = 0;
   let alreadyThere = 0;
@@ -265,14 +265,14 @@ async function reimportAttachments(query: <T>(sql: string, params?: any[]) => Pr
     stats.attachmentsSaved++;
     stats.attachmentsBytes += buffer.byteLength;
     restored++;
-    if (restored % 500 === 0) log(`  … ${restored} anexos regravados`);
+    if (restored % 500 === 0) log(`  … ${restored} attachments rewritten`);
   }
-  log(`✅  ${restored} anexos regravados, ${alreadyThere} já estavam no storage`);
+  log(`✅  ${restored} attachments rewritten, ${alreadyThere} were already in storage`);
 }
 
-// ── Pré-carregamentos ─────────────────────────────────────────────────────────
+// ── Preloads ─────────────────────────────────────────────────────────
 
-/** usuarios_id (SAC) → user.id (Plane), correlacionado por e-mail. */
+/** usuarios_id (service desk) → user.id (Plane), matched by email. */
 async function loadAttendants(query: <T>(sql: string, params?: any[]) => Promise<T[]>): Promise<Map<number, string>> {
   const usuarios = await query<{ usuarios_id: number; usuarios_email: string | null }>(
     `SELECT usuarios_id, usuarios_email FROM usuarios WHERE usuarios_email IS NOT NULL AND usuarios_email <> ''`
@@ -297,13 +297,13 @@ async function loadAttendants(query: <T>(sql: string, params?: any[]) => Promise
     const userId = idByEmail.get(email);
     if (userId) map.set(legacyId, userId);
   }
-  log(`👤  ${map.size}/${emailByLegacyId.size} atendentes correlacionados com usuários do Plane`);
+  log(`👤  ${map.size}/${emailByLegacyId.size} agents matched with Plane users`);
   return map;
 }
 
 type ProjectRef = { id: string; identifier: string; name: string };
 
-/** sistemas_id (SAC) → projeto do Plane criado por scripts/migrate-sac.ts. */
+/** sistemas_id (service desk) → Plane project created by scripts/migrate-sac.ts. */
 async function loadProjects(query: <T>(sql: string, params?: any[]) => Promise<T[]>): Promise<Map<number, ProjectRef>> {
   const projects = await prisma.$queryRawUnsafe<{ id: string; identifier: string; name: string; external_id: string }[]>(
     `SELECT id::text, identifier, name, external_id FROM projects
@@ -314,11 +314,11 @@ async function loadProjects(query: <T>(sql: string, params?: any[]) => Promise<T
     const sistemaId = Number(p.external_id);
     if (Number.isFinite(sistemaId)) map.set(sistemaId, { id: p.id, identifier: p.identifier, name: p.name });
   }
-  log(`📁  ${map.size} projetos do Plane vinculáveis a sistemas do SAC`);
+  log(`📁  ${map.size} Plane projects linkable to service desk systems`);
   return map;
 }
 
-/** chat_numero repetidos no legado — protocolo precisa do chat_id como desempate. */
+/** chat_numero values repeated in the legacy — the protocol needs the chat_id as a tie-breaker. */
 async function loadDuplicatedProtocols(
   query: <T>(sql: string, params?: any[]) => Promise<T[]>
 ): Promise<Set<string>> {
@@ -326,21 +326,21 @@ async function loadDuplicatedProtocols(
     `SELECT chat_numero FROM chat WHERE chat_numero IS NOT NULL AND chat_numero <> ''
       GROUP BY chat_numero HAVING COUNT(*) > 1`
   );
-  log(`🔖  ${rows.length} protocolos legados repetidos (recebem sufixo com o chat_id)`);
+  log(`🔖  ${rows.length} repeated legacy protocols (they get a chat_id suffix)`);
   return new Set(rows.map((r) => r.chat_numero));
 }
 
-/** Ids de mensagem do WhatsApp que possuem anexo — evita consultar blobs à toa. */
+/** WhatsApp message ids that have an attachment — avoids querying blobs for nothing. */
 async function loadAttachmentIndex(query: <T>(sql: string, params?: any[]) => Promise<T[]>): Promise<Set<string>> {
   const rows = await query<{ chat_mensagens_id_zap: string | null }>(
     `SELECT chat_mensagens_id_zap FROM chat_mensagens_arq_zap WHERE chat_mensagens_id_zap IS NOT NULL`
   );
   const ids = new Set(rows.map((r) => r.chat_mensagens_id_zap!).filter(Boolean));
-  log(`📎  ${ids.size} anexos disponíveis no legado`);
+  log(`📎  ${ids.size} attachments available in the legacy`);
   return ids;
 }
 
-// ── Sessões + contatos ────────────────────────────────────────────────────────
+// ── Sessions + contacts ────────────────────────────────────────────────────────
 
 type SessionDeps = {
   query: <T>(sql: string, params?: any[]) => Promise<T[]>;
@@ -403,10 +403,10 @@ async function upsertSessions(chats: LegacyChat[], deps: SessionDeps): Promise<M
       projectId: project?.id ?? null,
       projectIdentifier: project?.identifier ?? null,
       projectName: project?.name ?? null,
-      // Conversa histórica: o bot nunca deve reprocessá-la.
+      // Historical conversation: the bot must never reprocess it.
       botState: "done",
       flowState: { legacy: legacyMetadata(chat, closedReason) },
-      // Colunas do ciclo de vida: o relatório por motivo lê daqui, não do JSON.
+      // Lifecycle columns: the by-reason report reads from here, not from the JSON.
       ...mapClassificacaoDoSac(chat.chat_tipo_atendimento, closedReason),
       closeNote: sanitizeLegacyText(chat.chat_fim_motivo).slice(0, 500) || null,
       createdAt: startedAt,
@@ -427,9 +427,9 @@ async function upsertSessions(chats: LegacyChat[], deps: SessionDeps): Promise<M
 }
 
 /**
- * `skipDuplicates` pode descartar uma sessão (protocolo repetido inesperado).
- * Sem isso o lote seguinte tentaria inserir mensagens apontando para uma sessão
- * que não existe e derrubaria a migração inteira por violação de chave.
+ * `skipDuplicates` may discard a session (unexpected repeated protocol).
+ * Without this, the next batch would try to insert messages pointing to a session
+ * that does not exist and bring down the whole migration with a key violation.
  */
 async function dropSessionsNotPersisted(rows: any[], refs: Map<number, SessionRef>) {
   const persisted = await prisma.chatSession.findMany({
@@ -441,7 +441,7 @@ async function dropSessionsNotPersisted(rows: any[], refs: Map<number, SessionRe
     if (ok.has(row.legacyId)) continue;
     refs.delete(row.legacyId);
     stats.sessionsSkippedConflict++;
-    logWarn(`sessão legada ${row.legacyId} descartada: protocolo "${row.protocol}" já existe`);
+    logWarn(`legacy session ${row.legacyId} discarded: protocol "${row.protocol}" already exists`);
   }
 }
 
@@ -466,8 +466,8 @@ function legacyMetadata(chat: LegacyChat, closedReason: string) {
 type ContactRef = { id: string | null; name: string | null; phone: string | null };
 
 /**
- * Um contato por telefone no workspace (unique [workspaceId, phone]). O telefone
- * vem de chat_contato e, na falta dele, do chat_cliente_info.
+ * One contact per phone in the workspace (unique [workspaceId, phone]). The phone
+ * comes from chat_contato and, failing that, from chat_cliente_info.
  */
 async function loadContacts(chats: LegacyChat[], deps: SessionDeps): Promise<Map<number, ContactRef>> {
   const whatsappChats = chats.filter((c) => mapChannel(c.chat_zap) === "whatsapp");
@@ -522,7 +522,7 @@ async function resolveContact(phone: string, name: string | null, cache: Map<str
   return contact.id;
 }
 
-// ── Mensagens + anexos ────────────────────────────────────────────────────────
+// ── Messages + attachments ────────────────────────────────────────────────────────
 
 type MessageDeps = {
   query: <T>(sql: string, params?: any[]) => Promise<T[]>;
@@ -598,7 +598,7 @@ async function insertMessages(rows: any[]) {
   }
 }
 
-/** Marca a sessão como totalmente importada — reexecuções pulam suas mensagens. */
+/** Marks the session as fully imported — re-runs skip its messages. */
 async function markSessionsImported(
   chats: LegacyChat[],
   sessions: Map<number, SessionRef>,
@@ -624,8 +624,8 @@ async function markSessionsImported(
 type MediaRef = { key: string; mime: string | null; name: string | null };
 
 /**
- * Mídia da mensagem: o blob base64 do legado vai para o storage do chat; sem
- * blob, sobra o link do WhatsApp (convenção `ext:<url>` já usada pelo webhook).
+ * Message media: the legacy base64 blob goes to the chat storage; without a
+ * blob, the WhatsApp link is what is left (`ext:<url>` convention already used by the webhook).
  */
 async function resolveMedia(msg: LegacyMessage, sessionId: string, deps: MessageDeps): Promise<MediaRef | null> {
   const zapId = (msg.chat_mensagens_id_zap ?? "").trim();
@@ -675,39 +675,39 @@ async function saveAttachment(
     return { key, mime: attachment.mime, name: attachment.name };
   } catch (e) {
     stats.attachmentsFailed++;
-    logWarn(`anexo ${zapId} (mensagem ${msg.chat_mensagens_id}) falhou: ${(e as Error).message}`);
+    logWarn(`attachment ${zapId} (message ${msg.chat_mensagens_id}) failed: ${(e as Error).message}`);
     return null;
   }
 }
 
-// ── Relatório ─────────────────────────────────────────────────────────────────
+// ── Report ─────────────────────────────────────────────────────────────────
 
 function report() {
   const mb = (stats.attachmentsBytes / 1024 / 1024).toFixed(1);
   log("\n══════════════════════════════════════════════════");
-  log("  Migração do chat concluída");
-  log(`  Conversas lidas:        ${stats.sessionsRead}`);
-  log(`  Sessões criadas:        ${stats.sessionsCreated}`);
-  log(`  Sessões já existentes:  ${stats.sessionsExisting} (${stats.sessionsSkippedDone} já com mensagens importadas)`);
-  log(`  Sessões descartadas:    ${stats.sessionsSkippedConflict} (protocolo já existente)`);
-  log(`  Mensagens lidas:        ${stats.messagesRead}`);
-  log(`  Mensagens criadas:      ${stats.messagesCreated}`);
-  log(`  Mensagens duplicadas:   ${stats.messagesDuplicated} (ignoradas por legacy_id já existente)`);
-  log(`  Mensagens órfãs:        ${stats.messagesOrphan} (a conversa não existe mais no legado — fora do escopo)`);
-  log(`  Contatos criados:       ${stats.contactsCreated}`);
-  log(`  Contatos reaproveitados:${stats.contactsReused}`);
-  log(`  Anexos gravados:        ${stats.attachmentsSaved} (${mb} MB)`);
-  log(`  Anexos só com link:     ${stats.attachmentsExternalLink} (blob não existe no legado, guardado como ext:<url>)`);
-  log(`  Anexos sem arquivo:     ${stats.attachmentsMissing} (mídia sem blob e sem link)`);
-  log(`  Anexos com falha:       ${stats.attachmentsFailed}`);
-  log(`  Atendentes resolvidos:  ${stats.attendantsResolved} (${stats.attendantsUnresolved} sem usuário no Plane)`);
-  if (SKIP_ATTACHMENTS) log("  ⚠️  SKIP_ATTACHMENTS=true — nenhum anexo foi processado");
-  if (DRY_RUN) log("  ⚠️  DRY RUN — nada foi gravado");
+  log("  Chat migration finished");
+  log(`  Conversations read:     ${stats.sessionsRead}`);
+  log(`  Sessions created:       ${stats.sessionsCreated}`);
+  log(`  Sessions existing:      ${stats.sessionsExisting} (${stats.sessionsSkippedDone} already with imported messages)`);
+  log(`  Sessions discarded:     ${stats.sessionsSkippedConflict} (protocol already exists)`);
+  log(`  Messages read:          ${stats.messagesRead}`);
+  log(`  Messages created:       ${stats.messagesCreated}`);
+  log(`  Messages duplicated:    ${stats.messagesDuplicated} (ignored, legacy_id already exists)`);
+  log(`  Messages orphaned:      ${stats.messagesOrphan} (the conversation no longer exists in the legacy — out of scope)`);
+  log(`  Contacts created:       ${stats.contactsCreated}`);
+  log(`  Contacts reused:        ${stats.contactsReused}`);
+  log(`  Attachments saved:      ${stats.attachmentsSaved} (${mb} MB)`);
+  log(`  Attachments link-only:  ${stats.attachmentsExternalLink} (blob does not exist in the legacy, stored as ext:<url>)`);
+  log(`  Attachments no file:    ${stats.attachmentsMissing} (media with no blob and no link)`);
+  log(`  Attachments failed:     ${stats.attachmentsFailed}`);
+  log(`  Agents resolved:        ${stats.attendantsResolved} (${stats.attendantsUnresolved} with no Plane user)`);
+  if (SKIP_ATTACHMENTS) log("  ⚠️  SKIP_ATTACHMENTS=true — no attachment was processed");
+  if (DRY_RUN) log("  ⚠️  DRY RUN — nothing was written");
   log("══════════════════════════════════════════════════");
 }
 
 main().catch(async (e) => {
-  console.error("Migração falhou:", e);
+  console.error("Migration failed:", e);
   await prisma.$disconnect().catch(() => {});
   process.exit(1);
 });

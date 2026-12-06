@@ -1,4 +1,4 @@
-/** Só acesso a dados: a entidade que a gaveta do histórico abriu. */
+/** Data access only: the entity the history drawer opened. */
 import prisma from "@db";
 import type { EntidadeDoEspaco } from "@modules/painel-tv/mapa/mapa.dao";
 

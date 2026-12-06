@@ -69,9 +69,9 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
     try {
       await updateWorkspace(currentWorkspace.slug, payload);
       setToast({
-        title: "Sucesso!",
+        title: "Success!",
         type: TOAST_TYPE.SUCCESS,
-        message: "Espaço de trabalho atualizado com sucesso",
+        message: "Workspace updated successfully",
       });
     } catch (err: unknown) {
       console.error(err);
@@ -91,14 +91,14 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
       });
       setToast({
         type: TOAST_TYPE.SUCCESS,
-        title: "Sucesso!",
-        message: "Imagem do espaço de trabalho removida com sucesso.",
+        title: "Success!",
+        message: "Workspace image removed successfully.",
       });
     } catch {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Erro!",
-        message: "Ocorreu um erro ao excluir sua foto de perfil. Tente novamente.",
+        title: "Error!",
+        message: "An error occurred while deleting your profile picture. Please try again.",
       });
     }
   };
@@ -110,7 +110,7 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
       .then(() => {
         setToast({
           type: TOAST_TYPE.SUCCESS,
-          title: "URL do espaço de trabalho copiada para a área de transferência.",
+          title: "Workspace URL copied to the clipboard.",
         });
         return undefined;
       })
@@ -123,7 +123,7 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
     if (currentWorkspace) reset({ ...currentWorkspace });
   }, [currentWorkspace, reset]);
 
-  // Editar e excluir o espaço: o que PATCH e DELETE /workspaces/:slug/ conferem.
+  // Editing and deleting the workspace: what PATCH and DELETE /workspaces/:slug/ check.
   const canEditWorkspace = can("workspace.settings");
 
   if (!currentWorkspace) return null;

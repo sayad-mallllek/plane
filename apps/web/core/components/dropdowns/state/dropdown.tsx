@@ -36,9 +36,9 @@ export const StateDropdown = observer(function StateDropdown(props: TWorkItemSta
   const currentState = currentStateId ? getStateById(currentStateId) : undefined;
   const fromGroup = currentState?.group ?? "backlog";
 
-  // Filtra os destinos pelas transições configuradas para a função do usuário.
-  // Enquanto essa configuração não chega, não filtra nada — o dropdown fica
-  // desabilitado em vez de exibir uma lista calculada com dados incompletos.
+  // Filters the destinations by the transitions configured for the user role.
+  // While that configuration has not arrived, it filters nothing — the dropdown stays
+  // disabled instead of showing a list computed from incomplete data.
   const stateIds = useMemo(() => {
     if (!role || isPermissionsLoading) return allStateIds;
     return allStateIds.filter((id) => {

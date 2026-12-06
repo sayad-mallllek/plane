@@ -1,22 +1,22 @@
 /**
- * Período dos relatórios em horário de Brasília. O banco grava em UTC, mas a
- * semana, o mês e o ano do relatório são os do operador: um chamado das 22h de
- * 31/12 ainda é do ano que termina (mesma regra do número anual).
+ * Report period in Brasília time. The database stores UTC, but the
+ * week, month and year of the report are the operator's: a ticket from 10pm on
+ * 12/31 still belongs to the year that is ending (same rule as the yearly number).
  *
- * Brasília é UTC-3 fixo desde 2019 (sem horário de verão).
+ * Brasília is a fixed UTC-3 since 2019 (no daylight saving time).
  */
 export const FUSO_BRASILIA_MS = 3 * 3_600_000;
 const DIA_MS = 86_400_000;
 
 export type Periodo = { inicio: Date; fim: Date };
 
-/** O instante visto como relógio de Brasília (os campos UTC passam a ser os locais). */
+/** The instant seen as a Brasília clock (the UTC fields become the local ones). */
 export const toBrasilia = (d: Date) => new Date(d.getTime() - FUSO_BRASILIA_MS);
 
-/** Relógio de Brasília de volta para o instante UTC. */
+/** Brasília clock back to the UTC instant. */
 export const fromBrasilia = (d: Date) => new Date(d.getTime() + FUSO_BRASILIA_MS);
 
-/** Segunda 00:00 a domingo 23:59:59.999, em Brasília. */
+/** Monday 00:00 to Sunday 23:59:59.999, in Brasília. */
 export function resolveSemanaAtual(agora: Date): Periodo {
   const local = toBrasilia(agora);
   const diasDesdeSegunda = (local.getUTCDay() + 6) % 7;
@@ -24,19 +24,19 @@ export function resolveSemanaAtual(agora: Date): Periodo {
   return { inicio: fromBrasilia(new Date(segunda)), fim: fromBrasilia(new Date(segunda + 7 * DIA_MS - 1)) };
 }
 
-/** 1º de janeiro do ano corrente até agora, em Brasília. */
+/** January 1st of the current year until now, in Brasília. */
 export function resolveAnoAtual(agora: Date): Periodo {
   const local = toBrasilia(agora);
   return { inicio: fromBrasilia(new Date(Date.UTC(local.getUTCFullYear(), 0, 1))), fim: agora };
 }
 
-/** Os últimos 12 meses (o corrente e os 11 anteriores), em Brasília. */
+/** The last 12 months (the current one and the 11 before it), in Brasília. */
 export function resolveUltimos12Meses(agora: Date): Periodo {
   const local = toBrasilia(agora);
   return { inicio: fromBrasilia(new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth() - 11, 1))), fim: agora };
 }
 
-/** O período pedido; o lado que faltar vem do padrão do relatório. */
+/** The requested period; the missing side comes from the report default. */
 export function resolvePeriodo(pedido: { dateFrom?: Date; dateTo?: Date }, padrao: () => Periodo): Periodo {
   const base = padrao();
   return { inicio: pedido.dateFrom ?? base.inicio, fim: pedido.dateTo ?? base.fim };

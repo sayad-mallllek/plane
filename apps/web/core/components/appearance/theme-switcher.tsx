@@ -46,12 +46,12 @@ export const ThemeSwitcher = observer(function ThemeSwitcher(props: {
         setPromiseToast(updatePromise, {
           loading: "Updating theme...",
           success: {
-            title: "Sucesso!",
+            title: "Success!",
             message: () => "Theme updated successfully!",
           },
           error: {
-            title: "Erro!",
-            message: () => "Não foi possível atualizar o tema",
+            title: "Error!",
+            message: () => "Could not update the theme",
           },
         });
       } catch (error) {

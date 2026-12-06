@@ -8,9 +8,9 @@ import type { TIssue } from "@plane/types";
 import { getDateTime, hasSignificantTime, renderFormattedPayloadDateTime } from "@plane/utils";
 
 /**
- * O calendário arrasta por dia, então o destino chega como "yyyy-MM-dd". Se o
- * prazo tinha hora marcada, mudar de dia não pode zerá-la: reaproveitamos a hora
- * atual no dia novo.
+ * The calendar drags by day, so the destination arrives as "yyyy-MM-dd". If the
+ * due date had a set time, changing the day must not zero it: we reuse the current
+ * time on the new day.
  */
 const buildDestinationTargetDate = (destinationDate: string, currentTargetDate: string | null | undefined) => {
   if (!hasSignificantTime(currentTargetDate)) return destinationDate;

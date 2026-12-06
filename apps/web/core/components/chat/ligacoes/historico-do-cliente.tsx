@@ -13,7 +13,7 @@ import type { ItemDoHistorico } from "@/services/ligacoes.service";
 
 type Props = { slug: string; apiUrl: string; sessionId: string; versao: string };
 
-const formatDia = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
+const formatDia = (iso: string) => new Date(iso).toLocaleDateString("en-US");
 
 function IconeDoItem({ item }: { item: ItemDoHistorico }) {
   if (!isLigacao(item)) return <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-secondary" />;
@@ -27,7 +27,7 @@ function Item({ slug, item, atual }: { slug: string; item: ItemDoHistorico; atua
     item.project_identifier ?? item.project_name,
     item.attendant_name,
     formatDuracao(item.ligacao?.duration_sec),
-    item.ligacao?.ticket_label && `Chamado ${item.ligacao.ticket_label}`,
+    item.ligacao?.ticket_label && `Ticket ${item.ligacao.ticket_label}`,
   ].filter(Boolean);
   return (
     <a
@@ -39,7 +39,7 @@ function Item({ slug, item, atual }: { slug: string; item: ItemDoHistorico; atua
       <IconeDoItem item={item} />
       <div className="min-w-0 flex-1">
         <div className="flex justify-between gap-2 text-12">
-          <span className="font-medium text-primary">{isLigacao(item) ? "Ligação" : "Conversa"}</span>
+          <span className="font-medium text-primary">{isLigacao(item) ? "Call" : "Conversation"}</span>
           <span className="shrink-0 text-tertiary">{formatDia(item.created_at)}</span>
         </div>
         {detalhes.length > 0 && <p className="truncate text-11 text-secondary">{detalhes.join(" · ")}</p>}
@@ -49,14 +49,14 @@ function Item({ slug, item, atual }: { slug: string; item: ItemDoHistorico; atua
   );
 }
 
-/** Conversas e ligações anteriores da mesma pessoa (pelo cadastro ou pelo telefone). */
+/** Previous conversations and calls of the same person (by record or by phone). */
 export function HistoricoDoCliente({ slug, apiUrl, sessionId, versao }: Props) {
   const { data, isLoading } = useHistoricoDoCliente(apiUrl, slug, sessionId, versao);
   return (
     <div className="border-b border-subtle p-4">
-      <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Histórico do cliente</div>
-      {isLoading && <p className="text-12 text-tertiary">Carregando…</p>}
-      {!isLoading && data.length === 0 && <p className="text-12 text-tertiary">Nenhum atendimento anterior.</p>}
+      <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Customer history</div>
+      {isLoading && <p className="text-12 text-tertiary">Loading…</p>}
+      {!isLoading && data.length === 0 && <p className="text-12 text-tertiary">No previous service.</p>}
       <div className="flex flex-col gap-0.5">
         {data.map((item) => (
           <Item key={item.id} slug={slug} item={item} atual={item.id === sessionId} />

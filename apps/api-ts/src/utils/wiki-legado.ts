@@ -1,9 +1,9 @@
 /**
- * Regras puras da importação do legado para a wiki (`scripts/import-wiki-legado.ts`):
- *  - o "disco virtual" da intranet vira a página "Processos", um bloco de anexo
- *    (`<attachment-component>`, o mesmo do editor) por arquivo;
- *  - o FAQ do SAC vira uma página por categoria, com as subcategorias em seções.
- * O script só lê as fontes e grava; o HTML sai daqui.
+ * Pure rules for the import from the legacy system into the wiki (`scripts/import-wiki-legado.ts`):
+ *  - the intranet "virtual disk" becomes the "Processos" page, an attachment block
+ *    (`<attachment-component>`, the same as the editor's) per file;
+ *  - the service desk FAQ becomes one page per category, with the subcategories in sections.
+ * The script only reads the sources and writes; the HTML comes from here.
  */
 
 export type ArquivoDoDisco = {
@@ -31,9 +31,9 @@ const ENTIDADES_HTML: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">":
 export const escapeHtml = (texto: string) => texto.replace(/[&<>"]/g, (c) => ENTIDADES_HTML[c]);
 
 /**
- * Chave de comparação de um nome de arquivo: sem pasta, extensão, acento,
- * caixa e separadores. O disco virtual gravou "Diagrama_de_Atividade___..." para
- * o arquivo que hoje se chama "Diagrama de Atividade - ...".
+ * Comparison key of a file name: without folder, extension, accent,
+ * case and separators. The virtual disk stored "Diagrama_de_Atividade___..." for
+ * the file that is now called "Diagrama de Atividade - ...".
  */
 export function normalizeNomeDeArquivo(caminho: string): string {
   const base = caminho.split("/").pop() ?? caminho;
@@ -45,7 +45,7 @@ export function normalizeNomeDeArquivo(caminho: string): string {
     .replace(/[^a-z0-9]/g, "");
 }
 
-/** Nome de arquivo legível: "fluxo_trabalho_mensal.jpg" vira "Fluxo trabalho mensal". */
+/** Readable file name: "fluxo_trabalho_mensal.jpg" becomes "Fluxo trabalho mensal". */
 const humanizeNomeDeArquivo = (arquivo: string) => {
   const semExtensao = arquivo
     .replace(/\.[^.]+$/, "")
@@ -54,7 +54,7 @@ const humanizeNomeDeArquivo = (arquivo: string) => {
   return semExtensao.charAt(0).toUpperCase() + semExtensao.slice(1);
 };
 
-/** Título do arquivo: o nome cadastrado no disco virtual, ou o nome do arquivo legível. */
+/** File title: the name registered on the virtual disk, or the readable file name. */
 export function findTituloDoArquivo(catalogo: ReadonlyMap<string, string>, arquivo: string): string {
   return catalogo.get(normalizeNomeDeArquivo(arquivo)) ?? humanizeNomeDeArquivo(arquivo);
 }
@@ -63,11 +63,11 @@ const buildAnexoHtml = (arquivo: ArquivoDoDisco) =>
   `<attachment-component src="${escapeHtml(arquivo.assetId)}" name="${escapeHtml(arquivo.nome)}" ` +
   `size="${arquivo.tamanho}" mimetype="${escapeHtml(arquivo.mimeType)}"></attachment-component>`;
 
-/** Página "Processos": um título e o anexo de cada arquivo, em ordem alfabética. */
+/** "Processos" page: a heading and the attachment of each file, in alphabetical order. */
 export function buildProcessosHtml(arquivos: ArquivoDoDisco[]): string {
-  const introducao = "<p>Processos e regras técnicas trazidos do disco virtual da intranet.</p>";
+  const introducao = "<p>Processes and technical rules brought over from the intranet virtual disk.</p>";
   const blocos = arquivos
-    .toSorted((a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"))
+    .toSorted((a, b) => a.titulo.localeCompare(b.titulo, "en-US"))
     .map((arquivo) => `<h3>${escapeHtml(arquivo.titulo)}</h3>${buildAnexoHtml(arquivo)}`);
   return introducao + blocos.join("");
 }
@@ -77,9 +77,9 @@ const BLOCOS_PERIGOSOS = /<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi;
 const ATRIBUTOS_DE_EVENTO = /\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
 
 /**
- * Resposta do FAQ em HTML. O SAC guardava ora texto puro, ora HTML do editor
- * dele: o texto vira parágrafos (linha em branco separa parágrafo); o HTML é
- * mantido, sem `<script>`, `<style>` e atributos de evento.
+ * FAQ answer as HTML. The service desk stored either plain text or HTML from its
+ * editor: the text becomes paragraphs (a blank line separates paragraphs); the HTML is
+ * kept, without `<script>`, `<style>` and event attributes.
  */
 export function buildRespostaHtml(resposta: string): string {
   if (TEM_TAG_HTML.test(resposta)) return resposta.replace(BLOCOS_PERIGOSOS, "").replace(ATRIBUTOS_DE_EVENTO, "");
@@ -95,11 +95,11 @@ const buildPerguntaHtml = (item: PerguntaDoFaq) =>
   [
     `<h3>${escapeHtml(item.pergunta)}</h3>`,
     buildRespostaHtml(item.resposta),
-    item.sistema ? `<p>Sistema: ${escapeHtml(item.sistema)}</p>` : "",
-    item.tags?.trim() ? `<p>Palavras-chave: ${escapeHtml(item.tags.trim())}</p>` : "",
+    item.sistema ? `<p>System: ${escapeHtml(item.sistema)}</p>` : "",
+    item.tags?.trim() ? `<p>Keywords: ${escapeHtml(item.tags.trim())}</p>` : "",
   ].join("");
 
-/** Página de uma categoria do FAQ: cada subcategoria é uma seção com suas perguntas. */
+/** Page of a FAQ category: each subcategory is a section with its questions. */
 export function buildFaqCategoriaHtml(subcategorias: SubcategoriaDoFaq[]): string {
   return subcategorias
     .filter((sub) => sub.perguntas.length > 0)
@@ -107,7 +107,7 @@ export function buildFaqCategoriaHtml(subcategorias: SubcategoriaDoFaq[]): strin
     .join("");
 }
 
-/** Texto puro para `description_stripped` (a busca da wiki lê esta coluna). */
+/** Plain text for `description_stripped` (the wiki search reads this column). */
 export const stripHtml = (html: string) =>
   html
     .replace(/<[^>]+>/g, " ")

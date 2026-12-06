@@ -1,7 +1,7 @@
-/** Leituras da faixa de urgentes: os chamados e a matriz de Funções que diz o setor de cada um. */
+/** Reads for the urgent strip: the tickets and the Roles matrix that gives each one's department. */
 import prisma from "@db";
 
-/** Urgentes ainda abertos (fora de concluído e cancelado), os mais mexidos primeiro. */
+/** Urgent tickets still open (not completed or cancelled), most recently touched first. */
 export const findUrgentesAbertos = (workspaceId: string) =>
   prisma.issue.findMany({
     where: {
@@ -15,7 +15,7 @@ export const findUrgentesAbertos = (workspaceId: string) =>
       state: { select: { name: true, group: true, color: true } },
       project: { select: { id: true, identifier: true, name: true } },
       assignees: { where: { deletedAt: null }, select: { assigneeId: true } },
-      // A solicitação de origem: o clique da faixa abre a triagem enquanto ela não foi aceita.
+      // The originating request: clicking the strip opens triage until it is accepted.
       intakeIssues: { where: { deletedAt: null }, select: { status: true }, orderBy: { createdAt: "desc" }, take: 1 },
     },
     orderBy: { updatedAt: "desc" },
@@ -34,7 +34,7 @@ export const findTransicoesPermitidas = (workspaceId: string) =>
     select: { fromStateName: true, roleId: true },
   });
 
-/** A função de cada pessoa no espaço: o setor dela. */
+/** Each person's role in the workspace: their department. */
 export const findFuncaoDosMembros = (workspaceId: string, memberIds: string[]) =>
   prisma.workspaceMember.findMany({
     where: { workspaceId, memberId: { in: memberIds }, deletedAt: null, workflowRoleId: { not: null } },

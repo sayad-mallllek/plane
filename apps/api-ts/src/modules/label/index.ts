@@ -39,7 +39,7 @@ function buildLabelModule(prefix: string) {
       const ws = await getWorkspaceOrFail(slug);
       await requireProjectAction(ws.id, project_id, user.id, EProjectAction.LABEL_MANAGE);
       const b = body as any;
-      if (!b.name) { set.status = 400; return { detail: "O nome é obrigatório." }; }
+      if (!b.name) { set.status = 400; return { detail: "Name is required." }; }
       const label = await prisma.label.create({
         data: {
           workspaceId: ws.id, projectId: project_id,

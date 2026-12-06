@@ -15,51 +15,51 @@ export const MONTHS_LIST: {
 } = {
   1: {
     shortTitle: "jan",
-    title: "Janeiro",
+    title: "January",
   },
   2: {
-    shortTitle: "fev",
-    title: "Fevereiro",
+    shortTitle: "feb",
+    title: "February",
   },
   3: {
     shortTitle: "mar",
-    title: "Março",
+    title: "March",
   },
   4: {
-    shortTitle: "abr",
-    title: "Abril",
+    shortTitle: "apr",
+    title: "April",
   },
   5: {
-    shortTitle: "mai",
-    title: "Maio",
+    shortTitle: "may",
+    title: "May",
   },
   6: {
     shortTitle: "jun",
-    title: "Junho",
+    title: "June",
   },
   7: {
     shortTitle: "jul",
-    title: "Julho",
+    title: "July",
   },
   8: {
-    shortTitle: "ago",
-    title: "Agosto",
+    shortTitle: "aug",
+    title: "August",
   },
   9: {
-    shortTitle: "set",
-    title: "Setembro",
+    shortTitle: "sep",
+    title: "September",
   },
   10: {
-    shortTitle: "out",
-    title: "Outubro",
+    shortTitle: "oct",
+    title: "October",
   },
   11: {
     shortTitle: "nov",
-    title: "Novembro",
+    title: "November",
   },
   12: {
-    shortTitle: "dez",
-    title: "Dezembro",
+    shortTitle: "dec",
+    title: "December",
   },
 };
 
@@ -71,38 +71,38 @@ export const DAYS_LIST: {
   };
 } = {
   1: {
-    shortTitle: "dom",
-    title: "Domingo",
+    shortTitle: "sun",
+    title: "Sunday",
     value: EStartOfTheWeek.SUNDAY,
   },
   2: {
-    shortTitle: "seg",
-    title: "Segunda-feira",
+    shortTitle: "mon",
+    title: "Monday",
     value: EStartOfTheWeek.MONDAY,
   },
   3: {
-    shortTitle: "ter",
-    title: "Terça-feira",
+    shortTitle: "tue",
+    title: "Tuesday",
     value: EStartOfTheWeek.TUESDAY,
   },
   4: {
-    shortTitle: "qua",
-    title: "Quarta-feira",
+    shortTitle: "wed",
+    title: "Wednesday",
     value: EStartOfTheWeek.WEDNESDAY,
   },
   5: {
-    shortTitle: "qui",
-    title: "Quinta-feira",
+    shortTitle: "thu",
+    title: "Thursday",
     value: EStartOfTheWeek.THURSDAY,
   },
   6: {
-    shortTitle: "sex",
-    title: "Sexta-feira",
+    shortTitle: "fri",
+    title: "Friday",
     value: EStartOfTheWeek.FRIDAY,
   },
   7: {
-    shortTitle: "sáb",
-    title: "Sábado",
+    shortTitle: "sat",
+    title: "Saturday",
     value: EStartOfTheWeek.SATURDAY,
   },
 };
@@ -115,10 +115,10 @@ export const CALENDAR_LAYOUTS: {
 } = {
   month: {
     key: "month",
-    title: "Layout de mês",
+    title: "Month layout",
   },
   week: {
     key: "week",
-    title: "Layout de semana",
+    title: "Week layout",
   },
 };

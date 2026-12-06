@@ -22,7 +22,7 @@ export type TNotificationIssueLite = {
   id: string | undefined;
   sequence_id: number | undefined;
   identifier: string | undefined;
-  /** Nome do sistema: a sigla sozinha não diz qual é. */
+  /** System name: the acronym alone does not say which one it is. */
   project_name?: string;
   name: string | undefined;
   state_name: string | undefined;

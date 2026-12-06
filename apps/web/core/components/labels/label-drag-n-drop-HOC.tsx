@@ -66,7 +66,7 @@ export const LabelDndHOC = observer(function LabelDndHOC(props: Props) {
   const dragHandleRef = useRef<HTMLButtonElement | null>(null);
 
   const { canDoInProject } = useUserPermissions();
-  // Reordenar etiquetas: `label.manage` no sistema aberto (espaço e sistema vêm da rota).
+  // Reorder labels: `label.manage` in the open system (workspace and system come from the route).
   const isEditable = canDoInProject("label.manage");
 
   useEffect(() => {

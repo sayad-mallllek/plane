@@ -16,8 +16,8 @@ type UseNavigationItemsProps = {
   project?: IPartialProject;
 };
 
-// Todas as abas do sistema são leitura: quem participa do sistema vê as que
-// estão ligadas nos recursos. Criar/editar dentro delas é decidido em cada tela.
+// All system tabs are read-only: whoever takes part in the system sees the ones
+// enabled in its features. Creating/editing inside them is decided on each screen.
 export const useNavigationItems = ({workspaceSlug, projectId, project}: UseNavigationItemsProps): TNavigationItem[] => {
   // Base navigation items
   const baseNavigation = useCallback(
@@ -25,7 +25,7 @@ export const useNavigationItems = ({workspaceSlug, projectId, project}: UseNavig
       {
         i18n_key: "sidebar.work_items",
         key: "work_items",
-        name: "Chamados",
+        name: "Tickets",
         href: `/${workspaceSlug}/projects/${projectId}/issues`,
         icon: WorkItemsIcon,
         shouldRender: true,
@@ -70,7 +70,7 @@ export const useNavigationItems = ({workspaceSlug, projectId, project}: UseNavig
       {
         i18n_key: "sidebar.intake",
         key: "intake",
-        name: "Solicitações",
+        name: "Requests",
         href: `/${workspaceSlug}/projects/${projectId}/intake`,
         icon: IntakeIcon,
         shouldRender: !!project?.inbox_view,

@@ -1,6 +1,6 @@
 /**
- * Funcionalidades atendidas: módulos dos sistemas marcados na visita. O "menu do
- * sistema" do SAC virou módulo do Plane, então não existe cadastro próprio.
+ * Features covered: modules of the systems marked in the visit. The service desk's "system
+ * menu" became a Plane module, so there is no separate registration.
  */
 import useSWR from "swr";
 import type { IModule } from "@plane/types";
@@ -9,7 +9,7 @@ import { ModuleService } from "@/services/module.service";
 
 const moduleService = new ModuleService();
 
-/** Módulos de todos os sistemas marcados. A página usa para podar o que saiu. */
+/** Modules of all marked systems. The page uses this to prune what was removed. */
 export function useVisitModules(workspaceSlug: string, projectIds: string[]) {
   const { data, isLoading } = useSWR<IModule[]>(
     projectIds.length ? ["VISIT_MODULES", workspaceSlug, [...projectIds].sort().join(",")] : null,
@@ -35,8 +35,8 @@ export function VisitModulesPicker({ modules, isLoading, hasProjects, value, onC
     onChange(selecionados.has(moduleId) ? value.filter((id) => id !== moduleId) : [...value, moduleId]);
 
   if (!hasProjects) return <p className="text-12 text-tertiary">Marque os sistemas atendidos.</p>;
-  if (isLoading) return <p className="text-12 text-tertiary">Carregando...</p>;
-  if (!modules.length) return <p className="text-12 text-tertiary">Os sistemas marcados não têm módulos.</p>;
+  if (isLoading) return <p className="text-12 text-tertiary">Loading...</p>;
+  if (!modules.length) return <p className="text-12 text-tertiary">The marked systems have no modules.</p>;
 
   return (
     <div className="flex flex-wrap gap-1.5">
