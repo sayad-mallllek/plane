@@ -1,10 +1,11 @@
 /**
- * Conversão das ações grossas do chat (`chat.gerenciar`, `chat.administrar`)
- * nas ações finas que o módulo do chat registra (`@utils/acoes-do-chat`).
+ * Conversion of the coarse chat actions (`chat.gerenciar`, `chat.administrar`)
+ * into the fine-grained actions the chat module registers (`@utils/acoes-do-chat`).
  *
- * Grava funções e exceções por pessoa no formato de antes, roda a migração
- * `20261009120000_acoes_finas_do_chat` (a mesma que o deploy aplica; ela é
- * idempotente) e lê o resultado pela API, como a tela de Funções lê.
+ * Writes roles and per-person exceptions in the old format, runs the migration
+ * `20261009120000_acoes_finas_do_chat` (the same one the deploy applies; it is
+ * idempotent) and reads the result through the API, the way the Roles screen
+ * reads it.
  */
 import { beforeAll, describe, expect, it } from "bun:test";
 import { readFileSync } from "fs";
@@ -32,7 +33,7 @@ const TODAS = [
 ];
 const LEGADAS = ["chat.gerenciar", "chat.administrar"];
 
-/** Os comandos do arquivo, um por vez (o driver não aceita vários de uma vez). */
+/** The file's statements, one at a time (the driver does not accept several at once). */
 const runMigracao = async () => {
   const comandos = readFileSync(MIGRACAO, "utf8")
     .split("\n")
@@ -44,7 +45,7 @@ const runMigracao = async () => {
   for (const comando of comandos) await prisma.$executeRawUnsafe(comando);
 };
 
-describe("migração das ações do chat", () => {
+describe("chat actions migration", () => {
   let slug: string;
   let wsId: string;
   let admin: ReturnType<typeof apiClient>;
@@ -107,12 +108,12 @@ describe("migração das ações do chat", () => {
     await runMigracao();
   });
 
-  it("quem atendia passa a pausar, encerrar e abrir chamado", async () => {
+  it("whoever handled conversations now pauses, closes and opens tickets", async () => {
     const funcoes = await readFuncoes();
     expect([...funcoes["so-atende"]!].sort()).toEqual(["issue.view", "chat.atender", ...DO_ATENDER].sort());
   });
 
-  it("quem gerenciava recebe transferir, relatórios e ver todas; a legada sai", async () => {
+  it("whoever managed gets transfer, reports and see all; the legacy one goes away", async () => {
     const gerente = (await readFuncoes())["gerente"]!;
     for (const acao of [...DO_ATENDER, ...DO_GERENCIAR]) expect(gerente).toContain(acao);
     expect(gerente).not.toContain("chat.gerenciar");
@@ -120,15 +121,15 @@ describe("migração das ações do chat", () => {
     expect(gerente).not.toContain("chat.configurar");
   });
 
-  it("quem administrava recebe todas as ações do chat", async () => {
+  it("whoever administered gets every chat action", async () => {
     expect([...(await readFuncoes())["administra"]!].sort()).toEqual([...TODAS].sort());
   });
 
-  it("função sem chat continua sem chat", async () => {
+  it("a role without chat keeps no chat", async () => {
     expect((await readFuncoes())["sem-chat"]).toEqual(["issue.view"]);
   });
 
-  it("as ações novas ficam conhecidas pela função: o boot não as devolve a quem o admin tirou", async () => {
+  it("the new actions become known to the role: boot does not give them back to someone the admin removed", async () => {
     const r = await prisma.workflowRole.findUniqueOrThrow({ where: { id: funcao["sem-chat"]! } });
     for (const acao of TODAS) expect(r.knownActions as string[]).toContain(acao);
     const semConhecidas = await prisma.workflowRole.findUniqueOrThrow({ where: { id: funcao["gerente"]! } });
@@ -136,7 +137,7 @@ describe("migração das ações do chat", () => {
       expect(semConhecidas.knownActions as string[]).toContain(acao);
   });
 
-  it("exceções por pessoa: a concessão e a negação da legada viram as finas", async () => {
+  it("per-person exceptions: the grant and the denial of the legacy action become the fine ones", async () => {
     const concedida = await readOverrides("concedida");
     expect([...(concedida.grantedActions as string[])].sort()).toEqual([...DO_GERENCIAR].sort());
 
@@ -149,7 +150,7 @@ describe("migração das ações do chat", () => {
     expect([...(semAtender.revokedActions as string[])].sort()).toEqual(["chat.atender", ...DO_ATENDER].sort());
   });
 
-  it("a ação efetiva da pessoa sai da função convertida com as exceções convertidas", async () => {
+  it("the person's effective action comes from the converted role with the converted exceptions", async () => {
     const me = async (apelido: string) => {
       const res = await apiClient(pessoa[apelido]!.token).get(`/workspaces/${slug}/roles/me/`);
       expect(res.status).toBe(200);
@@ -162,13 +163,13 @@ describe("migração das ações do chat", () => {
     expect(await me("sem-atender")).not.toContain("chat.encerrar");
   });
 
-  it("rodar de novo não muda nada", async () => {
+  it("running it again changes nothing", async () => {
     const antes = await readFuncoes();
     await runMigracao();
     expect(await readFuncoes()).toEqual(antes);
   });
 
-  it("nenhuma função ou pessoa guarda as chaves legadas", async () => {
+  it("no role or person keeps the legacy keys", async () => {
     for (const permissoes of Object.values(await readFuncoes()))
       for (const legada of LEGADAS) expect(permissoes).not.toContain(legada);
     for (const apelido of Object.keys(pessoa)) {

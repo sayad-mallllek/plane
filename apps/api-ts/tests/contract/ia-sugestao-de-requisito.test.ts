@@ -1,21 +1,21 @@
 /**
- * IA de levantamento de requisitos — o "texto fantasma" do editor de chamados.
+ * Requirement-gathering AI — the ticket editor's "ghost text".
  *
- * Duas coisas mandam nestes testes:
+ * Two things rule these tests:
  *
- *  - **Nada aqui toca o serviço de IA de verdade.** Um servidor falso local
- *    (`Bun.serve`, porta 0) faz o papel do worker — mesmo recurso que os testes
- *    do chat usam para a Z-API (`apps/chat-backend/tests/helpers/harness.ts`).
- *    Ele responde nos quatro formatos de provedor e sabe falhar, demorar e
- *    devolver prosa em vez de JSON.
- *  - **A configuração vive no processo do servidor**, então cada cenário sobe
- *    uma instância própria da API (leva ~0,4 s) apontando para o falso, com o
- *    formato e o tempo limite daquele cenário. É o que permite testar "IA
- *    desligada" e "IA ligada" no mesmo arquivo.
+ *  - **Nothing here touches the real AI service.** A local fake server
+ *    (`Bun.serve`, port 0) plays the worker — the same resource the chat tests
+ *    use for Z-API (`apps/chat-backend/tests/helpers/harness.ts`). It answers in
+ *    the four provider formats and knows how to fail, be slow and return prose
+ *    instead of JSON.
+ *  - **The configuration lives in the server process**, so each scenario starts
+ *    its own API instance (~0.4 s) pointing at the fake, with that scenario's
+ *    format and timeout. That is what allows testing "AI off" and "AI on" in the
+ *    same file.
  *
- * O que está coberto: recurso desligado, formato inexistente, IA com erro, IA
- * lenta, os quatro provedores, modelo que não devolve JSON, montagem do
- * contexto (inclusive anexo com texto extraído), permissão e trilha LGPD.
+ * What is covered: feature off, nonexistent format, AI with an error, slow AI,
+ * the four providers, a model that does not return JSON, context assembly
+ * (including an attachment with extracted text), permission and LGPD trail.
  */
 
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
@@ -38,7 +38,7 @@ import {seedWorkflowRoles} from "@utils/permissions";
 import {saveAsset} from "@utils/storage";
 import path from "path";
 
-// ── Servidor de IA falso ──────────────────────────────────────────────────────
+// ── Fake AI server ──────────────────────────────────────────────────────────
 
 type ChamadaIa = {
   caminho: string;
@@ -51,29 +51,29 @@ type ChamadaIa = {
 type ModoIa = "ok" | "erro" | "lento" | "prosa";
 
 const SUGESTAO = "O sistema deve recalcular o total do rodapé somando apenas as linhas visíveis.";
-const FALTANDO = [{bloco: "Números", item: "Falta um exemplo numérico com a conta."}];
+const FALTANDO = [{bloco: "Numbers", item: "Falta um exemplo numérico com a conta."}];
 const TEXTO_DO_PRINT = "Erro 500 ao salvar o lançamento";
-/** Quanto o modo "lento" demora — bem acima de qualquer tempo limite de teste. */
+/** How long the "slow" mode takes — well above any test timeout. */
 const DEMORA_MS = 2500;
 
 function iniciarIaFalsa() {
   const chamadas: ChamadaIa[] = [];
   let modo: ModoIa = "ok";
 
-  /** O mesmo conteúdo, embrulhado do jeito de cada formato de provedor. */
+  /** The same content, wrapped the way each provider format does. */
   const RESPOSTA_POR_CAMINHO: Record<string, () => unknown> = {
-    // Formato nativo do contrato: já vem com `faltando` e `confianca`.
+    // Contract's native format: it already comes with `faltando` and `confianca`.
     "/sugerir": () => ({sugestao: SUGESTAO, faltando: FALTANDO, confianca: 0.82}),
-    // OpenAI: JSON dentro de choices[0].message.content.
+    // OpenAI: JSON inside choices[0].message.content.
     "/v1/chat/completions": () => ({
       choices: [{message: {role: "assistant", content: JSON.stringify({sugestao: SUGESTAO, faltando: FALTANDO})}}],
     }),
-    // llama.cpp: JSON dentro de .content — e embrulhado em cerca de código,
-    // que é como o modelo costuma responder de verdade.
+    // llama.cpp: JSON inside .content — wrapped in a code fence, which is how
+    // the model usually answers for real.
     "/completion": () => ({
       content: "```json\n" + JSON.stringify({sugestao: SUGESTAO, faltando: FALTANDO}) + "\n```",
     }),
-    // Ollama: JSON dentro de .message.content.
+    // Ollama: JSON inside .message.content.
     "/api/chat": () => ({message: {role: "assistant", content: JSON.stringify({sugestao: SUGESTAO, faltando: FALTANDO})}}),
   };
 
@@ -103,8 +103,8 @@ function iniciarIaFalsa() {
       if (modo === "erro") return new Response("modelo caiu", {status: 500});
       if (modo === "lento") await Bun.sleep(DEMORA_MS);
       if (modo === "prosa") {
-        // Modelo que ignorou o pedido de JSON. Sugestão em branco vale mais que
-        // sugestão errada, então a rota tem de descartar isto.
+        // Model that ignored the request for JSON. An empty suggestion is worth
+        // more than a wrong suggestion, so the route has to discard this.
         return Response.json({choices: [{message: {content: "Claro! Posso ajudar com esse chamado."}}]});
       }
 
@@ -128,7 +128,7 @@ function iniciarIaFalsa() {
   };
 }
 
-// ── Instâncias da API, uma por configuração ───────────────────────────────────
+// ── API instances, one per configuration ─────────────────────────────────────
 
 const RAIZ_API = path.resolve(import.meta.dir, "../..");
 
@@ -152,7 +152,7 @@ async function esperarSaude(porta: number, nome: string) {
   throw new Error(`A API de teste "${nome}" não subiu na porta ${porta}.`);
 }
 
-/** Sobe uma API com a configuração de IA do cenário e espera ela responder. */
+/** Starts an API with the scenario's AI configuration and waits for it to respond. */
 async function subirApi(nome: string, configuracao: Record<string, string>): Promise<ApiDeTeste> {
   const porta = await portaLivre();
   const processo = Bun.spawn(["bun", "run", "src/index.ts"], {
@@ -175,9 +175,9 @@ async function esperarAte<T>(fn: () => Promise<T | null>, tempoMs = 5000): Promi
   return null;
 }
 
-// ── Cenário ───────────────────────────────────────────────────────────────────
+// ── Scenario ──────────────────────────────────────────────────────────────────
 
-describe("IA de sugestão de requisito", () => {
+describe("requirement suggestion AI", () => {
   const ia = iniciarIaFalsa();
   const apis: Record<string, ApiDeTeste> = {};
 
@@ -191,7 +191,7 @@ describe("IA de sugestão de requisito", () => {
 
   const caminho = () => `/workspaces/${slug}/ia/sugestao-de-requisito/`;
 
-  /** Pedido completo, do jeito que a caixa de comentário manda. */
+  /** Complete request, the way the comment box sends it. */
   const pedido = (extra: Record<string, unknown> = {}) => ({
     campo: "comentario",
     texto_atual: "O total do rodapé está errado quando ",
@@ -222,7 +222,7 @@ describe("IA de sugestão de requisito", () => {
     });
     chamadoId = chamado.id;
 
-    // O tipo do chamado sai do rótulo, como no resto do fork.
+    // The ticket type comes from the label, as in the rest of the fork.
     const rotulo = await createLabel(projeto.id, ws.id, {name: "Correção"});
     await addLabelToIssue(chamado.id, rotulo.id, projeto.id, ws.id);
 
@@ -237,8 +237,8 @@ describe("IA de sugestão de requisito", () => {
       },
     });
 
-    // Anexo com imagem de verdade no storage, para o caminho do OCR rodar
-    // inteiro (banco → storage → /ocr → contexto).
+    // Attachment with a real image in storage, so the OCR path runs end to end
+    // (database → storage → /ocr → context).
     const arquivo = await prisma.fileAsset.create({
       data: {
         workspaceId: ws.id,
@@ -263,7 +263,7 @@ describe("IA de sugestão de requisito", () => {
       },
     });
 
-    // Atendimento (6) abre chamado pela triagem; Visualizador (5) não abre nada.
+    // Service (6) opens a ticket through triage; Viewer (5) opens nothing.
     tokenAtendimento = (await createMemberWithToken(ws.id, 6, projeto.id, 6)).token;
     const visualizador = await createUser();
     tokenVisualizador = (await createApiToken(visualizador.id)).token;
@@ -290,9 +290,9 @@ describe("IA de sugestão de requisito", () => {
 
   const cliente = (nome: string, chaveDeAcesso = token) => apiClient(chaveDeAcesso, apis[nome]!.base);
 
-  // ── A IA pode não estar lá ──────────────────────────────────────────────────
+  // ── The AI may not be there ─────────────────────────────────────────────────
 
-  it("sem IA configurada responde 200 com sugestão vazia e não chama ninguém", async () => {
+  it("without AI configured it responds 200 with an empty suggestion and calls nobody", async () => {
     ia.limpar();
     const res = await cliente("desligada").post(caminho(), pedido());
     expect(res.status).toBe(200);
@@ -302,7 +302,7 @@ describe("IA de sugestão de requisito", () => {
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  it("formato de provedor inexistente não derruba o servidor: 200 vazio e nenhuma chamada", async () => {
+  it("a nonexistent provider format does not crash the server: 200 empty and no call", async () => {
     ia.limpar();
     const res = await cliente("invalida").post(caminho(), pedido());
     expect(res.status).toBe(200);
@@ -310,7 +310,7 @@ describe("IA de sugestão de requisito", () => {
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  it("IA com erro devolve 200 com sugestão vazia", async () => {
+  it("AI with an error returns 200 with an empty suggestion", async () => {
     ia.limpar();
     ia.definirModo("erro");
     const res = await cliente("aviao").post(caminho(), pedido());
@@ -321,7 +321,7 @@ describe("IA de sugestão de requisito", () => {
     expect(ia.chamadas.some((c) => c.caminho === "/sugerir")).toBe(true);
   });
 
-  it("IA lenta estoura o tempo limite e devolve 200 com sugestão vazia", async () => {
+  it("slow AI exceeds the timeout and returns 200 with an empty suggestion", async () => {
     ia.limpar();
     ia.definirModo("lento");
     const inicio = Date.now();
@@ -331,13 +331,13 @@ describe("IA de sugestão de requisito", () => {
 
     expect(res.status).toBe(200);
     expect((await res.json()).sugestao).toBe("");
-    // Cortou pelo tempo limite (800 ms) e não esperou o modelo (2,5 s).
+    // It cut off at the timeout (800 ms) and did not wait for the model (2.5 s).
     expect(decorrido).toBeLessThan(DEMORA_MS);
   });
 
-  // ── Um provedor por formato ─────────────────────────────────────────────────
+  // ── One provider per format ─────────────────────────────────────────────────
 
-  it("provedor aviao usa o /sugerir do contrato e autentica com X-API-Key", async () => {
+  it("the aviao provider uses the contract's /sugerir and authenticates with X-API-Key", async () => {
     ia.limpar();
     const res = await cliente("aviao").post(caminho(), pedido());
     expect(res.status).toBe(200);
@@ -349,11 +349,11 @@ describe("IA de sugestão de requisito", () => {
 
     const chamada = ia.chamadas.find((c) => c.caminho === "/sugerir")!;
     expect(chamada).toBeDefined();
-    // A credencial sai do servidor, nunca do navegador.
+    // The credential comes from the server, never from the browser.
     expect(chamada.chave).toBe("chave-secreta-do-servidor");
   });
 
-  it("provedor openai lê a sugestão de choices[0].message.content", async () => {
+  it("the openai provider reads the suggestion from choices[0].message.content", async () => {
     ia.limpar();
     const res = await cliente("openai").post(caminho(), pedido());
     expect(res.status).toBe(200);
@@ -363,11 +363,11 @@ describe("IA de sugestão de requisito", () => {
     expect(chamada).toBeDefined();
     expect(chamada.autorizacao).toBe("Bearer chave-secreta-do-servidor");
     expect(chamada.corpo.model).toBe("qwen3.5-4b");
-    // A metodologia da Aula 18-3 viaja no prompt para quem não é o modelo nativo.
-    expect(chamada.corpo.messages[0].content).toContain("DADO / QUANDO / ENTÃO");
+    // The methodology from Aula 18-3 travels in the prompt for whoever is not the native model.
+    expect(chamada.corpo.messages[0].content).toContain("GIVEN / WHEN / THEN");
   });
 
-  it("provedor llamacpp lê a sugestão de .content, mesmo em cerca de código", async () => {
+  it("the llamacpp provider reads the suggestion from .content, even inside a code fence", async () => {
     ia.limpar();
     const res = await cliente("llamacpp").post(caminho(), pedido());
     expect(res.status).toBe(200);
@@ -375,7 +375,7 @@ describe("IA de sugestão de requisito", () => {
     expect(ia.chamadas.some((c) => c.caminho === "/completion")).toBe(true);
   });
 
-  it("provedor ollama lê a sugestão de .message.content", async () => {
+  it("the ollama provider reads the suggestion from .message.content", async () => {
     ia.limpar();
     const res = await cliente("ollama").post(caminho(), pedido());
     expect(res.status).toBe(200);
@@ -386,7 +386,7 @@ describe("IA de sugestão de requisito", () => {
     expect(chamada.corpo.format).toBe("json");
   });
 
-  it("modelo que responde prosa em vez de JSON não vira sugestão", async () => {
+  it("a model that answers prose instead of JSON does not become a suggestion", async () => {
     ia.limpar();
     ia.definirModo("prosa");
     const res = await cliente("openai").post(caminho(), pedido());
@@ -396,9 +396,9 @@ describe("IA de sugestão de requisito", () => {
     expect(await res.json()).toMatchObject({sugestao: "", faltando: []});
   });
 
-  // ── Contexto ────────────────────────────────────────────────────────────────
+  // ── Context ─────────────────────────────────────────────────────────────────
 
-  it("monta o contexto do chamado: tipo, projeto, entidade, título, descrição, comentários e anexos", async () => {
+  it("assembles the ticket context: type, project, entity, title, description, comments and attachments", async () => {
     ia.limpar();
     const res = await cliente("aviao").post(caminho(), pedido());
     expect(res.status).toBe(200);
@@ -416,12 +416,12 @@ describe("IA de sugestão de requisito", () => {
     expect(ctx.descricao).toContain("rodapé continua somando as linhas escondidas");
     expect(ctx.comentarios).toEqual(["Acontece desde a atualização de terça."]);
 
-    // O anexo chega com o texto extraído do print pelo /ocr do worker.
+    // The attachment arrives with the text extracted from the screenshot by the worker's /ocr.
     expect(ctx.anexos).toEqual([{nome: "erro.png", texto_extraido: TEXTO_DO_PRINT}]);
     expect(ia.chamadas.find((c) => c.caminho === "/ocr")?.nomeArquivo).toBe("erro.png");
   });
 
-  it("ao escrever o título, o contexto não devolve o próprio título de volta", async () => {
+  it("while writing the title, the context does not return the title itself back", async () => {
     ia.limpar();
     const res = await cliente("aviao").post(caminho(), pedido({campo: "titulo", texto_atual: "[Folha] ", cursor: 8}));
     expect(res.status).toBe(200);
@@ -432,7 +432,7 @@ describe("IA de sugestão de requisito", () => {
     expect(ctx.projeto).toBe("Recursos Humanos");
   });
 
-  it("chamado ainda inexistente manda o tipo e a entidade informados pela tela", async () => {
+  it("a still-nonexistent ticket sends the type and entity informed by the screen", async () => {
     ia.limpar();
     const entidade = await prisma.entity.findFirstOrThrow({where: {name: "Prefeitura de Içara"}});
     const res = await cliente("aviao").post(
@@ -448,9 +448,9 @@ describe("IA de sugestão de requisito", () => {
     expect(ctx.anexos).toEqual([]);
   });
 
-  it("no modal de novo chamado, o que está na tela vira contexto", async () => {
+  it("in the new ticket modal, what is on the screen becomes context", async () => {
     ia.limpar();
-    // Ainda não há chamado salvo: título e descrição só existem no navegador.
+    // There is no saved ticket yet: title and description only exist in the browser.
     const res = await cliente("aviao").post(
       caminho(),
       pedido({
@@ -474,11 +474,11 @@ describe("IA de sugestão de requisito", () => {
     expect(ctx.comentarios).toEqual(["primeiro relato por telefone"]);
     expect(ctx.entidade).toBe("Prefeitura de Criciúma");
     expect(ctx.tipo).toBe("correcao");
-    // O registro salvo é a fonte da verdade: o nome do projeto vem do banco.
+    // The saved record is the source of truth: the project name comes from the database.
     expect(ctx.projeto).toBe("Recursos Humanos");
   });
 
-  it("o chamado salvo vence o que a tela mandou", async () => {
+  it("the saved ticket wins over what the screen sent", async () => {
     ia.limpar();
     const res = await cliente("aviao").post(caminho(), pedido({contexto: {titulo: "título inventado pela tela"}}));
     expect(res.status).toBe(200);
@@ -487,46 +487,46 @@ describe("IA de sugestão de requisito", () => {
     expect(ctx.titulo).toBe("[Folha] Total do rodapé diverge do somatório das linhas");
   });
 
-  it("só com issue_id o projeto é descoberto e a permissão continua valendo", async () => {
+  it("with only issue_id the project is discovered and the permission still applies", async () => {
     ia.limpar();
     const res = await cliente("aviao").post(caminho(), pedido({project_id: undefined}));
     expect(res.status).toBe(200);
     expect((await res.json()).sugestao).toBe(SUGESTAO);
   });
 
-  it("sem projeto e sem chamado é 400, porque não há permissão a conferir", async () => {
+  it("without project and without ticket it is 400, because there is no permission to check", async () => {
     ia.limpar();
     const res = await cliente("aviao").post(caminho(), pedido({project_id: undefined, issue_id: undefined}));
     expect(res.status).toBe(400);
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  // ── Permissão ───────────────────────────────────────────────────────────────
+  // ── Permission ──────────────────────────────────────────────────────────────
 
-  it("quem não pode abrir chamado no projeto recebe 403", async () => {
+  it("whoever cannot open a ticket in the project receives 403", async () => {
     ia.limpar();
     const res = await cliente("aviao", tokenVisualizador).post(caminho(), pedido());
     expect(res.status).toBe(403);
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  it("Atendimento, que abre chamado pela triagem, recebe sugestão", async () => {
+  it("Service, which opens a ticket through triage, receives a suggestion", async () => {
     ia.limpar();
     const res = await cliente("aviao", tokenAtendimento).post(caminho(), pedido());
     expect(res.status).toBe(200);
     expect((await res.json()).sugestao).toBe(SUGESTAO);
   });
 
-  it("campo inválido é 400 e não chega à IA", async () => {
+  it("an invalid field is 400 and does not reach the AI", async () => {
     ia.limpar();
     const res = await cliente("aviao").post(caminho(), pedido({campo: "assunto"}));
     expect(res.status).toBe(400);
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  // ── Trilha LGPD ─────────────────────────────────────────────────────────────
+  // ── LGPD trail ──────────────────────────────────────────────────────────────
 
-  it("registra na trilha que o conteúdo saiu, sem copiar o conteúdo para o log", async () => {
+  it("records in the trail that the content left, without copying the content to the log", async () => {
     ia.limpar();
     await prisma.auditLog.deleteMany({where: {entityId: chamadoId}});
 
@@ -534,11 +534,11 @@ describe("IA de sugestão de requisito", () => {
     const res = await cliente("aviao").post(caminho(), pedido());
     expect(res.status).toBe(200);
 
-    // recordAudit é assíncrono de propósito: a gravação não segura a resposta.
+    // recordAudit is asynchronous on purpose: the write does not hold the response.
     const registro = await esperarAte(() =>
       prisma.auditLog.findFirst({
-        // Ancorado no ator e no instante: o recordAudit é disparado sem espera,
-        // então a gravação do teste anterior pode chegar depois do deleteMany.
+        // Anchored on the actor and the instant: recordAudit is fired without
+        // awaiting, so the previous test's write may arrive after the deleteMany.
         where: {entityId: chamadoId, action: "export", actorId: usuarioId, createdAt: {gte: marco}},
         orderBy: {createdAt: "desc"},
       }),
@@ -559,16 +559,16 @@ describe("IA de sugestão de requisito", () => {
     expect(meta.anexos_enviados).toBe(1);
     expect(meta.anexos_com_texto).toBe(1);
 
-    // A trilha diz que saiu; ela não é uma segunda cópia do que saiu.
+    // The trail says it left; it is not a second copy of what left.
     const gravado = JSON.stringify({changes: registro!.changes, metadata: registro!.metadata});
     expect(gravado).not.toContain("O total do rodapé está errado");
     expect(gravado).not.toContain(TEXTO_DO_PRINT);
     expect(gravado).not.toContain("Acontece desde a atualização");
-    // Nem a credencial da IA, que nunca sai do servidor.
+    // Nor the AI credential, which never leaves the server.
     expect(gravado).not.toContain("chave-secreta-do-servidor");
   });
 
-  it("com a IA desligada não há o que registrar: nada saiu da aplicação", async () => {
+  it("with the AI off there is nothing to record: nothing left the application", async () => {
     await prisma.auditLog.deleteMany({where: {entityId: chamadoId}});
     const marco = new Date();
     const res = await cliente("desligada").post(caminho(), pedido());

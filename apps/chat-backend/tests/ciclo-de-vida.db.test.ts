@@ -1,11 +1,11 @@
 /**
- * Ciclo de vida do atendimento contra o banco, no próprio processo do teste:
- * encerramento classificado (entidade obrigatória), inatividade em conversa
- * ativa (pergunta 1/99 e abandono tipo 5), fim do dia, pausa vencida, falha de
- * envio com reenvio e vínculo com o chamado.
+ * Conversation lifecycle against the database, in the test process:
+ * classified closing (required entity), inactivity in an active
+ * conversation (1/99 question and abandonment type 5), end of day, expired pause, send
+ * failure with resend, and ticket link.
  *
- * Os relógios são passados como argumento (`agora`), então nada espera 10
- * minutos. A Z-API é o servidor falso do harness; nada sai para o WhatsApp.
+ * Clocks are passed as an argument (`agora`), so nothing waits 10
+ * minutes. Z-API is the harness fake server; nothing goes out to WhatsApp.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -62,7 +62,7 @@ beforeAll(async () => {
   zapi = startFakeZapi();
   await configureWorkspace(slug, zapi.baseUrl);
   workspaceUuid = await criarWorkspacePlane(slug);
-  entidade = await criarEntidade(workspaceUuid, "Prefeitura de Teste");
+  entidade = await criarEntidade(workspaceUuid, "Test City Hall");
   projeto = crypto.randomUUID();
   await prisma.$executeRawUnsafe(
     `INSERT INTO projects (id, updated_at, workspace_id, name, identifier) VALUES ($1::uuid, now(), $2::uuid, 'SIART', 'SIA')`,
@@ -84,8 +84,8 @@ afterAll(async () => {
   await limparWorkspacePlane(slug);
 });
 
-describe("encerramento pelo atendente", () => {
-  it("sem entidade, recusa e a conversa continua aberta", async () => {
+describe("closing by the agent", () => {
+  it("without entity, it refuses and the conversation stays open", async () => {
     const s = await createSessao();
     const erro = await closeWithEncerramento(s.id, { motivo: "Dúvida" }, null).catch((e) => e);
     expect(erro).toBeInstanceOf(EncerramentoError);
@@ -93,11 +93,11 @@ describe("encerramento pelo atendente", () => {
     expect((await readSessao(s.id)).status).toBe("active");
   });
 
-  it("grava motivo, funcionalidade, observação e entidade; não é abandono", async () => {
+  it("saves reason, feature, note and entity; not an abandonment", async () => {
     const s = await createSessao({ lastAttendantMessageAt: new Date() });
     await closeWithEncerramento(
       s.id,
-      { entity_id: entidade, motivo: "Dúvida", module_id: modulo, note: "Explicado o cálculo.", project_id: projeto },
+      { entity_id: entidade, motivo: "Dúvida", module_id: modulo, note: "Calculation explained.", project_id: projeto },
       null
     );
     const fechada = await readSessao(s.id);
@@ -107,14 +107,14 @@ describe("encerramento pelo atendente", () => {
       closeReason: "Dúvida",
       closeModuleId: modulo,
       closeModuleName: "Tributos",
-      closeNote: "Explicado o cálculo.",
+      closeNote: "Calculation explained.",
       endKind: "atendente",
       abandonType: null,
       projectId: projeto,
     });
   });
 
-  it("funcionalidade de outro sistema é recusada", async () => {
+  it("a feature from another system is rejected", async () => {
     const s = await createSessao({ projectId: crypto.randomUUID() });
     const erro = await closeWithEncerramento(s.id, { entity_id: entidade, module_id: modulo }, null).catch((e) => e);
     expect(erro).toBeInstanceOf(EncerramentoError);
@@ -122,8 +122,8 @@ describe("encerramento pelo atendente", () => {
   });
 });
 
-describe("inatividade na conversa ativa", () => {
-  it("pergunta 1/99 depois de 10 minutos sem resposta ao atendente", async () => {
+describe("inactivity in the active conversation", () => {
+  it("asks 1/99 after 10 minutes without an answer to the agent", async () => {
     const agora = Date.now();
     const s = await createSessao({ lastAttendantMessageAt: new Date(agora - 11 * MIN) });
     await runInatividade(agora, slug);
@@ -133,7 +133,7 @@ describe("inatividade na conversa ativa", () => {
     await zapi.waitFor((c) => c.action === "send-text" && c.body.phone === s.clientPhone);
   });
 
-  it("99 encerra pelo cliente, sem abandono", async () => {
+  it("99 closes by the customer, without abandonment", async () => {
     const s = await createSessao({ lastAttendantMessageAt: new Date(), idlePromptedAt: new Date() });
     expect(await handleRespostaDeInatividade(s.id, "99")).toBe(true);
     expect(await readSessao(s.id)).toMatchObject({ status: "closed", endKind: "cliente", abandonType: null });
@@ -147,12 +147,12 @@ describe("inatividade na conversa ativa", () => {
     expect(depois.idlePromptedAt).toBeNull();
   });
 
-  it("sem pergunta pendente, a mensagem segue normal", async () => {
+  it("without a pending question, the message goes on normally", async () => {
     const s = await createSessao();
     expect(await handleRespostaDeInatividade(s.id, "99")).toBe(false);
   });
 
-  it("perguntou e ficou mais 10 minutos em silêncio: abandono por inatividade (5)", async () => {
+  it("asked and stayed silent another 10 minutes: abandonment by inactivity (5)", async () => {
     const agora = Date.now();
     const s = await createSessao({
       lastAttendantMessageAt: new Date(agora - 30 * MIN),
@@ -166,7 +166,7 @@ describe("inatividade na conversa ativa", () => {
     });
   });
 
-  it("ligação (W06) e conversa pausada ficam de fora", async () => {
+  it("call (W06) and paused conversation are left out", async () => {
     const agora = Date.now();
     const ligacao = await createSessao({ channel: "phone", lastAttendantMessageAt: new Date(agora - 11 * MIN) });
     const pausada = await createSessao({
@@ -179,7 +179,7 @@ describe("inatividade na conversa ativa", () => {
     expect((await readSessao(pausada.id)).idlePromptedAt).toBeNull();
   });
 
-  it("robô e fila sem resposta também fecham como abandono na fila (3)", async () => {
+  it("bot and unanswered queue also close as queue abandonment (3)", async () => {
     const agora = Date.now();
     const s = await createSessao({
       status: "queued",
@@ -192,8 +192,8 @@ describe("inatividade na conversa ativa", () => {
   });
 });
 
-describe("fim do dia", () => {
-  it("encerra o WhatsApp aberto antes do corte e avisa o cliente", async () => {
+describe("end of day", () => {
+  it("closes WhatsApp opened before the cutoff and notifies the customer", async () => {
     await prisma.botConfig.update({
       where: { workspaceId: slug },
       data: { endOfDayEnabled: true, endOfDayTime: "00:00" },
@@ -208,15 +208,15 @@ describe("fim do dia", () => {
     await prisma.botConfig.update({ where: { workspaceId: slug }, data: { endOfDayEnabled: false } });
   });
 
-  it("desligado, não encerra nada", async () => {
+  it("switched off, closes nothing", async () => {
     const s = await createSessao({ createdAt: new Date(Date.now() - 24 * 60 * MIN) });
     await runFimDoDia(new Date(), slug);
     expect((await readSessao(s.id)).status).toBe("active");
   });
 });
 
-describe("pausa do chat do site", () => {
-  it("pausa, retoma e vence em 3 dias como abandono tipo 4", async () => {
+describe("site chat pause", () => {
+  it("pauses, resumes and expires in 3 days as type 4 abandonment", async () => {
     const s = await createSessao({ channel: "native", clientPhone: null });
     await pauseAtendimento(s.id);
     expect((await readSessao(s.id)).status).toBe("paused");
@@ -233,15 +233,15 @@ describe("pausa do chat do site", () => {
   });
 });
 
-describe("falha de envio ao WhatsApp", () => {
-  it("marca a mensagem como falha e o reenvio a entrega", async () => {
-    const fora = Bun.serve({ port: 0, fetch: () => new Response("fora do ar", { status: 500 }) });
+describe("WhatsApp send failure", () => {
+  it("marks the message as failed and the resend delivers it", async () => {
+    const fora = Bun.serve({ port: 0, fetch: () => new Response("out of service", { status: 500 }) });
     await prisma.providerConfig.update({
       where: { workspaceId: slug },
       data: { baseUrl: `http://localhost:${fora.port}` },
     });
     const s = await createSessao();
-    const msg = await deliverOutbound(s, { sender: "attendant", type: "text", text: "Olá" });
+    const msg = await deliverOutbound(s, { sender: "attendant", type: "text", text: "Hello" });
     const falhou = await prisma.chatMessage.findUniqueOrThrow({ where: { id: msg.id } });
     expect(falhou.status).toBe("failed");
     expect(falhou.sendError).toBeTruthy();
@@ -254,8 +254,8 @@ describe("falha de envio ao WhatsApp", () => {
   });
 });
 
-describe("chamado vinculado", () => {
-  it("só vincula o chamado aberto a partir desta conversa", async () => {
+describe("linked ticket", () => {
+  it("only links the ticket opened from this conversation", async () => {
     const s = await createSessao();
     const outro = crypto.randomUUID();
     const chamado = crypto.randomUUID();

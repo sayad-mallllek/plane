@@ -1,8 +1,8 @@
 /**
- * "Esqueci minha senha" do portal do cliente e a revogação da sessão do portal.
+ * "Esqueci minha senha" on the customer portal and revocation of the portal session.
  *
- * O servidor sob teste precisa subir com EMAIL_TRANSPORT=fake, SMTP_* e o mesmo
- * EMAIL_OUTBOX_DIR deste processo: é ali que o link aparece.
+ * The server under test must start with EMAIL_TRANSPORT=fake, SMTP_* and the same
+ * EMAIL_OUTBOX_DIR as this process: that is where the link appears.
  */
 import { beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -42,7 +42,7 @@ async function findPortalLink(to: string) {
   };
 }
 
-describe("esqueci minha senha do portal", () => {
+describe("portal forgot my password", () => {
   let admin: ReturnType<typeof apiClient>;
   let slug: string;
   let contaId: string;
@@ -75,7 +75,7 @@ describe("esqueci minha senha do portal", () => {
     await prisma().portalAccount.update({ where: { id: contaId }, data: { password: hash } });
   });
 
-  it("manda o link, a senha nova vale, o link não serve de novo e a sessão antiga cai", async () => {
+  it("sends the link, the new password works, the link cannot be reused and the old session drops", async () => {
     const antiga = (await entrar()).token;
     expect((await portalPost("/esqueci-senha", { workspace: slug, email: EMAIL.toUpperCase() })).status).toBe(200);
 
@@ -92,12 +92,12 @@ describe("esqueci minha senha do portal", () => {
     expect(((await denovo.json()) as any).errors[0].path).toBe("token");
   });
 
-  it("e-mail desconhecido responde igual e não envia nada", async () => {
+  it("unknown e-mail responds the same and sends nothing", async () => {
     expect((await portalPost("/esqueci-senha", { workspace: slug, email: "ninguem@x.test" })).status).toBe(200);
     expect(await readFakeOutbox()).toHaveLength(0);
   });
 
-  it("senha curta volta para o campo e o link continua valendo", async () => {
+  it("short password returns to the field and the link remains valid", async () => {
     await portalPost("/esqueci-senha", { workspace: slug, email: EMAIL });
     const link = await findPortalLink(EMAIL);
     const curta = await portalPost("/redefinir-senha", { ...link, senha: "123" });
@@ -106,7 +106,7 @@ describe("esqueci minha senha do portal", () => {
     expect((await portalPost("/redefinir-senha", { ...link, senha: "senha-nova-2026" })).status).toBe(200);
   });
 
-  it("token do Plane não serve no portal", async () => {
+  it("Plane token does not work on the portal", async () => {
     const user = await createUser();
     const doPlane = await fetch(`${TEST_API_BASE_URL}/auth/forgot-password/`, {
       method: "POST",
@@ -125,7 +125,7 @@ describe("esqueci minha senha do portal", () => {
     expect(res.status).toBe(400);
   });
 
-  it("senha trocada pelo admin derruba a sessão do portal", async () => {
+  it("password changed by the admin drops the portal session", async () => {
     const antiga = (await entrar()).token;
     await admin.patch(`/workspaces/${slug}/portal-accounts/${contaId}`, { password: "trocada-pelo-admin" });
     expect((await portalGet("/eu", antiga)).status).toBe(401);

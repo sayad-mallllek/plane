@@ -1,6 +1,6 @@
 /**
- * Montagem do endereço dos Links úteis: o link copiado tem de abrir fora daqui,
- * então ele nasce da origem em que a tela está aberta, nunca de endereço fixo.
+ * Building the Useful links address: the copied link must open outside here,
+ * so it is born from the origin the screen is open on, never from a fixed address.
  */
 import { describe, expect, it } from "bun:test";
 import { buildEndereco, readCaminhoDoCartao, readValorInicial } from "./helpers";
@@ -38,51 +38,51 @@ const comOpcoes: TCartaoDeLink = {
 };
 
 describe("readCaminhoDoCartao", () => {
-  it("cartão sem campo já vem com o caminho pronto", () => {
+  it("card without a field already comes with the path ready", () => {
     expect(readCaminhoDoCartao(pronto, "")).toBe("/portal?workspace=quality");
   });
 
-  it("cartão com campo monta o caminho com o valor escolhido", () => {
+  it("card with a field builds the path with the chosen value", () => {
     expect(readCaminhoDoCartao(comCampo, "20260922-0007")).toBe("/quality/chat-view/20260922-0007");
   });
 
-  it("valor com caractere especial é escapado, senão o link quebra", () => {
+  it("value with a special character is escaped, otherwise the link breaks", () => {
     expect(readCaminhoDoCartao(comOpcoes, "SIS TEMA&x")).toBe(
       "/chat-api/client?workspace=quality&system=SIS%20TEMA%26x"
     );
   });
 
-  it("sem valor não há caminho: nada de link pela metade", () => {
+  it("without a value there is no path: no half link", () => {
     expect(readCaminhoDoCartao(comCampo, "   ")).toBe("");
   });
 });
 
 describe("buildEndereco", () => {
-  it("junta a origem da tela com o caminho", () => {
+  it("joins the screen origin with the path", () => {
     expect(buildEndereco("https://plane.qualitysistemas.inf.br", "/portal?workspace=quality")).toBe(
       "https://plane.qualitysistemas.inf.br/portal?workspace=quality"
     );
   });
 
-  it("origem com barra no fim não vira barra dobrada", () => {
+  it("origin with a trailing slash does not become a double slash", () => {
     expect(buildEndereco("http://10.1.2.12/", "/god-mode/")).toBe("http://10.1.2.12/god-mode/");
   });
 
-  it("sem caminho não há endereço para copiar", () => {
+  it("without a path there is no address to copy", () => {
     expect(buildEndereco("https://exemplo.com", "")).toBe("");
   });
 });
 
 describe("readValorInicial", () => {
-  it("campo com lista já começa na primeira opção", () => {
+  it("field with a list already starts on the first option", () => {
     expect(readValorInicial(comOpcoes)).toBe("SIART");
   });
 
-  it("campo livre começa vazio", () => {
+  it("free field starts empty", () => {
     expect(readValorInicial(comCampo)).toBe("");
   });
 
-  it("cartão sem campo não tem valor", () => {
+  it("card without a field has no value", () => {
     expect(readValorInicial(pronto)).toBe("");
   });
 });

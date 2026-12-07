@@ -1,10 +1,10 @@
 /**
- * Filtros de listagem de chamados — nível de PROJETO e nível de WORKSPACE.
+ * Issue list filters — PROJECT level and WORKSPACE level.
  *
- * O painel de filtros do frontend manda tudo em `filters` (JSON, com nós
- * and/or); integrações e links diretos mandam params soltos. Os dois formatos
- * precisam produzir o mesmo recorte, e um filtro que não casa com nada tem que
- * devolver lista vazia — nunca a lista inteira (falha silenciosa clássica).
+ * The frontend filter panel sends everything in `filters` (JSON, with
+ * and/or nodes); integrations and direct links send loose params. Both formats
+ * must produce the same selection, and a filter that matches nothing must
+ * return an empty list — never the whole list (the classic silent failure).
  */
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
 import prisma from "@db";
@@ -41,7 +41,7 @@ type Envelope = {
 
 const ids = (e: Envelope) => e.results.map((i) => i.id).sort();
 
-describe("Filtros de chamados", () => {
+describe("Issue filters", () => {
   let client: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let workspaceId: string;
@@ -61,12 +61,12 @@ describe("Filtros de chamados", () => {
   let stateProgress: string;
   let stateDone: string;
   let stateTodoB: string;
-  // chamados
-  let i1: string; // urgent / Todo / Correção / assignee / entity1 / datas
+  // issues
+  let i1: string; // urgent / Todo / Correção / assignee / entity1 / dates
   let i2: string; // high / In Progress / Melhoria / entity2 / mention+subscriber
-  let i3: string; // none / Done / criado por outro usuário
-  let i4: string; // ciclo + módulo
-  let i5: string; // projeto B, urgent, label "Correção" (mesmo nome)
+  let i3: string; // none / Done / created by another user
+  let i4: string; // cycle + module
+  let i5: string; // project B, urgent, label "Correção" (same name)
 
   beforeAll(async () => {
     await cleanDb();
@@ -109,10 +109,10 @@ describe("Filtros de chamados", () => {
         stateId: stateTodo,
         entityId: entity1,
         createdById: adminId,
-        // Grava o mesmo instante que a API grava ao receber "2026-01-01":
-        // meia-noite NO FUSO DO ESCRITÓRIO. Cravar meia-noite UTC punha o
-        // início às 20h do dia 31/12 para quem olha a tela, e o filtro por
-        // 01/01 — que agora recorta o dia local — deixava de encontrá-lo.
+        // Stores the same instant the API stores when it receives "2026-01-01":
+        // midnight IN THE OFFICE TIMEZONE. Pinning UTC midnight put the
+        // start at 20h on 12/31 for whoever looks at the screen, and the filter by
+        // 01/01 — which now cuts the local day — stopped finding it.
         startDate: inicioRecebido("2026-01-01")!,
         targetDate: new Date("2026-01-10"),
         sequenceId: 1,
@@ -177,10 +177,10 @@ describe("Filtros de chamados", () => {
   const jsonFilters = (conditions: Record<string, unknown>[]) =>
     `?filters=${encodeURIComponent(JSON.stringify({and: conditions}))}`;
 
-  // ── Forma da resposta e paginação ──────────────────────────────────────────
+  // ── Response shape and pagination ─────────────────────────────────────────
 
-  describe("envelope e paginação", () => {
-    it("devolve o envelope paginado completo", async () => {
+  describe("envelope and pagination", () => {
+    it("returns the complete paginated envelope", async () => {
       const page = await listProject();
       expect(page.results).toBeInstanceOf(Array);
       expect(page.total_count).toBe(4);
@@ -191,7 +191,7 @@ describe("Filtros de chamados", () => {
       expect(page.prev_page_results).toBe(false);
     });
 
-    it("cada item traz o contrato do serializer de chamado", async () => {
+    it("each item carries the issue serializer contract", async () => {
       const page = await listProject();
       const item = page.results.find((i) => i.id === i1);
       expect(item.sequence_id).toBe(1);
@@ -203,7 +203,7 @@ describe("Filtros de chamados", () => {
       expect(item.entity).toMatchObject({id: entity1, name: "Prefeitura Alfa"});
     });
 
-    it("navega pelas páginas usando o cursor", async () => {
+    it("navigates the pages using the cursor", async () => {
       const first = await listProject("?cursor=2:0:0");
       expect(first.results).toHaveLength(2);
       expect(first.total_count).toBe(4);
@@ -215,46 +215,46 @@ describe("Filtros de chamados", () => {
       expect(second.next_page_results).toBe(false);
       expect(second.prev_page_results).toBe(true);
 
-      // páginas disjuntas
+      // disjoint pages
       const overlap = ids(first).filter((id) => ids(second).includes(id));
       expect(overlap).toEqual([]);
     });
 
-    it("página além do fim devolve lista vazia mas mantém o total", async () => {
+    it("a page beyond the end returns an empty list but keeps the total", async () => {
       const page = await listProject("?cursor=2:99:0");
       expect(page.results).toEqual([]);
       expect(page.total_count).toBe(4);
     });
   });
 
-  // ── Ordenação ──────────────────────────────────────────────────────────────
+  // ── Ordering ─────────────────────────────────────────────────────────────
 
-  describe("ordenação", () => {
-    it("order_by=sequence_id ordena ascendente", async () => {
+  describe("ordering", () => {
+    it("order_by=sequence_id sorts ascending", async () => {
       const page = await listProject("?order_by=sequence_id");
       expect(page.results.map((i) => i.sequence_id)).toEqual([1, 2, 3, 4]);
     });
 
-    it("order_by=-sequence_id inverte", async () => {
+    it("order_by=-sequence_id reverses", async () => {
       const page = await listProject("?order_by=-sequence_id");
       expect(page.results.map((i) => i.sequence_id)).toEqual([4, 3, 2, 1]);
     });
 
-    it("order_by desconhecido cai no padrão sem erro", async () => {
+    it("an unknown order_by falls back to the default without error", async () => {
       const page = await listProject("?order_by=campo_inexistente");
       expect(page.results).toHaveLength(4);
     });
 
-    it("order_by=target_date coloca os sem prazo por último", async () => {
+    it("order_by=target_date puts the ones without a due date last", async () => {
       const page = await listProject("?order_by=target_date");
       const withDates = page.results.filter((i) => i.target_date).map((i) => i.target_date);
       expect(withDates).toEqual(["2026-01-10T00:00:00.000Z", "2026-02-20T00:00:00.000Z"]);
     });
   });
 
-  // ── Filtros isolados ───────────────────────────────────────────────────────
+  // ── Isolated filters ─────────────────────────────────────────────────────
 
-  describe("filtros isolados (params soltos)", () => {
+  describe("isolated filters (loose params)", () => {
     it("priority", async () => {
       expect(ids(await listProject("?priority=urgent"))).toEqual([i1]);
       expect(ids(await listProject("?priority=urgent,high")).sort()).toEqual([i1, i2].sort());
@@ -302,12 +302,12 @@ describe("Filtros de chamados", () => {
       expect(ids(await listProject(`?module_id__in=${moduleId}`))).toEqual([i4]);
     });
 
-    it("target_date como intervalo", async () => {
+    it("target_date as an interval", async () => {
       expect(ids(await listProject("?target_date=2026-01-01;2026-01-31"))).toEqual([i1]);
       expect(ids(await listProject("?target_date=2026-01-01;2026-12-31")).sort()).toEqual([i1, i2].sort());
     });
 
-    it("start_date exato", async () => {
+    it("exact start_date", async () => {
       expect(ids(await listProject("?start_date=2026-01-01"))).toEqual([i1]);
     });
 
@@ -316,83 +316,83 @@ describe("Filtros de chamados", () => {
     });
   });
 
-  // ── Formato JSON do painel de filtros ──────────────────────────────────────
+  // ── JSON format of the filter panel ──────────────────────────────────────
 
-  describe("formato JSON `filters`", () => {
-    it("condição única aninhada em `and`", async () => {
+  describe("`filters` JSON format", () => {
+    it("single condition nested in `and`", async () => {
       expect(ids(await listProject(jsonFilters([{priority__in: "urgent"}])))).toEqual([i1]);
     });
 
-    it("condições aninhadas em `or` dentro de `and`", async () => {
+    it("conditions nested in `or` inside `and`", async () => {
       const qs = `?filters=${encodeURIComponent(
         JSON.stringify({and: [{or: [{priority__in: "urgent"}, {priority__in: "high"}]}]}),
       )}`;
       expect(ids(await listProject(qs)).sort()).toEqual([i1, i2].sort());
     });
 
-    it("formato plano (sem and/or)", async () => {
+    it("flat format (no and/or)", async () => {
       const qs = `?filters=${encodeURIComponent(JSON.stringify({state_group__in: "completed"}))}`;
       expect(ids(await listProject(qs))).toEqual([i3]);
     });
 
-    it("JSON e param solto se somam", async () => {
+    it("JSON and loose param add up", async () => {
       const qs = `${jsonFilters([{state_group__in: "unstarted"}])}&priority=urgent`;
       expect(ids(await listProject(qs))).toEqual([i1]);
     });
 
-    it("JSON malformado é ignorado (não derruba a listagem)", async () => {
+    it("malformed JSON is ignored (does not break the listing)", async () => {
       const page = await listProject("?filters=%7Bnao-e-json");
       expect(page.results).toHaveLength(4);
     });
   });
 
-  // ── Filtros combinados ─────────────────────────────────────────────────────
+  // ── Combined filters ─────────────────────────────────────────────────────
 
-  describe("filtros combinados", () => {
-    it("prioridade + grupo de estado", async () => {
+  describe("combined filters", () => {
+    it("priority + state group", async () => {
       expect(ids(await listProject("?priority=urgent&state_group=unstarted"))).toEqual([i1]);
       expect(await listProject("?priority=urgent&state_group=completed").then(ids)).toEqual([]);
     });
 
-    it("label + responsável + entidade", async () => {
+    it("label + assignee + entity", async () => {
       const qs = `?labels=${labelCorrecaoA}&assignees=${assigneeId}&entity_id__in=${entity1}`;
       expect(ids(await listProject(qs))).toEqual([i1]);
     });
 
-    it("três filtros em que um não casa devolve vazio", async () => {
+    it("three filters where one does not match returns empty", async () => {
       const qs = `?labels=${labelCorrecaoA}&assignees=${assigneeId}&priority=low`;
       expect(ids(await listProject(qs))).toEqual([]);
     });
 
-    it("intervalo de datas + prioridade", async () => {
+    it("date range + priority", async () => {
       expect(ids(await listProject("?target_date=2026-02-01;2026-03-01&priority=high"))).toEqual([i2]);
     });
   });
 
-  // ── Filtros que não casam e valores inválidos ──────────────────────────────
+  // ── Filters that do not match and invalid values ─────────────────────────
 
-  describe("valores sem correspondência ou inválidos", () => {
-    it("prioridade inexistente devolve lista vazia", async () => {
+  describe("values with no match or invalid", () => {
+    it("a nonexistent priority returns an empty list", async () => {
       const page = await listProject("?priority=critica");
       expect(page.results).toEqual([]);
       expect(page.total_count).toBe(0);
     });
 
-    it("grupo de estado inexistente devolve lista vazia", async () => {
+    it("a nonexistent state group returns an empty list", async () => {
       expect(ids(await listProject("?state_group=inexistente"))).toEqual([]);
     });
 
-    it("uuid válido porém inexistente devolve lista vazia", async () => {
+    it("a valid but nonexistent uuid returns an empty list", async () => {
       expect(ids(await listProject("?assignees=00000000-0000-0000-0000-000000000000"))).toEqual([]);
       expect(ids(await listProject("?labels=00000000-0000-0000-0000-000000000000"))).toEqual([]);
     });
 
-    it("data inválida é ignorada em vez de derrubar a rota", async () => {
+    it("an invalid date is ignored instead of breaking the route", async () => {
       const page = await listProject("?target_date=ontem");
       expect(page.results).toHaveLength(4);
     });
 
-    it("parâmetro desconhecido é ignorado", async () => {
+    it("an unknown parameter is ignored", async () => {
       const page = await listProject("?filtro_que_nao_existe=1");
       expect(page.results).toHaveLength(4);
     });
@@ -401,7 +401,7 @@ describe("Filtros de chamados", () => {
   // ── group_by ───────────────────────────────────────────────────────────────
 
   describe("group_by", () => {
-    it("agrupa por prioridade com um bloco por valor conhecido", async () => {
+    it("groups by priority with one block per known value", async () => {
       const res = await client.get(`${projectUrl()}?group_by=priority`);
       expect(res.status).toBe(200);
       const data = (await res.json()) as any;
@@ -412,7 +412,7 @@ describe("Filtros de chamados", () => {
       expect(data.results.urgent.total_results).toBe(1);
     });
 
-    it("agrupa por state__group", async () => {
+    it("groups by state__group", async () => {
       const res = await client.get(`${projectUrl()}?group_by=state__group`);
       const data = (await res.json()) as any;
       expect(Object.keys(data.results).sort()).toEqual([
@@ -426,13 +426,13 @@ describe("Filtros de chamados", () => {
       expect(data.results.completed.results.map((i: any) => i.id)).toEqual([i3]);
     });
 
-    it("agrupa por state_id usando os estados do projeto", async () => {
+    it("groups by state_id using the project's states", async () => {
       const res = await client.get(`${projectUrl()}?group_by=state_id`);
       const data = (await res.json()) as any;
       expect(data.results[stateDone].results.map((i: any) => i.id)).toEqual([i3]);
     });
 
-    it("group_by respeita os filtros aplicados", async () => {
+    it("group_by respects the applied filters", async () => {
       const res = await client.get(`${projectUrl()}?group_by=priority&state_group=completed`);
       const data = (await res.json()) as any;
       expect(data.total_count).toBe(1);
@@ -441,72 +441,72 @@ describe("Filtros de chamados", () => {
     });
   });
 
-  // ── Nível de workspace ─────────────────────────────────────────────────────
+  // ── Workspace level ──────────────────────────────────────────────────────
 
-  describe("listagem no nível do workspace", () => {
-    it("devolve chamados de todos os projetos em que o usuário é membro", async () => {
+  describe("workspace-level listing", () => {
+    it("returns issues from every project the user is a member of", async () => {
       const page = await listWorkspace();
       expect(ids(page)).toEqual([i1, i2, i3, i4, i5].sort());
     });
 
-    it("project_id limita a um projeto", async () => {
+    it("project_id limits to one project", async () => {
       expect(ids(await listWorkspace(`?project_id=${projectB}`))).toEqual([i5]);
     });
 
-    it("filtro project (CSV) respeita os projetos acessíveis", async () => {
+    it("project filter (CSV) respects the accessible projects", async () => {
       expect(ids(await listWorkspace(`?project_id__in=${projectA}`)).sort()).toEqual([i1, i2, i3, i4].sort());
     });
 
-    it("entity_id filtra no nível do workspace", async () => {
+    it("entity_id filters at the workspace level", async () => {
       expect(ids(await listWorkspace(`?entity_id=${entity2}`))).toEqual([i2]);
     });
 
-    it("um id de label casa com os labels de mesmo nome em outros projetos", async () => {
-      // "Correção" existe nos dois projetos com ids diferentes; a visão de
-      // workspace deduplica por nome, então selecionar um id traz os dois.
+    it("a label id matches labels of the same name in other projects", async () => {
+      // "Correção" exists in both projects with different ids; the workspace
+      // view deduplicates by name, so selecting one id brings both.
       expect(ids(await listWorkspace(`?labels=${labelCorrecaoA}`)).sort()).toEqual([i1, i5].sort());
     });
 
-    it("um id de estado casa com os estados de mesmo nome em outros projetos", async () => {
+    it("a state id matches states of the same name in other projects", async () => {
       expect(ids(await listWorkspace(`?state=${stateTodo}`)).sort()).toEqual([i1, i5].sort());
     });
 
-    it("state_group resolve em todos os projetos do workspace", async () => {
+    it("state_group resolves across all workspace projects", async () => {
       expect(ids(await listWorkspace("?state_group=unstarted")).sort()).toEqual([i1, i5].sort());
     });
 
-    it("type=my_issues traz apenas os atribuídos ao chamador", async () => {
+    it("type=my_issues brings only the ones assigned to the caller", async () => {
       const page = await listWorkspace("?type=my_issues");
       expect(page.results).toEqual([]);
     });
 
-    it("assignees=me é um apelido para o próprio usuário", async () => {
+    it("assignees=me is an alias for the user themselves", async () => {
       await addAssignee(i3, adminId, projectA, workspaceId);
       expect(ids(await listWorkspace("?assignees=me"))).toEqual([i3]);
       await prisma.issueAssignee.deleteMany({where: {issueId: i3, assigneeId: adminId}});
     });
 
-    it("combina prioridade e entidade", async () => {
+    it("combines priority and entity", async () => {
       expect(ids(await listWorkspace(`?priority=high&entity_id__in=${entity2}`))).toEqual([i2]);
       expect(ids(await listWorkspace(`?priority=urgent&entity_id__in=${entity2}`))).toEqual([]);
     });
 
-    it("aceita o mesmo JSON `filters` do nível de projeto", async () => {
+    it("accepts the same `filters` JSON as the project level", async () => {
       const qs = `?filters=${encodeURIComponent(JSON.stringify({and: [{priority__in: "urgent"}]}))}`;
       expect(ids(await listWorkspace(qs)).sort()).toEqual([i1, i5].sort());
     });
 
-    it("filtro sem correspondência devolve lista vazia", async () => {
+    it("a filter without a match returns an empty list", async () => {
       const page = await listWorkspace("?priority=critica");
       expect(page.results).toEqual([]);
       expect(page.total_count).toBe(0);
     });
   });
 
-  // ── Isolamento e autorização ───────────────────────────────────────────────
+  // ── Isolation and authorization ──────────────────────────────────────────
 
-  describe("isolamento e autorização", () => {
-    it("chamados de outro workspace nunca aparecem", async () => {
+  describe("isolation and authorization", () => {
+    it("issues from another workspace never appear", async () => {
       const outsider = await createUser();
       const otherWs = await createWorkspace(outsider.id);
       const otherProject = await createProject(otherWs.id, outsider.id);
@@ -517,7 +517,7 @@ describe("Filtros de chamados", () => {
       expect(page.results.some((i: any) => i.name === "Segredo alheio")).toBe(false);
     });
 
-    it("membro do workspace sem acesso ao projeto não vê os chamados dele", async () => {
+    it("a workspace member without access to the project does not see its issues", async () => {
       const stranger = await createMemberWithToken(workspaceId, 15);
       const strangerClient = apiClient(stranger.token);
       const res = await strangerClient.get(wsUrl());
@@ -525,13 +525,13 @@ describe("Filtros de chamados", () => {
       expect(((await res.json()) as Envelope).results).toEqual([]);
     });
 
-    it("sem token devolve 401", async () => {
+    it("without a token it returns 401", async () => {
       const anon = apiClient("token-invalido");
       expect((await anon.get(projectUrl())).status).toBe(401);
       expect((await anon.get(wsUrl())).status).toBe(401);
     });
 
-    it("não-membro do workspace recebe 403", async () => {
+    it("a non-member of the workspace receives 403", async () => {
       const outsider = await createUser();
       const token = await createApiToken(outsider.id);
       const outsiderClient = apiClient(token.token);
@@ -539,12 +539,12 @@ describe("Filtros de chamados", () => {
       expect((await outsiderClient.get(projectUrl())).status).toBe(403);
     });
 
-    it("workspace inexistente devolve 404", async () => {
+    it("a nonexistent workspace returns 404", async () => {
       const res = await client.get(`/workspaces/nao-existe/issues/`);
       expect(res.status).toBe(404);
     });
 
-    it("projeto inexistente devolve 404", async () => {
+    it("a nonexistent project returns 404", async () => {
       const res = await client.get(
         `/workspaces/${wsSlug}/projects/00000000-0000-0000-0000-000000000000/issues/`,
       );

@@ -1,6 +1,6 @@
 /**
- * O que o cliente pode fazer com uma solicitação no portal, para onde o chamado
- * vai quando ele reabre ou encerra, e a leitura da avaliação. Puro, sem banco.
+ * What the client can do with a request in the portal, where the ticket
+ * goes when they reopen or close it, and how the rating is read. Pure, no database.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -22,7 +22,7 @@ const ATENDIDA = 3;
 const NENHUMA = { responder: false, reabrir: false, encerrar: false, avaliar: false };
 
 describe("readAcoesDoCliente", () => {
-  it("em andamento: responde e encerra, não reabre nem avalia", () => {
+  it("in progress: replies and closes, does not reopen or rate", () => {
     expect(readAcoesDoCliente({ intakeStatus: ACEITA, grupo: "started", avaliada: false })).toEqual({
       responder: true,
       reabrir: false,
@@ -31,14 +31,14 @@ describe("readAcoesDoCliente", () => {
     });
   });
 
-  it("ainda na triagem também aceita resposta e encerramento", () => {
+  it("still in triage it also accepts a reply and closing", () => {
     expect(readAcoesDoCliente({ intakeStatus: PENDENTE, grupo: "triage", avaliada: false })).toMatchObject({
       responder: true,
       encerrar: true,
     });
   });
 
-  it("concluída: reabre e avalia enquanto não avaliou", () => {
+  it("completed: reopens and rates as long as it has not been rated", () => {
     expect(readAcoesDoCliente({ intakeStatus: ATENDIDA, grupo: "completed", avaliada: false })).toEqual({
       responder: false,
       reabrir: true,
@@ -47,18 +47,18 @@ describe("readAcoesDoCliente", () => {
     });
   });
 
-  it("concluída e já avaliada: só reabre", () => {
+  it("completed and already rated: only reopens", () => {
     expect(readAcoesDoCliente({ intakeStatus: ATENDIDA, grupo: "completed", avaliada: true })).toEqual({
       ...NENHUMA,
       reabrir: true,
     });
   });
 
-  it("cancelada pela equipe: nada a fazer", () => {
+  it("canceled by the team: nothing to do", () => {
     expect(readAcoesDoCliente({ intakeStatus: ACEITA, grupo: "cancelled", avaliada: false })).toEqual(NENHUMA);
   });
 
-  it("recusada ou duplicada na triagem: nada a fazer, qualquer que seja o estado", () => {
+  it("declined or duplicated in triage: nothing to do, whatever the state", () => {
     expect(readAcoesDoCliente({ intakeStatus: RECUSADA, grupo: "started", avaliada: false })).toEqual(NENHUMA);
     expect(readAcoesDoCliente({ intakeStatus: DUPLICADA, grupo: "completed", avaliada: false })).toEqual(NENHUMA);
   });
@@ -83,42 +83,42 @@ const PADRAO = [
 ];
 
 describe("pickEstadoDeReabertura", () => {
-  it("volta para Em Análise, a mesma etapa de quando a triagem aceita", () => {
+  it("goes back to Em Análise, the same stage as when triage accepts", () => {
     expect(pickEstadoDeReabertura(PADRAO)?.name).toBe("Em Análise");
   });
 
-  it("sem Em Análise, cai no primeiro estado em andamento", () => {
+  it("without Em Análise, falls back to the first in-progress state", () => {
     const semAnalise = PADRAO.filter((e) => e.name !== "Em Análise");
     expect(pickEstadoDeReabertura(semAnalise)?.name).toBe("Em Desenvolvimento");
   });
 
-  it("sem estado em andamento, cai no padrão do projeto", () => {
+  it("with no in-progress state, falls back to the project default", () => {
     const soBasico = PADRAO.filter((e) => e.group !== "started");
     expect(pickEstadoDeReabertura(soBasico)?.name).toBe("Pendências");
   });
 
-  it("sem nada que sirva, devolve null", () => {
+  it("with nothing suitable, returns null", () => {
     expect(pickEstadoDeReabertura([estado("Concluído", "completed", 1)])).toBeNull();
   });
 });
 
 describe("pickEstadoDeEncerramento", () => {
-  it("vai para Concluído", () => {
+  it("goes to Concluído", () => {
     expect(pickEstadoDeEncerramento(PADRAO)?.name).toBe("Concluído");
   });
 
-  it("sem Concluído, usa o primeiro estado do grupo de conclusão", () => {
+  it("without Concluído, uses the first state in the completed group", () => {
     const renomeado = [estado("Feito", "completed", 3), estado("Entregue", "completed", 2)];
     expect(pickEstadoDeEncerramento(renomeado)?.name).toBe("Entregue");
   });
 
-  it("projeto sem estado de conclusão devolve null", () => {
+  it("a project with no completed state returns null", () => {
     expect(pickEstadoDeEncerramento([estado("A Fazer", "unstarted", 1)])).toBeNull();
   });
 });
 
 describe("readAvaliacao", () => {
-  it("aceita nota e expectativa dentro das escalas, com comentário opcional", () => {
+  it("accepts rating and expectation within the scales, with optional comment", () => {
     expect(readAvaliacao({ nota_atendimento: 3, expectativa: 4, comentario: "  Resolveu rápido.  " })).toEqual({
       notaAtendimento: 3,
       expectativa: 4,
@@ -131,7 +131,7 @@ describe("readAvaliacao", () => {
     });
   });
 
-  it("recusa com o erro no campo que faltou", () => {
+  it("rejects with the error on the missing field", () => {
     const recusa = (() => {
       try {
         readAvaliacao({ nota_atendimento: 9 });
@@ -144,21 +144,21 @@ describe("readAvaliacao", () => {
     expect(recusa.errors.map((e: any) => e.path).toSorted()).toEqual(["expectativa", "nota_atendimento"]);
   });
 
-  it("as escalas são as do suporte antigo", () => {
-    expect(NOTAS_DE_ATENDIMENTO).toEqual({ 1: "Ruim", 2: "Bom", 3: "Ótimo" });
-    expect(EXPECTATIVAS).toEqual({ 1: "Não era o que eu precisava", 2: "Não", 3: "Parcialmente", 4: "Sim" });
+  it("the scales are those of the old support", () => {
+    expect(NOTAS_DE_ATENDIMENTO).toEqual({ 1: "Poor", 2: "Good", 3: "Great" });
+    expect(EXPECTATIVAS).toEqual({ 1: "Not what I needed", 2: "No", 3: "Partially", 4: "Yes" });
   });
 });
 
 describe("readTextoDaInteracao", () => {
-  it("limpa o HTML do cliente e devolve o texto puro junto", () => {
+  it("cleans the client's HTML and returns the plain text alongside", () => {
     expect(readTextoDaInteracao("<p>Ainda <b>dá</b> erro<script>x()</script></p>")).toEqual({
       html: "<p>Ainda <strong>dá</strong> erro</p>",
       texto: "Ainda dá erro",
     });
   });
 
-  it("texto vazio (só marcação) devolve null", () => {
+  it("empty text (markup only) returns null", () => {
     expect(readTextoDaInteracao("<p> </p><p><br></p>")).toBeNull();
     expect(readTextoDaInteracao(undefined)).toBeNull();
   });

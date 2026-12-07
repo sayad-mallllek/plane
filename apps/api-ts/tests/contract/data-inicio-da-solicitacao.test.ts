@@ -1,11 +1,11 @@
 /**
- * A data de início do chamado conta da abertura da solicitação.
+ * The start date of an issue counts from when the request was opened.
  *
- * Pedido do cliente (23/10/2026): o Atendimento abre a solicitação e é dali que
- * o prazo do chamado começa a contar, não do dia em que a triagem aceitou.
- * `start_date` é data pura (dia de início no fuso do escritório, ver
- * @utils/prazo); a solicitação nasce com o dia da abertura e aceitar na triagem
- * não mexe nela.
+ * Customer request (23/10/2026): Support opens the request and the issue
+ * deadline starts counting from there, not from the day triage accepted it.
+ * `start_date` is a pure date (start day in the office timezone, see
+ * @utils/prazo); the request is created with the opening day and accepting in
+ * triage does not change it.
  */
 import { beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -43,15 +43,15 @@ beforeAll(async () => {
   base = `/workspaces/${ws.slug}/projects/${projeto.id}`;
 });
 
-describe("data de início da solicitação", () => {
-  it("a solicitação nova nasce com o dia da abertura como início", async () => {
+describe("request start date", () => {
+  it("a new request starts with the opening day as its start date", async () => {
     const issueId = await openSolicitacao("Guia não emite");
     expect(await readInicio(issueId)).toBe(dataLocal(new Date()));
   });
 
-  it("aceitar na triagem mantém o início gravado", async () => {
+  it("accepting in triage keeps the recorded start date", async () => {
     const issueId = await openSolicitacao("Relatório lento");
-    // Abertura num dia anterior: o aceite de hoje não pode trazer o início para hoje.
+    // Opened on an earlier day: today's acceptance must not move the start to today.
     await prisma.issue.update({ where: { id: issueId }, data: { startDate: inicioDoDia(2026, 10, 1) } });
 
     const res = await admin.patch(`${base}/inbox-issues/${issueId}/`, { status: 1 });

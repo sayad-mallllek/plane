@@ -1,6 +1,6 @@
 /**
- * O modal de solicitação (o mesmo pela conversa do chat e pelo botão "Nova
- * solicitação"): o que ele manda para a API e o que falta para enviar.
+ * The request modal (the same one used via the chat conversation and the
+ * "New request" button): what it sends to the API and what is missing to submit.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -21,7 +21,7 @@ const FORMULARIO: FormularioDaSolicitacao = {
 };
 
 describe("buildPedidoDaSolicitacao", () => {
-  it("manda título limpo, prioridade nenhuma e sem entidade quando nada foi escolhido", () => {
+  it("sends a clean title, no priority and no entity when nothing was chosen", () => {
     expect(buildPedidoDaSolicitacao(FORMULARIO)).toEqual({
       projectId: "p1",
       dados: { name: "Guia não emite", priority: "none", entity_id: null },
@@ -29,16 +29,16 @@ describe("buildPedidoDaSolicitacao", () => {
     });
   });
 
-  it("as imagens coladas no complemento vão como arquivos para vincular ao chamado", () => {
+  it("images pasted into the complement go as files to link to the ticket", () => {
     const pedido = buildPedidoDaSolicitacao({ ...FORMULARIO, assetIds: ["a1", "a2"] });
     expect(pedido.assetIds).toEqual(["a1", "a2"]);
   });
 
-  it("cliente parado vira prioridade urgente", () => {
+  it("a stalled customer becomes urgent priority", () => {
     expect(buildPedidoDaSolicitacao({ ...FORMULARIO, clienteParado: true }).dados.priority).toBe("urgent");
   });
 
-  it("leva módulo, entidade e o complemento rico quando preenchidos", () => {
+  it("carries module, entity and the rich complement when filled", () => {
     const pedido = buildPedidoDaSolicitacao({
       ...FORMULARIO,
       moduloId: "m1",
@@ -54,7 +54,7 @@ describe("buildPedidoDaSolicitacao", () => {
     });
   });
 
-  it("complemento só com espaços não vai", () => {
+  it("a complement with only spaces is not sent", () => {
     expect(buildPedidoDaSolicitacao({ ...FORMULARIO, complementoHtml: "<p> </p>" }).dados).not.toHaveProperty(
       "description_html"
     );
@@ -66,43 +66,43 @@ describe("findPendenciaDaSolicitacao", () => {
   const AVULSA = { isDescricaoObrigatoria: true };
   const PELO_CHAT = { isDescricaoObrigatoria: false };
 
-  it("sem sistema pede o sistema", () => {
-    expect(findPendenciaDaSolicitacao({ ...COMPLETO, projectId: "" }, AVULSA)).toBe("Escolha o sistema.");
+  it("without a system, asks for the system", () => {
+    expect(findPendenciaDaSolicitacao({ ...COMPLETO, projectId: "" }, AVULSA)).toBe("Choose the system.");
   });
 
-  it("sem título pede o título", () => {
-    expect(findPendenciaDaSolicitacao({ ...COMPLETO, titulo: "  " }, AVULSA)).toBe("Informe o título.");
+  it("without a title, asks for the title", () => {
+    expect(findPendenciaDaSolicitacao({ ...COMPLETO, titulo: "  " }, AVULSA)).toBe("Enter the title.");
   });
 
-  it("sem entidade pede a entidade, pela conversa também", () => {
-    expect(findPendenciaDaSolicitacao({ ...COMPLETO, entidadeId: "" }, AVULSA)).toBe("Escolha a entidade.");
-    expect(findPendenciaDaSolicitacao({ ...COMPLETO, entidadeId: "" }, PELO_CHAT)).toBe("Escolha a entidade.");
+  it("without an entity, asks for the entity, via the conversation too", () => {
+    expect(findPendenciaDaSolicitacao({ ...COMPLETO, entidadeId: "" }, AVULSA)).toBe("Choose the entity.");
+    expect(findPendenciaDaSolicitacao({ ...COMPLETO, entidadeId: "" }, PELO_CHAT)).toBe("Choose the entity.");
   });
 
-  it("na avulsa, descrição vazia pede o problema do cliente", () => {
+  it("in the standalone form, an empty description asks for the customer's problem", () => {
     for (const vazia of ["<p></p>", "<p> </p><p><br></p>", "<p>&nbsp;</p>"]) {
       expect(findPendenciaDaSolicitacao({ ...COMPLETO, complementoHtml: vazia }, AVULSA)).toBe(
-        "Descreva o problema do cliente."
+        "Describe the customer's problem."
       );
     }
   });
 
-  it("imagem colada conta como descrição", () => {
+  it("a pasted image counts as a description", () => {
     const comImagem = { ...COMPLETO, complementoHtml: '<image-component src="a1"></image-component>' };
     expect(findPendenciaDaSolicitacao(comImagem, AVULSA)).toBeUndefined();
   });
 
-  it("pela conversa a descrição é a transcrição: não é exigida", () => {
+  it("via the conversation the description is the transcript: it is not required", () => {
     expect(findPendenciaDaSolicitacao({ ...COMPLETO, complementoHtml: "<p></p>" }, PELO_CHAT)).toBeUndefined();
   });
 
-  it("com tudo preenchido, nada falta", () => {
+  it("with everything filled in, nothing is missing", () => {
     expect(findPendenciaDaSolicitacao(COMPLETO, AVULSA)).toBeUndefined();
   });
 });
 
 describe("readErroDoCampoDaSolicitacao", () => {
-  it("devolve a mensagem do campo recusado pela API", () => {
+  it("returns the message of the field rejected by the API", () => {
     const erros = [{ path: "entity_id", message: "A entidade não foi encontrada neste espaço." }];
     expect(readErroDoCampoDaSolicitacao(erros, "entity_id")).toBe("A entidade não foi encontrada neste espaço.");
     expect(readErroDoCampoDaSolicitacao(erros, "module_id")).toBeUndefined();

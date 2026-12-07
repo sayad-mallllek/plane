@@ -1,16 +1,16 @@
 /**
- * Wiki do espaço de trabalho: páginas SEM sistema vinculado, servidas pela
- * árvore `/workspaces/:slug/pages/` e pelas rotas `/wiki/`.
+ * Workspace wiki: pages WITHOUT a linked project, served by the tree
+ * `/workspaces/:slug/pages/` and by the `/wiki/` routes.
  *
- * O que este arquivo fixa:
- *  - a árvore do espaço só enxerga página da wiki (página de sistema fica de fora);
- *  - hierarquia: criar filha, mover, reordenar, recusar ciclo e pai de fora;
- *  - arquivar e restaurar levam a subárvore; excluir solta as filhas;
- *  - página privada de outra pessoa não aparece;
- *  - permissões pela matriz (`wiki.view`, `wiki.edit`), com exceção por pessoa;
- *  - versões do conteúdo gravadas por sessão de edição;
- *  - busca da wiki e inclusão das páginas na busca da paleta.
- * Precisa de uma API rodando contra o banco de teste (API_BASE_URL).
+ * What this file pins down:
+ *  - the workspace tree only sees wiki pages (a project page stays out);
+ *  - hierarchy: create child, move, reorder, refuse a cycle and a parent from outside;
+ *  - archiving and restoring take the subtree; deleting releases the children;
+ *  - a private page of another person does not appear;
+ *  - permissions through the matrix (`wiki.view`, `wiki.edit`), with per-person exception;
+ *  - content versions stored per editing session;
+ *  - wiki search and inclusion of the pages in the palette search.
+ * Requires an API running against the test database (API_BASE_URL).
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -27,7 +27,7 @@ import {
 
 type Cliente = ReturnType<typeof apiClient>;
 
-describe("wiki do espaço de trabalho", () => {
+describe("workspace wiki", () => {
   let slug: string;
   let wsId: string;
   let projectId: string;
@@ -79,9 +79,9 @@ describe("wiki do espaço de trabalho", () => {
     return (await json(await cliente.get(arvore()))).map((p: any) => p.id);
   }
 
-  // ── árvore ────────────────────────────────────────────────────────────────
+  // ── tree ──────────────────────────────────────────────────────────────────
 
-  it("a árvore devolve lista simples com parent_id e sort_order, só páginas da wiki", async () => {
+  it("the tree returns a flat list with parent_id and sort_order, only wiki pages", async () => {
     const wiki = await criar(admin, { name: "Manual" });
     const res = await admin.post(`/workspaces/${slug}/projects/${projectId}/pages/`, { name: "Do Sistema" });
     const doSistema = (await res.json()) as any;
@@ -97,19 +97,19 @@ describe("wiki do espaço de trabalho", () => {
     expect(manual.project_ids).toEqual([]);
   });
 
-  it("página de sistema não é alcançável pela árvore do espaço", async () => {
+  it("a project page is not reachable from the workspace tree", async () => {
     const res = await admin.post(`/workspaces/${slug}/projects/${projectId}/pages/`, { name: "Só no Sistema" });
     const doSistema = (await res.json()) as any;
     expect((await admin.get(`${paginas()}${doSistema.id}/`)).status).toBe(404);
     expect((await admin.patch(`${paginas()}${doSistema.id}/`, { name: "x" })).status).toBe(404);
   });
 
-  it("criar ignora project_ids do corpo: página da wiki nunca nasce vinculada a sistema", async () => {
+  it("creating ignores project_ids from the body: a wiki page is never born linked to a project", async () => {
     const pagina = await criar(admin, { name: "Sem Vínculo", project_ids: [projectId] });
     expect(pagina.project_ids).toEqual([]);
   });
 
-  it("criar filha grava o pai e ela entra depois das irmãs", async () => {
+  it("creating a child stores the parent and it comes after its siblings", async () => {
     const pai = await criar(admin, { name: "Processos" });
     const primeira = await criar(admin, { name: "Primeira", parent_id: pai.id });
     const segunda = await criar(admin, { name: "Segunda", parent: pai.id });
@@ -118,13 +118,13 @@ describe("wiki do espaço de trabalho", () => {
     expect(segunda.sort_order).toBeGreaterThan(primeira.sort_order);
   });
 
-  it("pai de outro espaço ou de sistema é recusado com 400", async () => {
+  it("a parent from another workspace or from a project is refused with 400", async () => {
     const res = await admin.post(`/workspaces/${slug}/projects/${projectId}/pages/`, { name: "Pai de Sistema" });
     const paiDeSistema = (await res.json()) as any;
     expect((await admin.post(paginas(), { name: "Filha", parent_id: paiDeSistema.id })).status).toBe(400);
   });
 
-  it("mover para outro pai e reordenar pelo PATCH", async () => {
+  it("moving to another parent and reordering through PATCH", async () => {
     const a = await criar(admin, { name: "A" });
     const b = await criar(admin, { name: "B" });
     const filha = await criar(admin, { name: "Filha de A", parent_id: a.id });
@@ -137,7 +137,7 @@ describe("wiki do espaço de trabalho", () => {
     expect(raiz.parent_id).toBeNull();
   });
 
-  it("a árvore sai ordenada por sort_order", async () => {
+  it("the tree comes out ordered by sort_order", async () => {
     const pai = await criar(admin, { name: "Ordenado" });
     const x = await criar(admin, { name: "X", parent_id: pai.id });
     const y = await criar(admin, { name: "Y", parent_id: pai.id });
@@ -147,7 +147,7 @@ describe("wiki do espaço de trabalho", () => {
     expect(irmas.map((p: any) => p.id)).toEqual([y.id, x.id]);
   });
 
-  it("mover a página para dentro dela mesma ou de uma descendente é recusado", async () => {
+  it("moving the page inside itself or into one of its descendants is refused", async () => {
     const avo = await criar(admin, { name: "Avó" });
     const mae = await criar(admin, { name: "Mãe", parent_id: avo.id });
     const neta = await criar(admin, { name: "Neta", parent_id: mae.id });
@@ -156,7 +156,7 @@ describe("wiki do espaço de trabalho", () => {
     expect((await admin.patch(`${paginas()}${avo.id}/`, { parent_id: neta.id })).status).toBe(400);
   });
 
-  it("arquivar leva a subárvore e restaurar traz de volta", async () => {
+  it("archiving takes the subtree and restoring brings it back", async () => {
     const pai = await criar(admin, { name: "Arquivo Pai" });
     const filha = await criar(admin, { name: "Arquivo Filha", parent_id: pai.id });
 
@@ -173,7 +173,7 @@ describe("wiki do espaço de trabalho", () => {
     expect(devolta).toContain(filha.id);
   });
 
-  it("restaurar a filha de um pai ainda arquivado solta ela do pai", async () => {
+  it("restoring the child of a still-archived parent releases it from the parent", async () => {
     const pai = await criar(admin, { name: "Pai Guardado" });
     const filha = await criar(admin, { name: "Filha Solta", parent_id: pai.id });
     await admin.post(`${paginas()}${pai.id}/archive/`, {});
@@ -183,7 +183,7 @@ describe("wiki do espaço de trabalho", () => {
     expect(await idsDaArvore()).toContain(filha.id);
   });
 
-  it("excluir a página solta as filhas em vez de sumir com elas", async () => {
+  it("deleting the page releases the children instead of making them disappear", async () => {
     const pai = await criar(admin, { name: "Vai Sumir" });
     const filha = await criar(admin, { name: "Fica", parent_id: pai.id });
 
@@ -192,16 +192,16 @@ describe("wiki do espaço de trabalho", () => {
     expect(lista.find((p: any) => p.id === filha.id).parent_id).toBeNull();
   });
 
-  it("página privada de outra pessoa não aparece na árvore nem abre", async () => {
+  it("a private page of another person does not appear in the tree and does not open", async () => {
     const privada = await criar(qualidade, { name: "Rascunho Pessoal", access: 1 });
     expect(await idsDaArvore(qualidade)).toContain(privada.id);
     expect(await idsDaArvore(admin)).not.toContain(privada.id);
     expect((await admin.get(`${paginas()}${privada.id}/`)).status).toBe(404);
   });
 
-  // ── permissões ────────────────────────────────────────────────────────────
+  // ── permissions ───────────────────────────────────────────────────────────
 
-  it("Visualizador lê a wiki mas não escreve", async () => {
+  it("Visualizador reads the wiki but does not write", async () => {
     const pagina = await criar(admin, { name: "Leitura" });
     expect((await visualizador.get(arvore())).status).toBe(200);
     expect((await visualizador.get(`${paginas()}${pagina.id}/`)).status).toBe(200);
@@ -212,12 +212,12 @@ describe("wiki do espaço de trabalho", () => {
     ).toBe(403);
   });
 
-  it("Qualidade escreve na wiki; Atendimento não", async () => {
+  it("Qualidade writes to the wiki; Support does not", async () => {
     expect((await qualidade.post(paginas(), { name: "Da Qualidade" })).status).toBe(201);
     expect((await atendimento.post(paginas(), { name: "Do Atendimento" })).status).toBe(403);
   });
 
-  it("concessão por pessoa libera a escrita", async () => {
+  it("a per-person grant unlocks writing", async () => {
     await prisma.workspaceMember.updateMany({
       where: { workspaceId: wsId, memberId: atendimentoId },
       data: { grantedActions: ["wiki.edit"] },
@@ -229,7 +229,7 @@ describe("wiki do espaço de trabalho", () => {
     });
   });
 
-  it("negação de wiki.view por pessoa bloqueia a leitura", async () => {
+  it("a per-person denial of wiki.view blocks reading", async () => {
     await prisma.workspaceMember.updateMany({
       where: { workspaceId: wsId, memberId: qualidadeId },
       data: { revokedActions: ["wiki.view"] },
@@ -242,9 +242,9 @@ describe("wiki do espaço de trabalho", () => {
     });
   });
 
-  // ── versões ───────────────────────────────────────────────────────────────
+  // ── versions ──────────────────────────────────────────────────────────────
 
-  it("gravar o conteúdo guarda a versão anterior, uma por sessão de edição", async () => {
+  it("saving the content stores the previous version, one per editing session", async () => {
     const pagina = await criar(admin, { name: "Versionada", description_html: "<p>um</p>" });
     const conteudo = `${paginas()}${pagina.id}/description/`;
     const versoes = `${paginas()}${pagina.id}/versions/`;
@@ -266,15 +266,15 @@ describe("wiki do espaço de trabalho", () => {
     expect(detalhe.description_html).toBe("<p>um</p>");
   });
 
-  it("reenviar o mesmo conteúdo não abre versão", async () => {
+  it("resending the same content does not open a version", async () => {
     const pagina = await criar(admin, { name: "Sem Mudança", description_html: "<p>igual</p>" });
     await admin.patch(`${paginas()}${pagina.id}/description/`, { description_html: "<p>igual</p>" });
     expect(await json(await admin.get(`${paginas()}${pagina.id}/versions/`))).toHaveLength(0);
   });
 
-  // ── busca ─────────────────────────────────────────────────────────────────
+  // ── search ────────────────────────────────────────────────────────────────
 
-  it("a busca da wiki acha pelo conteúdo, sem acento e com radical", async () => {
+  it("the wiki search finds by content, without accents and with stemming", async () => {
     const pagina = await criar(admin, {
       name: "Procedimento de Implantação",
       description_html: "<p>Configurar a emissão de certidões negativas</p>",
@@ -288,7 +288,7 @@ describe("wiki do espaço de trabalho", () => {
     expect(peloTitulo.map((p: any) => p.id)).toContain(pagina.id);
   });
 
-  it("a busca da wiki não devolve página de sistema nem arquivada", async () => {
+  it("the wiki search returns neither project pages nor archived ones", async () => {
     await admin.post(`/workspaces/${slug}/projects/${projectId}/pages/`, { name: "Zebra de Sistema" });
     const arquivada = await criar(admin, { name: "Zebra Arquivada" });
     await admin.post(`${paginas()}${arquivada.id}/archive/`, {});
@@ -296,7 +296,7 @@ describe("wiki do espaço de trabalho", () => {
     expect(achados).toEqual([]);
   });
 
-  it("a paleta (/search/) inclui páginas da wiki e as do sistema de quem participa", async () => {
+  it("the palette (/search/) includes wiki pages and the project pages of the projects the person belongs to", async () => {
     const wiki = await criar(admin, { name: "Girafa da Wiki" });
     const res = await admin.post(`/workspaces/${slug}/projects/${projectId}/pages/`, { name: "Girafa do Sistema" });
     const doSistema = (await res.json()) as any;
@@ -310,7 +310,7 @@ describe("wiki do espaço de trabalho", () => {
     expect(deSistema.project__identifiers).toEqual(["WIKIP"]);
   });
 
-  it("sem wiki.view a paleta não mostra página da wiki", async () => {
+  it("without wiki.view the palette does not show wiki pages", async () => {
     await criar(admin, { name: "Ornitorrinco" });
     await prisma.workspaceMember.updateMany({
       where: { workspaceId: wsId, memberId: qualidadeId },

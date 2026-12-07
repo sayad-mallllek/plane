@@ -1,7 +1,7 @@
 /**
- * Troca do e-mail do responsável pelo robô do WhatsApp (legado
- * `menuAtualizarEmail.php`, que gravava `responsaveis_emaillog`): valida,
- * grava em `entity_contacts` e deixa o de/para na auditoria. Sem banco.
+ * Changing the assignee e-mail via the WhatsApp bot (legacy
+ * `menuAtualizarEmail.php`, which wrote to `responsaveis_emaillog`): validates,
+ * stores in `entity_contacts` and leaves the before/after in the audit log. No database.
  */
 import { describe, expect, it, mock } from "bun:test";
 import { createResponsavelEmailService, type ResponsavelEmailDeps } from "@modules/interno-chat/responsavel-email";
@@ -22,7 +22,7 @@ const makeService = (over: Record<string, unknown> = {}) => {
 };
 
 describe("ResponsavelEmailService.update", () => {
-  it("grava minúsculo e registra de/para com a origem chat", async () => {
+  it("stores lowercase and records before/after with the chat origin", async () => {
     const { service, dao, audit } = makeService();
     const r = await service.update(WS, { contact_id: CONTATO, email: " Novo@Pref.gov.br ", session_id: SESSAO });
     expect(r).toEqual({ previous_email: "velho@pref.gov.br", email: "novo@pref.gov.br" });
@@ -37,15 +37,15 @@ describe("ResponsavelEmailService.update", () => {
     });
   });
 
-  it("e-mail inválido volta no campo email", async () => {
+  it("an invalid e-mail comes back on the email field", async () => {
     const { service, dao } = makeService();
     const erro = await service.update(WS, { contact_id: CONTATO, email: "fulano@" }).catch((e) => e);
     expect(erro).toBeInstanceOf(FieldValidationError);
-    expect(erro.errors).toEqual([{ path: "email", message: "E-mail inválido. Confira e envie de novo." }]);
+    expect(erro.errors).toEqual([{ path: "email", message: "Invalid email. Check it and send again." }]);
     expect(dao.saveEmail).not.toHaveBeenCalled();
   });
 
-  it("responsável de outro espaço ou apagado: não encontrado", async () => {
+  it("an assignee from another workspace or deleted: not found", async () => {
     const { service } = makeService({ findContato: mock(async () => null) });
     expect(service.update(WS, { contact_id: CONTATO, email: "a@b.com" })).rejects.toBeInstanceOf(NotFoundError);
   });

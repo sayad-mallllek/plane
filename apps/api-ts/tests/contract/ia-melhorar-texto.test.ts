@@ -1,27 +1,28 @@
 /**
- * "Melhorar com IA" — o botão da caixa de comentário e da descrição do chamado.
+ * "Improve with AI" — the button in the comment box and in the ticket description.
  *
- * A rota é `POST /workspaces/:slug/ai-assistant/improve-text/` e ela agora tem
- * dois caminhos possíveis, nesta ordem: o `AiProvider` cadastrado pelo espaço de
- * trabalho e, na falta dele, a IA de levantamento de requisitos. Só quando não
- * há nenhum dos dois ela volta a dizer que não existe provedor configurado.
+ * The route is `POST /workspaces/:slug/ai-assistant/improve-text/` and it now has
+ * two possible paths, in this order: the `AiProvider` registered by the
+ * workspace and, in its absence, the requirement-gathering AI. Only when neither
+ * exists does it go back to saying that no provider is configured.
  *
- * Desde a Parte 3 do contrato a rota **não julga a proposta**: além de
- * `response`/`original`, ela devolve os `avisos` da guarda e a nota `aceitacao`
- * (antes → depois) para a tela mostrar o diff e o autor decidir. O que os testes
- * abaixo cobram, então, é que nada seja vetado, nada seja inventado e que
- * "não produzi proposta" não se pareça com sucesso.
+ * Since Part 3 of the contract the route **does not judge the proposal**: besides
+ * `response`/`original`, it returns the guard's `avisos` and the `aceitacao`
+ * score (before → after) so the screen can show the diff and the author can
+ * decide. What the tests below enforce, then, is that nothing is vetoed, nothing
+ * is invented and that "did not produce a proposal" does not look like success.
  *
- * Como nos testes irmãos de IA:
+ * As in the sibling AI tests:
  *
- *  - **Nada aqui toca serviço de IA de verdade.** Dois servidores falsos locais
- *    (`Bun.serve`, porta 0) fazem os papéis: um é o serviço de requisitos (fala
- *    os quatro formatos, sabe falhar, demorar e responder fora do combinado) e o
- *    outro é o provedor cadastrado, no protocolo da OpenAI. São dois para que se
- *    possa afirmar QUAL deles foi chamado.
- *  - **A configuração do serviço vive no processo**, então cada formato sobe uma
- *    instância própria da API apontando para o falso. Já o `AiProvider` mora no
- *    banco e é criado e apagado por teste, sem reiniciar nada.
+ *  - **Nothing here touches a real AI service.** Two local fake servers
+ *    (`Bun.serve`, port 0) play the roles: one is the requirements service
+ *    (speaks the four formats, knows how to fail, be slow and answer off-script)
+ *    and the other is the registered provider, on the OpenAI protocol. There are
+ *    two so that one can assert WHICH of them was called.
+ *  - **The service configuration lives in the process**, so each format starts
+ *    its own API instance pointing at the fake. The `AiProvider`, in turn, lives
+ *    in the database and is created and deleted per test, without restarting
+ *    anything.
  */
 
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it} from "bun:test";
@@ -44,29 +45,29 @@ import {CHAVE_CONFIG_IA, CONFIG_IA_PADRAO} from "@modules/ia-requisitos/configur
 import {seedWorkflowRoles} from "@utils/permissions";
 import path from "path";
 
-// ── Serviço de IA de requisitos, falso ────────────────────────────────────────
+// ── Requirements AI service, fake ───────────────────────────────────────────
 
 type ChamadaIa = {caminho: string; corpo: any; chave: string | null; autorizacao: string | null};
 
 /**
- * `ok` responde o combinado; `erro`, `lento`, `html-cru` e `vazio` são as formas
- * conhecidas de dar errado. Os três últimos são da Parte 3 do contrato: a
- * proposta acompanhada dos avisos da guarda e da nota antes → depois, a nota que
- * PIORA e o serviço que honestamente não produziu proposta.
+ * `ok` answers as agreed; `erro`, `lento`, `html-cru` and `vazio` are the known
+ * ways of going wrong. The last three are from Part 3 of the contract: the
+ * proposal accompanied by the guard warnings and the before → after score, the
+ * score that GETS WORSE and the service that honestly did not produce a proposal.
  */
 type ModoIa = "ok" | "erro" | "lento" | "html-cru" | "vazio" | "com-avisos" | "nota-pior" | "sem-proposta";
 
 const MELHORADO = "<p>O sistema deve somar no rodapé apenas as linhas visíveis do filtro.</p>";
-/** O texto do autor, o mesmo que o botão manda — o "antes" do diff. */
+/** The author's text, the same one the button sends — the "before" of the diff. */
 const TEXTO = "<p>o total do rodape ta errado quando filtra por secretaria</p>";
-/** Suspeitas da guarda: informam quem vai decidir, não vetam a proposta. */
+/** Guard suspicions: they inform whoever will decide, they do not veto the proposal. */
 const AVISOS = {perdidos: ["4.2.1", "R$ 340,00"], inventados: ["R$ 500,00"]};
-/** A nota do checklist antes e depois — referência ao lado do diff. */
+/** The checklist score before and after — a reference next to the diff. */
 const ACEITACAO = {antes: 12, depois: 68};
-/** Quanto o modo "lento" demora — bem acima de qualquer tempo limite de teste. */
+/** How long the "slow" mode takes — well above any test timeout. */
 const DEMORA_MS = 2500;
 
-/** O mesmo JSON de resposta, embrulhado como um provedor genérico o devolveria. */
+/** The same response JSON, wrapped as a generic provider would return it. */
 function comoModeloGenerico(carga: Record<string, unknown>) {
   return Response.json({choices: [{message: {role: "assistant", content: JSON.stringify(carga)}}]});
 }
@@ -75,47 +76,47 @@ function iniciarIaFalsa() {
   const chamadas: ChamadaIa[] = [];
   let modo: ModoIa = "ok";
 
-  /** O mesmo texto melhorado, embrulhado do jeito de cada formato de provedor. */
+  /** The same improved text, wrapped the way each provider format does. */
   const RESPOSTA_POR_CAMINHO: Record<string, () => unknown> = {
-    // Formato nativo do contrato: {"texto": "…", "mudou": true}.
+    // Contract's native format: {"texto": "…", "mudou": true}.
     "/melhorar": () => ({texto: MELHORADO, mudou: true}),
-    // OpenAI: o JSON pedido dentro de choices[0].message.content.
+    // OpenAI: the requested JSON inside choices[0].message.content.
     "/v1/chat/completions": () => ({
       choices: [{message: {role: "assistant", content: JSON.stringify({texto: MELHORADO})}}],
     }),
-    // llama.cpp: dentro de .content, e em cerca de código — como o modelo
-    // costuma responder de verdade.
+    // llama.cpp: inside .content, and in a code fence — as the model usually
+    // answers for real.
     "/completion": () => ({content: "```json\n" + JSON.stringify({texto: MELHORADO}) + "\n```"}),
-    // Ollama: dentro de .message.content.
+    // Ollama: inside .message.content.
     "/api/chat": () => ({message: {role: "assistant", content: JSON.stringify({texto: MELHORADO})}}),
   };
 
-  /** O que cada modo de falha responde, quando não é o caminho feliz. */
+  /** What each failure mode responds, when it is not the happy path. */
   const RESPOSTA_POR_MODO: Partial<Record<ModoIa, (caminho: string) => Response>> = {
     erro: () => new Response("modelo caiu", {status: 500}),
-    // Modelo que ignorou o pedido de JSON e mandou o HTML direto: ainda é o que
-    // se pediu, então tem de valer.
+    // Model that ignored the request for JSON and sent the HTML directly: it is
+    // still what was asked for, so it has to count.
     "html-cru": (caminho) =>
       Response.json(
         caminho === "/melhorar" ? {texto: MELHORADO} : {choices: [{message: {content: MELHORADO}}]},
       ),
-    // Resposta na forma certa e sem nada dentro.
+    // Response in the right shape and with nothing inside.
     vazio: (caminho) =>
       Response.json(caminho === "/melhorar" ? {texto: "", mudou: false} : {choices: [{message: {content: ""}}]}),
-    // A proposta com o que o serviço nativo sabe produzir junto dela. O mesmo
-    // JSON vai no texto do modelo genérico — que NÃO tem guarda nem checklist,
-    // e por isso não pode passar esses números adiante como se fossem conta.
+    // The proposal with what the native service knows how to produce alongside it.
+    // The same JSON goes in the generic model's text — which has NO guard or
+    // checklist, and therefore cannot pass those numbers along as if they were real.
     "com-avisos": (caminho) =>
       caminho === "/melhorar"
         ? Response.json({texto: MELHORADO, mudou: true, avisos: AVISOS, aceitacao: ACEITACAO})
         : comoModeloGenerico({texto: MELHORADO, avisos: AVISOS, aceitacao: ACEITACAO}),
-    // A proposta que baixa a nota. Continua sendo uma proposta: quem decide é
-    // quem escreveu, não o servidor.
+    // The proposal that lowers the score. It is still a proposal: whoever wrote
+    // it decides, not the server.
     "nota-pior": (caminho) =>
       caminho === "/melhorar"
         ? Response.json({texto: MELHORADO, mudou: true, aceitacao: {antes: 90, depois: 20}})
         : comoModeloGenerico({texto: MELHORADO}),
-    // O serviço respondeu e foi honesto: não produziu proposta nenhuma.
+    // The service answered and was honest: it did not produce any proposal.
     "sem-proposta": (caminho) =>
       caminho === "/melhorar"
         ? Response.json({texto: TEXTO, mudou: false})
@@ -158,7 +159,7 @@ function iniciarIaFalsa() {
   };
 }
 
-// ── Provedor cadastrado pelo espaço (AiProvider), falso ───────────────────────
+// ── Provider registered by the workspace (AiProvider), fake ──────────────────
 
 const MELHORADO_PELO_CADASTRADO = "<p>Texto melhorado pelo provedor cadastrado no espaço.</p>";
 
@@ -181,7 +182,7 @@ function iniciarProvedorCadastrado() {
     derrubar: () => {
       responder = () => new Response("provedor fora do ar", {status: 500});
     },
-    /** Para o caso em que o modelo devolve exatamente o texto que recebeu. */
+    /** For the case where the model returns exactly the text it received. */
     responderCom: (conteudo: string) => {
       responder = () => Response.json({choices: [{message: {content: conteudo}}]});
     },
@@ -193,7 +194,7 @@ function iniciarProvedorCadastrado() {
   };
 }
 
-// ── Instâncias da API, uma por configuração ───────────────────────────────────
+// ── API instances, one per configuration ─────────────────────────────────────
 
 const RAIZ_API = path.resolve(import.meta.dir, "../..");
 
@@ -217,7 +218,7 @@ async function esperarSaude(porta: number, nome: string) {
   throw new Error(`A API de teste "${nome}" não subiu na porta ${porta}.`);
 }
 
-/** Sobe uma API com a configuração de IA do cenário e espera ela responder. */
+/** Starts an API with the scenario's AI configuration and waits for it to respond. */
 async function subirApi(nome: string, configuracao: Record<string, string>): Promise<ApiDeTeste> {
   const porta = await portaLivre();
   const processo = Bun.spawn(["bun", "run", "src/index.ts"], {
@@ -240,9 +241,9 @@ async function esperarAte<T>(fn: () => Promise<T | null>, tempoMs = 5000): Promi
   return null;
 }
 
-// ── Cenário ───────────────────────────────────────────────────────────────────
+// ── Scenario ──────────────────────────────────────────────────────────────────
 
-describe("Melhorar com IA", () => {
+describe("Improve with AI", () => {
   const ia = iniciarIaFalsa();
   const cadastrado = iniciarProvedorCadastrado();
   const apis: Record<string, ApiDeTeste> = {};
@@ -257,10 +258,10 @@ describe("Melhorar com IA", () => {
 
   const caminho = () => `/workspaces/${slug}/ai-assistant/improve-text/`;
 
-  /** Nada de aviso e nenhuma nota — o que um serviço sem os dois produz. */
+  /** No warnings and no score — what a service without either produces. */
   const SEM_AVISOS = {perdidos: [], inventados: []};
 
-  /** O pedido do jeito que o botão manda hoje: só o texto e o que a tela sabe. */
+  /** The request the way the button sends it today: only the text and what the screen knows. */
   const pedido = (extra: Record<string, unknown> = {}) => ({
     content: TEXTO,
     context: {
@@ -271,7 +272,7 @@ describe("Melhorar com IA", () => {
     ...extra,
   });
 
-  /** O provedor cadastrado do espaço, no protocolo da OpenAI. */
+  /** The workspace's registered provider, on the OpenAI protocol. */
   async function cadastrarProvedor(extra: Record<string, unknown> = {}) {
     return prisma.aiProvider.create({
       data: {
@@ -349,9 +350,10 @@ describe("Melhorar com IA", () => {
         IA_REQUISITOS_URL: ia.base,
         IA_REQUISITOS_FORMATO: "aviao",
         IA_REQUISITOS_TIMEOUT_MS: "800",
-        // A melhoria tem teto PRÓPRIO e bem maior: quem clicou está esperando,
-        // e o modelo escreve o template inteiro. Sem fixá-lo aqui o cenário
-        // "lento" não estoura tempo nenhum e o teste passa a provar nada.
+        // The improvement has its OWN ceiling and a much larger one: whoever
+        // clicked is waiting, and the model writes the whole template. Without
+        // fixing it here the "slow" scenario does not exceed any time and the
+        // test stops proving anything.
         IA_REQUISITOS_MELHORIA_TIMEOUT_MS: "800",
       }),
       subirApi("openai", {...comum, IA_REQUISITOS_URL: ia.base, IA_REQUISITOS_FORMATO: "openai"}),
@@ -367,8 +369,8 @@ describe("Melhorar com IA", () => {
     cadastrado.parar();
   });
 
-  // Cada teste começa do estado de fábrica: provedor cadastrado e configuração
-  // do espaço vivem no banco e são lidos a cada chamada.
+  // Each test starts from the factory state: the registered provider and the
+  // workspace configuration live in the database and are read on every call.
   beforeEach(async () => {
     ia.limpar();
     cadastrado.limpar();
@@ -382,15 +384,15 @@ describe("Melhorar com IA", () => {
 
   const cliente = (nome: string, chaveDeAcesso = token) => apiClient(chaveDeAcesso, apis[nome]!.base);
 
-  // ── Quem já tem provedor cadastrado não sente diferença ─────────────────────
+  // ── Those who already have a registered provider feel no difference ─────────
 
-  it("com AiProvider configurado, é ele quem melhora — a IA de requisitos nem é consultada", async () => {
+  it("with AiProvider configured, it is the one that improves — the requirements AI is not even consulted", async () => {
     await cadastrarProvedor();
 
     const res = await cliente("aviao").post(caminho(), pedido());
     expect(res.status).toBe(200);
-    // `response` e `original` seguem onde sempre estiveram. Os campos novos
-    // acompanham vazios: este caminho não tem guarda nem checklist.
+    // `response` and `original` stay where they always were. The new fields come
+    // empty: this path has no guard or checklist.
     expect(await res.json()).toEqual({
       response: MELHORADO_PELO_CADASTRADO,
       original: TEXTO,
@@ -399,12 +401,12 @@ describe("Melhorar com IA", () => {
       aceitacao: null,
     });
 
-    // O provedor do espaço vence mesmo com a IA de requisitos ligada e de pé.
+    // The workspace provider wins even with the requirements AI on and up.
     expect(ia.chamadas).toHaveLength(0);
     expect(cadastrado.chamadas).toHaveLength(1);
   });
 
-  it("o prompt de sempre continua indo ao provedor cadastrado, com o contexto da tela", async () => {
+  it("the usual prompt keeps going to the registered provider, with the screen context", async () => {
     await cadastrarProvedor();
     const res = await cliente("aviao").post(caminho(), pedido());
     expect(res.status).toBe(200);
@@ -414,26 +416,26 @@ describe("Melhorar com IA", () => {
     expect(enviado.corpo.model).toBe("gpt-4o-mini");
 
     const sistema = enviado.corpo.messages[0].content;
-    expect(sistema).toContain("REGRAS OBRIGATÓRIAS");
-    expect(sistema).toContain("Sistema/Projeto: Recursos Humanos");
-    expect(sistema).toContain("Título: [Folha] Total do rodapé diverge do somatório das linhas");
+    expect(sistema).toContain("MANDATORY RULES");
+    expect(sistema).toContain("System/Project: Recursos Humanos");
+    expect(sistema).toContain("Title: [Folha] Total do rodapé diverge do somatório das linhas");
     expect(sistema).toContain("Acontece desde a atualização de terça.");
-    // O texto a melhorar vai na mensagem do usuário, sem HTML.
+    // The text to improve goes in the user message, without HTML.
     expect(enviado.corpo.messages[1].content).toContain("o total do rodape ta errado");
   });
 
-  it("provedor cadastrado fora do ar continua devolvendo 502, como antes", async () => {
+  it("a registered provider that is down still returns 502, as before", async () => {
     await cadastrarProvedor();
     cadastrado.derrubar();
 
     const res = await cliente("aviao").post(caminho(), pedido());
     expect(res.status).toBe(502);
-    expect((await res.json()).detail).toContain("Erro no provedor de IA");
-    // Não há atalho: falhar no provedor do espaço não cai na IA de requisitos.
+    expect((await res.json()).detail).toContain("AI provider error");
+    // There is no shortcut: failing at the workspace provider does not fall back to the requirements AI.
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  it("provedor cadastrado inativo ou não-padrão não conta: a vez é da IA de requisitos", async () => {
+  it("an inactive or non-default registered provider does not count: it is the requirements AI's turn", async () => {
     await cadastrarProvedor({isActive: false});
 
     const res = await cliente("aviao").post(caminho(), pedido());
@@ -443,13 +445,13 @@ describe("Melhorar com IA", () => {
     expect(ia.chamadas.some((c) => c.caminho === "/melhorar")).toBe(true);
   });
 
-  // ── Sem provedor cadastrado, quem melhora é a IA de requisitos ──────────────
+  // ── Without a registered provider, the requirements AI does the improving ───
 
-  it("sem AiProvider, o botão passa a funcionar pela IA de requisitos", async () => {
+  it("without AiProvider, the button starts working through the requirements AI", async () => {
     const res = await cliente("aviao").post(caminho(), pedido());
     expect(res.status).toBe(200);
-    // Serviço que não mandou avisos nem nota: listas vazias e `aceitacao` nula.
-    // Nada é inventado para preencher o espaço, e a tela trata a ausência.
+    // Service that sent no warnings or score: empty lists and a null `aceitacao`.
+    // Nothing is invented to fill the space, and the screen handles the absence.
     expect(await res.json()).toEqual({
       response: MELHORADO,
       original: TEXTO,
@@ -460,9 +462,9 @@ describe("Melhorar com IA", () => {
 
     const chamada = ia.chamadas.find((c) => c.caminho === "/melhorar")!;
     expect(chamada).toBeDefined();
-    // A credencial sai do servidor, nunca do navegador.
+    // The credential comes from the server, never from the browser.
     expect(chamada.chave).toBe("chave-secreta-do-servidor");
-    // Texto e contexto — a metodologia é assunto do serviço, não do prompt.
+    // Text and context — the methodology is the service's business, not the prompt's.
     expect(chamada.corpo.texto).toBe(TEXTO);
     expect(chamada.corpo.campo).toBe("comentario");
     expect(chamada.corpo.contexto.titulo).toBe("[Folha] Total do rodapé diverge do somatório das linhas");
@@ -470,7 +472,7 @@ describe("Melhorar com IA", () => {
     expect(chamada.corpo.contexto.comentarios).toEqual(["Acontece desde a atualização de terça."]);
   });
 
-  it("com o chamado informado, o contexto vem do banco e não do que a tela disse", async () => {
+  it("with the ticket informed, the context comes from the database and not from what the screen said", async () => {
     const res = await cliente("aviao").post(
       caminho(),
       pedido({
@@ -489,7 +491,7 @@ describe("Melhorar com IA", () => {
     expect(ctx.comentarios).toEqual(["Acontece desde a atualização de terça."]);
   });
 
-  it("melhorando a descrição, o contexto não devolve a própria descrição de volta", async () => {
+  it("improving the description, the context does not return the description itself back", async () => {
     const res = await cliente("aviao").post(
       caminho(),
       pedido({campo: "descricao", project_id: projetoId, issue_id: chamadoId}),
@@ -502,7 +504,7 @@ describe("Melhorar com IA", () => {
     expect(enviado.contexto.descricao).toBeUndefined();
   });
 
-  it("quem não pode abrir chamado no projeto informado recebe 403", async () => {
+  it("whoever cannot open a ticket in the informed project receives 403", async () => {
     const res = await cliente("aviao", tokenVisualizador).post(
       caminho(),
       pedido({project_id: projetoId, issue_id: chamadoId}),
@@ -511,9 +513,9 @@ describe("Melhorar com IA", () => {
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  // ── Um provedor por formato ─────────────────────────────────────────────────
+  // ── One provider per format ─────────────────────────────────────────────────
 
-  it("provedor openai lê o texto de choices[0].message.content", async () => {
+  it("the openai provider reads the text from choices[0].message.content", async () => {
     const res = await cliente("openai").post(caminho(), pedido());
     expect(res.status).toBe(200);
     expect((await res.json()).response).toBe(MELHORADO);
@@ -522,19 +524,19 @@ describe("Melhorar com IA", () => {
     expect(chamada).toBeDefined();
     expect(chamada.autorizacao).toBe("Bearer chave-secreta-do-servidor");
     expect(chamada.corpo.model).toBe("qwen3.5-4b");
-    // Para quem não é o modelo nativo, a régua da Aula 18-3 viaja no prompt.
-    expect(chamada.corpo.messages[0].content).toContain("DADO / QUANDO / ENTÃO");
-    expect(chamada.corpo.messages[1].content).toContain("Texto a melhorar:");
+    // For whoever is not the native model, the Aula 18-3 ruler travels in the prompt.
+    expect(chamada.corpo.messages[0].content).toContain("GIVEN / WHEN / THEN");
+    expect(chamada.corpo.messages[1].content).toContain("Text to improve:");
   });
 
-  it("provedor llamacpp lê o texto de .content, mesmo em cerca de código", async () => {
+  it("the llamacpp provider reads the text from .content, even inside a code fence", async () => {
     const res = await cliente("llamacpp").post(caminho(), pedido());
     expect(res.status).toBe(200);
     expect((await res.json()).response).toBe(MELHORADO);
     expect(ia.chamadas.some((c) => c.caminho === "/completion")).toBe(true);
   });
 
-  it("provedor ollama lê o texto de .message.content", async () => {
+  it("the ollama provider reads the text from .message.content", async () => {
     const res = await cliente("ollama").post(caminho(), pedido());
     expect(res.status).toBe(200);
     expect((await res.json()).response).toBe(MELHORADO);
@@ -544,14 +546,14 @@ describe("Melhorar com IA", () => {
     expect(chamada.corpo.format).toBe("json");
   });
 
-  it("modelo que responde o HTML direto, sem o JSON pedido, ainda entrega o texto", async () => {
+  it("a model that answers the HTML directly, without the requested JSON, still delivers the text", async () => {
     ia.definirModo("html-cru");
     const res = await cliente("openai").post(caminho(), pedido());
     expect(res.status).toBe(200);
     expect((await res.json()).response).toBe(MELHORADO);
   });
 
-  it("nos formatos não-nativos os campos novos vêm ausentes, e ausentes ficam", async () => {
+  it("in non-native formats the new fields come absent, and absent they stay", async () => {
     for (const formato of ["openai", "llamacpp", "ollama"]) {
       const res = await cliente(formato).post(caminho(), pedido());
       expect(res.status).toBe(200);
@@ -564,27 +566,27 @@ describe("Melhorar com IA", () => {
     }
   });
 
-  it("aviso e nota que um modelo genérico escreveu não viram conta do serviço", async () => {
+  it("warnings and score that a generic model wrote do not become the service's account", async () => {
     ia.definirModo("com-avisos");
     const corpo = await (await cliente("openai").post(caminho(), pedido())).json();
 
-    // A proposta é entregue — é o que o usuário pediu.
+    // The proposal is delivered — it is what the user asked for.
     expect(corpo.response).toBe(MELHORADO);
-    // Mas guarda e checklist são contas do serviço nativo, não opinião de LLM:
-    // número inventado ao lado do texto engana mais do que a ausência dele.
+    // But guard and checklist are the native service's accounts, not an LLM's
+    // opinion: an invented number next to the text misleads more than its absence.
     expect(corpo.avisos).toEqual(SEM_AVISOS);
     expect(corpo.aceitacao).toBeNull();
   });
 
-  // ── O autor decide: a rota entrega, não julga ───────────────────────────────
+  // ── The author decides: the route delivers, it does not judge ───────────────
 
-  it("os avisos da guarda e a nota antes → depois chegam junto da proposta", async () => {
+  it("the guard warnings and the before → after score arrive with the proposal", async () => {
     ia.definirModo("com-avisos");
     const res = await cliente("aviao").post(caminho(), pedido());
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      // O texto do autor e o da IA, os dois, para a tela mostrar lado a lado.
+      // The author's text and the AI's, both, so the screen can show them side by side.
       response: MELHORADO,
       original: TEXTO,
       mudou: true,
@@ -593,85 +595,85 @@ describe("Melhorar com IA", () => {
     });
   });
 
-  it("suspeita de dado inventado NÃO veta a proposta: ela chega inteira", async () => {
+  it("a suspected invented datum does NOT veto the proposal: it arrives whole", async () => {
     ia.definirModo("com-avisos");
     const corpo = await (await cliente("aviao").post(caminho(), pedido())).json();
 
-    // O defeito que a Parte 3 corrige era exatamente este: a guarda vetava, a
-    // rota devolvia o texto intacto e ainda dizia que havia melhorado.
+    // The defect that Part 3 fixes was exactly this: the guard vetoed, the route
+    // returned the text intact and still said it had improved.
     expect(corpo.avisos.inventados).toEqual(["R$ 500,00"]);
     expect(corpo.response).toBe(MELHORADO);
     expect(corpo.response).not.toBe(TEXTO);
     expect(corpo.mudou).toBe(true);
   });
 
-  it("nota que PIORA também é entregue: a régua é informação, não veredito", async () => {
+  it("a score that GETS WORSE is also delivered: the scale is information, not a verdict", async () => {
     ia.definirModo("nota-pior");
     const corpo = await (await cliente("aviao").post(caminho(), pedido())).json();
 
     expect(corpo.aceitacao).toEqual({antes: 90, depois: 20});
     expect(corpo.response).toBe(MELHORADO);
     expect(corpo.mudou).toBe(true);
-    // Nem "já está bom" (antes alto) nem "ficou pior" (depois baixo) descartam
-    // a proposta: nenhum julgamento mora no servidor.
+    // Neither "already good" (high before) nor "got worse" (low after) discard
+    // the proposal: no judgment lives in the server.
     expect(corpo.detail).toBeUndefined();
   });
 
-  it("serviço sem proposta responde 200 dizendo isso, sem fingir que melhorou", async () => {
+  it("a service without a proposal responds 200 saying so, without pretending it improved", async () => {
     ia.definirModo("sem-proposta");
     const res = await cliente("aviao").post(caminho(), pedido());
 
     expect(res.status).toBe(200);
     const corpo = await res.json();
-    // Distinguível do sucesso sem precisar comparar textos: `mudou` é false e
-    // vem acompanhado do motivo, por extenso.
+    // Distinguishable from success without comparing texts: `mudou` is false and
+    // comes accompanied by the reason, spelled out.
     expect(corpo.mudou).toBe(false);
-    expect(corpo.detail).toBe("A IA não propôs alteração para este texto.");
+    expect(corpo.detail).toBe("The AI did not propose any change for this text.");
     expect(corpo.original).toBe(TEXTO);
     expect(corpo.avisos).toEqual(SEM_AVISOS);
     expect(corpo.aceitacao).toBeNull();
   });
 
-  it("modelo genérico que devolve o mesmo texto também é 'não propôs alteração'", async () => {
+  it("a generic model that returns the same text is also 'no change proposed'", async () => {
     ia.definirModo("sem-proposta");
     const corpo = await (await cliente("openai").post(caminho(), pedido())).json();
 
     expect(corpo.mudou).toBe(false);
-    expect(corpo.detail).toBe("A IA não propôs alteração para este texto.");
+    expect(corpo.detail).toBe("The AI did not propose any change for this text.");
   });
 
-  it("provedor cadastrado que devolve o mesmo texto não é anunciado como melhoria", async () => {
+  it("a registered provider that returns the same text is not announced as an improvement", async () => {
     await cadastrarProvedor();
     cadastrado.responderCom(TEXTO);
 
     const corpo = await (await cliente("aviao").post(caminho(), pedido())).json();
     expect(corpo.mudou).toBe(false);
-    expect(corpo.detail).toBe("A IA não propôs alteração para este texto.");
-    // O texto do autor continua na resposta: ninguém perde o que escreveu.
+    expect(corpo.detail).toBe("The AI did not propose any change for this text.");
+    // The author's text remains in the response: nobody loses what they wrote.
     expect(corpo.original).toBe(TEXTO);
   });
 
-  // ── Nenhum provedor, e a configuração do espaço ─────────────────────────────
+  // ── No provider, and the workspace configuration ────────────────────────────
 
-  it("sem AiProvider e sem IA de requisitos, é o 400 de sempre", async () => {
+  it("without AiProvider and without requirements AI, it is the usual 400", async () => {
     const res = await cliente("desligada").post(caminho(), pedido());
     expect(res.status).toBe(400);
     expect((await res.json()).detail).toBe(
-      "Nenhum provedor de IA configurado. Acesse Configurações → Provedores de IA.",
+      "No AI provider configured. Go to Settings → AI Providers.",
     );
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  it("com a melhoria desligada na configuração do espaço, a rota volta ao comportamento antigo", async () => {
+  it("with improvement off in the workspace configuration, the route goes back to the old behavior", async () => {
     await gravarConfig({...CONFIG_IA_PADRAO, melhoria_ativa: false});
 
     const res = await cliente("aviao").post(caminho(), pedido());
     expect(res.status).toBe(400);
-    expect((await res.json()).detail).toContain("Nenhum provedor de IA configurado");
+    expect((await res.json()).detail).toContain("No AI provider configured");
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  it("desligar o texto fantasma e a análise não desliga o botão", async () => {
+  it("turning off ghost text and analysis does not turn off the button", async () => {
     await gravarConfig({...CONFIG_IA_PADRAO, fantasma_ativo: false, analise_ativa: false});
 
     const res = await cliente("aviao").post(caminho(), pedido());
@@ -679,7 +681,7 @@ describe("Melhorar com IA", () => {
     expect((await res.json()).response).toBe(MELHORADO);
   });
 
-  it("com a melhoria desligada mas AiProvider cadastrado, o provedor do espaço continua valendo", async () => {
+  it("with improvement off but AiProvider registered, the workspace provider still applies", async () => {
     await gravarConfig({...CONFIG_IA_PADRAO, melhoria_ativa: false});
     await cadastrarProvedor();
 
@@ -688,50 +690,50 @@ describe("Melhorar com IA", () => {
     expect((await res.json()).response).toBe(MELHORADO_PELO_CADASTRADO);
   });
 
-  it("texto vazio é 400 e não chega a provedor nenhum", async () => {
+  it("empty text is 400 and reaches no provider", async () => {
     await cadastrarProvedor();
     const res = await cliente("aviao").post(caminho(), pedido({content: "<p></p>"}));
     expect(res.status).toBe(400);
-    expect((await res.json()).detail).toBe("Nenhum texto para melhorar.");
+    expect((await res.json()).detail).toBe("No text to improve.");
     expect(cadastrado.chamadas).toHaveLength(0);
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  // ── A IA de requisitos pode falhar ──────────────────────────────────────────
+  // ── The requirements AI may fail ────────────────────────────────────────────
 
-  it("serviço de requisitos com erro devolve 502 com um aviso legível", async () => {
+  it("a requirements service with an error returns 502 with a readable warning", async () => {
     ia.definirModo("erro");
     const res = await cliente("aviao").post(caminho(), pedido());
 
     expect(res.status).toBe(502);
-    expect((await res.json()).detail).toContain("não devolveu um texto melhorado");
+    expect((await res.json()).detail).toContain("did not return an improved text");
     expect(ia.chamadas.some((c) => c.caminho === "/melhorar")).toBe(true);
   });
 
-  it("serviço de requisitos lento estoura o tempo limite e não segura quem clicou", async () => {
+  it("a slow requirements service exceeds the timeout and does not hold up whoever clicked", async () => {
     ia.definirModo("lento");
     const inicio = Date.now();
     const res = await cliente("aviao").post(caminho(), pedido());
     const decorrido = Date.now() - inicio;
 
     expect(res.status).toBe(502);
-    // Cortou pelo tempo limite (800 ms) e não esperou o modelo (2,5 s).
+    // It cut off at the timeout (800 ms) and did not wait for the model (2.5 s).
     expect(decorrido).toBeLessThan(DEMORA_MS);
   });
 
-  it("serviço que responde texto vazio não substitui o que a pessoa escreveu", async () => {
+  it("a service that returns empty text does not replace what the person wrote", async () => {
     ia.definirModo("vazio");
     const res = await cliente("aviao").post(caminho(), pedido());
 
     expect(res.status).toBe(502);
     const corpo = await res.json();
     expect(corpo.response).toBeUndefined();
-    expect(corpo.detail).toContain("não devolveu um texto melhorado");
+    expect(corpo.detail).toContain("did not return an improved text");
   });
 
-  // ── Trilha LGPD ─────────────────────────────────────────────────────────────
+  // ── LGPD trail ──────────────────────────────────────────────────────────────
 
-  /** O evento de saída de texto gravado depois de `marco`, para este espaço. */
+  /** The text-leaving event written after `marco`, for this workspace. */
   async function trilhaDeSaida(marco: Date) {
     return esperarAte(() =>
       prisma.auditLog.findFirst({
@@ -741,7 +743,7 @@ describe("Melhorar com IA", () => {
     );
   }
 
-  it("registra na trilha que o texto saiu pela IA de requisitos, sem copiar o texto", async () => {
+  it("records in the trail that the text left through the requirements AI, without copying the text", async () => {
     await prisma.auditLog.deleteMany({where: {workspaceId}});
     const marco = new Date();
 
@@ -764,14 +766,14 @@ describe("Melhorar com IA", () => {
     expect(meta.caracteres_enviados).toBe(TEXTO.length);
     expect(meta.comentarios_enviados).toBe(1);
 
-    // A trilha diz que saiu; ela não é uma segunda cópia do que saiu.
+    // The trail says it left; it is not a second copy of what left.
     const gravado = JSON.stringify({changes: registro!.changes, metadata: registro!.metadata});
     expect(gravado).not.toContain("o total do rodape ta errado");
     expect(gravado).not.toContain("Acontece desde a atualização");
     expect(gravado).not.toContain("chave-secreta-do-servidor");
   });
 
-  it("o provedor cadastrado também deixa trilha, e o texto não vai junto", async () => {
+  it("the registered provider also leaves a trail, and the text does not go with it", async () => {
     await cadastrarProvedor();
     await prisma.auditLog.deleteMany({where: {workspaceId}});
     const marco = new Date();
@@ -781,7 +783,7 @@ describe("Melhorar com IA", () => {
 
     const registro = await trilhaDeSaida(marco);
     expect(registro).not.toBeNull();
-    // Sem chamado nem projeto informados, o evento fica no espaço de trabalho.
+    // With no ticket or project informed, the event stays in the workspace.
     expect(registro!.entity).toBe("workspace");
     expect(registro!.entityId).toBe(workspaceId);
 
@@ -796,7 +798,7 @@ describe("Melhorar com IA", () => {
     expect(gravado).not.toContain("chave-do-provedor-cadastrado");
   });
 
-  it("sem provedor nenhum não há o que registrar: nada saiu da aplicação", async () => {
+  it("with no provider at all there is nothing to record: nothing left the application", async () => {
     await prisma.auditLog.deleteMany({where: {workspaceId}});
     const marco = new Date();
 

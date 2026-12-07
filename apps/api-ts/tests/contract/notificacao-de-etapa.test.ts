@@ -1,12 +1,13 @@
 /**
- * Avisar quem tem de agir quando o chamado muda de etapa.
+ * Notify whoever has to act when the issue changes stage.
  *
- * O quadro só conta a história para quem está olhando: o TI mandava para Em
- * Teste e a Qualidade não ficava sabendo; a Qualidade devolvia com erro e o
- * desenvolvedor descobria por acaso. Estes testes fixam os dois sentidos.
+ * The board only tells the story to whoever is looking: TI sent it to Em Teste
+ * and Qualidade was not told; Qualidade sent it back with an error and the
+ * developer found out by chance. These tests pin down both directions.
  *
- * O setor dono de cada etapa vem das transições configuradas em Funções — dono
- * é quem pode SAIR dela —, então o fixture cria as mesmas regras da operação.
+ * The sector that owns each stage comes from the transitions configured under
+ * Roles — the owner is whoever can LEAVE it —, so the fixture creates the same
+ * rules as operations.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -17,7 +18,7 @@ import { defaultRoleForLevel } from "@utils/permissions";
 const TI = 12;
 const QUALIDADE = 8;
 
-describe("TestNotificacaoDeMudancaDeEtapa", () => {
+describe("TestStageChangeNotification", () => {
   let devClient: ReturnType<typeof apiClient>;
   let qaClient: ReturnType<typeof apiClient>;
   let wsSlug: string;
@@ -57,14 +58,14 @@ describe("TestNotificacaoDeMudancaDeEtapa", () => {
       ["ti", TI],
       ["qualidade", QUALIDADE],
     ] as const) {
-      // Permissões reais do papel: com a lista vazia o PATCH nem chega à
-      // checagem de transição — para em 403 por falta de permissão de editar.
+      // Real role permissions: with an empty list the PATCH does not even reach
+      // the transition check — it stops at 403 for lacking edit permission.
       const r = await prisma.workflowRole.create({
         data: { workspaceId: wsId, key, name: key, level, permissions: defaultRoleForLevel(level).permissions, isSystem: true },
       });
       papeis[key] = r.id;
     }
-    // Dono da etapa = quem pode sair dela.
+    // Owner of the stage = whoever can leave it.
     await prisma.roleStateTransition.createMany({
       data: [
         { roleId: papeis.ti!, workspaceId: wsId, fromGroup: "started", fromStateName: "Em Desenvolvimento", toGroup: "started", toStateName: "Em Teste", allowed: true },
@@ -100,7 +101,7 @@ describe("TestNotificacaoDeMudancaDeEtapa", () => {
     return i;
   };
 
-  it("TI manda para Em Teste: a Qualidade é avisada", async () => {
+  it("TI sends it to Em Teste: Qualidade is notified", async () => {
     const chamado = await criarChamado(301, "Em Desenvolvimento", [devId]);
     expect((await mover(devClient, chamado.id, "Em Teste")).status).toBe(200);
 
@@ -111,7 +112,7 @@ describe("TestNotificacaoDeMudancaDeEtapa", () => {
     expect(avisos[0]?.title).toBe("Em Desenvolvimento → Em Teste");
   });
 
-  it("Qualidade devolve com erro: o responsável do TI é avisado", async () => {
+  it("Qualidade sends it back with an error: the TI assignee is notified", async () => {
     const chamado = await criarChamado(302, "Em Teste", [devId]);
     expect((await mover(qaClient, chamado.id, "Em Desenvolvimento")).status).toBe(200);
 
@@ -119,15 +120,15 @@ describe("TestNotificacaoDeMudancaDeEtapa", () => {
     expect(quem).toContain(devId);
   });
 
-  it("quem moveu não recebe aviso do próprio movimento", async () => {
+  it("whoever moved it does not receive a notification about their own move", async () => {
     const chamado = await criarChamado(303, "Em Desenvolvimento", [devId]);
     await mover(devClient, chamado.id, "Em Teste");
 
     expect((await avisosSobre(chamado.id)).map((a) => a.receiverId)).not.toContain(devId);
   });
 
-  it("com responsável do setor de destino, o setor inteiro não é incomodado", async () => {
-    // qaId já é responsável: só ele precisa saber, não a Qualidade toda.
+  it("with an assignee from the destination sector, the whole sector is not disturbed", async () => {
+    // qaId is already an assignee: only they need to know, not all of Qualidade.
     const chamado = await criarChamado(304, "Em Desenvolvimento", [devId, qaId]);
     await mover(devClient, chamado.id, "Em Teste");
 
@@ -136,8 +137,8 @@ describe("TestNotificacaoDeMudancaDeEtapa", () => {
     expect(quem).not.toContain(qaSemChamadoId);
   });
 
-  it("responsável desativado não recebe aviso", async () => {
-    // A migração deixou contatos externos como responsáveis de chamados antigos.
+  it("a deactivated assignee does not receive a notification", async () => {
+    // The migration left external contacts as assignees of old issues.
     const externo = await createUser({ email: "externo-notif@plane.test" });
     await prisma.user.update({ where: { id: externo.id }, data: { isActive: false } });
     const chamado = await criarChamado(306, "Em Desenvolvimento", [devId, externo.id]);
@@ -146,7 +147,7 @@ describe("TestNotificacaoDeMudancaDeEtapa", () => {
     expect((await avisosSobre(chamado.id)).map((a) => a.receiverId)).not.toContain(externo.id);
   });
 
-  it("editar o chamado sem mudar de etapa não gera aviso", async () => {
+  it("editing the issue without changing stage does not generate a notification", async () => {
     const chamado = await criarChamado(305, "Em Desenvolvimento", [devId, qaId]);
     await devClient.patch(`/workspaces/${wsSlug}/projects/${projectId}/issues/${chamado.id}/`, { name: "Outro título" });
 

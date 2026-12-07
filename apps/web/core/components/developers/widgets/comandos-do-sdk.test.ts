@@ -1,7 +1,7 @@
 /**
- * O SDK de widgets não está no npm: a própria instância serve o tarball em
- * /sdk/. Os comandos da página de desenvolvedores são montados pela origem em
- * que a página está aberta. Rodar com `bun test core/components/developers`.
+ * The widgets SDK is not on npm: the instance itself serves the tarball at
+ * /sdk/. The commands on the developers page are built from the origin the
+ * page is opened on. Run with `bun test core/components/developers`.
  */
 import { describe, expect, it } from "bun:test";
 import { buildComandosDoSdk, buildUrlSshDoGit } from "@/components/developers/widgets/comandos-do-sdk";
@@ -13,27 +13,27 @@ const PACOTE = {
 };
 
 describe("buildComandosDoSdk", () => {
-  it("monta o npm install com o tarball servido pela origem atual", () => {
+  it("builds npm install with the tarball served by the current origin", () => {
     const comandos = buildComandosDoSdk("https://chamados.qualitysistemas.com.br", PACOTE);
     expect(comandos.npmInstall).toBe("npm install https://chamados.qualitysistemas.com.br/sdk/widgets-aviao.tgz");
   });
 
-  it("ignora a barra no fim da origem", () => {
+  it("ignores the trailing slash of the origin", () => {
     const comandos = buildComandosDoSdk("http://localhost:3000/", PACOTE);
     expect(comandos.tarball).toBe("http://localhost:3000/sdk/widgets-aviao.tgz");
   });
 
-  it("oferece a versão fixa, para o projeto não mudar sozinho", () => {
+  it("offers the pinned version, so the project does not change on its own", () => {
     const comandos = buildComandosDoSdk("https://x.com.br", PACOTE);
     expect(comandos.tarballDaVersao).toBe("https://x.com.br/sdk/widgets-aviao-1.4.0.tgz");
     expect(comandos.npmInstallDaVersao).toBe("npm install https://x.com.br/sdk/widgets-aviao-1.4.0.tgz");
   });
 
-  it("aponta o projeto de exemplo para a mesma origem", () => {
+  it("points the sample project at the same origin", () => {
     expect(buildComandosDoSdk("https://x.com.br", PACOTE).exemplo).toBe("https://x.com.br/sdk/widget-exemplo.zip");
   });
 
-  it("pelo repositório: clona, gera o pacote e instala o arquivo gerado", () => {
+  it("from the repository: clones, builds the package and installs the generated file", () => {
     const { git } = buildComandosDoSdk("https://x.com.br", PACOTE);
     expect(git.urlNpm).toBe("git+ssh://git@github.com/mateusseiboth/plane.git");
     expect(git.passos).toEqual([
@@ -45,13 +45,13 @@ describe("buildComandosDoSdk", () => {
 });
 
 describe("buildUrlSshDoGit", () => {
-  it("converte a URL https do package.json para ssh", () => {
+  it("converts the https URL of package.json to ssh", () => {
     expect(buildUrlSshDoGit("git+https://github.com/mateusseiboth/plane.git")).toBe(
       "git@github.com:mateusseiboth/plane.git"
     );
   });
 
-  it("mantém a URL que já é ssh", () => {
+  it("keeps the URL that is already ssh", () => {
     expect(buildUrlSshDoGit("git+ssh://git@gitlab.empresa.com/time/plane.git")).toBe(
       "git@gitlab.empresa.com:time/plane.git"
     );

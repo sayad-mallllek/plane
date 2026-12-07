@@ -28,7 +28,7 @@ describe("TestAiProviderAPIEndpoints", () => {
     expect(res.status).toBe(201);
     const data = await res.json() as any;
     expect(data.name).toBe("Local Ollama");
-    // A chave nunca é devolvida — a API expõe apenas se existe uma configurada.
+    // The key is never returned — the API only exposes whether one is configured.
     expect(data.api_key).toBeUndefined();
     expect(data.has_api_key).toBe(false);
   });
@@ -220,19 +220,19 @@ describe("TestTimeLogAPIEndpoints", () => {
 
   const url = () => `/workspaces/${wsSlug}/projects/${projectId}/issues/${issueId}/time-logs/`;
 
-  it("cria o log já no snake_case que a tela lê", async () => {
+  it("creates the log already in the snake_case the screen reads", async () => {
     const res = await client.post(url(), { duration_minutes: 90, logged_date: "2026-08-25", description: "Alguma coisa com certeza" });
     expect(res.status).toBe(201);
     const data = await res.json() as any;
     expect(data.duration_minutes).toBe(90);
     expect(data.logged_date).toBe("2026-08-25");
     expect(data.description).toBe("Alguma coisa com certeza");
-    // O objeto cru do Prisma vazava camelCase e a tela mostrava "NaNh NaNm".
+    // The raw Prisma object leaked camelCase and the screen showed "NaNh NaNm".
     expect(data.durationMinutes).toBeUndefined();
     expect(data.loggedDate).toBeUndefined();
   });
 
-  it("lista os logs em snake_case", async () => {
+  it("lists the logs in snake_case", async () => {
     const res = await client.get(`${url()}?cursor=100:0:0`);
     expect(res.status).toBe(200);
     const data = await res.json() as any;
@@ -245,17 +245,17 @@ describe("TestTimeLogAPIEndpoints", () => {
     expect(log.durationMinutes).toBeUndefined();
   });
 
-  it("recusa duração que não é número", async () => {
+  it("rejects a duration that is not a number", async () => {
     const res = await client.post(url(), { duration_minutes: "abc", logged_date: "2026-08-25" });
     expect(res.status).toBe(400);
   });
 
-  it("exige duração e data", async () => {
+  it("requires duration and date", async () => {
     const res = await client.post(url(), { description: "sem nada" });
     expect(res.status).toBe(400);
   });
 
-  it("atualiza e devolve snake_case", async () => {
+  it("updates and returns snake_case", async () => {
     const created = await (await client.post(url(), { duration_minutes: 30, logged_date: "2026-08-24" })).json() as any;
     const res = await client.patch(`${url()}${created.id}/`, { duration_minutes: 45 });
     expect(res.status).toBe(200);
@@ -264,7 +264,7 @@ describe("TestTimeLogAPIEndpoints", () => {
     expect(data.logged_date).toBe("2026-08-24");
   });
 
-  it("remove o log", async () => {
+  it("removes the log", async () => {
     const created = await (await client.post(url(), { duration_minutes: 15, logged_date: "2026-08-23" })).json() as any;
     const res = await client.delete(`${url()}${created.id}/`);
     expect(res.status).toBe(204);

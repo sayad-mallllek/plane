@@ -1,9 +1,9 @@
 /**
- * Trilha de auditoria (LGPD) do chat.
+ * Chat audit trail (LGPD, the Brazilian data protection law).
  *
- * Conversa de atendimento carrega dado pessoal (nome, telefone, conteúdo), então
- * assumir e encerrar um atendimento precisam ficar registrados em `audit_logs` —
- * a mesma tabela do Plane, escrita aqui por SQL direto.
+ * A support conversation carries personal data (name, phone, content), so
+ * taking over and closing a conversation must be recorded in `audit_logs`,
+ * the same table as Plane, written here by direct SQL.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -23,7 +23,7 @@ import {
   type FakeZapi,
 } from "@tests/helpers/harness";
 
-/** A trilha exige um workspace REAL do Plane (o slug precisa existir em `workspaces`). */
+/** The trail requires a REAL Plane workspace (the slug must exist in `workspaces`). */
 let workspace: string;
 let workspaceId: string;
 const phone = `5567${Math.floor(100000000 + Math.random() * 899999999)}`;
@@ -49,14 +49,14 @@ async function findAudit(action: string, entityId: string): Promise<AuditRow | n
 }
 
 beforeAll(async () => {
-  // Workspace de teste precisa existir de verdade para a trilha resolver o uuid.
+  // The test workspace must really exist for the trail to resolve the uuid.
   workspace = uniqueWorkspace("wsaudit");
   const created = (await prisma.$queryRaw`
     INSERT INTO workspaces (id, created_at, updated_at, name, slug, timezone)
     VALUES (gen_random_uuid(), NOW(), NOW(), ${"Auditoria " + workspace}, ${workspace}, 'UTC')
     RETURNING id::text AS id`) as Array<{ id: string }>;
   workspaceId = created[0]!.id;
-  entidadeId = await criarEntidade(workspaceId, "Entidade da Auditoria");
+  entidadeId = await criarEntidade(workspaceId, "Audit Entity");
 
   zapi = startFakeZapi();
   await configureWorkspace(workspace, zapi.baseUrl);
@@ -81,8 +81,8 @@ afterAll(async () => {
   await prisma.$executeRaw`DELETE FROM workspaces WHERE id = ${workspaceId}::uuid`;
 });
 
-describe("trilha de auditoria do chat", () => {
-  test("assumir o atendimento registra quem passou a ter acesso à conversa", async () => {
+describe("chat audit trail", () => {
+  test("taking over the conversation records who gained access to it", async () => {
     attendant.send({ type: "agent.open", session_id: sessionId });
     attendant.send({ type: "agent.assign", session_id: sessionId });
 
@@ -98,9 +98,9 @@ describe("trilha de auditoria do chat", () => {
     expect(log!.metadata.canal).toBe("whatsapp");
   }, 25000);
 
-  test("abrir a transcrição pelo protocolo registra o acesso ao conteúdo", async () => {
+  test("opening the transcript by protocol records the access to the content", async () => {
     const session = await prisma.chatSession.findUnique({ where: { id: sessionId } });
-    // A transcrição é da equipe: quem abre é o atendente, e é ele que fica na trilha.
+    // The transcript belongs to the team: whoever opens it is the agent, and they are the one in the trail.
     const res = await fetch(
       `${process.env.CHAT_URL ?? "http://localhost:8002"}/sessions/by-protocol/${session!.protocol}/`,
       { headers: { Authorization: `Bearer ${attendantToken}` } }
@@ -114,7 +114,7 @@ describe("trilha de auditoria do chat", () => {
     expect(typeof log!.metadata.mensagens).toBe("number");
   }, 25000);
 
-  test("encerrar o atendimento registra o encerramento com o autor", async () => {
+  test("closing the conversation records the closing with the author", async () => {
     attendant.send({ type: "agent.close", session_id: sessionId, entity_id: entidadeId });
     await waitUntil(async () => {
       const s = await prisma.chatSession.findUnique({ where: { id: sessionId } });
@@ -126,10 +126,10 @@ describe("trilha de auditoria do chat", () => {
     expect(log!.actor_id).toBe(attendantId);
   }, 25000);
 
-  test("workspace inexistente não gera registro órfão", async () => {
+  test("a nonexistent workspace does not create an orphan record", async () => {
     const antes = (await prisma.$queryRaw`SELECT count(*)::int AS total FROM audit_logs`) as Array<{ total: number }>;
     const { recordChatAudit } = await import("@/audit");
-    await recordChatAudit({ workspaceSlug: "workspace-que-nao-existe", sessionId: "x", action: "view" });
+    await recordChatAudit({ workspaceSlug: "nonexistent-workspace", sessionId: "x", action: "view" });
     const depois = (await prisma.$queryRaw`SELECT count(*)::int AS total FROM audit_logs`) as Array<{ total: number }>;
     expect(depois[0]!.total).toBe(antes[0]!.total);
   });

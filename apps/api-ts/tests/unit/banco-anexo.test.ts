@@ -1,7 +1,7 @@
 /**
- * Banco anexado: regras sem banco de dados. O número do backup, a marca no
- * HTML, os parâmetros que seguem para o plugin e o nome da entidade (o plugin
- * só sabe o código do SAC; o nome vem do Plane).
+ * Attached database: rules without a database. The backup number, the marker in the
+ * HTML, the parameters that go to the plugin and the entity name (the plugin
+ * only knows the SAC code; the name comes from Plane).
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -14,24 +14,24 @@ import {
   readEnvio,
 } from "@modules/banco-anexo/banco-anexo.rules";
 
-describe("banco anexado", () => {
-  it("o número do backup é só dígito", () => {
+describe("attached database", () => {
+  it("the backup number is digits only", () => {
     expect(readEnvio("123")).toBe("123");
     expect(() => readEnvio("12a")).toThrow();
     expect(() => readEnvio("1;DROP")).toThrow();
   });
 
-  it("a marca é o atributo que o bloco grava no HTML", () => {
+  it("the marker is the attribute the block writes into the HTML", () => {
     expect(buildMarcaDoEnvio("123")).toBe('data-envio="123"');
   });
 
-  it("só os parâmetros do nível seguem para o plugin", () => {
+  it("only the level's parameters go to the plugin", () => {
     expect(
       pickParametros(NIVEIS_DA_BUSCA.entidades, { system_id: "1", mes: "2026-11", search: "x", vazio: "" })
     ).toEqual({ system_id: "1", mes: "2026-11" });
   });
 
-  it("o nome da entidade vem do Plane, pelo código do SAC", () => {
+  it("the entity name comes from Plane, by the SAC code", () => {
     const corpo = {
       data: [
         { entity_code: "77", arquivos: 2 },
@@ -47,23 +47,23 @@ describe("banco anexado", () => {
   });
 });
 
-describe("só os bancos recentes", () => {
+describe("only the recent databases", () => {
   const novembro = new Date("2026-11-19T12:00:00-04:00");
   const janeiro = new Date("2027-01-10T12:00:00-04:00");
 
-  it("vale o mês atual e o anterior, do mesmo ano", () => {
+  it("the current month and the previous one of the same year count", () => {
     expect(isMesPermitido("2026-11", novembro)).toBe(true);
     expect(isMesPermitido("2026-10", novembro)).toBe(true);
     expect(isMesPermitido("2026-09", novembro)).toBe(false);
     expect(isMesPermitido("2025-11", novembro)).toBe(false);
   });
 
-  it("em janeiro, só janeiro: dezembro é de outro ano", () => {
+  it("in January, only January: December is from another year", () => {
     expect(isMesPermitido("2027-01", janeiro)).toBe(true);
     expect(isMesPermitido("2026-12", janeiro)).toBe(false);
   });
 
-  it("a lista de meses do plugin fica só com os recentes", () => {
+  it("the plugin's month list keeps only the recent ones", () => {
     const corpo = { data: [{ mes: "2026-11" }, { mes: "2026-10" }, { mes: "2026-09" }, { mes: "2025-11" }] };
     expect(filterMesesRecentes(corpo, novembro)).toEqual({ data: [{ mes: "2026-11" }, { mes: "2026-10" }] });
   });

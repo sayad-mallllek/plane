@@ -25,7 +25,7 @@ type Props = {
   issueId: string;
 };
 
-const formatDateTime = (value?: string | null) => (value ? new Date(value).toLocaleString("pt-BR") : "—");
+const formatDateTime = (value?: string | null) => (value ? new Date(value).toLocaleString("en-US") : "—");
 
 /** Print document for a ticket's details. */
 export const WorkItemPrintDocument = observer(function WorkItemPrintDocument(props: Props) {

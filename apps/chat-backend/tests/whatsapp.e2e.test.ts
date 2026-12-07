@@ -1,12 +1,12 @@
 /**
- * Integração WhatsApp (Z-API) ponta a ponta.
+ * WhatsApp (Z-API) integration end to end.
  *
- * Simula o webhook da Z-API (mensagens do cliente) e um servidor Z-API falso
- * (mensagens de saída), com um atendente real conectado ao WebSocket. Cobre:
- *   bot (saudação → nome → menu) → fila → roteamento → atendimento → encerramento.
+ * Simulates the Z-API webhook (client messages) and a fake Z-API server
+ * (outbound messages), with a real attendant connected to the WebSocket. Covers:
+ *   bot (greeting → name → menu) → queue → routing → service → closure.
  *
- * Pré-requisitos: chat-backend em execução (CHAT_URL) apontando para o mesmo
- * DATABASE_URL usado aqui, e ao menos um usuário na tabela `users` do Plane.
+ * Prerequisites: chat-backend running (CHAT_URL) pointing to the same
+ * DATABASE_URL used here, and at least one user in the Plane `users` table.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -29,8 +29,8 @@ import {
 
 const workspace = uniqueWorkspace();
 const phone = `5567${Math.floor(100000000 + Math.random() * 899999999)}`;
-// Telefone isolado para os casos de webhook (dedup/eco) não interferirem na
-// máquina de estados da conversa principal.
+// Isolated phone so the webhook cases (dedup/echo) do not interfere with the
+// main conversation state machine.
 const otherPhone = `5567${Math.floor(100000000 + Math.random() * 899999999)}`;
 
 let zapi: FakeZapi;
@@ -38,7 +38,7 @@ let attendant: AttendantSocket;
 let attendantId: string;
 let entidadeId: string;
 
-/** Texto enviado ao WhatsApp em qualquer chamada send-text. */
+/** Text sent to WhatsApp on any send-text call. */
 const sentTexts = () => zapi.calls.filter((c) => c.action === "send-text").map((c) => String(c.body.message ?? ""));
 
 beforeAll(async () => {
@@ -51,8 +51,8 @@ beforeAll(async () => {
   attendant = await connectAttendant(workspace, token);
   entidadeId = await createEntidadeNoEspaco(workspace);
 
-  // Uma opção de menu que joga o cliente numa fila (sem membros → cai no
-  // fallback de "qualquer atendente conectado").
+  // A menu option that puts the client in a queue (no members → falls into the
+  // "any connected attendant" fallback).
   const queue = await prisma.queue.create({ data: { workspaceId: workspace, name: "Suporte" } });
   await prisma.botMenuOption.create({
     data: { workspaceId: workspace, order: 0, key: "1", label: "Suporte", action: "queue", queueId: queue.id },
@@ -65,9 +65,9 @@ afterAll(async () => {
   await cleanWorkspace(workspace);
 });
 
-describe("webhook Z-API → sessão", () => {
-  // Primeiro acesso ao banco/cliente Prisma no processo de teste: dá folga.
-  test("primeira mensagem cria contato, sessão e dispara a saudação do bot", async () => {
+describe("Z-API webhook → session", () => {
+  // First database/Prisma client access in the test process: allow slack.
+  test("first message creates contact, session and triggers the bot greeting", async () => {
     await sendWhatsAppText(workspace, phone, "oi");
 
     const session = await waitUntil(() =>
@@ -80,8 +80,8 @@ describe("webhook Z-API → sessão", () => {
     const contact = await prisma.contact.findFirst({ where: { workspaceId: workspace, phone } });
     expect(contact).not.toBeNull();
 
-    // O webhook já traz o senderName do WhatsApp, então o bot confirma o contato
-    // em vez de perguntar o nome. Saudação + confirmação vão para o WhatsApp.
+    // The webhook already brings the WhatsApp senderName, so the bot confirms the contact
+    // instead of asking the name. Greeting + confirmation go to WhatsApp.
     await zapi.waitFor((c) => c.action === "send-text" && String(c.body.message).includes("Você é Cliente Teste"));
     expect(sentTexts().some((t) => t.includes("Bem-vindo"))).toBe(true);
 
@@ -92,7 +92,7 @@ describe("webhook Z-API → sessão", () => {
     expect(state).not.toBeNull();
   }, 20000);
 
-  test("mensagens duplicadas (mesmo messageId) são ignoradas", async () => {
+  test("duplicate messages (same messageId) are ignored", async () => {
     const body = {
       phone: otherPhone,
       senderName: "Cliente Teste",
@@ -116,7 +116,7 @@ describe("webhook Z-API → sessão", () => {
     expect(count).toBe(1);
   });
 
-  test("sem o token do webhook configurado no espaço: 401", async () => {
+  test("without the webhook token configured in the workspace: 401", async () => {
     const res = await fetch(`${process.env.CHAT_URL ?? "http://localhost:8002"}/providers/zapi/webhook/${workspace}/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -126,7 +126,7 @@ describe("webhook Z-API → sessão", () => {
     expect(await prisma.chatMessage.count({ where: { externalId: "SEM-TOKEN-1" } })).toBe(0);
   });
 
-  test("eco das nossas próprias mensagens (fromMe) é ignorado", async () => {
+  test("echo of our own messages (fromMe) is ignored", async () => {
     const before = await prisma.chatMessage.count({ where: { session: { workspaceId: workspace } } });
     await fetch(`${process.env.CHAT_URL ?? "http://localhost:8002"}/providers/zapi/webhook/${workspace}/`, {
       method: "POST",
@@ -138,8 +138,8 @@ describe("webhook Z-API → sessão", () => {
   });
 });
 
-describe("fluxo do bot até o atendente", () => {
-  test("recusar o contato faz o bot perguntar o nome; o nome informado leva ao menu", async () => {
+describe("bot flow up to the attendant", () => {
+  test("rejecting the contact makes the bot ask for the name; the informed name leads to the menu", async () => {
     zapi.reset();
     await sendWhatsAppText(workspace, phone, "não");
     await zapi.waitFor((c) => c.action === "send-text" && String(c.body.message).includes("qual é o seu nome"));
@@ -156,7 +156,7 @@ describe("fluxo do bot até o atendente", () => {
     expect(session!.clientName).toBe("Maria da Silva");
   }, 20000);
 
-  test("opção do menu enfileira e roteia para o atendente conectado", async () => {
+  test("menu option queues and routes to the connected attendant", async () => {
     zapi.reset();
     await sendWhatsAppText(workspace, phone, "1");
 
@@ -167,18 +167,18 @@ describe("fluxo do bot até o atendente", () => {
     expect(assigned).not.toBeNull();
     expect(assigned!.assignedAttendantId).toBe(attendantId);
 
-    // O atendente recebe o aviso de atribuição pelo WS.
+    // The attendant receives the assignment notice via WS.
     const event = await attendant.waitFor((e) => e.type === "session.assigned" && e.session_id === assigned!.id);
     expect(event.session_id).toBe(assigned!.id);
 
-    // Evento de sistema nomeado ("<Atendente> iniciou o atendimento.").
+    // Named system event ("<Attendant> started the service.").
     const systemMessage = await waitUntil(() =>
       prisma.chatMessage.findFirst({ where: { sessionId: assigned!.id, sender: "system", type: "event" } })
     );
     expect(systemMessage!.text).toContain("iniciou o atendimento");
   });
 
-  test("resposta do atendente é persistida e encaminhada ao WhatsApp com o nome", async () => {
+  test("the attendant reply is persisted and forwarded to WhatsApp with the name", async () => {
     zapi.reset();
     const session = await prisma.chatSession.findFirst({ where: { workspaceId: workspace, clientPhone: phone } });
     attendant.send({ type: "agent.open", session_id: session!.id });
@@ -186,7 +186,7 @@ describe("fluxo do bot até o atendente", () => {
 
     const call = await zapi.waitFor((c) => c.action === "send-text" && String(c.body.message).includes("como posso ajudar"));
     expect(call.body.phone).toBe(phone);
-    // Prefixo "*Nome*:\n" para o cliente saber quem está falando.
+    // Prefix "*Name*:\n" so the client knows who is speaking.
     expect(String(call.body.message)).toMatch(/^\*.+\*:\n/);
 
     const stored = await waitUntil(() =>
@@ -199,7 +199,7 @@ describe("fluxo do bot até o atendente", () => {
     expect(stored!.senderUserId).toBe(attendantId);
   });
 
-  test("mensagem do cliente durante o atendimento não reativa o bot", async () => {
+  test("client message during service does not reactivate the bot", async () => {
     zapi.reset();
     await sendWhatsAppText(workspace, phone, "preciso de ajuda com o relatório");
 
@@ -211,12 +211,12 @@ describe("fluxo do bot até o atendente", () => {
     );
     expect(stored).not.toBeNull();
 
-    // O bot não deve ter respondido nada (nenhum envio automático).
+    // The bot must not have replied anything (no automatic send).
     await Bun.sleep(500);
     expect(sentTexts()).toHaveLength(0);
   });
 
-  test("mídia recebida vira mensagem com o tipo correto", async () => {
+  test("received media becomes a message with the correct type", async () => {
     const session = await prisma.chatSession.findFirst({ where: { workspaceId: workspace, clientPhone: phone } });
     await fetch(`${process.env.CHAT_URL ?? "http://localhost:8002"}/providers/zapi/webhook/${workspace}/`, {
       method: "POST",
@@ -239,8 +239,8 @@ describe("fluxo do bot até o atendente", () => {
   });
 });
 
-describe("encerramento", () => {
-  test("atendente encerra, cliente recebe protocolo e a pesquisa é solicitada", async () => {
+describe("closure", () => {
+  test("attendant closes, client receives protocol and the survey is requested", async () => {
     zapi.reset();
     const session = await prisma.chatSession.findFirst({ where: { workspaceId: workspace, clientPhone: phone } });
     attendant.send({ type: "agent.close", session_id: session!.id, entity_id: entidadeId });
@@ -254,7 +254,7 @@ describe("encerramento", () => {
 
     await zapi.waitFor((c) => c.action === "send-text" && String(c.body.message).includes(closed!.protocol));
 
-    // Pesquisa de satisfação conversacional no WhatsApp (pedida logo após o fechamento).
+    // Conversational satisfaction survey on WhatsApp (requested right after closure).
     const surveyed = await waitUntil(async () => {
       const s = await prisma.chatSession.findUnique({ where: { id: session!.id } });
       return s?.ratingState === "awaiting_score" ? s : null;
@@ -262,7 +262,7 @@ describe("encerramento", () => {
     expect(surveyed).not.toBeNull();
   }, 20000);
 
-  test("nota respondida após o encerramento alimenta a pesquisa (não abre nova sessão)", async () => {
+  test("score answered after closure feeds the survey (does not open a new session)", async () => {
     const before = await prisma.chatSession.count({ where: { workspaceId: workspace } });
     await sendWhatsAppText(workspace, phone, "5");
 

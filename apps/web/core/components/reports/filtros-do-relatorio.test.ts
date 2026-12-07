@@ -1,8 +1,8 @@
 /**
- * Filtros da tela de relatórios: parâmetros enviados à API (vários sistemas,
- * data do dia inteiro no fuso do navegador, só os filtros que o relatório usa),
- * o resumo impresso no cabeçalho e a decisão do alerta sonoro do painel de TV. Puro.
- * Rodar com `bun test core/components/reports`.
+ * Reports screen filters: parameters sent to the API (multiple systems, full-day
+ * date in the browser time zone, only the filters the report uses), the summary
+ * printed in the header and the TV panel sound alert decision. Pure.
+ * Run with `bun test core/components/reports`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -14,12 +14,12 @@ import {
 import { readAlertasNovos } from "@/components/painel-tv/alerta-sonoro";
 
 describe("buildReportParams", () => {
-  it("manda vários sistemas separados por vírgula", () => {
+  it("sends multiple systems separated by commas", () => {
     const params = buildReportParams({ ...ESTADO_INICIAL_DOS_FILTROS, projectIds: ["a", "b"] }, ["project"]);
     expect(params.project_ids).toBe("a,b");
   });
 
-  it("o período cobre o dia inteiro no fuso de quem está na tela", () => {
+  it("the period covers the whole day in the time zone of whoever is on the screen", () => {
     const params = buildReportParams({ ...ESTADO_INICIAL_DOS_FILTROS, dateFrom: "2026-09-01", dateTo: "2026-09-30" }, [
       "period",
     ]);
@@ -27,7 +27,7 @@ describe("buildReportParams", () => {
     expect(params.date_to).toBe(new Date("2026-09-30T23:59:59.999").toISOString());
   });
 
-  it("só envia o filtro que o relatório declara", () => {
+  it("sends only the filter the report declares", () => {
     const params = buildReportParams(
       { ...ESTADO_INICIAL_DOS_FILTROS, projectIds: ["a"], uf: "MS", city: "Campo Grande", userId: "u1" },
       ["location"]
@@ -35,7 +35,7 @@ describe("buildReportParams", () => {
     expect(params).toEqual({ uf: "MS", city: "Campo Grande" });
   });
 
-  it("valores de lista vão com o nome que a API espera", () => {
+  it("list values go with the name the API expects", () => {
     const params = buildReportParams(
       {
         ...ESTADO_INICIAL_DOS_FILTROS,
@@ -60,7 +60,7 @@ describe("buildReportParams", () => {
 });
 
 describe("hasFiltroAtivo", () => {
-  it("o estado inicial não conta como filtro", () => {
+  it("the initial state does not count as a filter", () => {
     expect(hasFiltroAtivo(ESTADO_INICIAL_DOS_FILTROS)).toBe(false);
     expect(hasFiltroAtivo({ ...ESTADO_INICIAL_DOS_FILTROS, projectIds: ["a"] })).toBe(true);
     expect(hasFiltroAtivo({ ...ESTADO_INICIAL_DOS_FILTROS, city: "Dourados" })).toBe(true);
@@ -68,29 +68,29 @@ describe("hasFiltroAtivo", () => {
 });
 
 describe("buildPrintMeta", () => {
-  it("resume os filtros para o cabeçalho da impressão", () => {
+  it("summarizes the filters for the print header", () => {
     const meta = buildPrintMeta(
       { ...ESTADO_INICIAL_DOS_FILTROS, dateFrom: "2026-09-01", uf: "MS", city: "Dourados" },
       { sistemas: ["Tributos", "Folha"], usuario: "Davi Dev" }
     );
     expect(meta).toEqual([
-      { label: "Período", value: "01/09/2026 a hoje" },
-      { label: "Sistemas", value: "Tributos, Folha" },
-      { label: "Pessoa", value: "Davi Dev" },
-      { label: "Local", value: "Dourados / MS" },
+      { label: "Period", value: "01/09/2026 to today" },
+      { label: "Systems", value: "Tributos, Folha" },
+      { label: "Person", value: "Davi Dev" },
+      { label: "Location", value: "Dourados / MS" },
     ]);
   });
 
-  it("sem filtro, diz que é todo o período e todos os sistemas", () => {
+  it("without a filter, says it is the entire period and all systems", () => {
     expect(buildPrintMeta(ESTADO_INICIAL_DOS_FILTROS, { sistemas: [] })).toEqual([
-      { label: "Período", value: "Todo o período" },
-      { label: "Sistemas", value: "Todos" },
+      { label: "Period", value: "Entire period" },
+      { label: "Systems", value: "All" },
     ]);
   });
 });
 
 describe("readAlertasNovos", () => {
-  it("toca só quando aparece urgente que ainda não tocou", () => {
+  it("rings only when an urgent ticket appears that has not rung yet", () => {
     expect(readAlertasNovos(new Set(), ["a"])).toEqual(["a"]);
     expect(readAlertasNovos(new Set(["a"]), ["a"])).toEqual([]);
     expect(readAlertasNovos(new Set(["a"]), ["a", "b"])).toEqual(["b"]);

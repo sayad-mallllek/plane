@@ -1,10 +1,10 @@
 /**
- * Registro citado pela trilha de auditoria: rótulo legível e rota que abre a tela.
+ * Record cited by the audit trail: readable label and route that opens the screen.
  *
- * A coluna "Registro" mostrava só os 8 primeiros caracteres do uuid ("Chamado
- * b9cc59d1"), e ninguém conseguia saber QUAL chamado a pessoa tinha aberto ou
- * alterado. Estas são as regras puras que transformam a linha da trilha em algo
- * que o administrador consegue ler e clicar.
+ * The "Registro" column showed only the first 8 characters of the uuid ("Chamado
+ * b9cc59d1"), and nobody could tell WHICH issue the person had opened or
+ * changed. These are the pure rules that turn the trail row into something
+ * the administrator can read and click.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -20,7 +20,7 @@ const linha = (entity: string, entityId: string, extra: Record<string, unknown> 
   ...extra,
 });
 
-describe("chamado", () => {
+describe("issue", () => {
   const chamado = {
     id: "11111111-1111-1111-1111-111111111111",
     name: "Erro no relatório de IPTU",
@@ -32,52 +32,52 @@ describe("chamado", () => {
     project: { identifier: "QLT" },
   };
 
-  test("o rótulo traz o identificador do sistema, o número anual e o título", () => {
+  test("the label carries the system identifier, the annual number and the title", () => {
     const registro = describeRegistro(linha("issue", chamado.id), chamado, SLUG);
-    expect(registro.rotulo).toBe("Chamado QLT-12 (34-2026) Erro no relatório de IPTU");
+    expect(registro.rotulo).toBe("Ticket QLT-12 (34-2026) Erro no relatório de IPTU");
     expect(registro.tipo).toBe("issue");
     expect(registro.id).toBe(chamado.id);
   });
 
-  test("o caminho abre o chamado na tela de detalhe do sistema", () => {
+  test("the path opens the issue on the system's detail screen", () => {
     const registro = describeRegistro(linha("issue", chamado.id), chamado, SLUG);
     expect(registro.caminho).toBe(`/quality/projects/${chamado.projectId}/issues/${chamado.id}`);
   });
 
-  test("chamado sem número anual mostra só o identificador e o título", () => {
+  test("an issue without an annual number shows only the identifier and the title", () => {
     const semNumero = { ...chamado, ticketSequence: null, ticketYear: null };
     expect(describeRegistro(linha("issue", chamado.id), semNumero, SLUG).rotulo).toBe(
-      "Chamado QLT-12 Erro no relatório de IPTU"
+      "Ticket QLT-12 Erro no relatório de IPTU"
     );
   });
 
-  test("título longo é cortado: o rótulo é uma linha de tabela, não o chamado inteiro", () => {
+  test("a long title is cut: the label is a table row, not the whole issue", () => {
     const comprido = { ...chamado, name: "a".repeat(200) };
     const { rotulo } = describeRegistro(linha("issue", chamado.id), comprido, SLUG);
     expect(rotulo.length).toBeLessThan(100);
     expect(rotulo.endsWith("…")).toBe(true);
   });
 
-  test("chamado excluído continua legível, mas sem link", () => {
+  test("a deleted issue stays readable, but without a link", () => {
     const excluido = { ...chamado, deletedAt: new Date("2026-03-01T10:00:00Z") };
     const registro = describeRegistro(linha("issue", chamado.id), excluido, SLUG);
-    expect(registro.rotulo).toBe("Chamado QLT-12 (34-2026) Erro no relatório de IPTU (removido)");
+    expect(registro.rotulo).toBe("Ticket QLT-12 (34-2026) Erro no relatório de IPTU (removed)");
     expect(registro.caminho).toBeNull();
   });
 });
 
-describe("registro que sumiu do banco", () => {
-  test("aproveita o nome guardado nos metadados e marca como removido", () => {
+describe("record that disappeared from the database", () => {
+  test("reuses the name stored in the metadata and marks it as removed", () => {
     const registro = describeRegistro(
       linha("issue", "33333333-3333-3333-3333-333333333333", { metadata: { name: "Chamado do legado" } }),
       null,
       SLUG
     );
-    expect(registro.rotulo).toBe("Chamado Chamado do legado (removido)");
+    expect(registro.rotulo).toBe("Ticket Chamado do legado (removed)");
     expect(registro.caminho).toBeNull();
   });
 
-  test("aproveita o valor anterior do diff quando o metadado não tem nome", () => {
+  test("reuses the previous value from the diff when the metadata has no name", () => {
     const registro = describeRegistro(
       linha("entity", "44444444-4444-4444-4444-444444444444", {
         changes: { name: { de: "Prefeitura de Palmeira", para: "Prefeitura de Palmeira das Missões" } },
@@ -85,17 +85,17 @@ describe("registro que sumiu do banco", () => {
       null,
       SLUG
     );
-    expect(registro.rotulo).toBe("Entidade Prefeitura de Palmeira (removido)");
+    expect(registro.rotulo).toBe("Entity Prefeitura de Palmeira (removed)");
   });
 
-  test("sem nenhum nome guardado, cai para o começo do id em vez de mentir", () => {
+  test("with no name stored, falls back to the start of the id instead of lying", () => {
     const registro = describeRegistro(linha("issue", "55555555-5555-5555-5555-555555555555"), null, SLUG);
-    expect(registro.rotulo).toBe("Chamado 55555555 (removido)");
+    expect(registro.rotulo).toBe("Ticket 55555555 (removed)");
     expect(registro.caminho).toBeNull();
   });
 });
 
-describe("solicitação (triagem)", () => {
+describe("request (triage)", () => {
   const solicitacao = {
     id: "66666666-6666-6666-6666-666666666666",
     name: "Instalar o módulo de protocolo",
@@ -105,12 +105,12 @@ describe("solicitação (triagem)", () => {
     intakeIssues: [{ status: -2 }],
   };
 
-  test("o rótulo junta o título e a entidade que pediu", () => {
+  test("the label joins the title and the entity that requested it", () => {
     const { rotulo } = describeRegistro(linha("intake", solicitacao.id), solicitacao, SLUG);
-    expect(rotulo).toBe("Solicitação Instalar o módulo de protocolo (Prefeitura de Palmeira)");
+    expect(rotulo).toBe("Request Instalar o módulo de protocolo (Prefeitura de Palmeira)");
   });
 
-  test("abre a solicitação na triagem global, em qualquer situação", () => {
+  test("opens the request in the global triage, in any status", () => {
     for (const status of [-3, -2, -1, 0, 1, 2, 3]) {
       const naSituacao = { ...solicitacao, intakeIssues: [{ status }] };
       const { caminho } = describeRegistro(linha("intake", solicitacao.id), naSituacao, SLUG);
@@ -120,7 +120,7 @@ describe("solicitação (triagem)", () => {
 });
 
 describe("demais tipos", () => {
-  test("comentário aponta para o chamado comentado", () => {
+  test("a comment points to the commented issue", () => {
     const comentario = {
       id: "88888888-8888-8888-8888-888888888888",
       deletedAt: null,
@@ -129,25 +129,25 @@ describe("demais tipos", () => {
       issue: { name: "Erro no relatório", sequenceId: 12, project: { identifier: "QLT" } },
     };
     const registro = describeRegistro(linha("comment", comentario.id), comentario, SLUG);
-    expect(registro.rotulo).toBe("Comentário em QLT-12 Erro no relatório");
+    expect(registro.rotulo).toBe("Comment on QLT-12 Erro no relatório");
     expect(registro.caminho).toBe(`/quality/projects/${comentario.projectId}/issues/${comentario.issueId}`);
   });
 
-  test("anexo mostra o nome do arquivo e não tem tela própria para abrir", () => {
+  test("an attachment shows the file name and has no screen of its own to open", () => {
     const anexo = { id: "99999999-9999-9999-9999-999999999999", deletedAt: null, attributes: { name: "contrato.pdf" } };
     const registro = describeRegistro(linha("attachment", anexo.id), anexo, SLUG);
-    expect(registro.rotulo).toBe("Anexo contrato.pdf");
+    expect(registro.rotulo).toBe("Attachment contrato.pdf");
     expect(registro.caminho).toBeNull();
   });
 
-  test("entidade leva para o cadastro de entidades", () => {
+  test("an entity leads to the entity registry", () => {
     const entidade = { id: "aaaaaaaa-0000-0000-0000-000000000000", deletedAt: null, name: "Prefeitura de Palmeira" };
     const registro = describeRegistro(linha("entity", entidade.id), entidade, SLUG);
-    expect(registro.rotulo).toBe("Entidade Prefeitura de Palmeira");
+    expect(registro.rotulo).toBe("Entity Prefeitura de Palmeira");
     expect(registro.caminho).toBe("/quality/settings/entities");
   });
 
-  test("usuário e membro mostram nome e e-mail e levam para os membros do espaço", () => {
+  test("user and member show name and email and lead to the workspace members", () => {
     const pessoa = {
       id: "bbbbbbbb-0000-0000-0000-000000000000",
       deletedAt: null,
@@ -164,7 +164,7 @@ describe("demais tipos", () => {
     }
   });
 
-  test("visita técnica abre a própria visita, com número e entidade no rótulo", () => {
+  test("a technical visit opens the visit itself, with number and entity in the label", () => {
     const visita = {
       id: "cccccccc-0000-0000-0000-000000000000",
       deletedAt: null,
@@ -172,11 +172,11 @@ describe("demais tipos", () => {
       entity: { name: "Prefeitura de Palmeira" },
     };
     const registro = describeRegistro(linha("technical_visit", visita.id), visita, SLUG);
-    expect(registro.rotulo).toBe("Visita técnica 45-2026 (Prefeitura de Palmeira)");
+    expect(registro.rotulo).toBe("Technical visit 45-2026 (Prefeitura de Palmeira)");
     expect(registro.caminho).toBe(`/quality/visits/${visita.id}`);
   });
 
-  test("página do sistema abre dentro do sistema; página do espaço abre na wiki", () => {
+  test("a system page opens inside the system; a workspace page opens in the wiki", () => {
     const id = "dddddddd-0000-0000-0000-000000000000";
     const doSistema = {
       id,
@@ -191,52 +191,52 @@ describe("demais tipos", () => {
 
     const doEspaco = { id, deletedAt: null, name: "Manual do IPTU", isGlobal: true, projects: [] };
     const registro = describeRegistro(linha("page", id), doEspaco, SLUG);
-    expect(registro.rotulo).toBe("Página Manual do IPTU");
+    expect(registro.rotulo).toBe("Page Manual do IPTU");
     expect(registro.caminho).toBe(`/quality/wiki/${id}`);
   });
 
-  test("currículo mostra o candidato e a vaga", () => {
+  test("a resume shows the candidate and the position", () => {
     const curriculo = { id: "eeeeeeee-0000-0000-0000-000000000000", name: "Ana Souza", position: "Suporte" };
     const registro = describeRegistro(linha("curriculo", curriculo.id), curriculo, SLUG);
-    expect(registro.rotulo).toBe("Currículo Ana Souza (Suporte)");
+    expect(registro.rotulo).toBe("Résumé Ana Souza (Suporte)");
     expect(registro.caminho).toBe("/quality/curriculos");
   });
 
-  test("ouvidoria mostra o tipo de manifestação e quem mandou", () => {
+  test("the ombudsman shows the complaint type and who sent it", () => {
     const manifestacao = { id: "ffffffff-0000-0000-0000-000000000000", kind: "reclamacao", name: "João" };
     const registro = describeRegistro(linha("ouvidoria", manifestacao.id), manifestacao, SLUG);
-    expect(registro.rotulo).toBe("Ouvidoria Reclamação de João");
+    expect(registro.rotulo).toBe("Ombudsman Complaint from João");
     expect(registro.caminho).toBe("/quality/ouvidoria");
   });
 
-  test("atendimento usa o protocolo guardado no registro para abrir a conversa", () => {
+  test("the service uses the protocol stored in the record to open the conversation", () => {
     const id = "01010101-0000-0000-0000-000000000000";
     const comProtocolo = describeRegistro(
       linha("chat_session", id, { metadata: { protocolo: "2026-000123", canal: "whatsapp" } }),
       {},
       SLUG
     );
-    expect(comProtocolo.rotulo).toBe("Atendimento 2026-000123");
+    expect(comProtocolo.rotulo).toBe("Conversation 2026-000123");
     expect(comProtocolo.caminho).toBe("/quality/chat-view/2026-000123");
 
     const semProtocolo = describeRegistro(linha("chat_session", id), {}, SLUG);
     expect(semProtocolo.caminho).toBeNull();
   });
 
-  test("a própria trilha leva para a tela de auditoria", () => {
+  test("the trail itself leads to the audit screen", () => {
     const registro = describeRegistro(linha("audit_log", "02020202-0000-0000-0000-000000000000"), {}, SLUG);
     expect(registro.caminho).toBe("/quality/settings/auditoria");
   });
 
-  test("tipo que a trilha ainda não conhece continua legível, mas sem link", () => {
+  test("a type the trail does not know yet stays readable, but without a link", () => {
     const registro = describeRegistro(linha("planilha_secreta", "03030303-0000-0000-0000-000000000000"), {}, SLUG);
     expect(registro.rotulo).toBe("planilha_secreta 03030303");
     expect(registro.caminho).toBeNull();
   });
 });
 
-describe("regras de texto e de chave", () => {
-  test("nenhum rótulo usa travessão: é texto que o usuário lê na tela", () => {
+describe("text and key rules", () => {
+  test("no label uses an em dash: it is text the user reads on screen", () => {
     const amostras = [
       describeRegistro(linha("issue", "11111111-1111-1111-1111-111111111111"), null, SLUG),
       describeRegistro(linha("attachment", "99999999-9999-9999-9999-999999999999"), null, SLUG),
@@ -245,7 +245,7 @@ describe("regras de texto e de chave", () => {
     for (const { rotulo } of amostras) expect(rotulo).not.toContain("—");
   });
 
-  test("a chave do registro separa tipo e id, para agrupar a carga em lote", () => {
+  test("the record key separates type and id, to group the load in a batch", () => {
     expect(chaveDoRegistro({ entity: "issue", entityId: "abc" })).toBe("issue:abc");
     expect(chaveDoRegistro({ entity: "intake", entityId: "abc" })).not.toBe(
       chaveDoRegistro({ entity: "issue", entityId: "abc" })

@@ -1,7 +1,7 @@
 /**
- * Seletor do "/banco": um por editor, e o contador global diz ao peek que há um
- * seletor na tela (o clique nele não pode fechar o chamado).
- * Rodar com `bun test core/store/seletor-de-banco.store.test.ts`.
+ * "/banco" selector: one per editor, and the global counter tells the peek that
+ * there is a selector on screen (clicking it must not close the ticket).
+ * Run with `bun test core/store/seletor-de-banco.store.test.ts`.
  */
 import { describe, expect, it, mock } from "bun:test";
 import { SeletorDeBanco, seletoresDeBancoAbertos } from "@/store/seletor-de-banco.store";
@@ -9,7 +9,7 @@ import { SeletorDeBanco, seletoresDeBancoAbertos } from "@/store/seletor-de-banc
 const BANCO = { envio: "1", nome: "a.zip", entidade: null, sistema: null, recebidoEm: null };
 
 describe("SeletorDeBanco", () => {
-  it("abrir conta um seletor na tela; escolher entrega o banco e fecha", () => {
+  it("opening counts a selector on screen; choosing delivers the family and closes", () => {
     const seletor = new SeletorDeBanco();
     const aoEscolher = mock(() => undefined);
     seletor.open(aoEscolher);
@@ -20,7 +20,7 @@ describe("SeletorDeBanco", () => {
     expect(seletoresDeBancoAbertos.hasAlgum).toBe(false);
   });
 
-  it("abrir duas vezes o mesmo seletor não conta dobrado", () => {
+  it("opening the same selector twice does not count double", () => {
     const seletor = new SeletorDeBanco();
     seletor.open(() => undefined);
     seletor.open(() => undefined);
@@ -28,7 +28,7 @@ describe("SeletorDeBanco", () => {
     expect(seletoresDeBancoAbertos.hasAlgum).toBe(false);
   });
 
-  it("fechar o que não abriu não deixa contagem negativa", () => {
+  it("closing what was not opened does not leave the count negative", () => {
     const seletor = new SeletorDeBanco();
     seletor.close();
     new SeletorDeBanco().open(() => undefined);

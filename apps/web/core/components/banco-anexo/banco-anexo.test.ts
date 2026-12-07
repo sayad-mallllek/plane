@@ -1,13 +1,13 @@
 /**
- * Banco anexado no texto: o que o bloco mostra, o que fica gravado e a espera
- * da preparação do arquivo no servidor de backups (o link nasce a cada clique).
- * Rodar com `bun test core/components/banco-anexo`.
+ * Database attached in the text: what the block shows, what is saved and the wait
+ * for the file to be prepared on the backup server (the link is created on each click).
+ * Run with `bun test core/components/banco-anexo`.
  */
 import { describe, expect, it, mock } from "bun:test";
 import { buildAttrsDoBanco, readRotuloDoBanco, waitPreparacao } from "@/components/banco-anexo/banco-anexo";
 
 describe("buildAttrsDoBanco", () => {
-  it("guarda o número do backup e o que identifica o arquivo", () => {
+  it("stores the backup number and what identifies the file", () => {
     expect(
       buildAttrsDoBanco(
         { id: "123", file_name: "siart.zip", received_at: "2026-11-18T13:00:00Z" },
@@ -24,7 +24,7 @@ describe("buildAttrsDoBanco", () => {
 });
 
 describe("readRotuloDoBanco", () => {
-  it("nome, entidade, sistema e o dia do envio", () => {
+  it("name, entity, system and the upload day", () => {
     expect(
       readRotuloDoBanco({
         envio: "1",
@@ -33,12 +33,12 @@ describe("readRotuloDoBanco", () => {
         sistema: "SIART",
         recebidoEm: "2026-11-18T13:00:00Z",
       })
-    ).toBe("siart.zip · CAMARA · SIART · 18/11/2026");
+    ).toBe("siart.zip · CAMARA · SIART · 11/18/2026");
   });
 
-  it("sem os dados, mostra o que houver", () => {
+  it("without the data, shows what there is", () => {
     expect(readRotuloDoBanco({ envio: "9", nome: null, entidade: null, sistema: null, recebidoEm: null })).toBe(
-      "Banco 9"
+      "Database 9"
     );
   });
 });
@@ -46,7 +46,7 @@ describe("readRotuloDoBanco", () => {
 describe("waitPreparacao", () => {
   const semEspera = async () => undefined;
 
-  it("pergunta até ficar pronto e devolve a URL", async () => {
+  it("polls until ready and returns the URL", async () => {
     const respostas = [
       { id: "p1", estado: "preparando", url: null, mensagem: null },
       { id: "p1", estado: "pronto", url: "https://bkp/x.zip", mensagem: null },
@@ -58,14 +58,14 @@ describe("waitPreparacao", () => {
     expect(ler).toHaveBeenCalledTimes(2);
   });
 
-  it("erro da preparação vira a mensagem do servidor", async () => {
+  it("preparation error becomes the server message", async () => {
     const ler = async () => ({ id: "p1", estado: "erro", url: null, mensagem: "O arquivo não está mais no servidor." });
     await expect(
       waitPreparacao({ id: "p1", estado: "preparando", url: null, mensagem: null }, ler, semEspera)
     ).rejects.toThrow("O arquivo não está mais no servidor.");
   });
 
-  it("já pronto na primeira resposta: não pergunta de novo", async () => {
+  it("already ready on the first response: does not poll again", async () => {
     const ler = mock(async () => ({ id: "p1", estado: "pronto", url: "u", mensagem: null }));
     expect(await waitPreparacao({ id: "p1", estado: "pronto", url: "u", mensagem: null }, ler, semEspera)).toBe("u");
     expect(ler).not.toHaveBeenCalled();

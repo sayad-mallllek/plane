@@ -1,7 +1,7 @@
 /**
- * Chamado concluído ou cancelado avisa o chat, que encerra o atendimento que o
- * originou (conversa ou ligação). O aviso nunca derruba a movimentação: o
- * chamado já mudou de etapa quando ele sai. Sem banco: o `fetch` é injetado.
+ * A completed or cancelled ticket notifies the chat, which closes the conversation that
+ * originated it (conversation or call). The notice never breaks the move: the
+ * ticket has already changed stage when it goes out. No database: `fetch` is injected.
  */
 import { describe, expect, it } from "bun:test";
 import { sendChamadoFechadoAoChat } from "@utils/conversa-do-chamado";
@@ -20,7 +20,7 @@ function buildBuscar(resposta: () => Promise<Response> = async () => Response.js
 const OPCOES = { chatUrl: "http://chat.local", token: "segredo" };
 
 describe("sendChamadoFechadoAoChat", () => {
-  it.each(["completed", "cancelled"])("avisa o chat quando o chamado entra em %s", async (grupo) => {
+  it.each(["completed", "cancelled"])("notifies the chat when the ticket enters %s", async (grupo) => {
     const { chamadas, buscar } = buildBuscar();
 
     await sendChamadoFechadoAoChat({ issueId: "issue-1", grupo, autorId: "user-1" }, { ...OPCOES, buscar });
@@ -33,7 +33,7 @@ describe("sendChamadoFechadoAoChat", () => {
   });
 
   it.each(["backlog", "unstarted", "started", "triage"])(
-    "não chama o chat quando o chamado vai para %s",
+    "does not call the chat when the ticket goes to %s",
     async (grupo) => {
       const { chamadas, buscar } = buildBuscar();
 
@@ -43,7 +43,7 @@ describe("sendChamadoFechadoAoChat", () => {
     }
   );
 
-  it("sem o segredo de serviço não há integração e nada é chamado", async () => {
+  it("without the service secret there is no integration and nothing is called", async () => {
     const { chamadas, buscar } = buildBuscar();
 
     await sendChamadoFechadoAoChat(
@@ -54,7 +54,7 @@ describe("sendChamadoFechadoAoChat", () => {
     expect(chamadas).toHaveLength(0);
   });
 
-  it("chat fora do ar não derruba a movimentação do chamado", async () => {
+  it("chat being down does not break the ticket move", async () => {
     const { buscar } = buildBuscar(() => Promise.reject(new Error("ECONNREFUSED")));
 
     await expect(

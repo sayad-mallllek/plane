@@ -1,13 +1,13 @@
 /**
- * A barra do comentário dispara os itens por chave: sem o item "attachment"
- * o botão de anexar arquivo não faria nada.
+ * The comment toolbar fires the items by key: without the "attachment" item
+ * the attach-file button would do nothing.
  */
 import { describe, expect, it } from "bun:test";
 import type { Editor } from "@tiptap/react";
 import { getEditorMenuItems } from "@/components/menus/menu-items";
 
 describe("getEditorMenuItems", () => {
-  it("tem o item de anexar arquivo", () => {
+  it("has the attach-file item", () => {
     const itens = getEditorMenuItems({} as Editor);
     expect(itens.map((item) => item.key)).toContain("attachment");
   });

@@ -1,9 +1,9 @@
 /**
- * Fixar e desfixar itens da barra lateral pela API de verdade: toda chave do
- * catálogo (as do espaço e as pessoais) aceita os dois estados, a escolha volta
- * na leitura e fica separada por pessoa e por espaço.
+ * Pinning and unpinning sidebar items through the real API: every key in the
+ * catalog (workspace ones and personal ones) accepts both states, the choice comes back
+ * on read and stays separate per person and per workspace.
  *
- * Precisa de uma API rodando contra o banco de teste (API_BASE_URL).
+ * Requires an API running against the test database (API_BASE_URL).
  */
 import { beforeAll, describe, expect, it } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -12,8 +12,8 @@ import { apiClient, createApiToken, createMemberWithToken, createUser, createWor
 type Client = ReturnType<typeof apiClient>;
 type Preferencia = { key: string; is_pinned: boolean; sort_order: number };
 
-// Catálogo da barra lateral (packages/constants: WORKSPACE_SIDEBAR_*_NAVIGATION_ITEMS).
-// As chaves do espaço que já obedeciam eram só chat, views, analytics e archives.
+// Sidebar catalog (packages/constants: WORKSPACE_SIDEBAR_*_NAVIGATION_ITEMS).
+// The workspace keys that already obeyed were only chat, views, analytics and archives.
 const CHAVES_DO_CATALOGO = [
   "your_work",
   "stickies",
@@ -48,7 +48,7 @@ const sendLote = async (client: Client, slug: string, itens: Array<Partial<Prefe
   expect(res.status).toBe(200);
 };
 
-describe("fixação dos itens da barra lateral", () => {
+describe("pinning of sidebar items", () => {
   let slug: string;
   let outroSlug: string;
   let dono: Client;
@@ -64,7 +64,7 @@ describe("fixação dos itens da barra lateral", () => {
     outroSlug = (await createWorkspace(owner.id)).slug;
   });
 
-  it.each(CHAVES_DO_CATALOGO)("desfixa e fixa de novo %s, item por item", async (chave) => {
+  it.each(CHAVES_DO_CATALOGO)("unpins and pins again %s, item by item", async (chave) => {
     const desfixar = await dono.patch(`/workspaces/${slug}/sidebar-preferences/${chave}/`, { is_pinned: false });
     expect(desfixar.status).toBe(200);
     expect((await readPreferencias(dono, slug))[chave]?.is_pinned).toBe(false);
@@ -74,7 +74,7 @@ describe("fixação dos itens da barra lateral", () => {
     expect((await readPreferencias(dono, slug))[chave]?.is_pinned).toBe(true);
   });
 
-  it("desfixa o catálogo inteiro num lote só e cada chave volta desfixada, com a ordem", async () => {
+  it("unpins the whole catalog in a single batch and each key comes back unpinned, with the order", async () => {
     await sendLote(
       dono,
       slug,
@@ -87,16 +87,16 @@ describe("fixação dos itens da barra lateral", () => {
     }
   });
 
-  it("mudar só a ordem não desfaz a fixação gravada", async () => {
+  it("changing only the order does not undo the stored pin", async () => {
     await sendLote(dono, slug, [{ key: "mural", is_pinned: true, sort_order: 1 }]);
     await sendLote(dono, slug, [{ key: "mural", sort_order: 5 }]);
 
     expect((await readPreferencias(dono, slug)).mural).toEqual({ key: "mural", is_pinned: true, sort_order: 5 });
   });
 
-  // Dois cliques seguidos no menu Mais saem como requisições simultâneas; a
-  // segunda não pode apagar o que a primeira gravou.
-  it("cliques simultâneos em itens diferentes gravam todos", async () => {
+  // Two clicks in a row on the More menu go out as simultaneous requests; the
+  // second must not erase what the first stored.
+  it("simultaneous clicks on different items store all of them", async () => {
     const chaves = ["contatos", "ouvidoria", "denuncias", "curriculos", "visits", "reports"];
     const respostas = await Promise.all(
       chaves.map((chave) => dono.patch(`/workspaces/${slug}/sidebar-preferences/${chave}/`, { is_pinned: true }))
@@ -108,7 +108,7 @@ describe("fixação dos itens da barra lateral", () => {
     for (const chave of chaves) expect(lidas[chave]).toEqual({ key: chave, is_pinned: false, sort_order: 7 });
   });
 
-  it("a escolha de uma pessoa não aparece para a outra nem em outro espaço", async () => {
+  it("one person's choice does not appear to the other nor in another workspace", async () => {
     await sendLote(dono, slug, [{ key: "wiki", is_pinned: false, sort_order: 0 }]);
 
     expect((await readPreferencias(colega, slug)).wiki).toBeUndefined();

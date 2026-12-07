@@ -1,6 +1,6 @@
 /**
- * O chat não decide acesso pelo número do papel: pergunta a ação da matriz
- * (`hasChatAction` / `listAtendentes` em src/permissoes.ts). Lê os arquivos.
+ * The chat does not decide access by role number: it asks the matrix for the action
+ * (`hasChatAction` / `listAtendentes` in src/permissoes.ts). Reads the files.
  */
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "fs";
@@ -16,8 +16,8 @@ const listFiles = (dir: string): string[] =>
     return caminho.endsWith(".ts") ? [caminho] : [];
   });
 
-describe("permissões do chat", () => {
-  it("nenhuma comparação numérica de papel fora da matriz", () => {
+describe("chat permissions", () => {
+  it("no numeric role comparison outside the matrix", () => {
     const violacoes = listFiles(SRC).flatMap((arquivo) =>
       readFileSync(arquivo, "utf8")
         .split("\n")

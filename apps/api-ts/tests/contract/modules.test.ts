@@ -34,7 +34,7 @@ describe("TestModuleListCreateAPIEndpoint", () => {
     expect(data.name).toBe("Sprint 1");
   });
 
-  it("atendente do espaço sem vínculo com o sistema lista os módulos: o modal de abrir chamado precisa deles", async () => {
+  it("a support agent of the workspace with no link to the system lists the modules: the create-ticket modal needs them", async () => {
     const atendente = await createMemberWithToken(wsId, 6);
     const res = await apiClient(atendente.token).get(url());
     expect(res.status).toBe(200);

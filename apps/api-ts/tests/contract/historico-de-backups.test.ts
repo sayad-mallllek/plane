@@ -1,13 +1,13 @@
 /**
- * Histórico do painel de backups (`GET /api/v1/tv/:slug/backups/historico/`): o
- * detalhe que o painel interativo abre ao clicar numa célula entidade × sistema.
+ * History of the backups panel (`GET /api/v1/tv/:slug/backups/historico/`): the
+ * detail the interactive panel opens when clicking an entity × system cell.
  *
- * Mesma porta de entrada das demais rotas da TV: chave de painel (sem login) ou
- * sessão de quem pode ver relatórios. Sem `LEGACY_BACKUP_DB_URL` a fonte é a
- * vazia, então a lista volta vazia — o que se confere aqui é o CONTRATO: quem
- * entra, o que é recusado e em qual campo.
+ * Same entry point as the other TV routes: panel key (no login) or session of
+ * someone who can view reports. Without `LEGACY_BACKUP_DB_URL` the source is the
+ * empty one, so the list comes back empty — what is checked here is the
+ * CONTRACT: who enters, what is rejected and in which field.
  *
- * Precisa de uma API rodando contra o banco de teste (API_BASE_URL).
+ * Requires an API running against the test database (API_BASE_URL).
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -23,7 +23,7 @@ import {
   createWorkspace,
 } from "@tests/helpers/factory";
 
-describe("histórico do painel de backups", () => {
+describe("backup panel history", () => {
   let slug: string;
   let entidadeId: string;
   let deOutroEspacoId: string;
@@ -64,15 +64,15 @@ describe("histórico do painel de backups", () => {
     await cleanDb();
   });
 
-  it("sem chave e sem sessão é 401", async () => {
+  it("without a key and without a session it is 401", async () => {
     expect((await fetch(historico(`?entidade=${entidadeId}`))).status).toBe(401);
   });
 
-  it("chave de outro painel não abre o histórico", async () => {
+  it("a key from another panel does not open the history", async () => {
     expect((await comChave(`?entidade=${entidadeId}`, chaveDoTi)).status).toBe(403);
   });
 
-  it("qualquer membro do espaço abre o histórico sem chave, inclusive o Visualizador", async () => {
+  it("any member of the workspace opens the history without a key, including the Viewer", async () => {
     const comSessao = await fetch(historico(`?entidade=${entidadeId}`), { headers: { "X-Api-Key": gestorToken } });
     expect(comSessao.status).toBe(200);
     const visualizador = await fetch(historico(`?entidade=${entidadeId}`), {
@@ -81,25 +81,25 @@ describe("histórico do painel de backups", () => {
     expect(visualizador.status).toBe(200);
   });
 
-  it("sem entidade, a recusa volta no campo", async () => {
+  it("without an entity, the rejection comes back in the field", async () => {
     const res = await comChave("", chaveDeBackups);
     const corpo = (await res.json()) as any;
     expect(res.status).toBe(400);
-    expect(corpo.errors).toEqual([{ path: "entidade", message: "Informe a entidade do backup." }]);
+    expect(corpo.errors).toEqual([{ path: "entidade", message: "Enter the backup entity." }]);
   });
 
-  it("sistema fora dos quatro do painel volta no campo do sistema", async () => {
+  it("a system outside the panel's four comes back in the system field", async () => {
     const res = await comChave(`?entidade=${entidadeId}&sistema=99`, chaveDeBackups);
     const corpo = (await res.json()) as any;
     expect(res.status).toBe(400);
-    expect(corpo.errors).toEqual([{ path: "sistema", message: "Escolha um dos sistemas do painel." }]);
+    expect(corpo.errors).toEqual([{ path: "sistema", message: "Choose one of the panel systems." }]);
   });
 
-  it("entidade de outro espaço é 404", async () => {
+  it("an entity from another workspace is 404", async () => {
     expect((await comChave(`?entidade=${deOutroEspacoId}`, chaveDeBackups)).status).toBe(404);
   });
 
-  it("traz a entidade, a janela e a lista de envios", async () => {
+  it("brings the entity, the window and the list of uploads", async () => {
     const res = await comChave(`?entidade=${entidadeId}&sistema=3&dias=7`, chaveDeBackups);
     const corpo = (await res.json()) as any;
     expect(res.status).toBe(200);
@@ -109,12 +109,12 @@ describe("histórico do painel de backups", () => {
       entidade: { id: entidadeId, nome: "Prefeitura de Naviraí", cidade: "Naviraí", uf: "MS" },
       total: 0,
     });
-    // Sem MySQL legado configurado a fonte é a vazia: lista vazia, sem quebrar.
+    // With no legacy MySQL configured the source is the empty one: empty list, without breaking.
     expect(corpo.envios).toEqual([]);
     expect(typeof corpo.gerado_em).toBe("string");
   });
 
-  it("a janela vai de 1 a 180 dias e cai em 30 quando não vem nada", async () => {
+  it("the window ranges from 1 to 180 days and falls to 30 when nothing comes", async () => {
     const padrao = (await (await comChave(`?entidade=${entidadeId}`, chaveDeBackups)).json()) as any;
     expect(padrao.dias).toBe(30);
     expect(padrao.sistema).toBeNull();

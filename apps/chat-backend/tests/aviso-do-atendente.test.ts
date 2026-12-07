@@ -1,11 +1,11 @@
 /**
- * O aviso que alcança o atendente FORA da tela do chat.
+ * The notice that reaches the agent OUTSIDE the chat screen.
  *
- * `message.new` só chega a quem está com a conversa aberta. Desde que o sistema
- * mantém a presença do atendente aberta o tempo todo, a fila entrega conversa a
- * quem está em outra tela, e essa pessoa não recebia nada: ficava online, com
- * cliente escrevendo, e sem nenhum sinal. Este aviso é endereçado ao atendente
- * da conversa, e é o que a outra tela escuta.
+ * `message.new` only reaches whoever has the conversation open. Since the system
+ * keeps the agent presence open all the time, the queue hands conversations to
+ * someone on another screen, and that person got nothing: they stayed online, with a
+ * customer writing, and no signal at all. This notice is addressed to the conversation
+ * agent, and it is what the other screen listens to.
  */
 import { describe, expect, it } from "bun:test";
 import { avisoDeMensagemDoCliente, nomeDoCliente, resumoDaMensagem } from "@/aviso-do-atendente";
@@ -19,64 +19,64 @@ const sessao = {
 };
 
 describe("nomeDoCliente", () => {
-  it("usa o nome quando existe", () => {
+  it("uses the name when there is one", () => {
     expect(nomeDoCliente(sessao)).toBe("Joana");
   });
 
-  it("cai no telefone de quem entrou pelo WhatsApp sem nome", () => {
+  it("falls back to the phone of someone who came in through WhatsApp without a name", () => {
     expect(nomeDoCliente({ ...sessao, clientName: null })).toBe("5567999990000");
   });
 
-  it("sem nome e sem telefone, chama de Visitante", () => {
-    expect(nomeDoCliente({ ...sessao, clientName: null, clientPhone: null })).toBe("Visitante");
+  it("without name and phone, calls them Visitor", () => {
+    expect(nomeDoCliente({ ...sessao, clientName: null, clientPhone: null })).toBe("Visitor");
   });
 });
 
 describe("resumoDaMensagem", () => {
-  it("texto aparece como foi escrito", () => {
-    expect(resumoDaMensagem({ type: "text", text: "Bom dia" })).toBe("Bom dia");
+  it("text appears as written", () => {
+    expect(resumoDaMensagem({ type: "text", text: "Good morning" })).toBe("Good morning");
   });
 
-  it("anexo vira um rótulo do tipo", () => {
-    expect(resumoDaMensagem({ type: "image", text: null })).toBe("📷 Imagem");
-    expect(resumoDaMensagem({ type: "audio", text: null })).toBe("🎤 Áudio");
-    expect(resumoDaMensagem({ type: "video", text: null })).toBe("🎬 Vídeo");
-    expect(resumoDaMensagem({ type: "file", text: null })).toBe("📎 Arquivo");
+  it("an attachment becomes a type label", () => {
+    expect(resumoDaMensagem({ type: "image", text: null })).toBe("📷 Image");
+    expect(resumoDaMensagem({ type: "audio", text: null })).toBe("🎤 Audio");
+    expect(resumoDaMensagem({ type: "video", text: null })).toBe("🎬 Video");
+    expect(resumoDaMensagem({ type: "file", text: null })).toBe("📎 File");
   });
 
-  it("tipo desconhecido e texto vazio ainda dizem alguma coisa", () => {
-    expect(resumoDaMensagem({ type: "outro", text: null })).toBe("Nova mensagem");
-    expect(resumoDaMensagem({ type: "text", text: "" })).toBe("Nova mensagem");
+  it("unknown type and empty text still say something", () => {
+    expect(resumoDaMensagem({ type: "outro", text: null })).toBe("New message");
+    expect(resumoDaMensagem({ type: "text", text: "" })).toBe("New message");
   });
 });
 
 describe("avisoDeMensagemDoCliente", () => {
-  it("endereça o aviso ao atendente da conversa", () => {
-    const aviso = avisoDeMensagemDoCliente(sessao, { sender: "client", type: "text", text: "Bom dia" });
+  it("addresses the notice to the conversation agent", () => {
+    const aviso = avisoDeMensagemDoCliente(sessao, { sender: "client", type: "text", text: "Good morning" });
     expect(aviso).toEqual({
       userId: "u1",
       payload: {
         type: "session.client_message",
         session_id: "s1",
         client_name: "Joana",
-        preview: "Bom dia",
+        preview: "Good morning",
       },
     });
   });
 
-  it("conversa ainda sem atendente não avisa ninguém", () => {
+  it("a conversation with no agent yet notifies nobody", () => {
     expect(
       avisoDeMensagemDoCliente({ ...sessao, assignedAttendantId: null }, { sender: "client", type: "text", text: "Oi" })
     ).toBeNull();
   });
 
-  it("só a mensagem do cliente vira aviso", () => {
+  it("only the customer message becomes a notice", () => {
     for (const sender of ["attendant", "bot", "system"]) {
       expect(avisoDeMensagemDoCliente(sessao, { sender, type: "text", text: "Oi" })).toBeNull();
     }
   });
 
-  it("nenhum texto do aviso leva travessão", () => {
+  it("no notice text carries an em dash", () => {
     const aviso = avisoDeMensagemDoCliente(sessao, { sender: "client", type: "file", text: null });
     expect(aviso?.payload.preview).not.toContain("—");
   });

@@ -1,6 +1,6 @@
 /**
- * Chave de API de painel de TV: geração, hash, escopo, leitura do cabeçalho e
- * validação do formulário. Tudo puro — sem banco.
+ * TV panel API key: generation, hash, scope, header reading and
+ * form validation. All pure — no database.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -16,8 +16,8 @@ import {
   readUltimos4,
 } from "@modules/painel-tv/chaves/chave";
 
-describe("chave de painel", () => {
-  it("gera com prefixo, tamanho suficiente e valores diferentes a cada chamada", () => {
+describe("panel key", () => {
+  it("generates with a prefix, enough length and different values on each call", () => {
     const primeira = generateChave();
     const segunda = generateChave();
     expect(primeira.startsWith(PREFIXO_DA_CHAVE)).toBe(true);
@@ -26,64 +26,64 @@ describe("chave de painel", () => {
     expect(primeira).toMatch(/^ptv_[A-Za-z0-9_-]+$/);
   });
 
-  it("o hash é SHA-256 em hexadecimal, estável e diferente para chaves diferentes", () => {
+  it("the hash is SHA-256 in hexadecimal, stable and different for different keys", () => {
     const chave = generateChave();
     expect(hashChave(chave)).toHaveLength(64);
     expect(hashChave(chave)).toBe(hashChave(chave));
     expect(hashChave(chave)).not.toBe(hashChave(generateChave()));
   });
 
-  it("espaço em volta não muda o hash (a TV cola a chave da URL)", () => {
+  it("surrounding whitespace does not change the hash (the TV pastes the key from the URL)", () => {
     const chave = generateChave();
     expect(hashChave(` ${chave}\n`)).toBe(hashChave(chave));
   });
 
-  it("guarda só os quatro últimos caracteres para a tela reconhecer a chave", () => {
+  it("stores only the last four characters so the screen can recognize the key", () => {
     expect(readUltimos4("ptv_abcdefgh1234")).toBe("1234");
   });
 
-  it("conhece os cinco painéis", () => {
+  it("knows the five panels", () => {
     expect([...PAINEIS_DA_CHAVE]).toEqual(["ti", "qualidade", "atendimento", "mapa", "backups"]);
     expect(isPainelDaChave("mapa")).toBe(true);
     expect(isPainelDaChave("financeiro")).toBe(false);
   });
 
-  it("o escopo libera só os painéis gravados na chave", () => {
+  it("the scope unlocks only the panels stored in the key", () => {
     expect(isEscopoLiberado(["ti", "mapa"], "ti")).toBe(true);
     expect(isEscopoLiberado(["ti", "mapa"], "qualidade")).toBe(false);
     expect(isEscopoLiberado([], "ti")).toBe(false);
   });
 
-  it("a chave geral abre todos os painéis", () => {
+  it("the general key opens all panels", () => {
     for (const painel of PAINEIS_DA_CHAVE) expect(isEscopoLiberado([ESCOPO_TODOS], painel)).toBe(true);
   });
 
-  it("escolher 'todos os painéis' descarta os escopos restritos", () => {
+  it("choosing 'all panels' discards the restricted scopes", () => {
     expect(parseChaveInput({ name: "Recepção", scopes: ["todos", "mapa"] }).data.scopes).toEqual(["todos"]);
   });
 
-  it("lê a chave do cabeçalho e, na falta dele, da URL", () => {
+  it("reads the key from the header and, failing that, from the URL", () => {
     expect(readChaveDaRequisicao({ "x-panel-key": "ptv_a" }, {})).toBe("ptv_a");
     expect(readChaveDaRequisicao({}, { key: "ptv_b" })).toBe("ptv_b");
     expect(readChaveDaRequisicao({ "x-panel-key": "ptv_a" }, { key: "ptv_b" })).toBe("ptv_a");
     expect(readChaveDaRequisicao({}, {})).toBeNull();
   });
 
-  it("recusa nome vazio e painel desconhecido, com a mensagem no campo", () => {
+  it("rejects an empty name and an unknown panel, with the message on the field", () => {
     const { erros } = parseChaveInput({ name: "  ", scopes: ["ti", "financeiro"] });
     expect(erros).toEqual([
-      { path: "name", message: "Informe o nome da chave." },
-      { path: "scopes", message: "Painel desconhecido: financeiro." },
+      { path: "name", message: "Enter the key name." },
+      { path: "scopes", message: "Unknown panel: financeiro." },
     ]);
   });
 
-  it("exige ao menos um painel", () => {
+  it("requires at least one panel", () => {
     expect(parseChaveInput({ name: "Recepção", scopes: [] }).erros).toEqual([
-      { path: "scopes", message: "Escolha ao menos um painel." },
+      { path: "scopes", message: "Choose at least one panel." },
     ]);
   });
 
-  it("aceita o formulário válido, sem repetir painel e com o nome aparado", () => {
+  it("accepts a valid form, without repeating a panel and with the trimmed name", () => {
     const { data, erros } = parseChaveInput({ name: "  TV da recepção ", scopes: ["mapa", "ti", "mapa"] });
     expect(erros).toEqual([]);
     expect(data).toEqual({ name: "TV da recepção", scopes: ["mapa", "ti"] });

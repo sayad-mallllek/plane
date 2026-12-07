@@ -1,41 +1,41 @@
 /**
- * E-mail e telefone que o cliente informa no pré-chat do site. São obrigatórios
- * e voltam para o campo certo quando recusados; o telefone é guardado no mesmo
- * formato do WhatsApp (só dígitos, com DDI), que é o que o cadastro de
- * Responsáveis e o histórico do cliente comparam. Puro, sem banco.
+ * Email and phone that the client informs in the site pre-chat. They are required
+ * and return to the right field when rejected; the phone is stored in the same
+ * format as WhatsApp (digits only, with country code), which is what the Owners
+ * registration and the customer history compare. Pure, no database.
  */
 import { describe, expect, it } from "bun:test";
 import { parseContatoDoPrechat } from "@/prechat";
 
 describe("parseContatoDoPrechat", () => {
-  it("aceita e-mail e telefone, normalizando os dois", () => {
+  it("accepts email and phone, normalizing both", () => {
     expect(parseContatoDoPrechat({ email: "  Maria@Prefeitura.MS.gov.br ", phone: "(67) 99999-0000" })).toEqual({
       ok: true,
       data: { email: "maria@prefeitura.ms.gov.br", phone: "5567999990000" },
     });
   });
 
-  it("telefone que já vem com DDI fica como está", () => {
+  it("a phone that already comes with a country code stays as is", () => {
     const resultado = parseContatoDoPrechat({ email: "a@b.com", phone: "+55 67 3333-4444" });
     expect(resultado).toEqual({ ok: true, data: { email: "a@b.com", phone: "556733334444" } });
   });
 
-  it("exige os dois, cada um no próprio campo", () => {
+  it("requires both, each on its own field", () => {
     expect(parseContatoDoPrechat({})).toEqual({
       ok: false,
       errors: [
-        { path: "email", message: "Informe o e-mail." },
-        { path: "phone", message: "Informe o telefone." },
+        { path: "email", message: "Enter the email." },
+        { path: "phone", message: "Enter the phone." },
       ],
     });
   });
 
-  it("recusa e-mail sem domínio e telefone sem DDD", () => {
+  it("rejects an email without a domain and a phone without an area code", () => {
     expect(parseContatoDoPrechat({ email: "maria@", phone: "9999-0000" })).toEqual({
       ok: false,
       errors: [
-        { path: "email", message: "E-mail inválido." },
-        { path: "phone", message: "Telefone inválido. Informe com DDD." },
+        { path: "email", message: "Invalid email." },
+        { path: "phone", message: "Invalid phone. Include the area code." },
       ],
     });
   });

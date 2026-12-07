@@ -1,19 +1,19 @@
 /**
- * Helpers de resposta HTTP — todo erro do backend passa por httpError, então o
- * status e o campo `detail` são o contrato que o frontend lê nos toasts.
+ * HTTP response helpers — every backend error goes through httpError, so the
+ * status and the `detail` field are the contract the frontend reads in the toasts.
  */
 import {describe, expect, it} from "bun:test";
 import {httpError, ok} from "@utils/response";
 
 describe("httpError", () => {
-  it("devolve o status e o detail em JSON", async () => {
+  it("returns the status and detail as JSON", async () => {
     const res = httpError(404, "Projeto não encontrado.");
     expect(res.status).toBe(404);
     expect(res.headers.get("Content-Type")).toBe("application/json");
     expect(await res.json()).toEqual({detail: "Projeto não encontrado."});
   });
 
-  it("preserva qualquer status informado", () => {
+  it("preserves any given status", () => {
     expect(httpError(403, "x").status).toBe(403);
     expect(httpError(400, "x").status).toBe(400);
     expect(httpError(409, "x").status).toBe(409);
@@ -21,13 +21,13 @@ describe("httpError", () => {
 });
 
 describe("ok", () => {
-  it("responde 200 por padrão", async () => {
+  it("responds 200 by default", async () => {
     const res = ok({id: "1"});
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({id: "1"});
   });
 
-  it("aceita status customizado (201 em criações)", async () => {
+  it("accepts a custom status (201 on creates)", async () => {
     const res = ok([1, 2, 3], 201);
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual([1, 2, 3]);

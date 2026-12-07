@@ -1,10 +1,10 @@
 /**
- * Horário de atendimento avaliado no fuso da empresa, não no do servidor.
+ * Business hours evaluated in the company timezone, not the server's.
  *
- * O container roda em UTC. Com o horário cadastrado em hora local (07:30–17:30,
- * intervalo 11:30–13:00), às 08:21 de Campo Grande o servidor via 12:21 e casava
- * com o intervalo de almoço: o robô respondia "estamos fora do horário de
- * atendimento" em plena manhã de trabalho.
+ * The container runs in UTC. With the schedule registered in local time (07:30–17:30,
+ * break 11:30–13:00), at 08:21 in Campo Grande the server saw 12:21 and matched
+ * the lunch break: the bot replied "we are outside business hours"
+ * in the middle of a work morning.
  */
 import { afterEach, describe, expect, it, mock } from "bun:test";
 import * as dbVerdadeiro from "@db";
@@ -13,13 +13,13 @@ import * as hubVerdadeiro from "@/ws/hub";
 const HORARIO_COMERCIAL = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, start_time: "07:30", end_time: "17:30" }));
 const ALMOCO = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, start_time: "11:30", end_time: "13:00" }));
 
-/** Monta o módulo com o relógio parado num instante e um fuso de workspace. */
+/** Builds the module with the clock stopped at an instant and a workspace timezone. */
 async function comRelogio(instanteISO: string, fuso: string, config: Record<string, unknown> | null = {}) {
   const Original = Date;
-  // @ts-expect-error — substituição controlada do relógio, desfeita no afterEach
+  // @ts-expect-error — controlled clock replacement, undone in afterEach
   globalThis.Date = class extends Original {
     constructor(...args: any[]) {
-      // @ts-expect-error — repasse dinâmico para o Date original
+      // @ts-expect-error — dynamic pass-through to the original Date
       super(...(args.length ? args : [instanteISO]));
     }
     static now() {
@@ -46,10 +46,10 @@ describe("isWithinBusinessHours", () => {
   afterEach(() => {
     restauradores.splice(0).forEach((r) => r());
     mock.restore();
-    // `mock.restore()` NÃO desfaz `mock.module`: o dublê do banco continua no
-    // lugar do módulo real para o resto do processo. Sem devolver os módulos
-    // verdadeiros aqui, todo arquivo de teste que rodar depois deste recebe um
-    // `prisma` sem models e falha com "undefined is not an object".
+    // `mock.restore()` does NOT undo `mock.module`: the database double stays in
+    // place of the real module for the rest of the process. Without returning the real
+    // modules here, every test file that runs after this one receives a
+    // `prisma` without models and fails with "undefined is not an object".
     mock.module("@db", () => dbVerdadeiro);
     mock.module("@/ws/hub", () => hubVerdadeiro);
   });
@@ -60,34 +60,34 @@ describe("isWithinBusinessHours", () => {
     return isWithinBusinessHours("quality");
   };
 
-  it("manhã de terça é horário de atendimento (o caso que estava quebrado)", async () => {
-    // 12:21 UTC = 08:21 em Campo Grande. Pela hora do servidor cairia no almoço.
+  it("Tuesday morning is business hours (the case that was broken)", async () => {
+    // 12:21 UTC = 08:21 in Campo Grande. By server time it would fall in lunch.
     expect(await cenario("2026-08-11T12:21:00Z")).toBe(true);
   });
 
-  it("o intervalo de almoço fecha, na hora local", async () => {
-    // 15:30 UTC = 11:30 em Campo Grande: começo do intervalo.
+  it("the lunch break closes, in local time", async () => {
+    // 15:30 UTC = 11:30 in Campo Grande: start of the break.
     expect(await cenario("2026-08-11T15:30:00Z")).toBe(false);
   });
 
-  it("depois do expediente fecha", async () => {
-    // 22:00 UTC = 18:00 em Campo Grande, já passou das 17:30.
+  it("after business hours it closes", async () => {
+    // 22:00 UTC = 18:00 in Campo Grande, past 17:30.
     expect(await cenario("2026-08-11T22:00:00Z")).toBe(false);
   });
 
-  it("domingo fecha, mesmo em horário comercial", async () => {
+  it("Sunday closes, even during business hours", async () => {
     expect(await cenario("2026-08-09T14:00:00Z")).toBe(false);
   });
 
-  it("o fuso do espaço de trabalho é respeitado", async () => {
-    // O mesmo instante: 09:21 em São Paulo (aberto) e 08:21 em Campo Grande.
+  it("the workspace timezone is respected", async () => {
+    // The same instant: 09:21 in São Paulo (open) and 08:21 in Campo Grande.
     expect(await cenario("2026-08-11T12:21:00Z", "America/Sao_Paulo")).toBe(true);
-    // 14:40 UTC = 11:40 em São Paulo (almoço) mas 10:40 em Campo Grande (aberto).
+    // 14:40 UTC = 11:40 in São Paulo (lunch) but 10:40 in Campo Grande (open).
     expect(await cenario("2026-08-11T14:40:00Z", "America/Sao_Paulo")).toBe(false);
     expect(await cenario("2026-08-11T14:40:00Z", "America/Campo_Grande")).toBe(true);
   });
 
-  it("sem horário cadastrado, atende sempre", async () => {
+  it("without a registered schedule, always serves", async () => {
     expect(await cenario("2026-08-09T03:00:00Z", "America/Campo_Grande", { businessHours: [] })).toBe(true);
   });
 });

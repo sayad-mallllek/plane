@@ -24,7 +24,7 @@ const ABAS = [
 
 type Aba = (typeof ABAS)[number]["chave"];
 
-const formatarData = (iso: string) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "");
+const formatarData = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-US") : "");
 
 export function ListaDePlugins({ workspaceSlug, plugins, recarregar }: Props) {
   const [aberto, setAberto] = useState<string | null>(null);

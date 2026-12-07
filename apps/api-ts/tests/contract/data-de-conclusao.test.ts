@@ -1,9 +1,9 @@
 /**
- * `issues.completed_at`: gravado quando o chamado entra numa etapa do grupo
- * concluído e limpo quando sai, qualquer que seja o caminho (PATCH do chamado,
- * edição em massa, triagem, solicitação, criação direta). Mesma regra do Plane
- * original: cancelado não é conclusão. Mais o backfill a partir do histórico de
- * etapa. API de verdade + banco de teste.
+ * `issues.completed_at`: written when the ticket enters a state of the completed
+ * group and cleared when it leaves, whichever the path (ticket PATCH, bulk
+ * edit, triage, request, direct creation). Same rule as the original Plane:
+ * cancelled is not completion. Plus the backfill from the stage history.
+ * Real API + test database.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import {
@@ -21,11 +21,11 @@ import { backfillDatasDeConclusao } from "@utils/data-de-conclusao";
 
 const HORA = 3_600_000;
 
-/** Id da etapa pelo nome (o helper da fábrica devolve o mapa sem tipo). */
+/** Stage id by name (the factory helper returns an untyped map). */
 const idDaEtapa = async (projectId: string, nome: string) =>
   (await prismaReal().state.findFirstOrThrow({ where: { projectId, name: nome }, select: { id: true } })).id;
 
-describe("data de conclusão do chamado", () => {
+describe("ticket completion date", () => {
   let admin: ReturnType<typeof apiClient>;
   let slug: string;
   let wsId: string;
@@ -55,7 +55,7 @@ describe("data de conclusão do chamado", () => {
 
   afterAll(() => cleanDb());
 
-  it("PATCH para concluído grava a data; voltar para o fluxo limpa", async () => {
+  it("PATCH to completed writes the date; going back to the flow clears it", async () => {
     const issue = await novoChamado();
     const antes = Date.now();
     expect((await admin.patch(url(`/issues/${issue.id}/`), { state_id: concluido })).status).toBe(200);
@@ -67,7 +67,7 @@ describe("data de conclusão do chamado", () => {
     expect(await concluidoEm(issue.id)).toBeNull();
   });
 
-  it("mudar outro campo de um chamado concluído não mexe na data", async () => {
+  it("changing another field of a completed ticket does not touch the date", async () => {
     const issue = await novoChamado();
     await admin.patch(url(`/issues/${issue.id}/`), { state_id: concluido });
     const primeira = await concluidoEm(issue.id);
@@ -75,13 +75,13 @@ describe("data de conclusão do chamado", () => {
     expect(await concluidoEm(issue.id)).toEqual(primeira);
   });
 
-  it("cancelar não é concluir", async () => {
+  it("cancelling is not completing", async () => {
     const issue = await novoChamado();
     await admin.patch(url(`/issues/${issue.id}/`), { state_id: cancelado });
     expect(await concluidoEm(issue.id)).toBeNull();
   });
 
-  it("edição em massa grava, limpa e registra a mudança de etapa no histórico", async () => {
+  it("bulk edit writes, clears and records the stage change in the history", async () => {
     const [a, b] = [await novoChamado(), await novoChamado()];
     const res = await admin.post(url("/issues/bulk-update/"), { issue_ids: [a.id, b.id], state: concluido });
     expect(res.status).toBe(200);
@@ -95,27 +95,27 @@ describe("data de conclusão do chamado", () => {
     expect(await concluidoEm(b.id)).toBeNull();
   });
 
-  it("chamado criado direto em etapa concluída já nasce com a data", async () => {
+  it("a ticket created straight into a completed stage is born with the date", async () => {
     const res = await admin.post(url("/issues/"), { name: "Nasce concluído", state_id: concluido });
     expect(res.status).toBe(201);
     const { id } = (await res.json()) as any;
     expect(await concluidoEm(id)).not.toBeNull();
   });
 
-  it("concluir pela triagem (intake-work-items) grava a data", async () => {
+  it("completing through triage (intake-work-items) writes the date", async () => {
     const { issue } = await createIntakeIssue(projetoId, wsId, {});
     expect((await admin.patch(url(`/intake-work-items/${issue.id}/`), { state: concluido })).status).toBe(200);
     expect(await concluidoEm(issue.id)).not.toBeNull();
   });
 
-  it("concluir pela solicitação (inbox-issues) grava a data", async () => {
+  it("completing through the request (inbox-issues) writes the date", async () => {
     const { issue } = await createIntakeIssue(projetoId, wsId, {});
     const res = await admin.patch(url(`/inbox-issues/${issue.id}/`), { issue: { state_id: concluido } });
     expect(res.status).toBe(200);
     expect(await concluidoEm(issue.id)).not.toBeNull();
   });
 
-  it("a data informada na gravação vale (importador do SAC)", async () => {
+  it("the date given on write is kept (SAC importer)", async () => {
     const informada = new Date("2020-05-04T12:00:00Z");
     const issue = await db().issue.create({
       data: { projectId: projetoId, workspaceId: wsId, name: "Migrado", stateId: concluido, completedAt: informada },
@@ -124,7 +124,7 @@ describe("data de conclusão do chamado", () => {
   });
 
   describe("backfill", () => {
-    it("usa a última entrada na etapa atual, cai para updated_at sem histórico, limpa quem reabriu e é idempotente", async () => {
+    it("uses the last entry into the current stage, falls back to updated_at without history, clears those reopened and is idempotent", async () => {
       const comHistorico = await novoChamado(concluido);
       const semHistorico = await novoChamado(concluido);
       const reaberto = await novoChamado(emAndamento);
@@ -151,7 +151,7 @@ describe("data de conclusão do chamado", () => {
           },
         ],
       });
-      // Como estava antes do gatilho: concluído sem data, e reaberto com data velha.
+      // As it was before the trigger: completed without a date, and reopened with an old date.
       await db()
         .$executeRaw`UPDATE issues SET completed_at = NULL WHERE id IN (${comHistorico.id}::uuid, ${semHistorico.id}::uuid)`;
       await db().$executeRaw`UPDATE issues SET completed_at = now() WHERE id = ${reaberto.id}::uuid`;
@@ -166,8 +166,8 @@ describe("data de conclusão do chamado", () => {
     });
   });
 
-  it("a média de resolução dos relatórios passa a contar o chamado concluído pela tela", async () => {
-    // Sistema separado: nele não há chamado migrado com a data já gravada.
+  it("the report's average resolution time now counts the ticket completed from the screen", async () => {
+    // Separate system: it has no migrated ticket with a date already stored.
     const dono = (await db().workspaceMember.findFirstOrThrow({ where: { workspaceId: wsId } })).memberId;
     const outro = await createProject(wsId, dono);
     const issue = await createIssue(outro.id, wsId, { stateId: await idDaEtapa(outro.id, "In Progress") });

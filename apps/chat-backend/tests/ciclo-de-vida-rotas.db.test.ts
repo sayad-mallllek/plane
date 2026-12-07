@@ -1,8 +1,8 @@
 /**
- * Rotas REST do ciclo de vida e dos relatórios, no próprio processo
- * (`module.handle`), contra o banco: quem pode chamar (matriz de ações),
- * encerramento com entidade obrigatória, pausa, reenvio, vínculo do chamado,
- * catálogo de motivos e os relatórios de atendimento.
+ * REST routes of the lifecycle and the reports, in the test process
+ * (`module.handle`), against the database: who can call (action matrix),
+ * closing with a required entity, pause, resend, ticket link,
+ * reasons catalog and the service reports.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -60,7 +60,7 @@ beforeAll(async () => {
   const user = await resolveTestAttendant();
   await ensureAtendenteNoEspaco(slug, user.id);
   token = await signPlaneToken(user.id, user.email);
-  // Conta real fora do espaço: um id que não existe em `users` agora dá 401 (sessão revogada).
+  // Real account outside the space: an id that does not exist in `users` now gives 401 (revoked session).
   const email = `estranho-${slug}@teste.local`;
   const [fora] = (await prisma.$queryRaw`
     INSERT INTO users (id, created_at, updated_at, email, username, display_name, first_name, last_name, password,
@@ -73,7 +73,7 @@ beforeAll(async () => {
   const [ws] = (await prisma.$queryRaw`SELECT id::text AS id FROM workspaces WHERE slug = ${slug}`) as Array<{
     id: string;
   }>;
-  entidade = await criarEntidade(ws!.id, "Câmara de Teste");
+  entidade = await criarEntidade(ws!.id, "Test Council");
 });
 
 afterAll(async () => {
@@ -83,8 +83,8 @@ afterAll(async () => {
   await prisma.$executeRaw`DELETE FROM users WHERE id::text = ${estranhoId}`;
 });
 
-describe("encerrar pela API", () => {
-  it("sem login 401; sem a ação no espaço 403", async () => {
+describe("closing through the API", () => {
+  it("without login 401; without the action in the space 403", async () => {
     const s = await createSessao();
     expect(
       (await call(cicloDeVidaModule, "POST", `/workspaces/${slug}/sessions/${s.id}/close/`, {}, null)).status
@@ -94,16 +94,16 @@ describe("encerrar pela API", () => {
     ).toBe(403);
   });
 
-  it("sem entidade: 422 com a mensagem para o atendente", async () => {
+  it("without entity: 422 with the message for the agent", async () => {
     const s = await createSessao();
     const r = await call(cicloDeVidaModule, "POST", `/workspaces/${slug}/sessions/${s.id}/close/`, {
       motivo: "Dúvida",
     });
     expect(r.status).toBe(422);
-    expect(r.body.detail).toBe("Informe a entidade para encerrar.");
+    expect(r.body.detail).toBe("Enter the entity to close.");
   });
 
-  it("com entidade e motivo: encerra e devolve a sessão classificada", async () => {
+  it("with entity and reason: closes and returns the classified session", async () => {
     const s = await createSessao();
     const r = await call(cicloDeVidaModule, "POST", `/workspaces/${slug}/sessions/${s.id}/close/`, {
       entity_id: entidade,
@@ -119,7 +119,7 @@ describe("encerrar pela API", () => {
     });
   });
 
-  it("conversa de outro espaço: 404", async () => {
+  it("conversation from another space: 404", async () => {
     const s = await prisma.chatSession.create({
       data: {
         workspaceId: "outro-espaco",
@@ -136,8 +136,8 @@ describe("encerrar pela API", () => {
   });
 });
 
-describe("pausa, reenvio e chamado", () => {
-  it("pausa e retoma", async () => {
+describe("pause, resend and ticket", () => {
+  it("pauses and resumes", async () => {
     const s = await createSessao();
     expect((await call(cicloDeVidaModule, "POST", `/workspaces/${slug}/sessions/${s.id}/pause/`)).body.status).toBe(
       "paused"
@@ -147,12 +147,12 @@ describe("pausa, reenvio e chamado", () => {
     );
   });
 
-  it("pausar o que não está em atendimento: 409", async () => {
+  it("pausing what is not in service: 409", async () => {
     const s = await createSessao({ status: "queued" });
     expect((await call(cicloDeVidaModule, "POST", `/workspaces/${slug}/sessions/${s.id}/pause/`)).status).toBe(409);
   });
 
-  it("reenvia a mensagem que falhou", async () => {
+  it("resends the message that failed", async () => {
     const s = await createSessao({ channel: "whatsapp", clientPhone: "5567999991111" });
     const m = await prisma.chatMessage.create({
       data: { sessionId: s.id, sender: "attendant", text: "Oi", status: "failed", sendError: "500" },
@@ -162,7 +162,7 @@ describe("pausa, reenvio e chamado", () => {
     expect(r.body).toMatchObject({ id: m.id, status: "sent" });
   });
 
-  it("chamado que não é desta conversa: 404", async () => {
+  it("ticket that is not from this conversation: 404", async () => {
     const s = await createSessao();
     const r = await call(cicloDeVidaModule, "POST", `/workspaces/${slug}/sessions/${s.id}/chamado/`, {
       issue_id: crypto.randomUUID(),
@@ -170,7 +170,7 @@ describe("pausa, reenvio e chamado", () => {
     expect(r.status).toBe(404);
   });
 
-  it("catálogo de motivos para o modal", async () => {
+  it("reasons catalog for the modal", async () => {
     const r = await call(cicloDeVidaModule, "GET", `/workspaces/${slug}/close-reasons/`);
     expect(r.status).toBe(200);
     expect(r.body.results.map((m: { label: string }) => m.label)).toEqual([
@@ -183,8 +183,8 @@ describe("pausa, reenvio e chamado", () => {
   });
 });
 
-describe("relatórios", () => {
-  it("agregado e registros do período, filtráveis por entidade", async () => {
+describe("reports", () => {
+  it("aggregate and records for the period, filterable by entity", async () => {
     const hoje = new Date().toISOString().slice(0, 10);
     const r = await call(relatoriosModule, "GET", `/workspaces/${slug}/reports/atendimentos/?from=${hoje}&to=${hoje}`);
     expect(r.status).toBe(200);
@@ -200,7 +200,7 @@ describe("relatórios", () => {
     expect(registros.body.results.every((x: { entity_id: string }) => x.entity_id === entidade)).toBe(true);
   });
 
-  it("sem chat.relatorios: 403", async () => {
+  it("without chat.relatorios: 403", async () => {
     expect(
       (await call(relatoriosModule, "GET", `/workspaces/${slug}/reports/atendimentos/`, undefined, estranho)).status
     ).toBe(403);

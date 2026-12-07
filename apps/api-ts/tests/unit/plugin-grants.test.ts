@@ -1,4 +1,4 @@
-/** Regras puras da grade função × permissão do plugin (sem banco). */
+/** Pure rules of the role × permission grid of the plugin (no database). */
 import { describe, expect, it } from "bun:test";
 import {
   buildGradeDasLinhas,
@@ -18,7 +18,7 @@ const PERMISSOES = [
 ];
 
 describe("parseGradeDeGrants", () => {
-  it("aceita a grade com as permissões declaradas e tira as repetidas", () => {
+  it("accepts the grid with the declared permissions and removes duplicates", () => {
     const { grade, errors } = parseGradeDeGrants(
       { "role-ti": ["backup-manager.view", "backup-manager.view"] },
       FUNCOES,
@@ -28,30 +28,30 @@ describe("parseGradeDeGrants", () => {
     expect(grade).toEqual({ "role-ti": ["backup-manager.view"] });
   });
 
-  it("função sem nenhuma permissão marcada sai da grade", () => {
+  it("a role with no permission checked leaves the grid", () => {
     const { grade, errors } = parseGradeDeGrants({ "role-ti": [] }, FUNCOES, PERMISSOES);
     expect(errors).toEqual([]);
     expect(grade).toEqual({});
   });
 
-  it("recusa permissão fora do manifesto, com o caminho da linha", () => {
+  it("rejects a permission outside the manifest, with the row path", () => {
     const { errors } = parseGradeDeGrants({ "role-ti": ["outro.admin"] }, FUNCOES, PERMISSOES);
-    expect(errors).toEqual([{ path: "grants.role-ti", message: "Permissão desconhecida: outro.admin." }]);
+    expect(errors).toEqual([{ path: "grants.role-ti", message: "Unknown permission: outro.admin." }]);
   });
 
-  it("recusa função desconhecida", () => {
+  it("rejects an unknown role", () => {
     const { errors } = parseGradeDeGrants({ "role-x": [] }, FUNCOES, PERMISSOES);
-    expect(errors).toEqual([{ path: "grants.role-x", message: "Função não encontrada neste espaço." }]);
+    expect(errors).toEqual([{ path: "grants.role-x", message: "Role not found in this workspace." }]);
   });
 
-  it("recusa corpo que não é objeto", () => {
+  it("rejects a body that is not an object", () => {
     expect(parseGradeDeGrants(null, FUNCOES, PERMISSOES).errors).toEqual([
-      { path: "grants", message: "Envie a grade de permissões por função." },
+      { path: "grants", message: "Send the permission grid by role." },
     ]);
     expect(parseGradeDeGrants([], FUNCOES, PERMISSOES).errors).toHaveLength(1);
   });
 
-  it("um erro em qualquer linha não deixa NADA ser gravado", () => {
+  it("an error in any row lets NOTHING be saved", () => {
     const { grade, errors } = parseGradeDeGrants(
       { "role-ti": ["backup-manager.view"], "role-x": [] },
       FUNCOES,
@@ -63,13 +63,13 @@ describe("parseGradeDeGrants", () => {
 });
 
 describe("ida e volta entre a grade da tela e as linhas gravadas", () => {
-  it("a linha guarda o NÍVEL da função, que é o que a associação carrega", () => {
+  it("the row keeps the role LEVEL, which is what the association carries", () => {
     expect(buildLinhasDaGrade({ "role-gestor": ["backup-manager.admin"] }, FUNCOES)).toEqual([
       { subjectId: "18", permission: "backup-manager.admin" },
     ]);
   });
 
-  it("a grade volta pelo id da função e ignora nível sem função viva", () => {
+  it("the grid comes back by role id and ignores a level with no live role", () => {
     const grade = buildGradeDasLinhas(
       [
         { subjectId: "12", permission: "backup-manager.view" },
@@ -81,7 +81,7 @@ describe("ida e volta entre a grade da tela e as linhas gravadas", () => {
     expect(grade).toEqual({ "role-ti": ["backup-manager.admin", "backup-manager.view"] });
   });
 
-  it("permissão que saiu do manifesto (versão nova) não volta na grade nem trava a tela", () => {
+  it("a permission that left the manifest (new version) does not come back in the grid or lock the screen", () => {
     const grade = buildGradeDasLinhas(
       [
         { subjectId: "18", permission: "backup-manager.view" },
@@ -95,7 +95,7 @@ describe("ida e volta entre a grade da tela e as linhas gravadas", () => {
 });
 
 describe("diffLinhasDeGrant", () => {
-  it("gravar a mesma grade de novo não mexe em nada", () => {
+  it("saving the same grid again changes nothing", () => {
     const linhas = [{ subjectId: "12", permission: "backup-manager.view" }];
     expect(diffLinhasDeGrant(linhas, linhas)).toEqual({ toAdd: [], toRemove: [] });
   });

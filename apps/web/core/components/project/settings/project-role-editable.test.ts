@@ -2,25 +2,25 @@ import { describe, expect, it } from "bun:test";
 import { isProjectMemberRemovable, isProjectRoleEditable } from "./project-role-editable";
 
 describe("isProjectRoleEditable", () => {
-  it("quem tem member.manage troca a função de outro membro do sistema", () => {
+  it("whoever has member.manage changes another system member's role", () => {
     expect(isProjectRoleEditable({ canManageMembers: true, isCurrentUser: false, isRowWorkspaceAdmin: false })).toBe(
       true
     );
   });
 
-  it("sem member.manage, nenhuma linha é editável", () => {
+  it("without member.manage, no row is editable", () => {
     expect(isProjectRoleEditable({ canManageMembers: false, isCurrentUser: false, isRowWorkspaceAdmin: false })).toBe(
       false
     );
   });
 
-  it("ninguém troca a própria função no sistema", () => {
+  it("nobody changes their own role in the system", () => {
     expect(isProjectRoleEditable({ canManageMembers: true, isCurrentUser: true, isRowWorkspaceAdmin: false })).toBe(
       false
     );
   });
 
-  it("admin do espaço é admin em todo sistema: a linha dele não muda", () => {
+  it("a workspace admin is admin in every system: their row does not change", () => {
     expect(isProjectRoleEditable({ canManageMembers: true, isCurrentUser: false, isRowWorkspaceAdmin: true })).toBe(
       false
     );
@@ -28,15 +28,15 @@ describe("isProjectRoleEditable", () => {
 });
 
 describe("isProjectMemberRemovable", () => {
-  it("quem tem member.manage remove outro membro", () => {
+  it("whoever has member.manage removes another member", () => {
     expect(isProjectMemberRemovable({ canManageMembers: true, isCurrentUser: false })).toBe(true);
   });
 
-  it("qualquer membro sai do sistema pela própria linha", () => {
+  it("any member leaves the system through their own row", () => {
     expect(isProjectMemberRemovable({ canManageMembers: false, isCurrentUser: true })).toBe(true);
   });
 
-  it("sem member.manage, a linha de outro membro não tem ação", () => {
+  it("without member.manage, another member's row has no action", () => {
     expect(isProjectMemberRemovable({ canManageMembers: false, isCurrentUser: false })).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Log de atividades — alimenta o feed de histórico do chamado no frontend.
+ * Activity log — feeds the ticket history feed in the frontend.
  */
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
 import prisma from "@db";
@@ -8,13 +8,13 @@ import {createIssue, createProject, createUser, createWorkspace} from "@tests/he
 import {diffChange, recordActivities} from "@utils/activity";
 
 describe("diffChange", () => {
-  it("devolve null quando o valor não mudou", () => {
+  it("returns null when the value did not change", () => {
     expect(diffChange("priority", "high", "high")).toBeNull();
     expect(diffChange("state", null, undefined)).toBeNull();
     expect(diffChange("point", 3, 3)).toBeNull();
   });
 
-  it("normaliza null/undefined para null e converte o resto em string", () => {
+  it("normalizes null/undefined to null and converts the rest to string", () => {
     expect(diffChange("priority", null, "urgent")).toEqual({
       field: "priority",
       oldValue: null,
@@ -24,11 +24,11 @@ describe("diffChange", () => {
     expect(diffChange("point", 1, 2)!.oldValue).toBe("1");
   });
 
-  it("aceita um comentário customizado", () => {
+  it("accepts a custom comment", () => {
     expect(diffChange("name", "a", "b", "renomeou o chamado")!.comment).toBe("renomeou o chamado");
   });
 
-  it("detecta a remoção de um valor", () => {
+  it("detects the removal of a value", () => {
     expect(diffChange("target_date", "2026-01-01", null)).toEqual({
       field: "target_date",
       oldValue: "2026-01-01",
@@ -52,12 +52,12 @@ describe("recordActivities", () => {
 
   afterAll(() => cleanDb());
 
-  it("não escreve nada quando a lista de mudanças está vazia", async () => {
+  it("writes nothing when the change list is empty", async () => {
     await recordActivities(ctx, []);
     expect(await prisma.issueActivity.count({where: {issueId: ctx.issueId}})).toBe(0);
   });
 
-  it("grava um lote com verb padrão 'updated'", async () => {
+  it("writes a batch with the default verb 'updated'", async () => {
     await recordActivities(ctx, [
       {field: "priority", oldValue: "none", newValue: "urgent"},
       {field: "state", oldValue: null, newValue: "s1", verb: "created", comment: "criou"},
@@ -74,7 +74,7 @@ describe("recordActivities", () => {
     expect(state.oldValue).toBeNull();
   });
 
-  it("normaliza os campos opcionais ausentes", async () => {
+  it("normalizes missing optional fields", async () => {
     const issue = await createIssue(ctx.projectId, ctx.workspaceId, {name: "Outro"});
     await recordActivities({...ctx, issueId: issue.id}, [{field: "name"}]);
     const row = await prisma.issueActivity.findFirstOrThrow({where: {issueId: issue.id}});
@@ -83,7 +83,7 @@ describe("recordActivities", () => {
     expect(row.comment).toBe("");
   });
 
-  it("combina bem com diffChange filtrando os nulos", async () => {
+  it("combines well with diffChange by filtering out nulls", async () => {
     const issue = await createIssue(ctx.projectId, ctx.workspaceId, {name: "Terceiro"});
     const changes = [
       diffChange("name", "Terceiro", "Terceiro"),

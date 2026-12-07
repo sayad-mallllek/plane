@@ -24,7 +24,7 @@ type Props = {
   className?: string;
 };
 
-const formatGeneratedAt = () => new Date().toLocaleString("pt-BR");
+const formatGeneratedAt = () => new Date().toLocaleString("en-US");
 
 /**
  * Standard header for any printed document: configurable

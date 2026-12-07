@@ -1,11 +1,11 @@
 /**
  * `GET /workspaces/:slug/global-intake-issues/?status=...`
  *
- * Abas das Solicitações globais (23/11/2026): a aceita com o chamado concluído
- * espera o atendimento dizer se o cliente foi atendido, então fica em
- * "Pendente" (com a etiqueta Concluído, pela `situacao`) até alguém marcar
- * Atendido ou Não atendido. "Concluído" é só a atendida. "Aceito"
- * (`status=1`) traz só as aceitas ainda em curso. "Todos" traz tudo junto.
+ * Global Requests tabs (23/11/2026): the accepted one with the completed request
+ * waits for the service desk to say whether the customer was attended, so it stays in
+ * "Pendente" (with the Concluído label, from `situacao`) until someone marks
+ * Attended or Not attended. "Concluído" is only the attended one. "Aceito"
+ * (`status=1`) brings only the accepted ones still in progress. "Todos" brings everything together.
  */
 import { beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -50,24 +50,24 @@ beforeAll(async () => {
   pendente = (await createIntakeIssue(projeto.id, ws.id, { status: -2 })).issue.id;
 });
 
-describe("GET global-intake-issues: abas", () => {
-  it("status=concluido traz só as atendidas", async () => {
+describe("GET global-intake-issues: tabs", () => {
+  it("status=concluido brings only the attended ones", async () => {
     expect(await listIds("concluido")).toEqual([atendida]);
   });
 
-  it("status=-2 traz as pendentes e as aceitas de chamado concluído, à espera do atendimento", async () => {
+  it("status=-2 brings the pending ones and the accepted ones with a completed request, waiting for the service desk", async () => {
     expect(await listIds("-2")).toEqual([pendente, aceitaConcluida].toSorted());
   });
 
-  it("status=1 traz só as aceitas ainda em curso", async () => {
+  it("status=1 brings only the accepted ones still in progress", async () => {
     expect(await listIds("1")).toEqual([aceitaEmCurso]);
   });
 
-  it("status=todos traz todas juntas", async () => {
+  it("status=todos brings them all together", async () => {
     expect(await listIds("todos")).toEqual([aceitaEmCurso, aceitaConcluida, atendida, pendente].toSorted());
   });
 
-  it("a aceita de chamado concluído vem com a situação concluido, a etiqueta da linha", async () => {
+  it("the accepted one with a completed request comes with situacao concluido, the row label", async () => {
     const res = await admin.get(`/workspaces/${wsSlug}/global-intake-issues/?status=-2,1`);
     const corpo = (await res.json()) as any;
     const situacao = Object.fromEntries(corpo.results.map((r: any) => [r.issue.id, r.situacao]));

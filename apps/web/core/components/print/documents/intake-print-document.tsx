@@ -39,7 +39,7 @@ const readSituacaoDoRegistro = (record: TIntakeListRecord) =>
 
 const CELL = "border border-neutral-300 px-2 py-1 align-top";
 
-const formatDateTime = (value?: string | Date | null) => (value ? new Date(value).toLocaleString("pt-BR") : "—");
+const formatDateTime = (value?: string | Date | null) => (value ? new Date(value).toLocaleString("en-US") : "—");
 
 type SingleProps = {
   inboxIssue: IInboxIssueStore;

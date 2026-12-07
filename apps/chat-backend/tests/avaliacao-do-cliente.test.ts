@@ -1,14 +1,14 @@
 /**
- * A avaliação do cliente: quando pedir e quem pode ler.
+ * The customer rating: when to ask and who can read it.
  *
- * Dois defeitos vistos em produção:
+ * Two defects seen in production:
  *
- *  - Encerrar uma conversa em que NINGUÉM atendeu abria a pesquisa de
- *    satisfação. Quem só abriu o chat e desistiu era convidado a dar nota a um
- *    atendimento que não houve.
- *  - A nota e o comentário apareciam para o próprio atendente avaliado. A
- *    pesquisa é instrumento de gestão: quem lê é quem tem `chat.ver_avaliacao`
- *    (por padrão, só o administrador).
+ *  - Closing a conversation that NOBODY served opened the satisfaction
+ *    survey. Someone who only opened the chat and gave up was invited to rate a
+ *    service that never happened.
+ *  - The score and comment showed up for the rated agent themselves. The
+ *    survey is a management tool: whoever reads it is whoever has `chat.ver_avaliacao`
+ *    (by default, only the administrator).
  */
 import { describe, expect, it } from "bun:test";
 import { isRespostaDaAvaliacao } from "@/rating";
@@ -36,29 +36,29 @@ const conversa = (extra: Partial<ConversaDoBanco> = {}): ConversaDoBanco => ({
   createdAt: new Date("2026-08-21T12:00:00Z"),
   assignedAttendantId: null,
   ratingScore: 5,
-  ratingComment: "Atendimento excelente",
+  ratingComment: "Excellent service",
   ratingState: "done",
   ...extra,
 });
 
 describe("hasAtendimento", () => {
-  it("é falso enquanto ninguém assumiu a conversa", () => {
+  it("is false while nobody has taken the conversation", () => {
     expect(hasAtendimento(conversa({ assignedAttendantId: null }))).toBe(false);
   });
 
-  it("é verdadeiro quando um atendente assumiu", () => {
+  it("is true when an agent has taken it", () => {
     expect(hasAtendimento(conversa({ assignedAttendantId: "u-1" }))).toBe(true);
   });
 });
 
 describe("withoutAvaliacao", () => {
-  it("apaga nota e comentário", () => {
+  it("clears score and comment", () => {
     const vista = withoutAvaliacao(serializeSession(conversa({ assignedAttendantId: "u-1" })));
     expect(vista.rating_score).toBeNull();
     expect(vista.rating_comment).toBeNull();
   });
 
-  it("não mexe em mais nada da conversa", () => {
+  it("changes nothing else in the conversation", () => {
     const completa = serializeSession(conversa({ assignedAttendantId: "u-1" }));
     const vista = withoutAvaliacao(completa);
     expect(vista.protocol).toBe(completa.protocol);
@@ -68,20 +68,20 @@ describe("withoutAvaliacao", () => {
 });
 
 describe("serializeSession", () => {
-  it("entrega a avaliação para quem tem direito de ver", () => {
+  it("delivers the rating to whoever is entitled to see it", () => {
     const completa = serializeSession(conversa({ assignedAttendantId: "u-1" }));
     expect(completa.rating_score).toBe(5);
-    expect(completa.rating_comment).toBe("Atendimento excelente");
+    expect(completa.rating_comment).toBe("Excellent service");
   });
 });
 
 describe("applyVisaoDaAvaliacao", () => {
-  it("com chat.ver_avaliacao, a conversa sai com a nota e o comentário", () => {
+  it("with chat.ver_avaliacao, the conversation comes out with the score and comment", () => {
     const vista = applyVisaoDaAvaliacao(serializeSession(conversa()), true);
-    expect(vista).toMatchObject({ rating_score: 5, rating_comment: "Atendimento excelente" });
+    expect(vista).toMatchObject({ rating_score: 5, rating_comment: "Excellent service" });
   });
 
-  it("sem a ação, sai sem os dois", () => {
+  it("without the action, it comes out without both", () => {
     const vista = applyVisaoDaAvaliacao(serializeSession(conversa()), false);
     expect(vista).toMatchObject({ rating_score: null, rating_comment: null });
   });
@@ -90,22 +90,22 @@ describe("applyVisaoDaAvaliacao", () => {
 const encerrada = (ratingState: string | null) => ({ status: "closed", ratingState });
 
 describe("isRespostaDaAvaliacao (WhatsApp)", () => {
-  // A resposta à pesquisa vai para a nota, que só sai com `chat.ver_avaliacao`.
-  // Gravada como mensagem do cliente, aparecia para o atendente avaliado.
+  // The survey answer goes to the score, which only comes out with `chat.ver_avaliacao`.
+  // Saved as a customer message, it showed up for the rated agent.
 
-  it("a nota de 1 a 5 enquanto a pesquisa espera a nota", () => {
+  it("a score from 1 to 5 while the survey waits for the score", () => {
     expect(isRespostaDaAvaliacao(encerrada("awaiting_score"), "5, adorei")).toBe(true);
   });
 
-  it("qualquer texto enquanto a pesquisa espera o comentário", () => {
+  it("any text while the survey waits for the comment", () => {
     expect(isRespostaDaAvaliacao(encerrada("awaiting_comment"), "Demorou demais")).toBe(true);
   });
 
-  it("texto sem nota não é resposta: continua na conversa", () => {
+  it("text without a score is not an answer: it stays in the conversation", () => {
     expect(isRespostaDaAvaliacao(encerrada("awaiting_score"), "obrigado")).toBe(false);
   });
 
-  it("fora da pesquisa nada é resposta", () => {
+  it("outside the survey nothing is an answer", () => {
     expect(isRespostaDaAvaliacao(encerrada("done"), "5")).toBe(false);
     expect(isRespostaDaAvaliacao(encerrada(null), "5")).toBe(false);
     expect(isRespostaDaAvaliacao({ status: "active", ratingState: "awaiting_score" }, "5")).toBe(false);

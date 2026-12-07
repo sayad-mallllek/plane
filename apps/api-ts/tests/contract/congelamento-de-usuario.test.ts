@@ -1,7 +1,7 @@
 /**
- * Congelamento de pessoa em dois níveis:
- *  - no espaço (ação `workspace.members`): desliga só o vínculo com aquele espaço;
- *  - da conta (admin da instância): bloqueia o login e derruba as sessões.
+ * Freezing a person at two levels:
+ *  - in the workspace (action `workspace.members`): disables only the membership in that workspace;
+ *  - for the account (instance admin): blocks login and drops the sessions.
  */
 import { beforeAll, describe, expect, it } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -12,7 +12,7 @@ import { requestSignIn, setPassword, signIn, withBearer } from "@tests/helpers/s
 const prisma = () => prismaReal();
 const url = (id: string, acao: string) => `/instances/users/${id}/${acao}/`;
 
-describe("congelamento no espaço", () => {
+describe("freezing in the workspace", () => {
   let admin: ReturnType<typeof apiClient>;
   let slug: string;
   let workspaceId: string;
@@ -31,7 +31,7 @@ describe("congelamento no espaço", () => {
     alvo = await createUser();
     await addMember(ws.id, alvo.id, 15);
     await setPassword(alvo.id);
-    // O alvo também participa de outro espaço, que o congelamento daqui não pode afetar.
+    // The target also belongs to another workspace, which the freeze here must not affect.
     const outroDono = await createUser();
     const outro = await createWorkspace(outroDono.id);
     outroSlug = outro.slug;
@@ -40,17 +40,17 @@ describe("congelamento no espaço", () => {
 
   const freezeUrl = (id: string) => `/workspaces/${slug}/members/${id}/freeze/`;
 
-  it("exige motivo", async () => {
+  it("requires a reason", async () => {
     const res = await admin.post(freezeUrl(alvo.id), { reason: " " });
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).errors[0].path).toBe("reason");
   });
 
-  it("não deixa congelar a si mesmo", async () => {
+  it("does not allow freezing yourself", async () => {
     expect((await admin.post(freezeUrl(adminId), { reason: "teste" })).status).toBe(400);
   });
 
-  it("sem a ação de gerenciar membros não congela; com a concessão por pessoa, congela", async () => {
+  it("without the manage-members action it does not freeze; with the per-person grant, it freezes", async () => {
     const gestor = await createUser();
     await addMember(workspaceId, gestor.id, 15);
     const cliente = apiClient((await createApiToken(gestor.id)).token);
@@ -65,7 +65,7 @@ describe("congelamento no espaço", () => {
     expect((await cliente.post(freezeUrl(vitima.id), { reason: "x" })).status).toBe(200);
   });
 
-  it("tira o acesso só a este espaço: a conta continua entrando e o outro espaço segue liberado", async () => {
+  it("removes access to this workspace only: the account keeps signing in and the other workspace stays available", async () => {
     const sessao = await signIn(alvo.email);
     const res = await admin.post(freezeUrl(alvo.id), { reason: "Saiu do setor" });
     expect(res.status).toBe(200);
@@ -90,7 +90,7 @@ describe("congelamento no espaço", () => {
     ]);
   });
 
-  it("congelado sai da lista de membros e aparece na lista de congelados do espaço", async () => {
+  it("a frozen member leaves the member list and shows up in the workspace's frozen list", async () => {
     await admin.post(freezeUrl(alvo.id), { reason: "Férias longas" });
     const membros = (await (await admin.get(`/workspaces/${slug}/members/`)).json()) as any[];
     expect(membros.some((m) => m.member.id === alvo.id)).toBe(false);
@@ -107,7 +107,7 @@ describe("congelamento no espaço", () => {
   });
 });
 
-describe("congelamento da conta (admin da instância)", () => {
+describe("account freezing (instance admin)", () => {
   let wsAdmin: ReturnType<typeof apiClient>;
   let instanceAdmin: ReturnType<typeof apiClient>;
   let alvo: { id: string; email: string };
@@ -125,17 +125,17 @@ describe("congelamento da conta (admin da instância)", () => {
     await setPassword(alvo.id);
   });
 
-  it("admin de espaço não congela a conta inteira", async () => {
+  it("a workspace admin cannot freeze the entire account", async () => {
     expect((await wsAdmin.post(url(alvo.id, "freeze"), { reason: "x" })).status).toBe(403);
   });
 
-  it("exige motivo", async () => {
+  it("requires a reason", async () => {
     const res = await instanceAdmin.post(url(alvo.id, "freeze"), {});
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).errors[0].path).toBe("reason");
   });
 
-  it("admin da instância congela: derruba as sessões e impede o login; descongelar devolve", async () => {
+  it("the instance admin freezes: drops the sessions and blocks login; unfreezing restores", async () => {
     const sessao = await signIn(alvo.email);
     const res = await instanceAdmin.post(url(alvo.id, "freeze"), { reason: "Desligado" });
     expect(res.status).toBe(200);

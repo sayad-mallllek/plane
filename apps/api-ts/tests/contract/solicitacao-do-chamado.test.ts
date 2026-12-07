@@ -1,8 +1,8 @@
 /**
- * O GET de um chamado traz a solicitação de que ele nasceu (`solicitacao`): quem
- * abriu, quando, de onde, entidade, módulo, prioridade pedida e o texto
- * original. Vale nas duas rotas de detalhe (por id e por identificador). As
- * listagens não carregam esse bloco.
+ * The GET of a ticket brings the request it was born from (`solicitacao`): who
+ * opened it, when, from where, entity, module, requested priority and the
+ * original text. It applies in both detail routes (by id and by identifier).
+ * The listings do not carry this block.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -48,8 +48,8 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("solicitação de origem no detalhe do chamado", () => {
-  it("chamado editado mostra o texto, o título e a prioridade de quando foi pedido", async () => {
+describe("origin request in the ticket detail", () => {
+  it("an edited ticket shows the text, title and priority from when it was requested", async () => {
     const dono = await prisma.user.findFirstOrThrow({ where: { displayName: "Carla Atendimento" } });
     const entidade = await createEntity(wsId, { name: "Câmara de Sorocaba" });
     const modulo = await createModule(projetoId, wsId, { name: "Holerite" });
@@ -94,13 +94,13 @@ describe("solicitação de origem no detalhe do chamado", () => {
       titulo: "Holerite sai em branco",
       descricao_html: "<p>como o cliente pediu</p>",
       is_texto_atual: false,
-      // Vínculo gravado sem autor e ainda em triagem: nada para marcar como visto.
+      // Link saved without an author and still in triage: nothing to mark as seen.
       aberta_por_id: null,
       is_resolvida_nao_vista: false,
     });
   });
 
-  it("sem versão, o texto atual é o original e o painel é avisado", async () => {
+  it("without a version, the current text is the original and the panel is flagged", async () => {
     const chamado = await createIssue(projetoId, wsId, { name: "Nunca editado", sequenceId: 2, priority: "high" });
     await prisma.issue.update({ where: { id: chamado.id }, data: { descriptionHtml: "<p>original</p>" } });
     await linkSolicitacao(chamado.id, { source: "portal" });
@@ -116,19 +116,19 @@ describe("solicitação de origem no detalhe do chamado", () => {
     });
   });
 
-  it("chamado que não nasceu de solicitação traz solicitacao nula", async () => {
+  it("a ticket that was not born from a request brings a null solicitacao", async () => {
     const chamado = await createIssue(projetoId, wsId, { name: "Direto", sequenceId: 3 });
     expect((await detalhe(chamado.id)).solicitacao).toBeNull();
   });
 
-  it("solicitação apagada não conta", async () => {
+  it("a deleted request does not count", async () => {
     const chamado = await createIssue(projetoId, wsId, { name: "Apagada", sequenceId: 4 });
     const vinculo = await linkSolicitacao(chamado.id);
     await prisma.intakeIssue.update({ where: { id: vinculo.id }, data: { deletedAt: new Date() } });
     expect((await detalhe(chamado.id)).solicitacao).toBeNull();
   });
 
-  it("a listagem não carrega o bloco", async () => {
+  it("the listing does not carry the block", async () => {
     const res = await api.get(`/workspaces/${wsSlug}/projects/${projetoId}/issues/`);
     const [primeiro] = ((await res.json()) as any).results;
     expect(primeiro).not.toHaveProperty("solicitacao");

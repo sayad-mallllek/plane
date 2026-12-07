@@ -24,7 +24,7 @@ const MANIFEST = JSON.stringify({
 const BUNDLE = "export default function Plugin() { return null; }";
 
 describe("extractPluginZip", () => {
-  it("extrai manifest, bundle e assets extras", () => {
+  it("extracts manifest, bundle and extra assets", () => {
     const result = extractPluginZip(
       makeZip({"manifest.json": MANIFEST, "plugin.js": BUNDLE, "assets/logo.svg": "<svg/>", "README.md": "doc"}),
     );
@@ -37,12 +37,12 @@ describe("extractPluginZip", () => {
     expect(result.files["assets/logo.svg"].toString()).toBe("<svg/>");
   });
 
-  it("não devolve o manifest entre os arquivos extras", () => {
+  it("does not return the manifest among the extra files", () => {
     const result = extractPluginZip(makeZip({"manifest.json": MANIFEST, "plugin.js": BUNDLE}));
     expect(result.files["manifest.json"]).toBeUndefined();
   });
 
-  it("remove o diretório raiz do ZIP", () => {
+  it("removes the root directory of the ZIP", () => {
     const result = extractPluginZip(
       makeZip({"backup-manager/manifest.json": MANIFEST, "backup-manager/plugin.js": BUNDLE, "backup-manager/a/b.txt": "x"}),
     );
@@ -50,48 +50,48 @@ describe("extractPluginZip", () => {
     expect(result.files["a/b.txt"].toString()).toBe("x");
   });
 
-  it("usa plugin.js como entrada padrão quando o manifest omite `entry`", () => {
+  it("uses plugin.js as the default entry when the manifest omits `entry`", () => {
     const manifest = JSON.stringify({name: "X", version: "1.0.0", author: "A"});
     const result = extractPluginZip(makeZip({"manifest.json": manifest, "plugin.js": BUNDLE}));
     expect(result.entryFilename).toBe("plugin.js");
   });
 
-  it("400 quando o manifest.json não está no ZIP", () => {
-    expect(() => extractPluginZip(makeZip({"plugin.js": BUNDLE}))).toThrow("manifest.json ausente");
+  it("400 when manifest.json is not in the ZIP", () => {
+    expect(() => extractPluginZip(makeZip({"plugin.js": BUNDLE}))).toThrow("manifest.json missing");
   });
 
-  it("400 quando o manifest.json não é JSON válido", () => {
+  it("400 when manifest.json is not valid JSON", () => {
     expect(() => extractPluginZip(makeZip({"manifest.json": "{{{", "plugin.js": BUNDLE}))).toThrow(
-      "não é um JSON válido",
+      "is not valid JSON",
     );
   });
 
-  it("400 quando o arquivo de entrada declarado não existe", () => {
+  it("400 when the declared entry file does not exist", () => {
     const manifest = JSON.stringify({name: "X", version: "1.0.0", author: "A", entry: "faltando.js"});
-    expect(() => extractPluginZip(makeZip({"manifest.json": manifest}))).toThrow('"faltando.js" não encontrado');
+    expect(() => extractPluginZip(makeZip({"manifest.json": manifest}))).toThrow('"faltando.js" not found');
   });
 
-  it("encontra um `entry` dentro de subpasta quando o manifest está na raiz", () => {
+  it("finds an `entry` inside a subfolder when the manifest is at the root", () => {
     const manifest = JSON.stringify({name: "X", version: "1.0.0", author: "A", entry: "dist/plugin.js"});
     const result = extractPluginZip(makeZip({"manifest.json": manifest, "dist/plugin.js": BUNDLE}));
     expect(result.entryFilename).toBe("dist/plugin.js");
     expect(result.entryBuffer.toString()).toBe(BUNDLE);
   });
 
-  it("400 para arquivo corrompido", () => {
-    expect(() => extractPluginZip(Buffer.from("isto não é um zip"))).toThrow("inválido ou corrompido");
+  it("400 for a corrupted file", () => {
+    expect(() => extractPluginZip(Buffer.from("this is not a zip"))).toThrow("Invalid or corrupted");
   });
 
-  it("400 quando o ZIP excede o tamanho máximo", () => {
+  it("400 when the ZIP exceeds the maximum size", () => {
     const limit = Number(process.env.PLUGIN_MAX_ZIP_SIZE ?? 20 * 1024 * 1024);
     const big = Buffer.alloc(limit + 1);
-    expect(() => extractPluginZip(big)).toThrow("excede o tamanho máximo");
+    expect(() => extractPluginZip(big)).toThrow("exceeds the maximum size");
   });
 
-  it("propaga status 400 nos erros para o handler HTTP", () => {
+  it("propagates status 400 in errors to the HTTP handler", () => {
     try {
       extractPluginZip(makeZip({"plugin.js": BUNDLE}));
-      throw new Error("deveria ter lançado");
+      throw new Error("should have thrown");
     } catch (e: any) {
       expect(e.status).toBe(400);
     }

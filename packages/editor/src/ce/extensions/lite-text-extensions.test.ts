@@ -1,7 +1,7 @@
 /**
- * Caixa de comentário: arquivo solto ou escolhido vira anexo (vídeo com
- * player), igual à descrição do chamado. Sem o bloco aqui, o arquivo solto
- * sumia sem aviso.
+ * Comment box: a loose or chosen file becomes an attachment (video with
+ * player), just like the issue description. Without the block here, the loose file
+ * disappeared without warning.
  */
 import { describe, expect, it } from "bun:test";
 import { CORE_EXTENSIONS } from "@/constants/extension";
@@ -23,11 +23,11 @@ const readNomes = (disabledExtensions: string[]) =>
   }).map((extensao) => extensao.name);
 
 describe("LiteTextEditorAdditionalExtensions", () => {
-  it("o comentário aceita anexo", () => {
+  it("the comment accepts an attachment", () => {
     expect(readNomes([])).toContain(CORE_EXTENSIONS.ATTACHMENT);
   });
 
-  it("quem desliga o anexo fica sem ele", () => {
+  it("whoever disables the attachment is left without it", () => {
     expect(readNomes(["attachment"])).not.toContain(CORE_EXTENSIONS.ATTACHMENT);
   });
 });

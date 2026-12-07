@@ -1,7 +1,7 @@
 /**
- * Service das chaves de painel: criação (valor só uma vez), revogação,
- * autenticação por hash, escopo, limite de requisições e trilha de auditoria.
- * DAO, auditoria e relógio mockados — sem banco.
+ * Panel key service: creation (value only once), revocation, hash
+ * authentication, scope, rate limit, and audit trail.
+ * Mocked DAO, audit, and clock — no database.
  */
 import { describe, expect, it, mock } from "bun:test";
 import { hashChave } from "@modules/painel-tv/chaves/chave";
@@ -35,8 +35,8 @@ const gravada = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-// `any` no DAO de propósito: são mocks do bun:test, e tipá-los como o DAO real
-// esconderia `.mock.calls`, que é justamente o que este arquivo confere.
+// `any` on the DAO on purpose: they are bun:test mocks, and typing them as the real DAO
+// would hide `.mock.calls`, which is exactly what this file checks.
 // oxlint-disable-next-line no-explicit-any
 const makeService = (overrides: Record<string, any> = {}, rateLimit = () => true) => {
   const dao = {
@@ -53,8 +53,8 @@ const makeService = (overrides: Record<string, any> = {}, rateLimit = () => true
   return { service, dao, audit };
 };
 
-describe("criação", () => {
-  it("devolve o valor da chave UMA vez e guarda só o hash e os quatro últimos", async () => {
+describe("creation", () => {
+  it("returns the key value ONCE and stores only the hash and the last four", async () => {
     const { service, dao } = makeService();
     const criada = await service.create(CTX, { name: "TV do TI", scopes: ["ti"] });
     expect(criada.key).toMatch(/^ptv_/);
@@ -64,7 +64,7 @@ describe("criação", () => {
     expect(JSON.stringify(gravadaNoBanco)).not.toContain(criada.key);
   });
 
-  it("a listagem nunca traz o valor nem o hash", async () => {
+  it("the listing never brings the value or the hash", async () => {
     const { service } = makeService();
     const [primeira] = (await service.list(CTX)).results;
     expect(primeira).toMatchObject({ id: "chave-1", name: "TV da recepção", scopes: ["ti", "mapa"], is_active: true });
@@ -72,17 +72,17 @@ describe("criação", () => {
     expect((primeira as Record<string, unknown>).key).toBeUndefined();
   });
 
-  it("recusa o formulário inválido com o erro no campo", async () => {
+  it("rejects the invalid form with the error on the field", async () => {
     const { service } = makeService();
     const erro = await service.create(CTX, { name: "", scopes: [] }).catch((e) => e);
     expect(erro).toBeInstanceOf(ValidacaoDaChaveError);
     expect(erro.errors).toEqual([
-      { path: "name", message: "Informe o nome da chave." },
-      { path: "scopes", message: "Escolha ao menos um painel." },
+      { path: "name", message: "Enter the key name." },
+      { path: "scopes", message: "Choose at least one panel." },
     ]);
   });
 
-  it("criar e revogar entram na trilha de auditoria", async () => {
+  it("create and revoke enter the audit trail", async () => {
     const { service, audit } = makeService();
     await service.create(CTX, { name: "TV do TI", scopes: ["ti"] });
     await service.revoke(CTX, "chave-1");
@@ -92,8 +92,8 @@ describe("criação", () => {
   });
 });
 
-describe("revogação", () => {
-  it("marca a chave como revogada, com quem revogou e quando", async () => {
+describe("revocation", () => {
+  it("marks the key as revoked, with who revoked it and when", async () => {
     const { service, dao } = makeService();
     const revogada = await service.revoke(CTX, "chave-1");
     expect(revogada.is_active).toBe(false);
@@ -104,13 +104,13 @@ describe("revogação", () => {
     });
   });
 
-  it("chave de outro espaço não existe para quem pergunta", async () => {
+  it("a key from another workspace does not exist for the caller", async () => {
     const { service } = makeService({ findChave: mock(async () => null) as any });
     expect(service.revoke(CTX, "chave-1")).rejects.toBeInstanceOf(ChaveDePainelNaoEncontradaError);
   });
 });
 
-describe("autenticação", () => {
+describe("authentication", () => {
   const pedido = (over: Record<string, unknown> = {}) => ({
     valor: "ptv_valida",
     painel: "ti" as const,
@@ -119,20 +119,20 @@ describe("autenticação", () => {
     ...over,
   });
 
-  it("aceita a chave certa, no espaço certo e no painel do escopo", async () => {
+  it("accepts the right key, in the right workspace and in a panel within scope", async () => {
     const { service, dao } = makeService();
     const chave = await service.authenticate(pedido());
     expect(chave).toMatchObject({ id: "chave-1", workspaceId: WS, name: "TV da recepção" });
     expect((dao.findPorHash.mock.calls[0] as any[])[0]).toBe(hashChave("ptv_valida"));
   });
 
-  it("marca o último uso sem esperar a resposta ficar pronta", async () => {
+  it("marks the last use without waiting for the response to be ready", async () => {
     const { service, dao } = makeService();
     await service.authenticate(pedido());
     expect(dao.touchChave).toHaveBeenCalledWith("chave-1", AGORA);
   });
 
-  it("recusa chave ausente, desconhecida, revogada ou de outro espaço", async () => {
+  it("rejects a missing, unknown, revoked, or other-workspace key", async () => {
     const { service } = makeService();
     expect(service.authenticate(pedido({ valor: "" }))).rejects.toBeInstanceOf(ChaveDePainelInvalidaError);
     expect(service.authenticate(pedido({ workspaceId: "outro" }))).rejects.toBeInstanceOf(ChaveDePainelInvalidaError);
@@ -144,12 +144,12 @@ describe("autenticação", () => {
     expect(revogada.service.authenticate(pedido())).rejects.toBeInstanceOf(ChaveDePainelInvalidaError);
   });
 
-  it("recusa painel fora do escopo da chave", async () => {
+  it("rejects a panel outside the key's scope", async () => {
     const { service } = makeService();
     expect(service.authenticate(pedido({ painel: "qualidade" }))).rejects.toBeInstanceOf(PainelNaoLiberadoError);
   });
 
-  it("recusa quando o limite de requisições da chave estoura", async () => {
+  it("rejects when the key's rate limit is exceeded", async () => {
     const { service } = makeService({}, () => false);
     expect(service.authenticate(pedido())).rejects.toBeInstanceOf(MuitasRequisicoesDoPainelError);
   });

@@ -1,7 +1,7 @@
 /**
- * Importação do legado para a wiki: título de cada arquivo do disco virtual,
- * o HTML da página "Processos" (um bloco de anexo por arquivo) e o HTML de uma
- * página de FAQ por categoria. Funções puras, sem banco nem MySQL.
+ * Legacy import into the wiki: title of each file on the virtual disk,
+ * the HTML of the "Processos" page (one attachment block per file) and the HTML of a
+ * FAQ page per category. Pure functions, no database or MySQL.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -13,7 +13,7 @@ import {
 } from "@utils/wiki-legado";
 
 describe("normalizeNomeDeArquivo", () => {
-  it("ignora caixa, acento, separadores e extensão", () => {
+  it("ignores case, accents, separators and extension", () => {
     expect(normalizeNomeDeArquivo("Diagrama de Atividade - Demandas - Cliente.jpg")).toBe(
       normalizeNomeDeArquivo("arquivos_disco/2020/06/Diagrama_de_Atividade___Demandas___Cliente.jpg")
     );
@@ -26,17 +26,17 @@ describe("findTituloDoArquivo", () => {
     [normalizeNomeDeArquivo("Regras_Versionamento.jpg"), "Regras de Versionamento dos Sitemas"],
   ]);
 
-  it("usa o nome cadastrado no disco virtual quando o arquivo é conhecido", () => {
+  it("uses the name registered on the virtual disk when the file is known", () => {
     expect(findTituloDoArquivo(catalogo, "regras_versionamento.jpg")).toBe("Regras de Versionamento dos Sitemas");
   });
 
-  it("sem cadastro, deixa o nome do arquivo legível", () => {
+  it("without a registration, makes the file name readable", () => {
     expect(findTituloDoArquivo(catalogo, "fluxo_trabalho_mensal.jpg")).toBe("Fluxo trabalho mensal");
   });
 });
 
 describe("buildProcessosHtml", () => {
-  it("um título e um bloco de anexo por arquivo, na ordem dos títulos", () => {
+  it("one title and one attachment block per file, in title order", () => {
     const html = buildProcessosHtml([
       { titulo: "Fluxo", assetId: "a2", nome: "fluxo.jpg", tamanho: 10, mimeType: "image/jpeg" },
       { titulo: "Diagrama <Cliente>", assetId: "a1", nome: "d.jpg", tamanho: 20, mimeType: "image/jpeg" },
@@ -51,11 +51,11 @@ describe("buildProcessosHtml", () => {
 });
 
 describe("buildRespostaHtml", () => {
-  it("texto simples vira parágrafos, escapado", () => {
+  it("plain text becomes paragraphs, escaped", () => {
     expect(buildRespostaHtml("Linha 1\nLinha <2>\n\nOutro")).toBe("<p>Linha 1<br>Linha &lt;2&gt;</p><p>Outro</p>");
   });
 
-  it("HTML do legado é mantido, sem script nem estilo", () => {
+  it("legacy HTML is kept, without script or style", () => {
     expect(buildRespostaHtml('<b>ok</b><script>alert(1)</script><style>p{}</style><p onclick="x()">a</p>')).toBe(
       "<b>ok</b><p>a</p>"
     );
@@ -63,7 +63,7 @@ describe("buildRespostaHtml", () => {
 });
 
 describe("buildFaqCategoriaHtml", () => {
-  it("subcategoria vira seção; pergunta, resposta, sistema e palavras-chave entram", () => {
+  it("a subcategory becomes a section; question, answer, system and keywords are included", () => {
     const html = buildFaqCategoriaHtml([
       {
         nome: "Folha",
@@ -73,7 +73,7 @@ describe("buildFaqCategoriaHtml", () => {
     expect(html).toContain("<h2>Folha</h2>");
     expect(html).toContain("<h3>Como gerar?</h3>");
     expect(html).toContain("<p>Assim.</p>");
-    expect(html).toContain("<p>Sistema: SIGAQ</p>");
-    expect(html).toContain("<p>Palavras-chave: folha, 13º</p>");
+    expect(html).toContain("<p>System: SIGAQ</p>");
+    expect(html).toContain("<p>Keywords: folha, 13º</p>");
   });
 });

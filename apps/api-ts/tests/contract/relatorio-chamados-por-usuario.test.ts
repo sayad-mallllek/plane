@@ -1,8 +1,8 @@
 /**
- * Analítico "chamados por usuário": a listagem traz só os totais e uma amostra
- * dos chamados mais recentes, e a rota por usuário pagina o resto. O relatório
- * inteiro chegava num JSON só (46 mil chamados em produção) e travava a tela.
- * API de verdade + banco de teste.
+ * "Tickets by user" analytics: the listing brings only the totals and a sample
+ * of the most recent tickets, and the per-user route pages through the rest.
+ * The whole report used to arrive in a single JSON (46 thousand tickets in
+ * production) and froze the screen. Real API + test database.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import {
@@ -21,12 +21,12 @@ import { cleanDb } from "@tests/helpers/setup";
 import { DEFAULT_STATES } from "@utils/project-defaults";
 import { STATE } from "@utils/permissions";
 
-/** 60 do Davi no Tributos, 3 do Davi na Folha e 2 da Quitéria. */
+/** 60 for Davi in Tributos, 3 for Davi in Folha and 2 for Quitéria. */
 const DO_DAVI_EM_TRIBUTOS = 60;
 const DO_DAVI_EM_FOLHA = 3;
 const DA_QUITERIA = 2;
 
-describe("analítico por usuário: amostra na listagem e paginação por pessoa", () => {
+describe("per-user analytics: sample in the listing and pagination by person", () => {
   let admin: ReturnType<typeof apiClient>;
   let semPermissao: ReturnType<typeof apiClient>;
   let slug: string;
@@ -63,7 +63,7 @@ describe("analítico por usuário: amostra na listagem e paginação por pessoa"
     quiteriaId = quiteria.user.id;
     semPermissao = apiClient(davi.token);
 
-    // Um chamado por dia, do mais antigo para o mais novo: a amostra tem que vir do fim.
+    // One ticket per day, oldest to newest: the sample must come from the end.
     const criar = async (projectId: string, stateId: string, indice: number, donoId: string) => {
       const issue = await createIssue(projectId, ws.id, { name: `Chamado ${indice}`, stateId });
       await db.issue.update({
@@ -92,7 +92,7 @@ describe("analítico por usuário: amostra na listagem e paginação por pessoa"
 
   const readDavi = (body: any) => body.usuarios.find((u: any) => u.user_id === daviId);
 
-  it("a listagem traz os totais e só uma amostra de 25 chamados por usuário", async () => {
+  it("the listing brings the totals and only a sample of 25 tickets per user", async () => {
     const { status, body } = await getJson("milestones-by-user/");
     expect(status).toBe(200);
     expect(body.por_usuario).toBe(25);
@@ -107,7 +107,7 @@ describe("analítico por usuário: amostra na listagem e paginação por pessoa"
     expect(davi.encerrados).toBe(DO_DAVI_EM_TRIBUTOS / 2);
   });
 
-  it("a amostra são os mais recentes, do mais novo para o mais antigo", async () => {
+  it("the sample is the most recent ones, newest first", async () => {
     const { body } = await getJson("milestones-by-user/?por_usuario=5");
     const davi = readDavi(body);
     expect(davi.chamados).toHaveLength(5);
@@ -116,13 +116,13 @@ describe("analítico por usuário: amostra na listagem e paginação por pessoa"
     expect(datas).toEqual(datas.toSorted().toReversed());
   });
 
-  it("o limite por usuário não passa de 200", async () => {
+  it("the per-user limit does not go above 200", async () => {
     const { body } = await getJson("milestones-by-user/?por_usuario=5000");
     expect(body.por_usuario).toBe(200);
     expect(readDavi(body).chamados).toHaveLength(DO_DAVI_EM_TRIBUTOS + DO_DAVI_EM_FOLHA);
   });
 
-  it("a rota por usuário pagina de 50 em 50, do mais recente para o mais antigo", async () => {
+  it("the per-user route pages 50 at a time, newest first", async () => {
     const primeira = await getJson(`milestones-by-user/${daviId}/`);
     expect(primeira.status).toBe(200);
     expect(primeira.body).toMatchObject({
@@ -143,7 +143,7 @@ describe("analítico por usuário: amostra na listagem e paginação por pessoa"
     expect(segunda.body.chamados.some((c: any) => daPrimeira.has(c.id))).toBe(false);
   });
 
-  it("a rota por usuário respeita per_page e a página fora do fim vem vazia", async () => {
+  it("the per-user route honours per_page and a page past the end comes back empty", async () => {
     const { body } = await getJson(`milestones-by-user/${daviId}/?page=3&per_page=10`);
     expect(body).toMatchObject({ page: 3, per_page: 10, total_pages: 7 });
     expect(body.chamados.map((c: any) => c.id)).toEqual(idsDoDavi.toReversed().slice(20, 30));
@@ -152,7 +152,7 @@ describe("analítico por usuário: amostra na listagem e paginação por pessoa"
     expect(vazia.body.chamados).toEqual([]);
   });
 
-  it("a rota por usuário aplica os mesmos filtros da listagem", async () => {
+  it("the per-user route applies the same filters as the listing", async () => {
     const porSistema = await getJson(`milestones-by-user/${daviId}/?project_ids=${folha}`);
     expect(porSistema.body.total).toBe(DO_DAVI_EM_FOLHA);
 
@@ -166,7 +166,7 @@ describe("analítico por usuário: amostra na listagem e paginação por pessoa"
     expect(outraPessoa.body.total).toBe(DA_QUITERIA);
   });
 
-  it("a rota por usuário exige a permissão de relatórios", async () => {
+  it("the per-user route requires the reports permission", async () => {
     const { status } = await getJson(`milestones-by-user/${daviId}/`, semPermissao);
     expect(status).toBe(403);
   });

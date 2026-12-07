@@ -1,6 +1,6 @@
 /**
- * Coluna "Registro" da trilha de auditoria.
- * Rodar com `bun test core/components/audit`.
+ * "Record" column of the audit trail.
+ * Run with `bun test core/components/audit`.
  */
 import { describe, expect, it } from "bun:test";
 import { caminhoDoRegistro, rotuloDoRegistro } from "@/components/audit/registro";
@@ -16,17 +16,17 @@ const log = (registro: TAuditLog["registro"]): TAuditLog =>
   }) as TAuditLog;
 
 describe("rotuloDoRegistro", () => {
-  it("usa o rótulo que o backend resolveu", () => {
+  it("uses the label the backend resolved", () => {
     expect(
       rotuloDoRegistro(log({ tipo: "issue", id: "x", rotulo: "Chamado QLT-12 Erro no IPTU", caminho: null }), "Chamado")
     ).toBe("Chamado QLT-12 Erro no IPTU");
   });
 
-  it("sem o campo resolvido, cai para o tipo e o começo do id", () => {
+  it("without the resolved field, falls back to the type and the start of the id", () => {
     expect(rotuloDoRegistro(log(null), "Chamado")).toBe("Chamado b9cc59d1");
   });
 
-  it("rótulo em branco também cai para o texto de segurança", () => {
+  it("blank label also falls back to the safety text", () => {
     expect(rotuloDoRegistro(log({ tipo: "issue", id: "x", rotulo: "   ", caminho: null }), "Chamado")).toBe(
       "Chamado b9cc59d1"
     );
@@ -34,13 +34,13 @@ describe("rotuloDoRegistro", () => {
 });
 
 describe("caminhoDoRegistro", () => {
-  it("devolve a rota quando o registro pode ser aberto", () => {
+  it("returns the route when the record can be opened", () => {
     expect(
       caminhoDoRegistro(log({ tipo: "issue", id: "x", rotulo: "Chamado", caminho: "/quality/projects/p/issues/i" }))
     ).toBe("/quality/projects/p/issues/i");
   });
 
-  it("registro sem tela (ou removido) não vira link", () => {
+  it("record without a screen (or removed) does not become a link", () => {
     expect(caminhoDoRegistro(log({ tipo: "attachment", id: "x", rotulo: "Anexo nota.pdf", caminho: null }))).toBeNull();
     expect(caminhoDoRegistro(log(null))).toBeNull();
   });

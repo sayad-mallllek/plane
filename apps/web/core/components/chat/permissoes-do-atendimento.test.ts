@@ -1,7 +1,7 @@
 /**
- * Quais botões e abas do atendimento aparecem, pelo conjunto de ações que a
- * pessoa tem na matriz (as mesmas que o chat-backend confere em cada rota).
- * Regra pura: a tela só esconde; quem barra é o servidor.
+ * Which buttons and tabs of the service screen appear, by the set of actions the
+ * person has in the matrix (the same ones the chat-backend checks on each route).
+ * Pure rule: the screen only hides; the server is what blocks.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -16,7 +16,7 @@ const withAcoes =
     acoes.includes(acao);
 
 describe("buildPermissoesDoAtendimento", () => {
-  it("sem nenhuma ação, nenhum botão de gestão nem do ciclo da conversa", () => {
+  it("without any action, no management button nor conversation-cycle button", () => {
     expect(buildPermissoesDoAtendimento(withAcoes())).toEqual({
       canTransferir: false,
       canPausar: false,
@@ -30,7 +30,7 @@ describe("buildPermissoesDoAtendimento", () => {
     });
   });
 
-  it("cada botão segue a sua ação", () => {
+  it("each button follows its action", () => {
     const casos: Array<[string, keyof ReturnType<typeof buildPermissoesDoAtendimento>]> = [
       [ACAO_DO_CHAT.TRANSFERIR, "canTransferir"],
       [ACAO_DO_CHAT.PAUSAR, "canPausar"],
@@ -51,12 +51,12 @@ describe("buildPermissoesDoAtendimento", () => {
     }
   });
 
-  it("configurar o chat não mostra a avaliação do cliente: ela tem ação própria", () => {
+  it("configuring the chat does not show the customer rating: it has its own action", () => {
     expect(buildPermissoesDoAtendimento(withAcoes(ACAO_DO_CHAT.CONFIGURAR)).canVerAvaliacao).toBe(false);
     expect(ACAO_DO_CHAT.VER_AVALIACAO).toBe("chat.ver_avaliacao");
   });
 
-  it("a engrenagem aparece para quem configura ou para quem edita as frases do espaço", () => {
+  it("the gear appears for whoever configures or edits the workspace phrases", () => {
     expect(buildPermissoesDoAtendimento(withAcoes(ACAO_DO_CHAT.CONFIGURAR)).hasConfiguracao).toBe(true);
     expect(buildPermissoesDoAtendimento(withAcoes(ACAO_DO_CHAT.FRASES_DO_ESPACO)).hasConfiguracao).toBe(true);
     expect(buildPermissoesDoAtendimento(withAcoes(ACAO_DO_CHAT.ATENDER)).hasConfiguracao).toBe(false);
@@ -66,7 +66,7 @@ describe("buildPermissoesDoAtendimento", () => {
 describe("buildAbasDaConfiguracao", () => {
   const chaves = (can: (acao: string) => boolean) => buildAbasDaConfiguracao(can).map((a) => a.key);
 
-  it("quem configura vê todas as abas, menos as frases se não as edita", () => {
+  it("whoever configures sees all tabs, except phrases if they do not edit them", () => {
     expect(chaves(withAcoes(ACAO_DO_CHAT.CONFIGURAR))).toEqual([
       "messages",
       "menu",
@@ -80,11 +80,11 @@ describe("buildAbasDaConfiguracao", () => {
     ]);
   });
 
-  it("quem só edita as frases do espaço vê só a aba de frases", () => {
+  it("whoever only edits the workspace phrases sees only the phrases tab", () => {
     expect(chaves(withAcoes(ACAO_DO_CHAT.FRASES_DO_ESPACO))).toEqual(["frases"]);
   });
 
-  it("com as duas, as frases entram depois de encerramento, como antes", () => {
+  it("with both, the phrases come after closing, as before", () => {
     expect(chaves(withAcoes(ACAO_DO_CHAT.CONFIGURAR, ACAO_DO_CHAT.FRASES_DO_ESPACO))).toEqual([
       "messages",
       "menu",

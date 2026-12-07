@@ -1,18 +1,18 @@
 /**
- * Quem entra numa conversa pelas rotas que não levam o espaço na URL: histórico
- * (`GET /sessions/:id/messages/`), transcrição pelo protocolo
- * (`GET /sessions/by-protocol/:protocol/`), anexo (`POST /sessions/:id/upload/`)
- * e avaliação (`POST /sessions/:id/rate/`).
+ * Who gets into a conversation through the routes that do not carry the space in the URL: history
+ * (`GET /sessions/:id/messages/`), transcript by protocol
+ * (`GET /sessions/by-protocol/:protocol/`), attachment (`POST /sessions/:id/upload/`)
+ * and rating (`POST /sessions/:id/rate/`).
  *
- * O cliente entra com o token da própria conversa. A equipe precisa atender no
- * espaço da conversa (`chat.atender`) e enxergá-la pela regra da lista
- * (`isSessaoVisivel`): as próprias sempre, as dos outros com `chat.ver_todas`,
- * fila e robô com `chat.ver_fila`. A transcrição pelo protocolo é exceção: abre
- * para quem atende no espaço da conversa, sem a regra da lista, porque chega
- * pelo link do chamado. A avaliação é só do cliente.
+ * The customer enters with the token of their own conversation. The team must serve in the
+ * conversation space (`chat.atender`) and see it through the list rule
+ * (`isSessaoVisivel`): their own always, other people's with `chat.ver_todas`,
+ * queue and bot with `chat.ver_fila`. The transcript by protocol is an exception: it opens
+ * for anyone who serves in the conversation space, without the list rule, because it arrives
+ * through the ticket link. Rating is for the customer only.
  *
- * Contra o servidor de pé (CHAT_URL); a mesma pessoa troca de ações entre os
- * casos (`setAcoesDaFuncao`).
+ * Against the running server (CHAT_URL); the same person swaps actions between
+ * cases (`setAcoesDaFuncao`).
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -98,7 +98,7 @@ beforeAll(async () => {
   await criarWorkspacePlane(outroSlug);
   pessoa = await createPessoaComAcoes(slug, [ATENDER]);
   colega = await createPessoaComAcoes(slug, [ATENDER]);
-  // Tem todas as ações, mas no espaço dele: não é membro do espaço das conversas.
+  // Has all actions, but in their own space: not a member of the conversations space.
   deOutroEspaco = await createPessoaComAcoes(outroSlug, TODAS);
   sessao.minha = await createSessao("active", pessoa.id);
   sessao.encerradaMinha = await createSessao("closed", pessoa.id);
@@ -114,157 +114,157 @@ afterAll(async () => {
   await prisma.$executeRaw`DELETE FROM users WHERE email LIKE ${`%-${outroSlug}@teste.local`}`;
 });
 
-describe("avaliação: só o cliente avalia", () => {
-  it("o cliente, com o token da conversa, grava a nota", async () => {
+describe("rating: only the customer rates", () => {
+  it("the customer, with the conversation token, saves the rating", async () => {
     const res = await sendAvaliacao(sessao.encerradaMinha!.id, 4, { token: sessao.encerradaMinha!.token });
     expect(res.status).toBe(200);
     expect(res.body.rating_score).toBe(4);
     expect(await readNota(sessao.encerradaMinha!.id)).toBe(4);
   });
 
-  it("o atendente da conversa recebe 403 e a nota do cliente fica como estava", async () => {
+  it("the conversation agent gets 403 and the customer rating stays as it was", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, TODAS);
     const res = await sendAvaliacao(sessao.encerradaMinha!.id, 1, { bearer: pessoa.token });
     expect(res.status).toBe(403);
-    expect(res.body.detail).toBe("Só o cliente avalia o atendimento.");
+    expect(res.body.detail).toBe("Only the customer rates the conversation.");
     expect(await readNota(sessao.encerradaMinha!.id)).toBe(4);
   });
 
-  it("o token do cliente de outra conversa não avalia esta", async () => {
+  it("the customer token from another conversation does not rate this one", async () => {
     const res = await sendAvaliacao(sessao.encerradaMinha!.id, 1, { token: sessao.doColega!.token });
     expect(res.status).toBe(403);
     expect(await readNota(sessao.encerradaMinha!.id)).toBe(4);
   });
 });
 
-describe("histórico da conversa", () => {
-  it("o cliente lê pelo token da própria conversa", async () => {
+describe("conversation history", () => {
+  it("the customer reads with the token of their own conversation", async () => {
     const res = await readHistorico(sessao.minha!.id, undefined, sessao.minha!.token);
     expect(res.status).toBe(200);
     expect(res.body.session.id).toBe(sessao.minha!.id);
   });
 
-  it("sem login nem token: 401", async () => {
+  it("without login or token: 401", async () => {
     expect((await readHistorico(sessao.minha!.id)).status).toBe(401);
   });
 
-  it("o atendente da conversa lê", async () => {
+  it("the conversation agent reads", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [ATENDER]);
     const res = await readHistorico(sessao.minha!.id, pessoa.token);
     expect(res.status).toBe(200);
     expect(res.body.session.id).toBe(sessao.minha!.id);
   });
 
-  it("sem chat.atender no espaço: 403", async () => {
+  it("without chat.atender in the space: 403", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [VER_TODAS, VER_FILA]);
     const res = await readHistorico(sessao.minha!.id, pessoa.token);
     expect(res.status).toBe(403);
-    expect(res.body.detail).toMatch(/permissão/);
+    expect(res.body.detail).toMatch(/permission/);
   });
 
-  it("a conversa de outro atendente, sem chat.ver_todas: 404", async () => {
+  it("another agent's conversation, without chat.ver_todas: 404", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [ATENDER]);
     const res = await readHistorico(sessao.doColega!.id, pessoa.token);
     expect(res.status).toBe(404);
-    expect(res.body.detail).toBe("Atendimento não encontrado.");
+    expect(res.body.detail).toBe("Conversation not found.");
   });
 
-  it("a conversa de outro atendente, com chat.ver_todas: lê", async () => {
+  it("another agent's conversation, with chat.ver_todas: reads", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [ATENDER, VER_TODAS]);
     expect((await readHistorico(sessao.doColega!.id, pessoa.token)).status).toBe(200);
   });
 
-  it("a fila só com chat.ver_fila", async () => {
+  it("the queue only with chat.ver_fila", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [ATENDER, VER_TODAS]);
     expect((await readHistorico(sessao.naFila!.id, pessoa.token)).status).toBe(404);
     await setAcoesDaFuncao(pessoa.funcaoId, [ATENDER, VER_FILA]);
     expect((await readHistorico(sessao.naFila!.id, pessoa.token)).status).toBe(200);
   });
 
-  it("quem é de outro espaço não lê, nem tendo todas as ações no dele", async () => {
+  it("someone from another space cannot read, even with all actions in their own", async () => {
     const res = await readHistorico(sessao.minha!.id, deOutroEspaco.token);
     expect([403, 404]).toContain(res.status);
   });
 });
 
-describe("transcrição pelo protocolo", () => {
-  it("o atendente da conversa abre", async () => {
+describe("transcript by protocol", () => {
+  it("the conversation agent opens it", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [ATENDER]);
     const res = await readTranscricao(sessao.minha!.protocol, pessoa.token);
     expect(res.status).toBe(200);
     expect(res.body.session.id).toBe(sessao.minha!.id);
   });
 
-  it("sem login: 401", async () => {
+  it("without login: 401", async () => {
     expect((await readTranscricao(sessao.minha!.protocol)).status).toBe(401);
   });
 
-  it("o token do cliente não abre a transcrição da equipe", async () => {
+  it("the customer token does not open the team transcript", async () => {
     const res = await send(
       `/sessions/by-protocol/${sessao.minha!.protocol}/?token=${encodeURIComponent(sessao.minha!.token)}`
     );
     expect(res.status).toBe(401);
   });
 
-  // O protocolo chega pelo link "Ver conversa" do chamado: quem atende o chamado
-  // (TI, Qualidade) abre a conversa de outra pessoa sem precisar de chat.ver_todas.
-  it("a conversa de outro atendente, sem chat.ver_todas: abre", async () => {
+  // The protocol arrives through the ticket "View conversation" link: whoever handles the ticket
+  // (IT, Quality) opens another person's conversation without needing chat.ver_todas.
+  it("another agent's conversation, without chat.ver_todas: opens", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [ATENDER]);
     const res = await readTranscricao(sessao.doColega!.protocol, pessoa.token);
     expect(res.status).toBe(200);
     expect(res.body.session.id).toBe(sessao.doColega!.id);
   });
 
-  it("a conversa na fila, sem chat.ver_fila: abre", async () => {
+  it("a conversation in the queue, without chat.ver_fila: opens", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [ATENDER]);
     expect((await readTranscricao(sessao.naFila!.protocol, pessoa.token)).status).toBe(200);
   });
 
-  it("sem chat.atender no espaço: 403", async () => {
+  it("without chat.atender in the space: 403", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [VER_TODAS, VER_FILA]);
     const res = await readTranscricao(sessao.minha!.protocol, pessoa.token);
     expect(res.status).toBe(403);
-    expect(res.body.detail).toMatch(/permissão/);
+    expect(res.body.detail).toMatch(/permission/);
   });
 
-  it("quem é de outro espaço: 403, nem tendo todas as ações no dele", async () => {
+  it("someone from another space: 403, even with all actions in their own", async () => {
     expect((await readTranscricao(sessao.minha!.protocol, deOutroEspaco.token)).status).toBe(403);
   });
 
-  it("protocolo que não existe: 404", async () => {
+  it("protocol that does not exist: 404", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [ATENDER]);
     expect((await readTranscricao("NAO-EXISTE-0000", pessoa.token)).status).toBe(404);
   });
 });
 
-describe("anexo da conversa", () => {
-  it("o cliente anexa com o token da conversa", async () => {
+describe("conversation attachment", () => {
+  it("the customer attaches with the conversation token", async () => {
     const res = await uploadAnexo(sessao.minha!.id, { token: sessao.minha!.token });
     expect(res.status).toBe(200);
     expect(res.body.media_key).toStartWith(`${sessao.minha!.id}/`);
   });
 
-  it("o atendente da conversa anexa", async () => {
+  it("the conversation agent attaches", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [ATENDER]);
     expect((await uploadAnexo(sessao.minha!.id, { bearer: pessoa.token })).status).toBe(200);
   });
 
-  it("sem login nem token: 401", async () => {
+  it("without login or token: 401", async () => {
     expect((await uploadAnexo(sessao.minha!.id)).status).toBe(401);
   });
 
-  it("na conversa de outro atendente, sem chat.ver_todas: 404", async () => {
+  it("in another agent's conversation, without chat.ver_todas: 404", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [ATENDER]);
     expect((await uploadAnexo(sessao.doColega!.id, { bearer: pessoa.token })).status).toBe(404);
   });
 
-  it("quem é de outro espaço não anexa", async () => {
+  it("someone from another space cannot attach", async () => {
     const res = await uploadAnexo(sessao.minha!.id, { bearer: deOutroEspaco.token });
     expect([403, 404]).toContain(res.status);
   });
 });
 
-describe("iniciar conversa de WhatsApp", () => {
+describe("start a WhatsApp conversation", () => {
   const startWhatsapp = async (bearer: string) => {
     const contato = await prisma.contact.create({
       data: { workspaceId: slug, name: "Contato", phone: `5567${Math.floor(100000000 + Math.random() * 899999999)}` },
@@ -280,18 +280,18 @@ describe("iniciar conversa de WhatsApp", () => {
     );
   };
 
-  it("sem chat.atender no espaço: 403", async () => {
+  it("without chat.atender in the space: 403", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [VER_TODAS]);
     const res = await startWhatsapp(pessoa.token);
     expect(res.status).toBe(403);
-    expect(res.body.detail).toMatch(/permissão/);
+    expect(res.body.detail).toMatch(/permission/);
   });
 
-  it("quem é de outro espaço: 403", async () => {
+  it("someone from another space: 403", async () => {
     expect((await startWhatsapp(deOutroEspaco.token)).status).toBe(403);
   });
 
-  it("com chat.atender: abre a conversa atribuída a quem iniciou", async () => {
+  it("with chat.atender: opens the conversation assigned to whoever started it", async () => {
     await setAcoesDaFuncao(pessoa.funcaoId, [ATENDER]);
     const res = await startWhatsapp(pessoa.token);
     expect(res.status).toBe(200);

@@ -1,10 +1,11 @@
 /**
- * Reabrir a solicitação recusada (23/11/2026): o cliente não aceitou a recusa,
- * então quem abriu, o Atendimento (intake.create) ou quem tria devolve o pedido
- * para a triagem. Exige o motivo, escrito no editor de texto rico
- * (`motivo_html`), que vira comentário; a Qualidade é avisada no sino.
+ * Reopening the refused request (23/11/2026): the customer did not accept the
+ * refusal, so whoever opened it, Service (intake.create) or whoever triages
+ * returns the request to triage. It requires the reason, written in the rich
+ * text editor (`motivo_html`), which becomes a comment; Quality is notified in
+ * the bell.
  *
- * Recusar e "Não atendido" também aceitam o motivo em texto rico.
+ * Refusing and "Não atendido" also accept the reason in rich text.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -93,8 +94,8 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("motivo em texto rico", () => {
-  it("recusar guarda a formatação no comentário e tira o que não é permitido", async () => {
+describe("rich text reason", () => {
+  it("refusing keeps the formatting in the comment and strips what is not allowed", async () => {
     const id = await openRecusada("Recusa formatada");
     const [comentario] = await readComentarios(id);
     expect(comentario.commentHtml).toContain("<strong>não aceitou</strong>");
@@ -102,7 +103,7 @@ describe("motivo em texto rico", () => {
     expect(comentario.commentStripped).toContain("O cliente não aceitou a recusa.");
   });
 
-  it("recusar com o editor vazio volta para o campo motivo_html", async () => {
+  it("refusing with an empty editor comes back in the motivo_html field", async () => {
     const id = await openSolicitacao("Recusa vazia");
     const res = await qualidade.api.patch(`${base}/inbox-issues/${id}/`, { status: -1, motivo_html: "<p></p>" });
     expect(res.status).toBe(400);
@@ -110,7 +111,7 @@ describe("motivo em texto rico", () => {
     expect(corpo.errors.map((e) => e.path)).toEqual(["motivo_html"]);
   });
 
-  it("não atendido aceita o motivo em texto rico", async () => {
+  it("Não atendido accepts the reason in rich text", async () => {
     const id = await openSolicitacao("Não atendido formatado");
     await qualidade.api.patch(`${base}/inbox-issues/${id}/`, { status: 1 });
     await prisma.issue.update({ where: { id }, data: { stateId: concluido } });
@@ -123,8 +124,8 @@ describe("motivo em texto rico", () => {
   });
 });
 
-describe("reabrir a solicitação recusada", () => {
-  it("sem o motivo não reabre: o erro volta para o campo motivo_html", async () => {
+describe("reopening the refused request", () => {
+  it("without the reason it does not reopen: the error comes back in the motivo_html field", async () => {
     const id = await openRecusada("Reabrir sem motivo");
     const res = await reabrir(atendente.api, id, "<p>curto</p>");
     expect(res.status).toBe(400);
@@ -133,37 +134,37 @@ describe("reabrir a solicitação recusada", () => {
     expect(await readSituacao(id)).toEqual({ etapa: "cancelled", status: -1 });
   });
 
-  it("quem abriu reabre: volta para a Triagem com a solicitação pendente", async () => {
+  it("whoever opened it reopens: it returns to Triagem with the request pending", async () => {
     const id = await openRecusada("Cliente insiste");
     const res = await reabrir(atendente.api, id, "<p>O cliente <strong>insiste</strong> que precisa do ajuste.</p>");
     expect(res.status).toBe(200);
     expect(await readSituacao(id)).toEqual({ etapa: "triage", status: -2 });
   });
 
-  it("o motivo vira comentário e a Qualidade é avisada no sino", async () => {
+  it("the reason becomes a comment and Quality is notified in the bell", async () => {
     const id = await openRecusada("Reaberta com aviso");
     await reabrir(atendente.api, id, "<p>Cliente mandou print mostrando o erro.</p>");
     const comentarios = await readComentarios(id);
     const reabertura = comentarios.at(-1);
-    expect(reabertura?.commentHtml).toContain("Solicitação reaberta");
+    expect(reabertura?.commentHtml).toContain("Request reopened");
     expect(reabertura?.commentStripped).toContain("Cliente mandou print mostrando o erro.");
     const aviso = await prisma.notification.findFirst({
       where: { issueId: id, receiverId: qualidade.user.id, data: { path: ["type"], equals: "intake_reopened" } },
     });
-    expect(aviso?.title).toBe("Solicitação reaberta: voltou para a triagem");
+    expect(aviso?.title).toBe("Request reopened: back to triage");
   });
 
-  it("outro atendente (intake.create), que não abriu, também reabre", async () => {
+  it("another service agent (intake.create), who did not open it, also reopens", async () => {
     const id = await openRecusada("Colega reabre");
     expect((await reabrir(colega.api, id, "<p>Cliente ligou de novo pedindo o ajuste.</p>")).status).toBe(200);
   });
 
-  it("só a solicitação recusada se reabre", async () => {
+  it("only the refused request reopens", async () => {
     const id = await openSolicitacao("Ainda pendente");
     expect((await reabrir(atendente.api, id, "<p>Tentando reabrir o que está aberto.</p>")).status).toBe(400);
   });
 
-  it("sem intake.create, sem intake.review e sem ter aberto: 403", async () => {
+  it("without intake.create, without intake.review and without having opened it: 403", async () => {
     const id = await openRecusada("Sem permissão");
     await prisma.workspaceMember.updateMany({
       where: { workspaceId: wsId, memberId: colega.user.id },

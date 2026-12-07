@@ -1,7 +1,7 @@
 /**
- * Nome de cada item da barra: o do catálogo, salvo os que mudam pela matriz de
- * ações de quem está vendo (hoje, as solicitações: Triagem ou Solicitação).
- * Rodar com `bun test core/components/workspace/sidebar`.
+ * Name of each bar item: the catalog one, except those that change with the
+ * action matrix of whoever is viewing (today, the requests: Triagem or Solicitação).
+ * Run with `bun test core/components/workspace/sidebar`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -19,15 +19,15 @@ const withAcoes =
 describe("readRotuloDoItemDaBarra", () => {
   const triagem = WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["global-intake"];
 
-  it("as solicitações viram Solicitação para quem só abre pedidos", () => {
+  it("the requests become Solicitação for whoever only opens requests", () => {
     expect(readRotuloDoItemDaBarra(triagem, withAcoes("intake.create"))).toBe(ROTULO_DA_TRIAGEM.solicitacao);
   });
 
-  it("as solicitações viram Triagem para quem tria", () => {
+  it("the requests become Triagem for whoever triages", () => {
     expect(readRotuloDoItemDaBarra(triagem, withAcoes("intake.review"))).toBe(ROTULO_DA_TRIAGEM.triagem);
   });
 
-  it("os demais itens usam o nome do catálogo", () => {
+  it("the other items use the catalog name", () => {
     const sistemas = WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["projects"];
     expect(readRotuloDoItemDaBarra(sistemas, withAcoes())).toBe(sistemas.labelTranslationKey);
   });

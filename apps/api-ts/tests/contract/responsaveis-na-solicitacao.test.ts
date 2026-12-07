@@ -1,8 +1,8 @@
 /**
- * A solicitação e o chamado são o mesmo registro (23/11/2026): os responsáveis
- * e as etiquetas que o chamado tem aparecem na solicitação. O GET da
- * solicitação e a listagem da triagem devolviam o chamado sem eles, e a tela
- * mostrava "Adicionar responsáveis" com o chamado já atribuído.
+ * The request and the ticket are the same record (23/11/2026): the assignees
+ * and labels the ticket has appear in the request. The request GET and the
+ * triage listing returned the ticket without them, and the screen showed
+ * "Add assignees" with the ticket already assigned.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -41,7 +41,7 @@ const assignNoChamado = async (issueId: string) => {
   return etiqueta.id;
 };
 
-// O que o chamado tem de fato: abrir a solicitação já pode atribuir alguém.
+// What the ticket actually has: opening the request can already assign someone.
 const readResponsaveisDoChamado = async (issueId: string) =>
   (await prisma.issueAssignee.findMany({ where: { issueId, deletedAt: null }, select: { assigneeId: true } }))
     .map((r) => r.assigneeId)
@@ -70,8 +70,8 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("responsáveis e etiquetas do chamado na solicitação", () => {
-  it("o GET da solicitação devolve os responsáveis e as etiquetas do chamado", async () => {
+describe("ticket assignees and labels in the request", () => {
+  it("the request GET returns the ticket's assignees and labels", async () => {
     const id = await openSolicitacao("Atribuída pelo chamado");
     const etiqueta = await assignNoChamado(id);
     const res = await api.get(`${base}/inbox-issues/${id}/`);
@@ -83,7 +83,7 @@ describe("responsáveis e etiquetas do chamado na solicitação", () => {
     expect(issue.label_ids).toEqual([etiqueta]);
   });
 
-  it("a listagem da triagem também traz os responsáveis e as etiquetas", async () => {
+  it("the triage listing also brings the assignees and labels", async () => {
     const id = await openSolicitacao("Atribuída e listada");
     const etiqueta = await assignNoChamado(id);
     const item = await readDaListagem(id);
@@ -91,7 +91,7 @@ describe("responsáveis e etiquetas do chamado na solicitação", () => {
     expect(item?.issue.label_ids).toEqual([etiqueta]);
   });
 
-  it("responsável removido do chamado sai da solicitação", async () => {
+  it("an assignee removed from the ticket leaves the request", async () => {
     const id = await openSolicitacao("Responsável removido");
     await assignNoChamado(id);
     await prisma.issueAssignee.updateMany({

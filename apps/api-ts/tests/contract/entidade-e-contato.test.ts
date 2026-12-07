@@ -1,6 +1,6 @@
 /**
- * Cadastro completo da entidade (endereço, representante, entidade responsável
- * pelo CNPJ), congelamento da entidade e vínculo do contato com os sistemas.
+ * Full entity record (address, representative, entity responsible for the CNPJ),
+ * entity freezing and the contact's link to the projects.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -17,7 +17,7 @@ import {
 
 const prisma = () => prismaReal();
 
-describe("cadastro completo da entidade", () => {
+describe("full entity record", () => {
   let client: ReturnType<typeof apiClient>;
   let slug: string;
   let workspaceId: string;
@@ -39,7 +39,7 @@ describe("cadastro completo da entidade", () => {
 
   const url = () => `/workspaces/${slug}/entities/`;
 
-  it("grava endereço, dados cadastrais e representante", async () => {
+  it("stores address, registration data and representative", async () => {
     const res = await client.post(url(), {
       name: "Prefeitura de Terenos",
       cnpj: "03.501.525/0001-17",
@@ -72,20 +72,20 @@ describe("cadastro completo da entidade", () => {
     });
   });
 
-  it("CEP com tamanho errado volta para o campo", async () => {
+  it("a ZIP code with the wrong length comes back on the field", async () => {
     const res = await client.post(url(), { name: "CEP ruim", zip_code: "7919" });
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).errors).toEqual([{ path: "zip_code", message: expect.any(String) }]);
   });
 
-  it("representante precisa ser membro do espaço", async () => {
+  it("the representative must be a workspace member", async () => {
     const estranho = await createUser();
     const res = await client.post(url(), { name: "Rep estranho", representative_id: estranho.id });
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).errors[0].path).toBe("representative_id");
   });
 
-  it("CNPJ de terceiro usa o CNPJ da entidade responsável", async () => {
+  it("a third-party CNPJ uses the CNPJ of the responsible entity", async () => {
     const mae = await createEntity(workspaceId, { name: "Fundo Municipal", cnpj: "11.111.111/0001-11" });
     const res = await client.post(url(), {
       name: "Secretaria de Saúde",
@@ -102,20 +102,20 @@ describe("cadastro completo da entidade", () => {
     });
   });
 
-  it("CNPJ de terceiro sem entidade responsável volta para o campo", async () => {
+  it("a third-party CNPJ without a responsible entity comes back on the field", async () => {
     const res = await client.post(url(), { name: "Sem mãe", uses_third_party_cnpj: true });
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).errors[0].path).toBe("related_entity_id");
   });
 
-  it("entidade não pode ser responsável por ela mesma", async () => {
+  it("an entity cannot be responsible for itself", async () => {
     const e = (await (await client.post(url(), { name: "Ela mesma" })).json()) as any;
     const res = await client.patch(`${url()}${e.id}/`, { related_entity_id: e.id });
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).errors[0].path).toBe("related_entity_id");
   });
 
-  it("entidade responsável de outro espaço é recusada", async () => {
+  it("a responsible entity from another workspace is refused", async () => {
     const outroDono = await createUser();
     const outroWs = await createWorkspace(outroDono.id);
     const alheia = await createEntity(outroWs.id);
@@ -125,7 +125,7 @@ describe("cadastro completo da entidade", () => {
   });
 });
 
-describe("congelamento da entidade", () => {
+describe("entity freezing", () => {
   let admin: ReturnType<typeof apiClient>;
   let escritor: ReturnType<typeof apiClient>;
   let slug: string;
@@ -165,20 +165,20 @@ describe("congelamento da entidade", () => {
     return { entidade, ativo, jaInativo, conta };
   }
 
-  it("só administrador congela", async () => {
+  it("only an administrator freezes", async () => {
     const { entidade } = await seedEntidadeWithDependentes();
     const res = await escritor.post(`/workspaces/${slug}/entities/${entidade.id}/freeze/`, { reason: "x" });
     expect(res.status).toBe(403);
   });
 
-  it("exige motivo", async () => {
+  it("requires a reason", async () => {
     const { entidade } = await seedEntidadeWithDependentes();
     const res = await admin.post(`/workspaces/${slug}/entities/${entidade.id}/freeze/`, {});
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).errors[0].path).toBe("reason");
   });
 
-  it("congelar desliga contatos e contas do portal; descongelar religa só o que foi desligado", async () => {
+  it("freezing disables contacts and portal accounts; unfreezing turns back on only what was disabled", async () => {
     const { entidade, ativo, jaInativo, conta } = await seedEntidadeWithDependentes();
     const base = `/workspaces/${slug}/entities/${entidade.id}`;
 
@@ -205,13 +205,13 @@ describe("congelamento da entidade", () => {
     expect(historico[1].actor_id).toBeTruthy();
   });
 
-  it("descongelar o que não está congelado responde 409", async () => {
+  it("unfreezing what is not frozen responds 409", async () => {
     const { entidade } = await seedEntidadeWithDependentes();
     const res = await admin.post(`/workspaces/${slug}/entities/${entidade.id}/unfreeze/`, {});
     expect(res.status).toBe(409);
   });
 
-  it("filtra a lista por congeladas", async () => {
+  it("filters the list by frozen entities", async () => {
     const { entidade } = await seedEntidadeWithDependentes();
     await admin.post(`/workspaces/${slug}/entities/${entidade.id}/freeze/`, { reason: "Inadimplente" });
     const lista = (await (await admin.get(`/workspaces/${slug}/entities/?is_frozen=true`)).json()) as any;
@@ -221,7 +221,7 @@ describe("congelamento da entidade", () => {
   });
 });
 
-describe("contato por sistema", () => {
+describe("contact per project", () => {
   let client: ReturnType<typeof apiClient>;
   let slug: string;
   let projetoA: string;
@@ -241,7 +241,7 @@ describe("contato por sistema", () => {
 
   const url = () => `/workspaces/${slug}/entity-contacts/`;
 
-  it("grava os sistemas do contato e devolve id e nome", async () => {
+  it("stores the contact's projects and returns id and name", async () => {
     const res = await client.post(url(), { name: "Maria", project_ids: [projetoA, projetoB] });
     expect(res.status).toBe(201);
     const c = (await res.json()) as any;
@@ -249,7 +249,7 @@ describe("contato por sistema", () => {
     expect(c.projects.map((p: any) => p.name).toSorted()).toEqual(["Folha", "Tributos"]);
   });
 
-  it("PATCH troca a lista inteira; sem o campo, mantém", async () => {
+  it("PATCH replaces the whole list; without the field, it keeps it", async () => {
     const c = (await (await client.post(url(), { name: "João", project_ids: [projetoA] })).json()) as any;
     const trocado = (await (await client.patch(`${url()}${c.id}/`, { project_ids: [projetoB] })).json()) as any;
     expect(trocado.project_ids).toEqual([projetoB]);
@@ -257,14 +257,14 @@ describe("contato por sistema", () => {
     expect(mantido.project_ids).toEqual([projetoB]);
   });
 
-  it("filtra a lista pelo sistema", async () => {
+  it("filters the list by project", async () => {
     await client.post(url(), { name: "Só Folha", project_ids: [projetoA] });
     const lista = (await (await client.get(`${url()}?project_id=${projetoA}`)).json()) as any[];
     expect(lista.length).toBeGreaterThan(0);
     expect(lista.every((c) => c.project_ids.includes(projetoA))).toBe(true);
   });
 
-  it("sistema de outro espaço volta para o campo", async () => {
+  it("a project from another workspace comes back on the field", async () => {
     const outro = await createUser();
     const outroWs = await createWorkspace(outro.id);
     const alheio = await createProject(outroWs.id, outro.id);

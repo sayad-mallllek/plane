@@ -1,6 +1,6 @@
 /**
- * O que o disparo pede à Z-API: legenda na imagem e no documento, imagem no
- * Status e a fila de saída. Contra um servidor falso local; nada vai à Z-API.
+ * What the mass send asks Z-API for: caption on the image and on the document,
+ * image on Status and the outbound queue. Against a local fake server; nothing goes to Z-API.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { ZapiProvider } from "@/providers/zapi";
@@ -34,8 +34,8 @@ beforeAll(() => {
 
 afterAll(() => server.stop(true));
 
-describe("ZapiProvider no disparo", () => {
-  it("manda a legenda junto da imagem e do documento", async () => {
+describe("ZapiProvider in mass send", () => {
+  it("sends the caption along with the image and the document", async () => {
     await provider.sendMedia("5567999990000", {
       url: "http://x/a.png",
       mime: "image/png",
@@ -56,12 +56,12 @@ describe("ZapiProvider no disparo", () => {
     });
   });
 
-  it("sem legenda, o corpo não leva o campo", async () => {
+  it("without a caption, the body does not carry the field", async () => {
     await provider.sendMedia("5567999990000", { url: "http://x/a.png", mime: "image/png", type: "image" });
     expect("caption" in chamadas.at(-1)!.body).toBe(false);
   });
 
-  it("publica a imagem no Status", async () => {
+  it("publishes the image to Status", async () => {
     const id = await provider.sendImageStatus("http://x/a.png");
     expect(chamadas.at(-1)).toMatchObject({
       method: "POST",
@@ -71,7 +71,7 @@ describe("ZapiProvider no disparo", () => {
     expect(id).toBe("m-status");
   });
 
-  it("lê a fila de saída", async () => {
+  it("reads the outbound queue", async () => {
     const fila = await provider.getFilaDeSaida();
     expect(chamadas.at(-1)).toMatchObject({ method: "GET", action: "queue" });
     expect(fila).toEqual([

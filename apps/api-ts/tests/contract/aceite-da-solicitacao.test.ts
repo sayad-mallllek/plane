@@ -1,8 +1,8 @@
 /**
- * Aceitar a solicitação põe quem aceitou entre os responsáveis (testes da nova
- * intranet 3, 18/11/2026): o chamado ia para Em Análise só com o atendente que
- * abriu, e não dava para saber qual pessoa da Qualidade estava analisando. O
- * atendente continua responsável (pedido do dono do produto).
+ * Accepting the request adds whoever accepted among the assignees (tests for the
+ * new intranet 3, 18/11/2026): the issue went to Em Análise with only the agent
+ * who opened it, so it was impossible to tell which Qualidade person was
+ * analyzing it. The agent remains an assignee (product owner's request).
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -62,15 +62,15 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("aceite da solicitação", () => {
-  it("quem aceitou entra como responsável, junto do atendente", async () => {
+describe("request acceptance", () => {
+  it("whoever accepted becomes an assignee, along with the agent", async () => {
     const id = await openSolicitacao("Folha não fecha");
     const antes = await readResponsaveis(id);
     expect((await qualidade.api.patch(`${base}/inbox-issues/${id}/`, { status: 1 })).status).toBe(200);
     expect(await readResponsaveis(id)).toEqual([...new Set([...antes, qualidade.user.id])].sort());
   });
 
-  it("a resposta do aceite já traz os responsáveis, para a tela mostrar sem recarregar", async () => {
+  it("the acceptance response already carries the assignees, so the screen can render without reloading", async () => {
     const id = await openSolicitacao("Empenho travado");
     const res = await qualidade.api.patch(`${base}/inbox-issues/${id}/`, { status: 1 });
     const corpo = (await res.json()) as { issue: { assignee_ids: string[] } };
@@ -78,7 +78,7 @@ describe("aceite da solicitação", () => {
     expect(corpo.issue.assignee_ids).toContain(qualidade.user.id);
   });
 
-  it("aceitar de novo não duplica o responsável", async () => {
+  it("accepting again does not duplicate the assignee", async () => {
     const id = await openSolicitacao("Guia não emite");
     await qualidade.api.patch(`${base}/inbox-issues/${id}/`, { status: 1 });
     await qualidade.api.patch(`${base}/inbox-issues/${id}/`, { status: 1 });
@@ -88,7 +88,7 @@ describe("aceite da solicitação", () => {
     expect(linhas).toHaveLength(1);
   });
 
-  it("adiar não muda os responsáveis", async () => {
+  it("snoozing does not change the assignees", async () => {
     const id = await openSolicitacao("Relatório lento");
     const antes = await readResponsaveis(id);
     const amanha = new Date(Date.now() + 86_400_000).toISOString();

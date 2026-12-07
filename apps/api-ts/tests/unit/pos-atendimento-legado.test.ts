@@ -1,7 +1,7 @@
 /**
- * Importação do pós-atendimento do SAC: tradução da linha do MySQL, conversão do
- * comentário `pos-N` (sem MySQL, expectativa nula), escolha do destino (chamado ou
- * visita) e o desempate de chamado com mais de um pós. Puro; sem banco.
+ * SAC after-service import: translation of the MySQL row, conversion of the
+ * `pos-N` comment (without MySQL, null expectation), choice of the destination (issue or
+ * visit) and the tie-break for an issue with more than one after-service entry. Pure; no database.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -28,8 +28,8 @@ const linha = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-describe("linha do MySQL", () => {
-  it("traduz os códigos e mantém a data do contato", () => {
+describe("MySQL row", () => {
+  it("translates the codes and keeps the contact date", () => {
     expect(mapLinhaDoSac(linha())).toEqual({
       legacyId: 11839,
       expectativa: 4,
@@ -44,7 +44,7 @@ describe("linha do MySQL", () => {
     });
   });
 
-  it("zero do legado vira nulo e não verificado fica sem data", () => {
+  it("a legacy zero becomes null and unverified stays without a date", () => {
     const r = mapLinhaDoSac(
       linha({
         posatendimento_tipo: 0,
@@ -66,7 +66,7 @@ describe("linha do MySQL", () => {
   });
 });
 
-describe("comentário pos-N (sem MySQL)", () => {
+describe("pos-N comment (without MySQL)", () => {
   const comentario = (over: Record<string, unknown> = {}) => ({
     issueId: "issue-1",
     externalId: "pos-321",
@@ -77,7 +77,7 @@ describe("comentário pos-N (sem MySQL)", () => {
     ...over,
   });
 
-  it("recupera classificação, meio, observação e verificação; a expectativa se perdeu", () => {
+  it("recovers classification, medium, note and verification; the expectation was lost", () => {
     expect(mapComentarioPos(comentario())).toEqual({
       legacyId: 321,
       issueId: "issue-1",
@@ -92,7 +92,7 @@ describe("comentário pos-N (sem MySQL)", () => {
     });
   });
 
-  it("não verificado e sem nota", () => {
+  it("unverified and without a score", () => {
     const r = mapComentarioPos(
       comentario({
         commentStripped: "Pós-atendimento — solução: não, satisfação: -",
@@ -108,33 +108,33 @@ describe("comentário pos-N (sem MySQL)", () => {
     });
   });
 
-  it("id fora do padrão é descartado", () => {
+  it("an id outside the pattern is discarded", () => {
     expect(mapComentarioPos(comentario({ externalId: "pos-x" }))).toBeNull();
   });
 });
 
-describe("destino do pós legado", () => {
+describe("legacy after-service destination", () => {
   const chamados = new Map([
     [28904, "issue-a"],
     [100, "issue-b"],
   ]);
   const visitas = new Map([[28904, "visit-a"]]);
 
-  it("chamado de visita com pós feito pela visita vai para a visita", () => {
+  it("a visit issue with after-service done through the visit goes to the visit", () => {
     expect(resolveAlvoDoSac(28904, { chamados, visitas })).toEqual({ visitId: "visit-a" });
   });
 
-  it("os demais vão para o chamado", () => {
+  it("the others go to the issue", () => {
     expect(resolveAlvoDoSac(100, { chamados, visitas })).toEqual({ issueId: "issue-b" });
   });
 
-  it("sem chamado migrado não há destino", () => {
+  it("without a migrated issue there is no destination", () => {
     expect(resolveAlvoDoSac(5, { chamados, visitas })).toBeNull();
   });
 });
 
-describe("chamado com mais de um pós no legado", () => {
-  it("fica o mais recente; os outros são relatados", () => {
+describe("an issue with more than one after-service entry in the legacy", () => {
+  it("the most recent stays; the others are reported", () => {
     const { mantidos, descartados } = keepOnePorAlvo([
       { legacyId: 1, alvo: "i1" },
       { legacyId: 3, alvo: "i1" },

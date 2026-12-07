@@ -1,14 +1,14 @@
 /**
- * Drivers de storage de extensões (plugins e widgets). Ambos seguem o mesmo
- * contrato — put/get/delete/getUrl — e hoje só existe o driver de disco local.
+ * Extension storage drivers (plugins and widgets). Both follow the same
+ * contract — put/get/delete/getUrl — and today only the local disk driver exists.
  */
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
 import {rm} from "fs/promises";
 import {pluginStorage} from "@utils/plugin-storage";
 import {widgetStorage} from "@utils/widget-storage";
 
-// As raízes vêm do preload (tests/helpers/setup.ts), que roda antes de qualquer
-// import — os módulos de storage resolvem a pasta no topo do arquivo.
+// The roots come from the preload (tests/helpers/setup.ts), which runs before any
+// import — the storage modules resolve the folder at the top of the file.
 const PLUGIN_ROOT = process.env.PLUGIN_STORAGE_ROOT!;
 const WIDGET_ROOT = process.env.WIDGET_STORAGE_ROOT!;
 
@@ -23,20 +23,20 @@ describe.each(drivers)("$label", ({storage, urlPrefix}) => {
     await rm(WIDGET_ROOT, {recursive: true, force: true});
   });
 
-  it("grava e lê de volta, criando os diretórios intermediários", async () => {
+  it("writes and reads back, creating the intermediate directories", async () => {
     const key = `slug/1.0.0/bundle.js`;
     await storage.put(key, Buffer.from("export default 1"));
     expect((await storage.get(key)).toString()).toBe("export default 1");
   });
 
-  it("sobrescreve a mesma chave", async () => {
+  it("overwrites the same key", async () => {
     const key = `slug/1.0.1/bundle.js`;
     await storage.put(key, Buffer.from("v1"));
     await storage.put(key, Buffer.from("v2"));
     expect((await storage.get(key)).toString()).toBe("v2");
   });
 
-  it("apaga a chave e tolera apagar duas vezes", async () => {
+  it("deletes the key and tolerates deleting twice", async () => {
     const key = `slug/1.0.2/bundle.js`;
     await storage.put(key, Buffer.from("x"));
     await storage.delete(key);
@@ -44,17 +44,17 @@ describe.each(drivers)("$label", ({storage, urlPrefix}) => {
     await expect(storage.get(key)).rejects.toThrow();
   });
 
-  it("monta a URL pública servida pela API", () => {
+  it("builds the public URL served by the API", () => {
     expect(storage.getUrl("slug/1.0.0/bundle.js")).toBe(`${urlPrefix}slug/1.0.0/bundle.js`);
   });
 
-  it("get de uma chave inexistente rejeita", async () => {
+  it("get of a nonexistent key rejects", async () => {
     await expect(storage.get("nao/existe.js")).rejects.toThrow();
   });
 });
 
-describe("seleção de driver", () => {
-  it("expõe o contrato completo do driver", () => {
+describe("driver selection", () => {
+  it("exposes the driver's full contract", () => {
     for (const {storage} of drivers) {
       for (const method of ["put", "get", "delete", "getUrl"] as const) {
         expect(typeof storage[method]).toBe("function");

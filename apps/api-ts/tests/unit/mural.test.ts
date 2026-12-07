@@ -1,6 +1,6 @@
 /**
- * Mural de recados: regras puras (validação do recado, vigência, período do
- * histórico e ordem da home). Sem banco; as rotas estão em tests/contract/mural.
+ * Message board: pure rules (message validation, validity, history period,
+ * and home order). No database; the routes are in tests/contract/mural.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -20,10 +20,10 @@ const recado = (over: Partial<{ id: string; isPinned: boolean; isRead: boolean; 
   publishedAt: over.publishedAt ?? AGORA,
 });
 
-describe("validateRecadoInput na criação", () => {
+describe("validateRecadoInput on create", () => {
   const valido = { title: "Feriado", description_html: "<p>Sem expediente na sexta.</p>" };
 
-  it("aceita título e texto e devolve os dados normalizados", () => {
+  it("accepts title and text and returns normalized data", () => {
     const r = validateRecadoInput(valido, { partial: false, now: AGORA });
     expect(r.errors).toEqual([]);
     expect(r.data).toMatchObject({
@@ -33,46 +33,46 @@ describe("validateRecadoInput na criação", () => {
     });
   });
 
-  it("exige título, com a mensagem no campo", () => {
+  it("requires a title, with the message on the field", () => {
     const r = validateRecadoInput({ ...valido, title: "   " }, { partial: false, now: AGORA });
-    expect(r.errors).toEqual([{ path: "title", message: "Informe o título do recado." }]);
+    expect(r.errors).toEqual([{ path: "title", message: "Enter the message title." }]);
   });
 
-  it("recusa título acima de 200 caracteres", () => {
+  it("rejects a title over 200 characters", () => {
     const r = validateRecadoInput({ ...valido, title: "x".repeat(201) }, { partial: false, now: AGORA });
     expect(r.errors.map((e) => e.path)).toEqual(["title"]);
   });
 
-  it("exige texto; parágrafo vazio do editor não conta", () => {
+  it("requires text; an empty editor paragraph does not count", () => {
     const r = validateRecadoInput({ ...valido, description_html: "<p></p>" }, { partial: false, now: AGORA });
-    expect(r.errors).toEqual([{ path: "description_html", message: "Escreva o recado." }]);
+    expect(r.errors).toEqual([{ path: "description_html", message: "Write the message." }]);
   });
 
-  it("aceita recado só com imagem", () => {
+  it("accepts a message with only an image", () => {
     const html = '<image-component src="abc"></image-component>';
     const r = validateRecadoInput({ ...valido, description_html: html }, { partial: false, now: AGORA });
     expect(r.errors).toEqual([]);
   });
 
-  it("validade em data pura vale até o fim do dia", () => {
+  it("expiry as a plain date is valid until the end of the day", () => {
     const r = validateRecadoInput({ ...valido, expires_at: "2026-09-30" }, { partial: false, now: AGORA });
     expect(r.data.expiresAt).toEqual(fimDoDia(2026, 9, 30));
   });
 
-  it("recusa validade que já passou e validade ilegível", () => {
+  it("rejects an expiry that has passed and an unreadable expiry", () => {
     const passada = validateRecadoInput({ ...valido, expires_at: "2026-09-01" }, { partial: false, now: AGORA });
-    expect(passada.errors).toEqual([{ path: "expires_at", message: "A validade precisa ser uma data futura." }]);
+    expect(passada.errors).toEqual([{ path: "expires_at", message: "The expiry must be a future date." }]);
     const lixo = validateRecadoInput({ ...valido, expires_at: "amanhã" }, { partial: false, now: AGORA });
-    expect(lixo.errors).toEqual([{ path: "expires_at", message: "Data de validade inválida." }]);
+    expect(lixo.errors).toEqual([{ path: "expires_at", message: "Invalid expiry date." }]);
   });
 
-  it("validade nula ou vazia fica sem validade", () => {
+  it("a null or empty expiry leaves no expiry", () => {
     const r = validateRecadoInput({ ...valido, expires_at: "" }, { partial: false, now: AGORA });
     expect(r.errors).toEqual([]);
     expect(r.data.expiresAt).toBeNull();
   });
 
-  it("lê fixado, obrigatório e anexo", () => {
+  it("reads pinned, required, and attachment", () => {
     const anexo = "0198f7a4-1b2c-7d3e-8f40-123456789abc";
     const r = validateRecadoInput(
       { ...valido, is_pinned: true, is_required: true, attachment_id: anexo },
@@ -81,55 +81,55 @@ describe("validateRecadoInput na criação", () => {
     expect(r.data).toMatchObject({ isPinned: true, isRequired: true, attachmentId: anexo });
   });
 
-  it("recusa anexo que não é identificador", () => {
+  it("rejects an attachment that is not an identifier", () => {
     const r = validateRecadoInput({ ...valido, attachment_id: "x" }, { partial: false, now: AGORA });
-    expect(r.errors).toEqual([{ path: "attachment_id", message: "Anexo inválido." }]);
+    expect(r.errors).toEqual([{ path: "attachment_id", message: "Invalid attachment." }]);
   });
 });
 
-describe("validateRecadoInput na edição", () => {
-  it("só valida e devolve o que veio", () => {
+describe("validateRecadoInput on edit", () => {
+  it("only validates and returns what came in", () => {
     const r = validateRecadoInput({ is_active: false }, { partial: true, now: AGORA });
     expect(r.errors).toEqual([]);
     expect(r.data).toEqual({ isActive: false });
   });
 
-  it("título enviado vazio continua proibido", () => {
+  it("a submitted empty title is still forbidden", () => {
     const r = validateRecadoInput({ title: "" }, { partial: true, now: AGORA });
     expect(r.errors.map((e) => e.path)).toEqual(["title"]);
   });
 
-  it("null limpa validade e anexo", () => {
+  it("null clears expiry and attachment", () => {
     const r = validateRecadoInput({ expires_at: null, attachment_id: null }, { partial: true, now: AGORA });
     expect(r.data).toEqual({ expiresAt: null, attachmentId: null });
   });
 });
 
 describe("isRecadoVigente", () => {
-  it("ativo e sem validade está vigente", () => {
+  it("active and without expiry is valid", () => {
     expect(isRecadoVigente({ isActive: true, expiresAt: null }, AGORA)).toBe(true);
   });
 
-  it("inativo ou vencido não está", () => {
+  it("inactive or expired is not", () => {
     expect(isRecadoVigente({ isActive: false, expiresAt: null }, AGORA)).toBe(false);
     expect(isRecadoVigente({ isActive: true, expiresAt: new Date("2026-09-22T14:59:59Z") }, AGORA)).toBe(false);
   });
 });
 
 describe("buildPeriodoDoMural", () => {
-  it("de e até em data pura cobrem os dias inteiros", () => {
+  it("from and to as plain dates cover the whole days", () => {
     expect(buildPeriodoDoMural({ desde: "2026-09-01", ate: "2026-09-30" })).toEqual({
       gte: inicioDoDia(2026, 9, 1),
       lte: fimDoDia(2026, 9, 30),
     });
   });
 
-  it("sem período ou com lixo não filtra", () => {
+  it("no period or garbage does not filter", () => {
     expect(buildPeriodoDoMural({})).toBeUndefined();
     expect(buildPeriodoDoMural({ desde: "ontem" })).toBeUndefined();
   });
 
-  it("aceita só uma das pontas", () => {
+  it("accepts only one of the ends", () => {
     expect(buildPeriodoDoMural({ ate: "2026-09-30" })).toEqual({ lte: fimDoDia(2026, 9, 30) });
   });
 });
@@ -137,7 +137,7 @@ describe("buildPeriodoDoMural", () => {
 const hora = (h: number) => new Date(Date.UTC(2026, 8, 22, h));
 
 describe("selectRecadosDaHome", () => {
-  it("não lidos primeiro, depois fixados, depois os mais novos", () => {
+  it("unread first, then pinned, then the newest", () => {
     const lista = [
       recado({ id: "lido-novo", isRead: true, publishedAt: hora(12) }),
       recado({ id: "fixado-lido", isRead: true, isPinned: true, publishedAt: hora(1) }),
@@ -152,7 +152,7 @@ describe("selectRecadosDaHome", () => {
     ]);
   });
 
-  it("fixados e não lidos sempre aparecem; lidos comuns respeitam o limite", () => {
+  it("pinned and unread always appear; regular read ones respect the limit", () => {
     const lidos = Array.from({ length: 6 }, (_, i) => recado({ id: `lido-${i}`, isRead: true, publishedAt: hora(i) }));
     const fixados = Array.from({ length: 4 }, (_, i) =>
       recado({ id: `fixado-${i}`, isRead: true, isPinned: true, publishedAt: hora(i) })

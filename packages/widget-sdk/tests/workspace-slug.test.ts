@@ -1,6 +1,6 @@
 /**
- * O SDK de widget manda o workspace atual em toda chamada ao gateway: as rotas de
- * dados exigem `workspace_slug`. `fetch` substituído por um dublê.
+ * The widget SDK sends the current workspace on every gateway call: the data routes
+ * require `workspace_slug`. `fetch` replaced by a stub.
  */
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import { entitiesApi } from "../src/api/entities";
@@ -24,21 +24,21 @@ afterEach(() => {
 
 const slugs = () => chamadas.map((c) => new URL(c).searchParams.get("workspace_slug"));
 
-describe("workspace atual", () => {
-  it("lista e busca por id recebem o workspace atual", async () => {
+describe("current workspace", () => {
+  it("list and find by id receive the current workspace", async () => {
     initializeSDK({ baseUrl: "http://host", widgetId: "w-1", workspaceSlug: "quality" });
     await workerItemsApi.find();
     await entitiesApi.findById("e-1");
     expect(slugs()).toEqual(["quality", "quality"]);
   });
 
-  it("o workspace informado na chamada prevalece", async () => {
+  it("the workspace passed in the call prevails", async () => {
     initializeSDK({ baseUrl: "http://host", widgetId: "w-1", workspaceSlug: "quality" });
     await workerItemsApi.find({ workspace_slug: "outro" });
     expect(slugs()).toEqual(["outro"]);
   });
 
-  it("sem workspace configurado, nada é inventado", async () => {
+  it("without a configured workspace, nothing is invented", async () => {
     initializeSDK({ baseUrl: "http://host", widgetId: "w-1" });
     await workerItemsApi.find();
     expect(slugs()).toEqual([null]);

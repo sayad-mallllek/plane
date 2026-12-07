@@ -1,11 +1,13 @@
 /**
- * W44: `issue.export` e `extension.upload` nascem com quem já fazia isso pelo nível.
+ * W44: `issue.export` and `extension.upload` are born with whoever already did
+ * this by level.
  *
- * A tela exportava para o nível 15 (Membro) e o servidor aceitava extensões do
- * nível 12 (TI). As duas decisões viraram ação do catálogo; as funções de
- * sistema recebem pelo padrão no boot, e a migração
- * `20261016120000_acoes_que_a_tela_decidia_por_nivel` dá a ação às funções
- * criadas na tela com o mesmo nível. Ninguém ganha nem perde no deploy.
+ * The screen exported at level 15 (Member) and the server accepted extensions
+ * at level 12 (IT). Both decisions became catalog actions; the system roles
+ * receive them by default at boot, and the migration
+ * `20261016120000_acoes_que_a_tela_decidia_por_nivel` gives the action to the
+ * roles created in the screen with the same level. Nobody gains or loses on
+ * deploy.
  */
 import { beforeAll, describe, expect, it } from "bun:test";
 import { readFileSync } from "fs";
@@ -20,7 +22,7 @@ const MIGRACAO = path.resolve(
   "../../prisma/migrations/20261016120000_acoes_que_a_tela_decidia_por_nivel/migration.sql"
 );
 
-/** Os comandos do arquivo, um por vez (o driver não aceita vários de uma vez). */
+/** The file's commands, one at a time (the driver does not accept several at once). */
 const runMigracao = async () => {
   const comandos = readFileSync(MIGRACAO, "utf8")
     .split("\n")
@@ -32,7 +34,7 @@ const runMigracao = async () => {
   for (const comando of comandos) await prisma.$executeRawUnsafe(comando);
 };
 
-describe("migração das ações que a tela decidia por nível", () => {
+describe("migration of the actions the screen decided by level", () => {
   let wsId: string;
   const funcao: Record<string, string> = {};
 
@@ -66,15 +68,15 @@ describe("migração das ações que a tela decidia por nível", () => {
     await runMigracao();
   });
 
-  it("função criada na tela com o nível do Membro passa a exportar", async () => {
+  it("a role created in the screen with the Member level now exports", async () => {
     expect(await readPermissoes("coordenacao")).toEqual(["issue.view", "issue.export"]);
   });
 
-  it("função criada na tela com o nível da TI passa a enviar extensões", async () => {
+  it("a role created in the screen with the IT level now uploads extensions", async () => {
     expect(await readPermissoes("suporte-ti")).toEqual(["issue.view", "extension.upload"]);
   });
 
-  it("os demais níveis e as funções de sistema não mudam (o boot cuida destas)", async () => {
+  it("the other levels and the system roles do not change (boot handles those)", async () => {
     expect(await readPermissoes("revisao")).toEqual(["issue.view"]);
     expect(await readPermissoes("sistema-15")).toEqual(["issue.view"]);
   });

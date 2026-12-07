@@ -1,19 +1,19 @@
 /**
- * Solicitação devolvida à Qualidade (reaberta ou "Não atendido", 23/11/2026):
- * volta com prioridade alta e fica marcada como devolvida enquanto espera a
- * triagem, para vir primeiro na lista, com contorno e etiqueta.
+ * Request returned to Quality (reopened or "Não atendido", 23/11/2026):
+ * comes back with high priority and stays marked as returned while awaiting
+ * triage, so it comes first in the list, with an outline and a label.
  */
 import { describe, expect, it } from "bun:test";
 import { isDevolvido, readPrioridadeDoDevolvido } from "@modules/solicitacao/devolucao-a-triagem.rules";
 
 describe("readPrioridadeDoDevolvido", () => {
-  it("vira alta", () => {
+  it("becomes high", () => {
     for (const prioridade of ["none", "low", "medium", "high", null]) {
       expect(readPrioridadeDoDevolvido(prioridade)).toBe("high");
     }
   });
 
-  it("urgente continua urgente", () => {
+  it("urgent stays urgent", () => {
     expect(readPrioridadeDoDevolvido("urgent")).toBe("urgent");
   });
 });
@@ -21,15 +21,15 @@ describe("readPrioridadeDoDevolvido", () => {
 describe("isDevolvido", () => {
   const devolvidoEm = new Date("2026-11-23T10:00:00Z");
 
-  it("devolvido e ainda na triagem", () => {
+  it("returned and still in triage", () => {
     expect(isDevolvido({ devolvidoEm, grupoDaEtapa: "triage" })).toBe(true);
   });
 
-  it("saiu da triagem: já foi tratado", () => {
+  it("left triage: already handled", () => {
     expect(isDevolvido({ devolvidoEm, grupoDaEtapa: "started" })).toBe(false);
   });
 
-  it("nunca devolvido", () => {
+  it("never returned", () => {
     expect(isDevolvido({ devolvidoEm: null, grupoDaEtapa: "triage" })).toBe(false);
   });
 });

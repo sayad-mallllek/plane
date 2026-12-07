@@ -1,6 +1,6 @@
 /**
- * A solicitação abre numa gaveta à direita da lista global, sem trocar de tela
- * (23/11/2026). Dá para alternar para tela cheia e voltar.
+ * The request opens in a drawer to the right of the global list, without changing screens
+ * (11/23/2026). It can toggle to full screen and back.
  */
 import { describe, expect, it } from "bun:test";
 import { buildSolicitacaoAberta, readProximoModo } from "@/components/inbox/global/modo-da-gaveta";
@@ -13,14 +13,14 @@ describe("readProximoModo", () => {
 });
 
 describe("buildSolicitacaoAberta", () => {
-  it("o sistema e o chamado da linha clicada", () => {
+  it("the system and the ticket of the clicked row", () => {
     expect(buildSolicitacaoAberta({ project: { id: "p1" }, issue: { id: "i1" } })).toEqual({
       projectId: "p1",
       issueId: "i1",
     });
   });
 
-  it("linha sem sistema ou sem chamado não abre nada", () => {
+  it("row without a system or without a ticket does not open anything", () => {
     expect(buildSolicitacaoAberta({ project: null, issue: { id: "i1" } })).toBeNull();
     expect(buildSolicitacaoAberta({ project: { id: "p1" }, issue: null })).toBeNull();
   });

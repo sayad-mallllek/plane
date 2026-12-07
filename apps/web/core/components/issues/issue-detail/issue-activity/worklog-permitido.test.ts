@@ -1,8 +1,8 @@
 /**
- * O botão de registrar horas na atividade do chamado segue a matriz de ações:
- * quem edita qualquer chamado registra em todos; quem edita os próprios
- * registra nos chamados em que está atribuído. Solicitação da triagem não tem
- * registro de horas.
+ * The log hours button in the ticket activity follows the actions matrix:
+ * whoever edits any ticket logs on all of them; whoever edits their own
+ * logs on the tickets they are assigned to. A triage request has no
+ * hours log.
  */
 import { describe, expect, it } from "bun:test";
 import { isWorklogAllowed } from "./worklog-permitido";
@@ -10,23 +10,23 @@ import { isWorklogAllowed } from "./worklog-permitido";
 const can = (permitidas: string[]) => (acao: string) => permitidas.includes(acao);
 
 describe("isWorklogAllowed", () => {
-  it("permite com issue.edit.all mesmo sem estar atribuído", () => {
+  it("allows with issue.edit.all even without being assigned", () => {
     expect(isWorklogAllowed({ can: can(["issue.edit.all"]), isAssigned: false, isIntakeIssue: false })).toBe(true);
   });
 
-  it("permite ao atribuído que edita os próprios chamados", () => {
+  it("allows the assignee who edits their own tickets", () => {
     expect(isWorklogAllowed({ can: can(["issue.edit.own"]), isAssigned: true, isIntakeIssue: false })).toBe(true);
   });
 
-  it("nega a quem edita os próprios mas não está atribuído", () => {
+  it("denies whoever edits their own but is not assigned", () => {
     expect(isWorklogAllowed({ can: can(["issue.edit.own"]), isAssigned: false, isIntakeIssue: false })).toBe(false);
   });
 
-  it("nega ao atribuído sem nenhuma ação de edição", () => {
+  it("denies the assignee without any edit action", () => {
     expect(isWorklogAllowed({ can: can(["issue.view"]), isAssigned: true, isIntakeIssue: false })).toBe(false);
   });
 
-  it("nega em solicitação da triagem", () => {
+  it("denies on a triage request", () => {
     expect(isWorklogAllowed({ can: can(["issue.edit.all"]), isAssigned: true, isIntakeIssue: true })).toBe(false);
   });
 });

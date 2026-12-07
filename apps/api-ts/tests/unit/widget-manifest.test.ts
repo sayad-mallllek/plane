@@ -40,7 +40,7 @@ describe("validateManifest", () => {
   });
 
   it("throws 400 for unknown permissions", () => {
-    expect(() => validateManifest({ ...VALID, permissions: ["unknown.perm"] })).toThrow("permissões desconhecidas");
+    expect(() => validateManifest({ ...VALID, permissions: ["unknown.perm"] })).toThrow("unknown permissions");
   });
 
   it("accepts empty permissions array", () => {
@@ -54,20 +54,20 @@ describe("validateManifest", () => {
     expect(result.name.length).toBe(255);
   });
 
-  // Home em grade: o widget pode declarar o título do cartão e o tamanho em que nasce.
-  it("aceita título do cartão e tamanho padrão na grade da home", () => {
-    const result = validateManifest({ ...VALID, title: "  Fila do suporte ", defaultSize: "2/3" });
-    expect(result.title).toBe("Fila do suporte");
+  // Grid home: the widget can declare the card title and the size it starts at.
+  it("accepts card title and default size in the home grid", () => {
+    const result = validateManifest({ ...VALID, title: "  Support queue ", defaultSize: "2/3" });
+    expect(result.title).toBe("Support queue");
     expect(result.defaultSize).toBe("2/3");
   });
 
-  it("sem título e sem tamanho, os dois ficam de fora", () => {
+  it("without title and size, both are left out", () => {
     const result = validateManifest(VALID);
     expect(result.title).toBeUndefined();
     expect(result.defaultSize).toBeUndefined();
   });
 
-  it("recusa tamanho padrão fora de 1/3, 1/2, 2/3 e 1/1", () => {
+  it("rejects a default size other than 1/3, 1/2, 2/3 and 1/1", () => {
     expect(() => validateManifest({ ...VALID, defaultSize: "3/4" })).toThrow("defaultSize");
   });
 });

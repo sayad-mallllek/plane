@@ -1,10 +1,10 @@
 /**
- * Trilha do perfil ("Seu trabalho" → Atividade recente e aba Atividade):
+ * Profile trail ("Your work" → Recent activity and Activity tab):
  * GET /workspaces/:slug/user-activity/:user_id/.
  *
- * O endpoint devolvia o objeto cru do Prisma (camelCase). A tela lê
- * `IIssueActivity` em snake_case, então o autor sumia (avatar "?" e nome
- * vazio) e a frase saía truncada ("definiu o estado como" sem nada depois).
+ * The endpoint returned the raw Prisma object (camelCase). The screen reads
+ * `IIssueActivity` in snake_case, so the author vanished (avatar "?" and empty
+ * name) and the sentence came out truncated ("definiu o estado como" with nothing after it).
  */
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import { prismaReal } from "@tests/helpers/prisma-real";
@@ -18,7 +18,7 @@ import {
   projectStates,
 } from "@tests/helpers/factory";
 
-describe("trilha de atividades do perfil", () => {
+describe("profile activity trail", () => {
   let client: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let projectId: string;
@@ -54,8 +54,8 @@ describe("trilha de atividades do perfil", () => {
       target_date: "2026-09-30T14:00:00.000Z",
     });
 
-    // Marcador interno da resposta ao cliente: existe para o sistema, não para
-    // o usuário ler. Na tela saía como uma linha só com o avatar.
+    // Internal marker of the response to the customer: it exists for the system, not for
+    // the user to read. On the screen it appeared as a single line with only the avatar.
     await prismaReal().issueActivity.create({
       data: {
         issueId,
@@ -78,7 +78,7 @@ describe("trilha de atividades do perfil", () => {
 
   const doCampo = (campo: string) => atividades.find((a) => a.field === campo);
 
-  it("todo item traz o autor em actor_detail", () => {
+  it("every item brings the author in actor_detail", () => {
     expect(atividades.length).toBeGreaterThan(0);
     for (const a of atividades) {
       expect(a.actor).toBe(userId);
@@ -87,15 +87,15 @@ describe("trilha de atividades do perfil", () => {
     }
   });
 
-  it("a mudança de etapa traz o NOME da etapa em new_value", () => {
+  it("the stage change brings the NAME of the stage in new_value", () => {
     expect(doCampo("state")).toMatchObject({ old_value: "Backlog", new_value: "In Progress" });
   });
 
-  it("o prazo traz o valor em new_value, não só a remoção", () => {
+  it("the due date brings the value in new_value, not just the removal", () => {
     expect(doCampo("target_date")?.new_value).toBe("2026-09-30T14:00:00.000Z");
   });
 
-  it("traz o chamado e o projeto para o link da frase", () => {
+  it("brings the request and the project for the sentence link", () => {
     const criacao = doCampo("issue");
     expect(criacao).toMatchObject({ verb: "created", issue: issueId, project: projectId });
     expect(criacao.issue_detail).toMatchObject({ id: issueId, name: "Chamado da trilha" });
@@ -104,7 +104,7 @@ describe("trilha de atividades do perfil", () => {
     expect(criacao.workspace_detail).toMatchObject({ slug: wsSlug });
   });
 
-  it("datas e identificadores saem na forma que a tela espera", () => {
+  it("dates and identifiers come out in the form the screen expects", () => {
     const a = atividades[0];
     expect(typeof a.created_at).toBe("string");
     expect(a).toHaveProperty("old_identifier");
@@ -113,7 +113,7 @@ describe("trilha de atividades do perfil", () => {
     expect(a).not.toHaveProperty("createdAt");
   });
 
-  it("marcador interno não é listado", () => {
+  it("internal marker is not listed", () => {
     expect(doCampo("portal_resposta")).toBeUndefined();
   });
 });

@@ -1,9 +1,9 @@
 /**
- * `GET /workspaces/:slug/issues/?group_by=state__name`: o quadro de "Todos os
- * chamados" com uma coluna por ETAPA (23/11/2026). Agrupado por grupo de
- * estado, Em Análise, Em Desenvolvimento e Em Teste se misturavam em "Em
- * andamento", e a Triagem não tinha coluna. Cada sistema tem o seu id para a
- * mesma etapa, então a coluna é o NOME: junta os chamados de todos os sistemas.
+ * `GET /workspaces/:slug/issues/?group_by=state__name`: the "All issues"
+ * board with one column per STAGE (23/11/2026). Grouped by state group,
+ * Em Análise, Em Desenvolvimento and Em Teste were merged into "Em
+ * andamento", and Triagem had no column. Each system has its own id for the
+ * same stage, so the column is the NAME: it joins the issues from all systems.
  */
 import { beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -58,8 +58,8 @@ beforeAll(async () => {
   concluidoA = (await createIssue(sistemaA.id, ws.id, { stateId: a.concluido.id })).id;
 });
 
-describe("quadro de Todos os chamados por etapa", () => {
-  it("cada etapa é uma coluna, com os chamados de todos os sistemas", async () => {
+describe("All issues board grouped by stage", () => {
+  it("each stage is a column, with issues from all systems", async () => {
     const quadro = await readQuadro();
     expect(readIds(quadro.results.Triagem)).toEqual([triagemA, triagemB].toSorted());
     expect(readIds(quadro.results["Em Desenvolvimento"])).toEqual([devA, devB].toSorted());
@@ -67,7 +67,7 @@ describe("quadro de Todos os chamados por etapa", () => {
     expect(quadro.total_count).toBe(5);
   });
 
-  it("as colunas seguem a ordem das etapas, com a Triagem primeiro", async () => {
+  it("columns follow the stage order, with Triagem first", async () => {
     const quadro = await readQuadro();
     expect(Object.keys(quadro.results)).toEqual([
       "Triagem",
@@ -80,7 +80,7 @@ describe("quadro de Todos os chamados por etapa", () => {
     ]);
   });
 
-  it("o filtro de estado continua valendo dentro de cada coluna", async () => {
+  it("the state filter still applies inside each column", async () => {
     const estado = await prisma.state.findFirstOrThrow({ where: { name: "Em Desenvolvimento" } });
     const quadro = await readQuadro({ state_id__exact: estado.id });
     expect(readIds(quadro.results["Em Desenvolvimento"])).toEqual([devA, devB].toSorted());

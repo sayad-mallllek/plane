@@ -1,29 +1,29 @@
 /**
- * Comentário só com anexo (vídeo, PDF) é conteúdo: o botão de enviar não pode
- * ficar desligado como se a caixa estivesse vazia.
+ * A comment with only an attachment (video, PDF) is content: the send button must not
+ * be disabled as if the box were empty.
  */
 import { describe, expect, it } from "bun:test";
 import { isCommentEmpty } from "./string";
 
 describe("isCommentEmpty", () => {
-  it("caixa vazia é vazia", () => {
+  it("an empty box is empty", () => {
     expect(isCommentEmpty("<p></p>")).toBe(true);
     expect(isCommentEmpty("")).toBe(true);
   });
 
-  it("comentário só com anexo não é vazio", () => {
+  it("a comment with only an attachment is not empty", () => {
     expect(isCommentEmpty('<attachment-component id="a" src="asset" name="video.mp4"></attachment-component>')).toBe(
       false
     );
   });
 
-  it("conteúdo do editor só com o bloco de anexo não é vazio", () => {
+  it("editor content with only the attachment block is not empty", () => {
     expect(isCommentEmpty({ type: "doc", content: [{ type: "attachmentComponent", attrs: { src: "asset" } }] })).toBe(
       false
     );
   });
 
-  it("comentário só com imagem continua não vazio", () => {
+  it("a comment with only an image remains non-empty", () => {
     expect(isCommentEmpty('<image-component src="asset"></image-component>')).toBe(false);
   });
 });

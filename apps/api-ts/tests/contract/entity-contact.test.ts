@@ -1,6 +1,6 @@
 /**
- * Testes de contrato dos Responsáveis (contatos das entidades) —
- * ver .claude/CONTRATO_RESPONSAVEIS.md.
+ * Contract tests for Responsáveis (entity contacts) —
+ * see .claude/CONTRATO_RESPONSAVEIS.md.
  */
 import {describe, it, expect, beforeAll, afterAll} from "bun:test";
 import prisma from "@db";
@@ -44,9 +44,9 @@ describe("TestEntityContactAPIEndpoints", () => {
 
   afterAll(() => cleanDb());
 
-  // ── Tipos ───────────────────────────────────────────────────────────────────
+  // ── Types ───────────────────────────────────────────────────────────────────
 
-  it("cria tipo de responsável e devolve snake_case", async () => {
+  it("creates a contact type and returns snake_case", async () => {
     const res = await client.post(tipos(), {name: "Prefeito (a)", legacy_id: 2, sequence: 2});
     expect(res.status).toBe(201);
     const data = (await res.json()) as any;
@@ -56,12 +56,12 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(data.legacy_id).toBe(2);
   });
 
-  it("tipo duplicado devolve 409", async () => {
+  it("duplicate type returns 409", async () => {
     const res = await client.post(tipos(), {name: "Secretário (a)"});
     expect(res.status).toBe(409);
   });
 
-  it("lista tipos como array puro", async () => {
+  it("lists types as a plain array", async () => {
     const res = await client.get(tipos());
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
@@ -69,7 +69,7 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(data.some((t: any) => t.name === "Técnico T.I." && t.is_system_user === true)).toBe(true);
   });
 
-  it("altera e apaga tipo", async () => {
+  it("updates and deletes a type", async () => {
     const criado = (await (await client.post(tipos(), {name: "Temporário"})).json()) as any;
     const patch = await client.patch(`${tipos()}${criado.id}/`, {is_active: false, name: "Descontinuado"});
     expect(patch.status).toBe(200);
@@ -81,9 +81,9 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(del.status).toBe(204);
   });
 
-  // ── Responsáveis ────────────────────────────────────────────────────────────
+  // ── Contacts ────────────────────────────────────────────────────────────────
 
-  it("cria responsável derivando phone_digits do telefone com máscara", async () => {
+  it("creates a contact deriving phone_digits from the masked phone", async () => {
     const res = await client.post(contatos(), {
       entity_id: entityId,
       type_id: tipoId,
@@ -108,7 +108,7 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(data.user_id).toBeNull();
   });
 
-  it("phone_digits enviado pelo cliente é ignorado", async () => {
+  it("phone_digits sent by the client is ignored", async () => {
     const res = await client.post(contatos(), {
       name: "Cliente Metido",
       phone: "67 98888-1111",
@@ -118,24 +118,24 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(data.phone_digits).toBe("5567988881111");
   });
 
-  it("número que já vem com DDI não ganha outro 55", async () => {
+  it("a number that already comes with a country code does not get another 55", async () => {
     const res = await client.post(contatos(), {name: "Com DDI", phone: "+55 67 3333-4444"});
     const data = (await res.json()) as any;
     expect(data.phone_digits).toBe("556733334444");
   });
 
-  it("is_system_user vem do tipo", async () => {
+  it("is_system_user comes from the type", async () => {
     const res = await client.post(contatos(), {name: "Técnico da Casa", type_id: tipoSistemaId});
     const data = (await res.json()) as any;
     expect(data.is_system_user).toBe(true);
   });
 
-  it("responsável sem nome devolve 400", async () => {
+  it("a contact without a name returns 400", async () => {
     const res = await client.post(contatos(), {entity_id: entityId});
     expect(res.status).toBe(400);
   });
 
-  it("entidade de fora do espaço de trabalho devolve 400", async () => {
+  it("an entity from outside the workspace returns 400", async () => {
     const outroDono = await createUser();
     const outroWs = await createWorkspace(outroDono.id);
     const entidadeAlheia = await createEntity(outroWs.id, {name: "Entidade Alheia"});
@@ -143,7 +143,7 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(res.status).toBe(400);
   });
 
-  it("listagem devolve array puro sem envelope de paginação", async () => {
+  it("the listing returns a plain array without a pagination envelope", async () => {
     const res = await client.get(contatos());
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
@@ -152,7 +152,7 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect((data as any).results).toBeUndefined();
   });
 
-  it("listagem com per_page devolve envelope paginado", async () => {
+  it("the listing with per_page returns a paginated envelope", async () => {
     const res = await client.get(`${contatos()}?per_page=1`);
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
@@ -162,7 +162,7 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(typeof data.total_count).toBe("number");
   });
 
-  it("filtra por entity_id", async () => {
+  it("filters by entity_id", async () => {
     await client.post(contatos(), {name: "Da Câmara", entity_id: outraEntidadeId});
     const res = await client.get(`${contatos()}?entity_id=${outraEntidadeId}`);
     const data = (await res.json()) as any[];
@@ -170,14 +170,14 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(data.every((c) => c.entity_id === outraEntidadeId)).toBe(true);
   });
 
-  it("filtra por type_id", async () => {
+  it("filters by type_id", async () => {
     const res = await client.get(`${contatos()}?type_id=${tipoSistemaId}`);
     const data = (await res.json()) as any[];
     expect(data.length).toBeGreaterThan(0);
     expect(data.every((c) => c.type_id === tipoSistemaId)).toBe(true);
   });
 
-  it("filtra por is_active", async () => {
+  it("filters by is_active", async () => {
     const criado = (await (await client.post(contatos(), {name: "Desligado"})).json()) as any;
     await client.patch(`${contatos()}${criado.id}/`, {is_active: false});
 
@@ -188,7 +188,7 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(ativos.some((c) => c.id === criado.id)).toBe(false);
   });
 
-  it("filtra por has_phone", async () => {
+  it("filters by has_phone", async () => {
     const semTelefone = (await (await client.post(contatos(), {name: "Sem Telefone"})).json()) as any;
 
     const com = (await (await client.get(`${contatos()}?has_phone=true`)).json()) as any[];
@@ -201,7 +201,7 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(sem.some((c) => c.id === semTelefone.id)).toBe(true);
   });
 
-  it("busca por telefone com máscara, por nome e por e-mail", async () => {
+  it("searches by masked phone, by name and by e-mail", async () => {
     const porMascara = (await (await client.get(`${contatos()}?search=${encodeURIComponent("(67) 99999-0000")}`)).json()) as any[];
     expect(porMascara.length).toBe(1);
     expect(porMascara[0].name).toBe("Fulano de Tal");
@@ -216,7 +216,7 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(porEmail.some((c) => c.name === "Fulano de Tal")).toBe(true);
   });
 
-  it("atalho entities/:entity_id/contacts/ tem a mesma forma da listagem", async () => {
+  it("the entities/:entity_id/contacts/ shortcut has the same shape as the listing", async () => {
     const res = await client.get(`/workspaces/${wsSlug}/entities/${entityId}/contacts/`);
     expect(res.status).toBe(200);
     const data = (await res.json()) as any[];
@@ -225,7 +225,7 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(data.every((c) => c.entity_id === entityId)).toBe(true);
   });
 
-  it("detalha responsável", async () => {
+  it("shows the contact detail", async () => {
     const lista = (await (await client.get(`${contatos()}?search=fulano`)).json()) as any[];
     const res = await client.get(`${contatos()}${lista[0].id}/`);
     expect(res.status).toBe(200);
@@ -233,7 +233,7 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(data.id).toBe(lista[0].id);
   });
 
-  it("altera responsável e recalcula phone_digits", async () => {
+  it("updates a contact and recalculates phone_digits", async () => {
     const criado = (await (await client.post(contatos(), {name: "Antes", phone: "(67) 90000-0000"})).json()) as any;
     const res = await client.patch(`${contatos()}${criado.id}/`, {
       name: "Depois",
@@ -249,14 +249,14 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(data.entity_name).toBe("Prefeitura de Sidrolândia");
   });
 
-  it("limpa o telefone zerando phone_digits", async () => {
+  it("clears the phone by zeroing phone_digits", async () => {
     const criado = (await (await client.post(contatos(), {name: "Perdeu o número", phone: "(67) 95555-6666"})).json()) as any;
     const data = (await (await client.patch(`${contatos()}${criado.id}/`, {phone: null})).json()) as any;
     expect(data.phone).toBeNull();
     expect(data.phone_digits).toBeNull();
   });
 
-  it("exclusão é lógica: some da listagem e o detalhe vira 404", async () => {
+  it("deletion is logical: it disappears from the listing and the detail becomes 404", async () => {
     const criado = (await (await client.post(contatos(), {name: "Vai Sumir"})).json()) as any;
     const del = await client.delete(`${contatos()}${criado.id}/`);
     expect(del.status).toBe(204);
@@ -268,7 +268,7 @@ describe("TestEntityContactAPIEndpoints", () => {
     expect(detalhe.status).toBe(404);
   });
 
-  it("responsável de outro espaço de trabalho não é visível", async () => {
+  it("a contact from another workspace is not visible", async () => {
     const outroDono = await createUser();
     const outroToken = await createApiToken(outroDono.id);
     const outroWs = await createWorkspace(outroDono.id);
@@ -301,14 +301,14 @@ describe("TestEntityContactPermissions", () => {
 
   afterAll(() => cleanDb());
 
-  it("visualizador lê tudo: o menu Contatos é do espaço inteiro", async () => {
+  it("viewer reads everything: the Contatos menu belongs to the whole workspace", async () => {
     expect((await visualizador.get(`/workspaces/${wsSlug}/entity-contacts/`)).status).toBe(200);
   });
 
-  it("visualizador não escreve: contato é dado pessoal de terceiro", async () => {
-    // O corte é por permissão (INTAKE_CREATE), não por nível: neste fork
-    // Atendimento é 6, Qualidade 8 e TI 12 — um corte por nível barraria
-    // justamente quem cadastra em campo.
+  it("viewer does not write: a contact is a third party's personal data", async () => {
+    // The cutoff is by permission (INTAKE_CREATE), not by level: in this fork
+    // Atendimento is 6, Qualidade 8 and TI 12 — a cutoff by level would block
+    // exactly whoever registers in the field.
     const criado = await atendente.post(`/workspaces/${wsSlug}/entity-contacts/`, {name: "Alvo"});
     const {id} = (await criado.json()) as any;
 
@@ -317,23 +317,23 @@ describe("TestEntityContactPermissions", () => {
     expect((await visualizador.delete(`/workspaces/${wsSlug}/entity-contacts/${id}/`)).status).toBe(403);
   });
 
-  it("atendimento cria porque o cadastro nasce no encerramento do chat", async () => {
+  it("Atendimento creates because the record is born at the chat closing", async () => {
     const res = await atendente.post(`/workspaces/${wsSlug}/entity-contacts/`, {name: "Veio do Chat", phone: "67988887777"});
     expect(res.status).toBe(201);
     const data = (await res.json()) as any;
     expect(data.phone_digits).toBe("5567988887777");
   });
 
-  it("visualizador não administra os tipos", async () => {
+  it("viewer does not administer the types", async () => {
     const res = await visualizador.post(`/workspaces/${wsSlug}/entity-contact-types/`, {name: "Criado pelo Visualizador"});
     expect(res.status).toBe(403);
   });
 
-  it("atendimento administra os tipos", async () => {
+  it("Atendimento administers the types", async () => {
     expect((await atendente.post(`/workspaces/${wsSlug}/entity-contact-types/`, {name: "Criado no Atendimento"})).status).toBe(201);
   });
 
-  it("quem não é do espaço de trabalho continua barrado", async () => {
+  it("whoever is not from the workspace remains blocked", async () => {
     const leitura = await deFora.get(`/workspaces/${wsSlug}/entity-contacts/`);
     expect(leitura.status).toBe(403);
 
@@ -350,9 +350,9 @@ describe("TestEntityContactAuditoriaLGPD", () => {
   const contatos = () => `/workspaces/${wsSlug}/entity-contacts/`;
 
   /**
-   * `recordAudit` não é aguardado na resposta: a trilha chega logo depois, então
-   * a espera é pela condição do teste — contar registros deixaria passar o log
-   * de uma chamada anterior.
+   * `recordAudit` is not awaited in the response: the trail arrives right after, so
+   * the wait is for the test condition — counting records would let a log from
+   * a previous call through.
    */
   async function esperarRegistros(filtro: string, condicao: (registros: any[]) => boolean = (r) => r.length >= 1) {
     let registros: any[] = [];
@@ -376,7 +376,7 @@ describe("TestEntityContactAuditoriaLGPD", () => {
 
   afterAll(() => cleanDb());
 
-  it("criação grava registro de auditoria", async () => {
+  it("creation records an audit entry", async () => {
     const criado = (await (await client.post(contatos(), {name: "Auditado", phone: "(67) 98877-6655"})).json()) as any;
     contatoId = criado.id;
 
@@ -385,13 +385,13 @@ describe("TestEntityContactAuditoriaLGPD", () => {
     expect(registros[0].actor_id).toBeTruthy();
   });
 
-  it("leitura do detalhe grava registro", async () => {
+  it("reading the detail records an entry", async () => {
     await client.get(`${contatos()}${contatoId}/`);
     const registros = await esperarRegistros(`entity=entity_contact&entity_id=${contatoId}&action=view`);
     expect(registros.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("listagem grava registro com o total e os filtros usados", async () => {
+  it("the listing records an entry with the total and the filters used", async () => {
     await client.get(`${contatos()}?search=Auditado`);
     const registros = await esperarRegistros(`entity=entity_contact&action=list`, (r) =>
       r.some((log: any) => log.metadata?.filtros?.search === "Auditado"),
@@ -401,7 +401,7 @@ describe("TestEntityContactAuditoriaLGPD", () => {
     expect(comBusca.metadata.total).toBe(1);
   });
 
-  it("atalho da entidade também grava a leitura", async () => {
+  it("the entity shortcut also records the read", async () => {
     const entidade = (await (await client.post(`/workspaces/${wsSlug}/entities/`, {name: "Órgão Auditado"})).json()) as any;
     await client.get(`/workspaces/${wsSlug}/entities/${entidade.id}/contacts/`);
     const registros = await esperarRegistros(`entity=entity_contact&action=list`, (r) =>
@@ -410,7 +410,7 @@ describe("TestEntityContactAuditoriaLGPD", () => {
     expect(registros.some((r: any) => r.metadata?.filtros?.entity_id === entidade.id)).toBe(true);
   });
 
-  it("alteração grava o que mudou sem copiar o dado pessoal", async () => {
+  it("the update records what changed without copying the personal data", async () => {
     await client.patch(`${contatos()}${contatoId}/`, {name: "Auditado II", phone: "(67) 98877-0000", is_active: false});
     const registros = await esperarRegistros(`entity=entity_contact&entity_id=${contatoId}&action=update`);
     expect(registros.length).toBe(1);
@@ -423,14 +423,14 @@ describe("TestEntityContactAuditoriaLGPD", () => {
     expect(JSON.stringify(log)).not.toContain("98877-0000");
   });
 
-  it("exclusão grava registro", async () => {
+  it("deletion records an entry", async () => {
     await client.delete(`${contatos()}${contatoId}/`);
     const registros = await esperarRegistros(`entity=entity_contact&entity_id=${contatoId}&action=delete`);
     expect(registros.length).toBe(1);
     expect(registros[0].metadata.logica).toBe(true);
   });
 
-  it("rotas de tipos também deixam trilha", async () => {
+  it("type routes also leave a trail", async () => {
     const tipo = (await (await client.post(`/workspaces/${wsSlug}/entity-contact-types/`, {name: "Auditável"})).json()) as any;
     await client.get(`/workspaces/${wsSlug}/entity-contact-types/`);
     await client.patch(`/workspaces/${wsSlug}/entity-contact-types/${tipo.id}/`, {is_active: false});
@@ -471,7 +471,7 @@ describe("TestTechnicalVisitContacts", () => {
 
   afterAll(() => cleanDb());
 
-  it("cria visita com contact_ids e devolve contact_records sem perder o texto contacts", async () => {
+  it("creates a visit with contact_ids and returns contact_records without losing the contacts text", async () => {
     const res = await client.post(visitas(), {
       entity_id: entityId,
       scheduled_date: "2026-09-10",
@@ -487,7 +487,7 @@ describe("TestTechnicalVisitContacts", () => {
     expect(data.contact_records[0].phone_digits).toBe("5567991111111");
   });
 
-  it("PATCH substitui o conjunto de responsáveis e preserva o texto", async () => {
+  it("PATCH replaces the set of contacts and preserves the text", async () => {
     const criada = (await (await client.post(visitas(), {
       entity_id: entityId,
       contacts: "texto legado",
@@ -501,7 +501,7 @@ describe("TestTechnicalVisitContacts", () => {
     expect(data.contacts).toBe("texto legado");
   });
 
-  it("PATCH com lista vazia desvincula todos", async () => {
+  it("PATCH with an empty list unlinks all", async () => {
     const criada = (await (await client.post(visitas(), {entity_id: entityId, contact_ids: [contatoA, contatoB]})).json()) as any;
     expect(criada.contact_records.length).toBe(2);
 
@@ -509,14 +509,14 @@ describe("TestTechnicalVisitContacts", () => {
     expect(data.contact_records).toEqual([]);
   });
 
-  it("PATCH sem contact_ids não mexe nos vínculos", async () => {
+  it("PATCH without contact_ids does not touch the links", async () => {
     const criada = (await (await client.post(visitas(), {entity_id: entityId, contact_ids: [contatoA]})).json()) as any;
     const data = (await (await client.patch(`${visitas()}${criada.id}/`, {city: "Campo Grande"})).json()) as any;
     expect(data.city).toBe("Campo Grande");
     expect(data.contact_records.map((c: any) => c.id)).toEqual([contatoA]);
   });
 
-  it("responsável inexistente devolve 400", async () => {
+  it("a nonexistent contact returns 400", async () => {
     const res = await client.post(visitas(), {
       entity_id: entityId,
       contact_ids: ["00000000-0000-4000-8000-000000000000"],
@@ -524,7 +524,7 @@ describe("TestTechnicalVisitContacts", () => {
     expect(res.status).toBe(400);
   });
 
-  it("listagem e detalhe também trazem contact_records", async () => {
+  it("the listing and the detail also bring contact_records", async () => {
     const criada = (await (await client.post(visitas(), {entity_id: entityId, contact_ids: [contatoA]})).json()) as any;
 
     const detalhe = (await (await client.get(`${visitas()}${criada.id}/`)).json()) as any;
@@ -535,7 +535,7 @@ describe("TestTechnicalVisitContacts", () => {
     expect(naLista.contact_records.map((c: any) => c.id)).toEqual([contatoA]);
   });
 
-  it("responsável apagado sai de contact_records", async () => {
+  it("a deleted contact leaves contact_records", async () => {
     const criada = (await (await client.post(visitas(), {entity_id: entityId, contact_ids: [contatoA, contatoB]})).json()) as any;
     const descartavel = (await (await client.post(`/workspaces/${wsSlug}/entity-contacts/`, {name: "Some Depois"})).json()) as any;
     await client.patch(`${visitas()}${criada.id}/`, {contact_ids: [contatoA, descartavel.id]});
@@ -565,50 +565,50 @@ describe("TestEntityContactTelefone", () => {
 
   afterAll(() => cleanDb());
 
-  it("aceita celular com máscara e deriva o DDI", async () => {
+  it("accepts a masked mobile number and derives the country code", async () => {
     const res = await criar("(67) 99999-0000");
     expect(res.status).toBe(201);
     expect(((await res.json()) as any).phone_digits).toBe("5567999990000");
   });
 
-  it("aceita fixo de 10 dígitos", async () => {
+  it("accepts a 10-digit landline", async () => {
     expect((await criar("6733210000")).status).toBe(201);
   });
 
-  it("aceita número que já vem com DDI (é assim que o chat cadastra)", async () => {
+  it("accepts a number that already comes with a country code (that is how the chat registers it)", async () => {
     const res = await criar("5567999991111");
     expect(res.status).toBe(201);
     expect(((await res.json()) as any).phone_digits).toBe("5567999991111");
   });
 
-  it("recusa dígitos infinitos", async () => {
-    // O SAC guardava texto livre; era possível digitar sem fim.
+  it("rejects endless digits", async () => {
+    // The SAC stored free text; it was possible to type without end.
     expect((await criar("6799999000012345678")).status).toBe(400);
   });
 
-  it("recusa número curto demais", async () => {
+  it("rejects a number that is too short", async () => {
     expect((await criar("99999")).status).toBe(400);
   });
 
-  it("recusa celular de 11 dígitos que não começa com 9", async () => {
+  it("rejects an 11-digit mobile that does not start with 9", async () => {
     expect((await criar("67199990000")).status).toBe(400);
   });
 
-  it("recusa DDD começando com zero", async () => {
+  it("rejects an area code starting with zero", async () => {
     expect((await criar("0733210000")).status).toBe(400);
   });
 
-  it("telefone vazio continua válido: o campo é opcional", async () => {
+  it("an empty phone remains valid: the field is optional", async () => {
     expect((await client.post(`/workspaces/${wsSlug}/entity-contacts/`, {name: "Sem Telefone"})).status).toBe(201);
     const res = await criar("");
     expect(res.status).toBe(201);
     expect(((await res.json()) as any).phone_digits).toBeNull();
   });
 
-  it("contato legado com número irregular continua editável", async () => {
-    // A base do SAC tem 77 celulares de 11 dígitos sem o 9 e 76 com DDD zerado.
-    // Abrir um desses só para corrigir o nome não pode falhar por causa do
-    // telefone que ninguém tocou.
+  it("a legacy contact with an irregular number remains editable", async () => {
+    // The SAC database has 77 11-digit mobiles without the 9 and 76 with a zeroed area code.
+    // Opening one of them just to fix the name must not fail because of the
+    // phone that nobody touched.
     const legado = await prisma.entityContact.create({
       data: {workspaceId: wsId, name: "Legado", phone: "67188887777", phoneDigits: "5567188887777"},
     });
@@ -618,13 +618,13 @@ describe("TestEntityContactTelefone", () => {
     });
     expect(res.status).toBe(200);
 
-    // Mas trocar o número exige a regra atual.
+    // But changing the number requires the current rule.
     expect(
       (await client.patch(`/workspaces/${wsSlug}/entity-contacts/${legado.id}/`, {phone: "67188886666"})).status
     ).toBe(400);
   });
 
-  it("a validação também vale para a edição", async () => {
+  it("the validation also applies to editing", async () => {
     const criado = (await criar("(67) 99999-2222")).json() as any;
     const {id} = await criado;
     expect((await client.patch(`/workspaces/${wsSlug}/entity-contacts/${id}/`, {phone: "123"})).status).toBe(400);

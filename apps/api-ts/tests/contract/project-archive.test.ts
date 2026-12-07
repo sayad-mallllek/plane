@@ -1,10 +1,10 @@
 /**
- * Arquivar e restaurar um projeto (sistema).
+ * Archive and restore a project (system).
  *
- * O menu "Arquivar projeto" já existia na interface, mas o backend não tinha a
- * rota: o botão devolvia NOT_FOUND e o projeto continuava ativo. Estes testes
- * fixam o contrato das duas rotas e o efeito colateral que o Django também tem
- * — arquivar tira o projeto dos favoritos e some com ele dos seletores.
+ * The "Arquivar projeto" menu already existed in the interface, but the backend did not have the
+ * route: the button returned NOT_FOUND and the project stayed active. These tests
+ * lock the contract of both routes and the side effect that Django also has
+ * — archiving removes the project from favorites and makes it disappear from the selectors.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -48,7 +48,7 @@ describe("TestProjectArchive", () => {
     return projetos.find((p) => p.id === projectId);
   };
 
-  it("arquivar devolve a data e carimba o projeto", async () => {
+  it("archiving returns the date and stamps the project", async () => {
     const projectId = await novoProjeto("ARQ1");
 
     const res = await admin.post(arquivo(projectId), {});
@@ -59,18 +59,18 @@ describe("TestProjectArchive", () => {
     expect((await buscarNosDetalhes(projectId)).archived_at).toBe(archived_at);
   });
 
-  it("o projeto arquivado sai dos seletores e continua nos detalhes", async () => {
+  it("the archived project leaves the selectors and remains in the details", async () => {
     const projectId = await novoProjeto("ARQ2");
     await admin.post(arquivo(projectId), {});
 
     const seletores = (await (await admin.get(lista())).json()) as any[];
     expect(seletores.some((p) => p.id === projectId)).toBe(false);
 
-    // A tela de arquivados se alimenta de /details/, então ele PRECISA aparecer lá.
+    // The archived screen feeds from /details/, so it MUST appear there.
     expect(await buscarNosDetalhes(projectId)).toBeDefined();
   });
 
-  it("arquivar tira o projeto dos favoritos", async () => {
+  it("archiving removes the project from favorites", async () => {
     const projectId = await novoProjeto("ARQ3");
     const criado = await admin.post(`/workspaces/${wsSlug}/user-favorites/`, {
       entity_type: "project",
@@ -85,7 +85,7 @@ describe("TestProjectArchive", () => {
     expect(favoritos.some((f) => f.entity_identifier === projectId)).toBe(false);
   });
 
-  it("restaurar devolve 204 e limpa a data", async () => {
+  it("restoring returns 204 and clears the date", async () => {
     const projectId = await novoProjeto("ARQ4");
     await admin.post(arquivo(projectId), {});
 
@@ -97,7 +97,7 @@ describe("TestProjectArchive", () => {
     expect(seletores.some((p) => p.id === projectId)).toBe(true);
   });
 
-  it("o projeto arquivado continua acessível pelo id (para poder ser restaurado)", async () => {
+  it("the archived project remains accessible by id (so it can be restored)", async () => {
     const projectId = await novoProjeto("ARQ5");
     await admin.post(arquivo(projectId), {});
 
@@ -106,7 +106,7 @@ describe("TestProjectArchive", () => {
     expect(typeof ((await res.json()) as any).archived_at).toBe("string");
   });
 
-  it("visualizador não arquiva nem restaura", async () => {
+  it("a viewer does not archive or restore", async () => {
     const projectId = await novoProjeto("ARQ6");
     const visualizador = await createUser({ email: "arquivo-projeto-leitor@plane.test" });
     await addMember(wsId, visualizador.id, 5, projectId, 5);
@@ -117,12 +117,12 @@ describe("TestProjectArchive", () => {
     expect((await leitor.delete(arquivo(projectId))).status).toBe(403);
   });
 
-  it("projeto inexistente devolve 404, não 500", async () => {
+  it("nonexistent project returns 404, not 500", async () => {
     const res = await admin.post(arquivo("00000000-0000-0000-0000-000000000000"), {});
     expect(res.status).toBe(404);
   });
 
-  it("projeto de outro espaço de trabalho não pode ser arquivado", async () => {
+  it("a project from another workspace cannot be archived", async () => {
     const outroOwner = await createUser({ email: "arquivo-projeto-outro@plane.test" });
     const outraWs = await createWorkspace(outroOwner.id);
     const alheio = (await createProject(outraWs.id, outroOwner.id, { identifier: "ALHE" })).id;

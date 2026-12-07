@@ -1,10 +1,10 @@
 /**
- * A conferência do arquivo que chega do portal.
+ * The check of the file arriving from the portal.
  *
- * Upload de gente de fora, sem conta no Plane: o que o navegador diz sobre o
- * arquivo é palpite, não prova. Por isso a extensão, o tipo informado e os
- * primeiros bytes precisam contar a MESMA história — e só as três juntas
- * liberam o arquivo.
+ * Upload from outsiders, without a Plane account: what the browser says about the
+ * file is a guess, not proof. That is why the extension, the informed type and the
+ * first bytes must tell the SAME story — and only the three together
+ * release the file.
  */
 import { describe, expect, it } from "bun:test";
 import { conferirArquivo, LIMITES_DE_ANEXO, nomeSeguro } from "@modules/portal/anexos";
@@ -18,7 +18,7 @@ const arquivo = (extra: Partial<Parameters<typeof conferirArquivo>[0]>) =>
   conferirArquivo({ nome: "tela.png", tipoInformado: "image/png", tamanho: 1024, inicio: PNG, ...extra });
 
 describe("conferirArquivo", () => {
-  it("aceita imagem, vídeo e PDF — o que o cliente realmente manda", () => {
+  it("accepts image, video and PDF — what the client actually sends", () => {
     expect(arquivo({})).toMatchObject({ aceito: true, tipo: "image/png", familia: "imagem" });
     expect(arquivo({ nome: "gravacao.mp4", tipoInformado: "video/mp4", inicio: MP4 })).toMatchObject({
       aceito: true,
@@ -31,7 +31,7 @@ describe("conferirArquivo", () => {
     });
   });
 
-  it("recusa executável, SVG e HTML", () => {
+  it("rejects executable, SVG and HTML", () => {
     expect(arquivo({ nome: "virus.exe", tipoInformado: "application/x-msdownload", inicio: EXE })).toMatchObject({
       aceito: false,
       situacao: 415,
@@ -46,30 +46,30 @@ describe("conferirArquivo", () => {
     });
   });
 
-  it("recusa quando os bytes desmentem a extensão", () => {
+  it("rejects when the bytes contradict the extension", () => {
     expect(arquivo({ nome: "disfarcado.png", tipoInformado: "image/png", inicio: EXE })).toMatchObject({
       aceito: false,
       situacao: 415,
     });
   });
 
-  it("ignora o tipo informado quando ele briga com a extensão", () => {
-    // O navegador manda `application/octet-stream` sempre que não reconhece o
-    // arquivo; a extensão e os bytes decidem, e o tipo guardado é o nosso.
+  it("ignores the informed type when it conflicts with the extension", () => {
+    // The browser sends `application/octet-stream` whenever it does not recognize the
+    // file; the extension and the bytes decide, and the stored type is ours.
     expect(arquivo({ tipoInformado: "application/octet-stream" })).toMatchObject({ aceito: true, tipo: "image/png" });
     expect(arquivo({ tipoInformado: "text/html" })).toMatchObject({ aceito: false, situacao: 415 });
   });
 
-  it("recusa arquivo vazio", () => {
+  it("rejects an empty file", () => {
     expect(arquivo({ tamanho: 0 })).toMatchObject({ aceito: false, situacao: 400 });
   });
 
-  it("cobra o teto de 25 MB para imagem e documento", () => {
+  it("enforces the 25 MB cap for image and document", () => {
     expect(arquivo({ tamanho: LIMITES_DE_ANEXO.tamanho.padrao })).toMatchObject({ aceito: true });
     expect(arquivo({ tamanho: LIMITES_DE_ANEXO.tamanho.padrao + 1 })).toMatchObject({ aceito: false, situacao: 413 });
   });
 
-  it("cobra o teto de 100 MB para vídeo", () => {
+  it("enforces the 100 MB cap for video", () => {
     const video = { nome: "gravacao.mp4", tipoInformado: "video/mp4", inicio: MP4 };
     expect(arquivo({ ...video, tamanho: LIMITES_DE_ANEXO.tamanho.video })).toMatchObject({ aceito: true });
     expect(arquivo({ ...video, tamanho: LIMITES_DE_ANEXO.tamanho.video + 1 })).toMatchObject({
@@ -80,20 +80,20 @@ describe("conferirArquivo", () => {
 });
 
 describe("nomeSeguro", () => {
-  it("descarta o caminho e fica só com o nome do arquivo", () => {
+  it("discards the path and keeps only the file name", () => {
     expect(nomeSeguro("C:\\Users\\ana\\Desktop\\tela.png")).toBe("tela.png");
     expect(nomeSeguro("../../etc/passwd.txt")).toBe("passwd.txt");
   });
 
-  it("preserva acento, que é o normal em nome de arquivo brasileiro", () => {
+  it("preserves accents, which are normal in Brazilian file names", () => {
     expect(nomeSeguro("ofício nº 12.pdf")).toBe("ofício nº 12.pdf");
   });
 
-  it("tira caractere de controle e quebra de linha", () => {
+  it("strips control characters and line breaks", () => {
     expect(nomeSeguro("tela\n\r\u0000.png")).toBe("tela.png");
   });
 
-  it("dá um nome quando não sobra nada", () => {
+  it("gives a name when nothing is left", () => {
     expect(nomeSeguro("")).toBe("arquivo");
     expect(nomeSeguro("   ")).toBe("arquivo");
   });

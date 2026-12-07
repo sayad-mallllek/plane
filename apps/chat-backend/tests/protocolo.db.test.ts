@@ -1,9 +1,9 @@
 /**
- * Protocolo do atendimento: `chat_sessions.protocol` é único no banco inteiro
- * (a transcrição é aberta por `/sessions/by-protocol/:protocol/`, sem espaço),
- * então a sequência do dia também tem de ser uma só. Com um contador por
- * espaço, dois espaços no mesmo dia geravam o mesmo número e o segundo
- * atendimento quebrava na criação. Roda contra o banco (DATABASE_URL).
+ * Service protocol: `chat_sessions.protocol` is unique across the whole database
+ * (the transcript is opened by `/sessions/by-protocol/:protocol/`, without a workspace),
+ * so the day's sequence must also be a single one. With a counter per
+ * workspace, two workspaces on the same day generated the same number and the second
+ * service broke on creation. Runs against the database (DATABASE_URL).
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import prisma from "@db";
@@ -21,7 +21,7 @@ afterAll(async () => {
 });
 
 describe("nextProtocol", () => {
-  test("dois espaços no mesmo dia nunca recebem o mesmo protocolo", async () => {
+  test("two workspaces on the same day never receive the same protocol", async () => {
     const a = await nextProtocol();
     const b = await nextProtocol();
     await prisma.chatSession.create({ data: { workspaceId: espacoA, channel: "native", protocol: a } });
@@ -30,14 +30,14 @@ describe("nextProtocol", () => {
     expect(a.startsWith(`${hoje()}-`)).toBe(true);
   });
 
-  test("aberturas simultâneas recebem números distintos", async () => {
+  test("simultaneous openings receive distinct numbers", async () => {
     const protocolos = await Promise.all(Array.from({ length: 20 }, () => nextProtocol()));
     expect(new Set(protocolos).size).toBe(20);
   });
 
-  // O salto é pequeno de propósito: o contador é global e outros testes do
-  // mesmo banco esperam protocolo de 4 dígitos.
-  test("continua depois do maior protocolo já gravado no dia", async () => {
+  // The jump is small on purpose: the counter is global and other tests on the
+  // same database expect a 4-digit protocol.
+  test("continues after the highest protocol already recorded that day", async () => {
     const adiante = sequencia(await nextProtocol()) + 5;
     const existente = `${hoje()}-${String(adiante).padStart(4, "0")}`;
     await prisma.chatSession.create({ data: { workspaceId: espacoA, channel: "native", protocol: existente } });

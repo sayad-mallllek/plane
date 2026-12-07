@@ -1,7 +1,7 @@
 /**
- * A lista global de solicitações mostra o número, a entidade e onde o pedido
- * está (testes da nova intranet, item 9 e a dúvida "aonde está o chamado e com
- * quem"). Antes só vinham a sigla do sistema e o título.
+ * The global request list shows the number, the entity and where the request
+ * stands (new intranet tests, item 9 and the question "where is the ticket and
+ * with whom"). Before, only the system acronym and the title came through.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -52,8 +52,8 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("lista global de solicitações", () => {
-  it("cada item traz o número anual, o do sistema, a entidade, a etapa e o setor", async () => {
+describe("global request list", () => {
+  it("each item carries the yearly number, the system number, the entity, the stage and the sector", async () => {
     const res = await admin.get(`/workspaces/${wsSlug}/global-intake-issues/`);
     expect(res.status).toBe(200);
     const item = ((await res.json()) as { results: Item[] }).results.find((i) => i.issue?.id === issueId)!;
@@ -65,12 +65,12 @@ describe("lista global de solicitações", () => {
     expect(item.setor).toBe("Qualidade");
   });
 
-  it("o detalhe da triagem traz a entidade", async () => {
+  it("the triage detail carries the entity", async () => {
     const res = await admin.get(`${base}/inbox-issues/${issueId}/`);
     expect(((await res.json()) as any).issue.entity).toMatchObject({ id: entidadeId });
   });
 
-  it("a triagem corrige a entidade", async () => {
+  it("triage corrects the entity", async () => {
     const outra = await prisma.entity.create({ data: { workspaceId: wsId, name: "Câmara de Teste" } });
     const res = await admin.patch(`${base}/inbox-issues/${issueId}/`, { issue: { entity_id: outra.id } });
     expect(res.status).toBe(200);

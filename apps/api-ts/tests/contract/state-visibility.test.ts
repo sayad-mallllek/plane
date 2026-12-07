@@ -1,12 +1,12 @@
 /**
- * Visibilidade x movimentação.
+ * Visibility vs movement.
  *
- * Regra nova do produto: **quem participa do projeto vê todos os chamados, em
- * qualquer etapa**. O recorte por setor virou filtro (templates prontos na UI),
- * não regra de visibilidade — antes o TI simplesmente não recebia da API o que
- * estivesse em Triagem, e a Qualidade não via "Em Desenvolvimento".
+ * New product rule: **whoever takes part in the project sees every ticket, in
+ * any stage**. The cut by sector became a filter (ready-made templates in the
+ * UI), not a visibility rule — before, TI simply did not receive from the API
+ * whatever was in Triagem, and Qualidade did not see "Em Desenvolvimento".
  *
- * O que o papel ainda controla é para onde ele pode MOVER um chamado.
+ * What the role still controls is where it may MOVE a ticket.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
@@ -15,7 +15,7 @@ import { seedWorkflowRoles } from "@utils/permissions";
 import { cleanDb } from "@tests/helpers/setup";
 import { apiClient, createApiToken, createProject, createUser, createWorkspace } from "@tests/helpers/factory";
 
-/** Etapas do fluxo pt-BR, uma por grupo relevante. */
+/** pt-BR flow stages, one per relevant group. */
 const ETAPAS = [
   { name: "Triagem", group: "triage", sequence: 5000, isTriage: true },
   { name: "A Fazer", group: "unstarted", sequence: 15000 },
@@ -41,7 +41,7 @@ describe("TestStateVisibilityAndTransitions", () => {
     const project = await createProject(ws.id, owner.id);
     projectId = project.id;
 
-    // Substitui os estados genéricos da factory pelo fluxo real do fork.
+    // Replaces the factory's generic states with the fork's real flow.
     await prisma.state.deleteMany({ where: { projectId } });
     for (const etapa of ETAPAS) {
       const state = await prisma.state.create({
@@ -61,7 +61,7 @@ describe("TestStateVisibilityAndTransitions", () => {
 
     await seedWorkflowRoles(prisma, ws.id);
 
-    // Um chamado em CADA etapa, para provar que todas aparecem na listagem.
+    // One ticket in EACH stage, to prove they all show up in the listing.
     for (const etapa of ETAPAS) {
       await prisma.issue.create({
         data: {
@@ -74,7 +74,7 @@ describe("TestStateVisibilityAndTransitions", () => {
       });
     }
 
-    // Um usuário por papel restrito (Atendimento 6, Qualidade 8, TI 12).
+    // One user per restricted role (Atendimento 6, Qualidade 8, TI 12).
     for (const role of [6, 8, 12]) {
       const user = await createUser({ email: `vis-role-${role}@plane.test` });
       await prisma.workspaceMember.create({ data: { workspaceId: ws.id, memberId: user.id, role, isActive: true } });
@@ -89,13 +89,13 @@ describe("TestStateVisibilityAndTransitions", () => {
 
   const issuesUrl = () => `/workspaces/${wsSlug}/projects/${projectId}/issues/`;
 
-  describe("todos veem todas as etapas", () => {
+  describe("everyone sees every stage", () => {
     for (const [papel, role] of [
       ["Atendimento", 6],
       ["Qualidade", 8],
       ["TI", 12],
     ] as const) {
-      it(`${papel} recebe chamados de todas as ${ETAPAS.length} etapas`, async () => {
+      it(`${papel} receives tickets from all ${ETAPAS.length} stages`, async () => {
         const res = await clientByRole.get(role)!.get(issuesUrl());
         expect(res.status).toBe(200);
         const data = (await res.json()) as any;
@@ -108,14 +108,14 @@ describe("TestStateVisibilityAndTransitions", () => {
       });
     }
 
-    it("TI enxerga a Triagem — era exatamente o que a regra antiga escondia", async () => {
+    it("TI sees Triagem — exactly what the old rule hid", async () => {
       const res = await clientByRole.get(12)!.get(`${issuesUrl()}?state_id=${stateIdByName.get("Triagem")}`);
       const data = (await res.json()) as any;
       expect(data.total_count).toBe(1);
       expect(data.results[0].name).toBe("Chamado em Triagem");
     });
 
-    it("Qualidade enxerga Em Desenvolvimento — idem", async () => {
+    it("Qualidade sees Em Desenvolvimento — same thing", async () => {
       const res = await clientByRole
         .get(8)!
         .get(`${issuesUrl()}?state_id=${stateIdByName.get("Em Desenvolvimento")}`);
@@ -124,8 +124,8 @@ describe("TestStateVisibilityAndTransitions", () => {
     });
   });
 
-  describe("mover entre etapas continua restrito ao papel", () => {
-    /** Cria um chamado numa etapa e tenta movê-lo para outra com o papel dado. */
+  describe("moving between stages stays restricted to the role", () => {
+    /** Creates a ticket in a stage and tries to move it to another with the given role. */
     async function tentarMover(role: number, de: string, para: string) {
       const issue = await prisma.issue.create({
         data: {
@@ -142,19 +142,19 @@ describe("TestStateVisibilityAndTransitions", () => {
       return res.status;
     }
 
-    it("TI move A Fazer → Em Desenvolvimento", async () => {
+    it("TI moves A Fazer → Em Desenvolvimento", async () => {
       expect(await tentarMover(12, "A Fazer", "Em Desenvolvimento")).toBe(200);
     });
 
-    it("TI NÃO tira um chamado da Triagem (é papel da Qualidade)", async () => {
+    it("TI does NOT take a ticket out of Triagem (that is Qualidade's role)", async () => {
       expect(await tentarMover(12, "Triagem", "A Fazer")).toBe(403);
     });
 
-    it("Qualidade move Triagem → A Fazer", async () => {
+    it("Qualidade moves Triagem → A Fazer", async () => {
       expect(await tentarMover(8, "Triagem", "A Fazer")).toBe(200);
     });
 
-    it("Atendimento não move chamado nenhum", async () => {
+    it("Atendimento moves no ticket at all", async () => {
       expect(await tentarMover(6, "Triagem", "A Fazer")).toBe(403);
     });
   });

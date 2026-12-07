@@ -1,9 +1,9 @@
 /**
- * A página do portal do cliente.
+ * The client portal page.
  *
- * O contrato aqui é de produto, não de estilo: o cliente entra para escolher o
- * sistema, abrir a solicitação e ver as que abriu. Nada do Plane vai junto —
- * nem barra lateral, nem quadro, nem o bundle do web.
+ * The contract here is about product, not style: the client signs in to choose the
+ * system, open the request and see the ones they opened. Nothing from Plane comes along:
+ * no sidebar, no board, no web bundle.
  */
 import { describe, expect, it } from "bun:test";
 import { paginaDoPortal } from "@modules/portal/pagina";
@@ -11,19 +11,19 @@ import { paginaDoPortal } from "@modules/portal/pagina";
 const html = paginaDoPortal();
 const contem = (trecho: string) => html.includes(trecho);
 
-describe("página do portal", () => {
-  it("tem as três telas do cliente", () => {
+describe("portal page", () => {
+  it("has the client's three screens", () => {
     expect(contem('id="tela-entrada"')).toBe(true);
     expect(contem('id="tela-lista"')).toBe(true);
     expect(contem('id="tela-nova"')).toBe(true);
   });
 
-  it("pede e-mail e senha para entrar", () => {
+  it("asks for email and password to sign in", () => {
     expect(contem('id="email"')).toBe(true);
     expect(contem('id="senha"')).toBe(true);
   });
 
-  it("oferece esqueci minha senha e a tela de criar a senha nova", () => {
+  it("offers forgot password and the screen to create the new password", () => {
     expect(contem('id="link-esqueci"')).toBe(true);
     expect(contem('id="tela-esqueci"')).toBe(true);
     expect(contem('id="tela-redefinir"')).toBe(true);
@@ -31,13 +31,13 @@ describe("página do portal", () => {
     expect(contem("/redefinir-senha")).toBe(true);
   });
 
-  it("abre a solicitação escolhendo o sistema", () => {
+  it("opens the request by choosing the system", () => {
     expect(contem('id="sistema"')).toBe(true);
     expect(contem('id="titulo"')).toBe(true);
     expect(contem('id="descricao"')).toBe(true);
   });
 
-  it("no detalhe, conversa com a equipe: responder, encerrar, reabrir e avaliar", () => {
+  it("in the detail, talks to the team: reply, close, reopen and rate", () => {
     expect(contem('id="d-conversa"')).toBe(true);
     expect(contem('id="form-resposta"')).toBe(true);
     expect(contem('id="area-resposta"')).toBe(true);
@@ -47,13 +47,13 @@ describe("página do portal", () => {
     for (const rota of ["/interacoes", "/encerrar", "/reabrir", "/avaliacao"]) expect(contem(rota)).toBe(true);
   });
 
-  it("a avaliação pergunta o mesmo que o suporte antigo", () => {
-    for (const opcao of ["Não era o que eu precisava", "Parcialmente", "Ótimo", "Bom", "Ruim"]) {
+  it("the rating asks the same as the old support", () => {
+    for (const opcao of ["It was not what I needed", "Partially", "Great", "Good", "Poor"]) {
       expect(contem(opcao)).toBe(true);
     }
   });
 
-  it("mostra as visitas técnicas da entidade, por situação, com o relatório", () => {
+  it("shows the entity's technical visits, by status, with the report", () => {
     expect(contem('id="tela-visitas"')).toBe(true);
     expect(contem('id="tela-visita"')).toBe(true);
     expect(contem("/visitas")).toBe(true);
@@ -61,17 +61,17 @@ describe("página do portal", () => {
       expect(contem(`data-situacao="${situacao}"`)).toBe(true);
   });
 
-  it("texto de tela sem travessão", () => {
+  it("screen text without a dash", () => {
     const textoVisivel = html.replace(/<script[\s\S]*<\/script>/, "").replace(/<style[\s\S]*<\/style>/, "");
     expect(textoVisivel.includes("—")).toBe(false);
   });
 
-  it("é autocontida: nenhum script ou folha de estilo de fora", () => {
+  it("is self-contained: no outside script or stylesheet", () => {
     expect(/<script[^>]+src=/i.test(html)).toBe(false);
     expect(/<link[^>]+stylesheet/i.test(html)).toBe(false);
   });
 
-  it("fala com a API do próprio portal, nunca com a do produto", () => {
+  it("talks to the portal's own API, never the product's", () => {
     expect(contem("/api/v1/")).toBe(false);
   });
 });

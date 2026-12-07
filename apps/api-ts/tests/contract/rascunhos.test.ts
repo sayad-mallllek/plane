@@ -1,16 +1,16 @@
 /**
- * Rascunhos do espaço de trabalho: listar e abrir.
+ * Workspace drafts: list and open.
  *
- * O cabeçalho de /drafts mostrava "Rascunhos 1" e a lista ficava vazia. A API
- * devolvia o objeto cru do Prisma (camelCase); a tela esconde a linha sem
- * `project_id`, então todo rascunho sumia sem erro nenhum.
+ * The /drafts header showed "Rascunhos 1" and the list stayed empty. The API
+ * returned the raw Prisma object (camelCase); the screen hides the row without
+ * `project_id`, so every draft vanished without any error.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
 import { cleanDb } from "@tests/helpers/setup";
 import { apiClient, createApiToken, createProject, createUser, createWorkspace } from "@tests/helpers/factory";
 
-describe("Rascunhos do espaço de trabalho", () => {
+describe("Workspace drafts", () => {
   let client: ReturnType<typeof apiClient>;
   let outroClient: ReturnType<typeof apiClient>;
   let wsSlug: string;
@@ -34,7 +34,7 @@ describe("Rascunhos do espaço de trabalho", () => {
 
   afterAll(() => cleanDb());
 
-  it("criar aceita os campos que o formulário manda", async () => {
+  it("create accepts the fields the form sends", async () => {
     const res = await client.post(`/workspaces/${wsSlug}/draft-issues/`, {
       name: "Rascunho da tela",
       project_id: projectId,
@@ -53,7 +53,7 @@ describe("Rascunhos do espaço de trabalho", () => {
     expect(body.target_date).not.toBeNull();
   });
 
-  it("listar devolve o envelope paginado com o rascunho em snake_case", async () => {
+  it("list returns the paginated envelope with the draft in snake_case", async () => {
     const res = await client.get(`/workspaces/${wsSlug}/draft-issues/?per_page=50&cursor=50:0:0`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
@@ -74,7 +74,7 @@ describe("Rascunhos do espaço de trabalho", () => {
     expect(rascunho).not.toHaveProperty("projectId");
   });
 
-  it("abrir um rascunho devolve o mesmo formato", async () => {
+  it("opening a draft returns the same format", async () => {
     const res = await client.get(`/workspaces/${wsSlug}/draft-issues/${draftId}/`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
@@ -86,7 +86,7 @@ describe("Rascunhos do espaço de trabalho", () => {
     });
   });
 
-  it("editar aceita state_id e devolve snake_case", async () => {
+  it("editing accepts state_id and returns snake_case", async () => {
     const res = await client.patch(`/workspaces/${wsSlug}/draft-issues/${draftId}/`, {
       name: "Rascunho editado",
       priority: "low",
@@ -96,13 +96,13 @@ describe("Rascunhos do espaço de trabalho", () => {
     expect(body).toMatchObject({ id: draftId, name: "Rascunho editado", priority: "low", project_id: projectId });
   });
 
-  it("rascunho de outra pessoa não aparece na lista dela", async () => {
+  it("someone else's draft does not appear in their list", async () => {
     const res = await outroClient.get(`/workspaces/${wsSlug}/draft-issues/`);
     expect(res.status).toBe(200);
     expect(((await res.json()) as any).results).toHaveLength(0);
   });
 
-  it("mover para o sistema vira chamado numerado e sai da lista", async () => {
+  it("moving it to the system turns it into a numbered ticket and removes it from the list", async () => {
     const res = await client.post(`/workspaces/${wsSlug}/draft-to-issue/${draftId}/`, {});
     expect(res.status).toBe(201);
     const chamado = (await res.json()) as any;

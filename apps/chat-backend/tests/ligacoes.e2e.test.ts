@@ -1,10 +1,10 @@
 /**
- * Registro de ligações do FreePBX, ponta a ponta: configuração (token e
- * ramais), entrada do PBX, assumir, concluir, vincular chamado, histórico do
- * cliente, filtro por canal e relatórios.
+ * FreePBX call records, end to end: configuration (token and
+ * extensions), PBX entry, claim, complete, link ticket, customer
+ * history, filter by channel and reports.
  *
- * Pré-requisitos: chat-backend em execução (CHAT_URL) contra o MESMO banco,
- * com as migrações do api-ts e do chat aplicadas e o seed do api-ts rodado.
+ * Prerequisites: chat-backend running (CHAT_URL) against the SAME database,
+ * with the api-ts and chat migrations applied and the api-ts seed run.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -84,8 +84,8 @@ afterAll(async () => {
   await limparWorkspacePlane(workspace);
 });
 
-describe("configuração de telefonia", () => {
-  test("gera o token uma vez e depois só mostra o final", async () => {
+describe("telephony configuration", () => {
+  test("generates the token once and then only shows the end", async () => {
     const vazio = await call("GET", `/workspaces/${workspace}/config/telefonia/`, { headers: auth() });
     expect(vazio.status).toBe(200);
     expect(vazio.body.has_token).toBe(false);
@@ -101,9 +101,9 @@ describe("configuração de telefonia", () => {
     expect(JSON.stringify(lido.body)).not.toContain(pbxToken);
   });
 
-  test("quem não administra o chat não configura", async () => {
-    // Conta real e ativa, mas fora deste espaço: um id inventado agora cai na
-    // revogação de sessão (401) antes de chegar à permissão.
+  test("whoever does not administer the chat cannot configure", async () => {
+    // Real and active account, but outside this workspace: an invented id now falls into
+    // session revocation (401) before reaching the permission.
     const [outro] = await prisma.$queryRaw<{ id: string; email: string }[]>`
       SELECT id::text, email FROM users WHERE id <> ${usuario.id}::uuid AND is_active LIMIT 1`;
     const estranho = await signPlaneToken(outro!.id, outro!.email);
@@ -113,7 +113,7 @@ describe("configuração de telefonia", () => {
     expect(r.status).toBe(403);
   });
 
-  test("ramal de quem não atende volta para o campo", async () => {
+  test("extension of someone who does not serve is returned to the field", async () => {
     const r = await call(
       "PUT",
       `/workspaces/${workspace}/config/telefonia/ramais/`,
@@ -123,7 +123,7 @@ describe("configuração de telefonia", () => {
     expect(r.body.errors).toEqual([{ path: "ramais[0].user_id", message: expect.any(String) }]);
   });
 
-  test("grava o ramal de quem atende", async () => {
+  test("saves the extension of the person who serves", async () => {
     const r = await call(
       "PUT",
       `/workspaces/${workspace}/config/telefonia/ramais/`,
@@ -134,19 +134,19 @@ describe("configuração de telefonia", () => {
   });
 });
 
-describe("entrada do PBX", () => {
-  test("sem token ou com token errado é 401", async () => {
+describe("PBX entry", () => {
+  test("without a token or with a wrong token is 401", async () => {
     expect((await postLigacao({ call_id: callId() }, {})).status).toBe(401);
     expect((await postLigacao({ call_id: callId() }, { Authorization: "Bearer pbx_errado" })).status).toBe(401);
   });
 
-  test("payload inválido devolve o campo recusado", async () => {
+  test("invalid payload returns the rejected field", async () => {
     const r = await postLigacao({ duration_sec: -1 });
     expect(r.status).toBe(400);
     expect(r.body.errors.map((e: any) => e.path).toSorted()).toEqual(["call_id", "duration_sec"]);
   });
 
-  test("atendida no ramal: identifica o responsável, atribui e avisa pelo WS", async () => {
+  test("answered at the extension: identifies the owner, assigns and notifies via WS", async () => {
     const id = callId();
     const r = await postLigacao(
       {
@@ -170,7 +170,7 @@ describe("entrada do PBX", () => {
     await atendente.waitFor((e) => e.type === "session.assigned" && e.session_id === r.body.session.id);
   });
 
-  test("reenvio do mesmo call_id atualiza fim, duração e gravação", async () => {
+  test("resending the same call_id updates end, duration and recording", async () => {
     const id = callId();
     const primeiro = await postLigacao({ call_id: id, caller: "556799990000", extension: "201" });
     const segundo = await postLigacao({
@@ -190,17 +190,17 @@ describe("entrada do PBX", () => {
     expect(await prisma.chatLigacao.count({ where: { workspaceId: workspace, callId: id } })).toBe(1);
   });
 
-  test("não atendida já entra encerrada", async () => {
+  test("unanswered enters already closed", async () => {
     const r = await postLigacao({ call_id: callId(), caller: "556799990001", status: "NO ANSWER" });
     expect(r.status).toBe(201);
     expect(r.body.session.status).toBe("closed");
   });
 
-  test("ramal desconhecido espera alguém assumir, e a fila automática não pega", async () => {
+  test("unknown extension waits for someone to claim it, and the automatic queue does not take it", async () => {
     const r = await postLigacao({ call_id: callId(), caller: "556799990002", extension: "999" });
     expect(r.body.session).toMatchObject({ status: "queued", assigned_attendant_id: null });
 
-    // Conectar um atendente drena a fila do chat: a ligação tem de continuar lá.
+    // Connecting an attendant drains the chat queue: the call must stay there.
     const outro = await connectAttendant(workspace, token);
     await Bun.sleep(500);
     outro.close();
@@ -209,8 +209,8 @@ describe("entrada do PBX", () => {
   });
 });
 
-describe("atendente", () => {
-  test("assume a ligação sem atendente", async () => {
+describe("attendant", () => {
+  test("claims the call without an attendant", async () => {
     const criada = await postLigacao({ call_id: callId(), caller: "556799990003" });
     const sid = criada.body.session.id;
     const r = await call("POST", `/workspaces/${workspace}/ligacoes/${sid}/assumir/`, { headers: auth() });
@@ -218,7 +218,7 @@ describe("atendente", () => {
     expect(r.body.session).toMatchObject({ status: "active", assigned_attendant_id: usuario.id });
   });
 
-  test("não assume ligação que já é de outra pessoa", async () => {
+  test("does not claim a call that already belongs to someone else", async () => {
     const criada = await postLigacao({ call_id: callId(), caller: "556799990004" });
     const sid = criada.body.session.id;
     await prisma.chatSession.update({
@@ -229,7 +229,7 @@ describe("atendente", () => {
     expect(r.status).toBe(409);
   });
 
-  test("concluir exige sistema, descrição e, sem contato detectado, o contato", async () => {
+  test("completing requires system, description and, without a detected contact, the contact", async () => {
     const criada = await postLigacao({ call_id: callId(), caller: "556799990005", extension: "201" });
     const sid = criada.body.session.id;
     const r = await call("POST", `/workspaces/${workspace}/ligacoes/${sid}/concluir/`, json({}, auth()));
@@ -239,7 +239,7 @@ describe("atendente", () => {
 
   let concluida: string;
 
-  test("conclui, encerra e registra quem concluiu", async () => {
+  test("completes, closes and records who completed it", async () => {
     const criada = await postLigacao({ call_id: callId(), caller: telefoneConhecido, extension: "201" });
     concluida = criada.body.session.id;
     const r = await call(
@@ -259,7 +259,7 @@ describe("atendente", () => {
     expect(again.status).toBe(409);
   });
 
-  test("detalhe traz a ligação, o responsável e a entidade", async () => {
+  test("detail brings the call, the owner and the entity", async () => {
     const r = await call("GET", `/workspaces/${workspace}/ligacoes/${concluida}/`, { headers: auth() });
     expect(r.status).toBe(200);
     expect(r.body.responsavel).toMatchObject({
@@ -269,7 +269,7 @@ describe("atendente", () => {
     });
   });
 
-  test("vincula o chamado criado e guarda o número", async () => {
+  test("links the created ticket and stores the number", async () => {
     const r = await call(
       "POST",
       `/workspaces/${workspace}/ligacoes/${concluida}/chamado/`,
@@ -291,7 +291,7 @@ describe("atendente", () => {
     expect(inexistente.status).toBe(404);
   });
 
-  test("histórico do cliente junta conversas e ligações", async () => {
+  test("customer history joins conversations and calls", async () => {
     await prisma.chatSession.create({
       data: {
         workspaceId: workspace,
@@ -314,8 +314,8 @@ describe("atendente", () => {
   });
 });
 
-describe("lista e relatórios", () => {
-  test("filtro por canal na lista de sessões", async () => {
+describe("list and reports", () => {
+  test("filter by channel in the session list", async () => {
     const ligacoes = await call("GET", `/workspaces/${workspace}/sessions/?channel=phone`, { headers: auth() });
     expect(ligacoes.body.results.length).toBeGreaterThan(0);
     expect(ligacoes.body.results.every((s: any) => s.channel === "phone")).toBe(true);
@@ -331,7 +331,7 @@ describe("lista e relatórios", () => {
     expect(conversas.body.results.some((s: any) => s.channel === "phone")).toBe(false);
   });
 
-  test("relatório conta ligações por atendente, entidade e sistema", async () => {
+  test("report counts calls by attendant, entity and system", async () => {
     const r = await call("GET", `/workspaces/${workspace}/reports/ligacoes/?days=30`, { headers: auth() });
     expect(r.status).toBe(200);
     expect(r.body.missed).toBe(1);
@@ -344,13 +344,13 @@ describe("lista e relatórios", () => {
     expect(r.body.by_system).toEqual(expect.arrayContaining([{ id: projetoId, name: "Sistema Teste", count: 1 }]));
   });
 
-  test("ligação fica fora do SLA de primeira resposta", async () => {
+  test("call stays out of the first-response SLA", async () => {
     const r = await call("GET", `/workspaces/${workspace}/reports/sla/?days=30`, { headers: auth() });
     const ligacoes = await prisma.chatSession.count({
       where: { workspaceId: workspace, channel: "phone", assignedAttendantId: { not: null } },
     });
     expect(ligacoes).toBeGreaterThan(0);
-    // Só a conversa de WhatsApp do histórico entra na conta.
+    // Only the WhatsApp conversation from the history enters the count.
     expect(r.body.overall.count).toBe(1);
   });
 });

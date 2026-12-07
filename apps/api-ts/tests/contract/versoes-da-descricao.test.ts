@@ -1,24 +1,26 @@
 /**
- * Rastro das alterações do corpo do chamado.
+ * Trail of changes to the ticket body.
  *
- * Regra do produto (substitui a de autoria exclusiva, que congelava os 16 mil
- * chamados sem autor gravado e impedia o Qualidade de limpar relato de
- * cliente): QUALQUER UM com permissão reescreve a descrição, e fica gravado o
- * que era antes, para o que virou, por quem e quando.
+ * Product rule (replaces the exclusive-authorship one, which froze the 16
+ * thousand tickets with no recorded author and stopped Qualidade from cleaning
+ * up client reports): ANYONE with permission rewrites the description, and what
+ * it was before, what it became, by whom and when are recorded.
  *
- * O rastro tem dois lados: uma linha em `issue_versions` com o estado ANTERIOR
- * (é ela que o seletor "Última edição por…" lê e que a restauração devolve) e
- * uma entrada na trilha de atividades (`field: "description"`).
+ * The trail has two sides: a row in `issue_versions` with the PREVIOUS state
+ * (it is what the "Última edição por…" selector reads and what restoring
+ * returns) and an entry in the activity trail (`field: "description"`).
  *
- * O que este arquivo fixa, além do 200:
- *  - a versão guarda o texto ANTIGO e o autor da alteração;
- *  - reenviar o MESMO conteúdo não é alteração e não gera versão;
- *  - autosaves seguidos do mesmo autor são UMA sessão de edição (o editor
- *    grava sozinho a cada ~1,5 s — uma versão por autosave encheria a tabela);
- *  - autor diferente, ou janela vencida, abre versão nova;
- *  - a normalização automática de HTML legado (`skip_activity`) não gera nada;
- *  - os três caminhos de escrita (chamado, triagem e o apelido
- *    /intake-work-items/) se comportam igual.
+ * What this file pins, beyond the 200:
+ *  - the version keeps the OLD text and the author of the change;
+ *  - resending the SAME content is not a change and generates no version;
+ *  - consecutive autosaves by the same author are ONE editing session (the
+ *    editor saves by itself every ~1.5 s — one version per autosave would fill
+ *    the table);
+ *  - a different author, or an expired window, opens a new version;
+ *  - the automatic normalisation of legacy HTML (`skip_activity`) generates
+ *    nothing;
+ *  - the three write paths (ticket, triage and the /intake-work-items/ alias)
+ *    behave the same.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -40,7 +42,7 @@ import { prismaReal } from "@tests/helpers/prisma-real";
 const DESCRICAO_ORIGINAL = "<p>Relato de quem abriu o chamado.</p>";
 const DESCRICAO_REESCRITA = "<p>Relato limpo pelo time de qualidade.</p>";
 
-describe("Versões da descrição do chamado", () => {
+describe("Ticket description versions", () => {
   let wsSlug: string;
   let wsId: string;
   let projectId: string;
@@ -58,7 +60,7 @@ describe("Versões da descrição do chamado", () => {
   beforeAll(async () => {
     await cleanDb();
 
-    // Administrador do espaço (nível 20) — dono do workspace e do projeto.
+    // Workspace administrator (level 20) — owner of the workspace and the project.
     const adm = await createUser({ email: "versoes-adm@plane.test" });
     admId = adm.id;
     const ws = await createWorkspace(adm.id);
@@ -68,8 +70,8 @@ describe("Versões da descrição do chamado", () => {
     projectId = project.id;
     doAdm = apiClient((await createApiToken(adm.id)).token);
 
-    // Dois membros (nível 15): ambos têm issue.edit.all — o que os separa aqui
-    // é só quem abriu o chamado.
+    // Two members (level 15): both have issue.edit.all — the only thing that
+    // separates them here is who opened the ticket.
     const autor = await createMemberWithToken(ws.id, 15, projectId, 15);
     autorId = autor.user.id;
     doAutor = apiClient(autor.token);
@@ -96,7 +98,7 @@ describe("Versões da descrição do chamado", () => {
   const intakeUrl = () => `/workspaces/${wsSlug}/projects/${projectId}/intake-work-items/`;
   const workItemsUrl = () => `/workspaces/${wsSlug}/projects/${projectId}/work-items/`;
 
-  /** Chamado aberto pelo autor, com descrição preenchida. */
+  /** Ticket opened by the author, with the description filled in. */
   async function chamadoDoAutor(nome: string) {
     const res = await doAutor.post(issuesUrl(), { name: nome, description_html: DESCRICAO_ORIGINAL });
     expect(res.status).toBe(201);
@@ -112,7 +114,7 @@ describe("Versões da descrição do chamado", () => {
   const atividadesDeDescricao = async (issueId: string) =>
     prismaReal().issueActivity.findMany({ where: { issueId, field: "description" } });
 
-  /** Empurra a última versão para fora da janela de agrupamento. */
+  /** Pushes the last version outside the grouping window. */
   const envelhecerUltimaVersao = async (issueId: string) => {
     const ultima = await prismaReal().issueVersion.findFirstOrThrow({
       where: { issueId },
@@ -124,10 +126,10 @@ describe("Versões da descrição do chamado", () => {
     });
   };
 
-  // ── Liberdade para editar ──────────────────────────────────────────────────
+  // ── Freedom to edit ────────────────────────────────────────────────────────
 
-  describe("qualquer um edita a descrição", () => {
-    it("o autor edita a própria descrição (200)", async () => {
+  describe("anyone edits the description", () => {
+    it("the author edits their own description (200)", async () => {
       const chamado = await chamadoDoAutor("Autor edita o próprio corpo");
       const res = await doAutor.patch(`${issuesUrl()}${chamado.id}/`, {
         description_html: "<p>Complementando o relato.</p>",
@@ -136,28 +138,28 @@ describe("Versões da descrição do chamado", () => {
       expect(await descricaoGravada(chamado.id)).toBe("<p>Complementando o relato.</p>");
     });
 
-    it("um terceiro reescreve a descrição alheia (200)", async () => {
+    it("a third party rewrites someone else's description (200)", async () => {
       const chamado = await chamadoDoAutor("Qualidade limpa o relato do cliente");
       const res = await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { description_html: DESCRICAO_REESCRITA });
       expect(res.status).toBe(200);
       expect(await descricaoGravada(chamado.id)).toBe(DESCRICAO_REESCRITA);
     });
 
-    it("o administrador do espaço também reescreve (200)", async () => {
+    it("the workspace administrator also rewrites (200)", async () => {
       const chamado = await chamadoDoAutor("Administrador reescreve o corpo");
       const res = await doAdm.patch(`${issuesUrl()}${chamado.id}/`, { description_html: DESCRICAO_REESCRITA });
       expect(res.status).toBe(200);
       expect(await descricaoGravada(chamado.id)).toBe(DESCRICAO_REESCRITA);
     });
 
-    it("chamado sem autor gravado (importação legada) volta a ser editável (200)", async () => {
+    it("a ticket with no recorded author (legacy import) becomes editable again (200)", async () => {
       const orfao = await createIssue(projectId, wsId, { name: "Chamado migrado sem criador" });
       const res = await doAdm.patch(`${issuesUrl()}${orfao.id}/`, { description_html: DESCRICAO_REESCRITA });
       expect(res.status).toBe(200);
       expect(await descricaoGravada(orfao.id)).toBe(DESCRICAO_REESCRITA);
     });
 
-    it("o Visualizador (papel 5) continua sem editar (403)", async () => {
+    it("the Viewer (role 5) still does not edit (403)", async () => {
       const chamado = await chamadoDoAutor("Visualizador tenta reescrever");
       const visitante = await createMemberWithToken(wsId, 5, projectId, 5);
       const res = await apiClient(visitante.token).patch(`${issuesUrl()}${chamado.id}/`, {
@@ -168,17 +170,17 @@ describe("Versões da descrição do chamado", () => {
     });
   });
 
-  // ── O rastro ───────────────────────────────────────────────────────────────
+  // ── The trail ──────────────────────────────────────────────────────────────
 
-  describe("a versão anterior fica gravada", () => {
-    it("guarda o texto ANTIGO, o título e o autor da alteração", async () => {
+  describe("the previous version is recorded", () => {
+    it("keeps the OLD text, the title and the author of the change", async () => {
       const chamado = await chamadoDoAutor("Chamado com rastro");
       const res = await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { description_html: DESCRICAO_REESCRITA });
       expect(res.status).toBe(200);
 
       const gravadas = await versoes(chamado.id);
       expect(gravadas).toHaveLength(1);
-      // A versão é uma FOTO DO ANTES: o texto novo está no chamado, não aqui.
+      // The version is a PHOTO OF THE BEFORE: the new text is in the ticket, not here.
       expect(gravadas[0].descriptionHtml).toBe(DESCRICAO_ORIGINAL);
       expect(gravadas[0].name).toBe("Chamado com rastro");
       expect(gravadas[0].ownedById).toBe(outroId);
@@ -187,7 +189,7 @@ describe("Versões da descrição do chamado", () => {
       expect(gravadas[0].projectId).toBe(projectId);
     });
 
-    it("a trilha de atividades registra que a descrição mudou, com o autor", async () => {
+    it("the activity trail records that the description changed, with the author", async () => {
       const chamado = await chamadoDoAutor("Chamado da trilha");
       await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { description_html: DESCRICAO_REESCRITA });
 
@@ -197,7 +199,7 @@ describe("Versões da descrição do chamado", () => {
       expect(trilha[0].verb).toBe("updated");
     });
 
-    it("mudar só o estado não mexe na descrição nem gera versão", async () => {
+    it("changing only the state touches neither the description nor a version", async () => {
       const chamado = await chamadoDoAutor("Só troca de estado");
       const res = await doOutro.patch(`${issuesUrl()}${chamado.id}/`, {
         state_id: estadoUnstartedId,
@@ -209,10 +211,10 @@ describe("Versões da descrição do chamado", () => {
     });
   });
 
-  // ── Agrupamento (volume) ───────────────────────────────────────────────────
+  // ── Grouping (volume) ──────────────────────────────────────────────────────
 
-  describe("agrupamento por sessão de edição", () => {
-    it("reenviar a MESMA descrição não gera versão", async () => {
+  describe("grouping by editing session", () => {
+    it("resending the SAME description generates no version", async () => {
       const chamado = await chamadoDoAutor("Reenvio idêntico do corpo");
       const res = await doOutro.patch(`${issuesUrl()}${chamado.id}/`, {
         state_id: estadoUnstartedId,
@@ -223,7 +225,7 @@ describe("Versões da descrição do chamado", () => {
       expect(await atividadesDeDescricao(chamado.id)).toHaveLength(0);
     });
 
-    it("dois autosaves seguidos do mesmo autor geram UMA versão só", async () => {
+    it("two consecutive autosaves by the same author generate only ONE version", async () => {
       const chamado = await chamadoDoAutor("Autosave em rajada");
       await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { description_html: "<p>Reescrevendo o rel</p>" });
       await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { description_html: "<p>Reescrevendo o relato.</p>" });
@@ -231,13 +233,13 @@ describe("Versões da descrição do chamado", () => {
 
       const gravadas = await versoes(chamado.id);
       expect(gravadas).toHaveLength(1);
-      // A única versão guarda o texto de antes da SESSÃO, não o do teclado anterior.
+      // The single version keeps the text from before the SESSION, not from the previous keystroke.
       expect(gravadas[0].descriptionHtml).toBe(DESCRICAO_ORIGINAL);
       expect(await atividadesDeDescricao(chamado.id)).toHaveLength(1);
       expect(await descricaoGravada(chamado.id)).toBe("<p>Reescrevendo o relato inteiro.</p>");
     });
 
-    it("autor diferente abre versão nova", async () => {
+    it("a different author opens a new version", async () => {
       const chamado = await chamadoDoAutor("Duas mãos no mesmo corpo");
       await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { description_html: DESCRICAO_REESCRITA });
       await doAdm.patch(`${issuesUrl()}${chamado.id}/`, { description_html: "<p>E o administrador revisou.</p>" });
@@ -249,7 +251,7 @@ describe("Versões da descrição do chamado", () => {
       expect(await atividadesDeDescricao(chamado.id)).toHaveLength(2);
     });
 
-    it("o mesmo autor abre versão nova depois da janela de agrupamento", async () => {
+    it("the same author opens a new version after the grouping window", async () => {
       const chamado = await chamadoDoAutor("Volta no dia seguinte");
       await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { description_html: DESCRICAO_REESCRITA });
       await envelhecerUltimaVersao(chamado.id);
@@ -260,7 +262,7 @@ describe("Versões da descrição do chamado", () => {
       expect(gravadas.map((v) => v.descriptionHtml)).toEqual([DESCRICAO_ORIGINAL, DESCRICAO_REESCRITA]);
     });
 
-    it("a normalização automática de HTML legado (skip_activity) não gera versão nem trilha", async () => {
+    it("the automatic normalisation of legacy HTML (skip_activity) generates no version and no trail", async () => {
       const chamado = await chamadoDoAutor("HTML legado normalizado ao abrir");
       const res = await doOutro.patch(`${issuesUrl()}${chamado.id}/`, {
         description_html: '<p data-id="1">Relato de quem abriu o chamado.</p>',
@@ -269,15 +271,15 @@ describe("Versões da descrição do chamado", () => {
       expect(res.status).toBe(200);
       expect(await versoes(chamado.id)).toHaveLength(0);
       expect(await atividadesDeDescricao(chamado.id)).toHaveLength(0);
-      // A normalização É gravada; o que ela não faz é virar rastro de edição.
+      // The normalisation IS recorded; what it does not do is become an editing trail.
       expect(await descricaoGravada(chamado.id)).toBe('<p data-id="1">Relato de quem abriu o chamado.</p>');
     });
   });
 
-  // ── Leitura e restauração ──────────────────────────────────────────────────
+  // ── Reading and restoring ──────────────────────────────────────────────────
 
-  describe("histórico de versões", () => {
-    it("a listagem devolve envelope com as versões, da mais nova para a mais velha", async () => {
+  describe("version history", () => {
+    it("the listing returns an envelope with the versions, newest first", async () => {
       const chamado = await chamadoDoAutor("Chamado do histórico");
       await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { description_html: DESCRICAO_REESCRITA });
       await doAdm.patch(`${issuesUrl()}${chamado.id}/`, { description_html: "<p>Terceira redação.</p>" });
@@ -293,7 +295,7 @@ describe("Versões da descrição do chamado", () => {
       expect(typeof corpo.results[0].last_saved_at).toBe("string");
     });
 
-    it("os apelidos /work-items/ e /intake-work-items/ devolvem o mesmo envelope", async () => {
+    it("the /work-items/ and /intake-work-items/ aliases return the same envelope", async () => {
       const chamado = await chamadoDoAutor("Chamado visto pelos apelidos");
       await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { description_html: DESCRICAO_REESCRITA });
 
@@ -306,7 +308,7 @@ describe("Versões da descrição do chamado", () => {
       }
     });
 
-    it("a versão avulsa traz o HTML de antes", async () => {
+    it("a single version brings the previous HTML", async () => {
       const chamado = await chamadoDoAutor("Chamado da versão avulsa");
       await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { description_html: DESCRICAO_REESCRITA });
 
@@ -321,7 +323,7 @@ describe("Versões da descrição do chamado", () => {
       expect(versao.owned_by).toBe(outroId);
     });
 
-    it("versão inexistente devolve 404", async () => {
+    it("a nonexistent version returns 404", async () => {
       const chamado = await chamadoDoAutor("Chamado sem a versão pedida");
       const res = await doAutor.get(
         `${issuesUrl()}${chamado.id}/description-versions/00000000-0000-0000-0000-000000000000/`,
@@ -329,19 +331,19 @@ describe("Versões da descrição do chamado", () => {
       expect(res.status).toBe(404);
     });
 
-    it("restaurar uma versão devolve o texto antigo e deixa rastro de quem restaurou", async () => {
+    it("restoring a version returns the old text and leaves a trail of who restored it", async () => {
       const chamado = await chamadoDoAutor("Chamado restaurado");
       await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { description_html: DESCRICAO_REESCRITA });
 
       const lista = (await (await doAutor.get(`${issuesUrl()}${chamado.id}/description-versions/`)).json()) as any;
       const versao = lista.results[0];
 
-      // Restaurar = gravar de volta o HTML da versão, que é o que a tela faz.
+      // Restoring = writing the version's HTML back, which is what the screen does.
       const res = await doAdm.patch(`${issuesUrl()}${chamado.id}/`, { description_html: versao.description_html });
       expect(res.status).toBe(200);
       expect(await descricaoGravada(chamado.id)).toBe(DESCRICAO_ORIGINAL);
 
-      // A restauração também é uma alteração: o texto que ela substituiu fica guardado.
+      // Restoring is also a change: the text it replaced stays stored.
       const gravadas = await versoes(chamado.id);
       expect(gravadas).toHaveLength(2);
       expect(gravadas[1].ownedById).toBe(admId);
@@ -349,10 +351,10 @@ describe("Versões da descrição do chamado", () => {
     });
   });
 
-  // ── Título (continua editável, com rastro na trilha) ───────────────────────
+  // ── Title (stays editable, with a trail in the activity log) ───────────────
 
-  describe("título", () => {
-    it("um terceiro edita o título (200) e a autoria da edição fica gravada", async () => {
+  describe("title", () => {
+    it("a third party edits the title (200) and the authorship of the edit is recorded", async () => {
       const chamado = await chamadoDoAutor("Título antigo");
       const res = await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { name: "Título corrigido por terceiro" });
       expect(res.status).toBe(200);
@@ -367,7 +369,7 @@ describe("Versões da descrição do chamado", () => {
       expect(gravado.descriptionHtml).toBe(DESCRICAO_ORIGINAL);
     });
 
-    it("edição de título entra no histórico com autor, valor antigo e novo", async () => {
+    it("a title edit enters the history with author, old and new value", async () => {
       const chamado = await chamadoDoAutor("Título para o histórico");
       await doOutro.patch(`${issuesUrl()}${chamado.id}/`, { name: "Título reescrito" });
 
@@ -381,10 +383,10 @@ describe("Versões da descrição do chamado", () => {
     });
   });
 
-  // ── Triagem (intake) ───────────────────────────────────────────────────────
+  // ── Triage (intake) ────────────────────────────────────────────────────────
 
-  describe("triagem", () => {
-    /** Solicitação aberta pelo autor na caixa de entrada. */
+  describe("triage", () => {
+    /** Request opened by the author in the inbox. */
     async function solicitacaoDoAutor(nome: string) {
       const res = await doAutor.post(inboxUrl(), {
         issue: await buildPedidoDeSolicitacao(wsId, { name: nome, description_html: DESCRICAO_ORIGINAL }),
@@ -393,7 +395,7 @@ describe("Versões da descrição do chamado", () => {
       return (await res.json()) as any;
     }
 
-    it("um terceiro reescreve a descrição pela triagem (200) e a versão anterior fica gravada", async () => {
+    it("a third party rewrites the description through triage (200) and the previous version is recorded", async () => {
       const solicitacao = await solicitacaoDoAutor("Solicitação limpa na triagem");
       const res = await doOutro.patch(`${inboxUrl()}${solicitacao.id}/`, {
         issue: { description_html: DESCRICAO_REESCRITA },
@@ -408,7 +410,7 @@ describe("Versões da descrição do chamado", () => {
       expect(await atividadesDeDescricao(solicitacao.id)).toHaveLength(1);
     });
 
-    it("triagem: reenviar o mesmo corpo junto da decisão não gera versão", async () => {
+    it("triage: resending the same body along with the decision generates no version", async () => {
       const solicitacao = await solicitacaoDoAutor("Solicitação aceita sem mexer no corpo");
       const res = await doOutro.patch(`${inboxUrl()}${solicitacao.id}/`, {
         status: 1,
@@ -418,7 +420,7 @@ describe("Versões da descrição do chamado", () => {
       expect(await versoes(solicitacao.id)).toHaveLength(0);
     });
 
-    it("triagem: a normalização automática não gera versão", async () => {
+    it("triage: the automatic normalisation generates no version", async () => {
       const solicitacao = await solicitacaoDoAutor("Solicitação com HTML legado");
       const res = await doOutro.patch(`${inboxUrl()}${solicitacao.id}/`, {
         issue: { description_html: "<p>Relato normalizado.</p>", skip_activity: "true" },
@@ -427,7 +429,7 @@ describe("Versões da descrição do chamado", () => {
       expect(await versoes(solicitacao.id)).toHaveLength(0);
     });
 
-    it("apelido /intake-work-items/: um terceiro reescreve e a versão fica gravada (200)", async () => {
+    it("/intake-work-items/ alias: a third party rewrites and the version is recorded (200)", async () => {
       const solicitacao = await solicitacaoDoAutor("Solicitação corrigida pelo apelido");
       const res = await doOutro.patch(`${intakeUrl()}${solicitacao.id}/`, {
         description_html: "<p>Corrigido pelo apelido da rota.</p>",
@@ -442,7 +444,7 @@ describe("Versões da descrição do chamado", () => {
       expect(await atividadesDeDescricao(solicitacao.id)).toHaveLength(1);
     });
 
-    it("apelido /intake-work-items/: a normalização automática não gera versão", async () => {
+    it("/intake-work-items/ alias: the automatic normalisation generates no version", async () => {
       const solicitacao = await solicitacaoDoAutor("Solicitação normalizada pelo apelido");
       const res = await doOutro.patch(`${intakeUrl()}${solicitacao.id}/`, {
         description_html: "<p>Relato normalizado pelo apelido.</p>",
@@ -452,7 +454,7 @@ describe("Versões da descrição do chamado", () => {
       expect(await versoes(solicitacao.id)).toHaveLength(0);
     });
 
-    it("um terceiro edita o título pela triagem (200) e a autoria fica gravada", async () => {
+    it("a third party edits the title through triage (200) and the authorship is recorded", async () => {
       const solicitacao = await solicitacaoDoAutor("Título da solicitação");
       const res = await doOutro.patch(`${inboxUrl()}${solicitacao.id}/`, {
         issue: { name: "Título ajustado na triagem" },
@@ -471,9 +473,9 @@ describe("Versões da descrição do chamado", () => {
     });
   });
 
-  // ── Comentários (comportamento que já existia) ──────────────────────────────
+  // ── Comments (behaviour that already existed) ──────────────────────────────
 
-  describe("comentários", () => {
+  describe("comments", () => {
     let issueId: string;
     let comentarioDoAutorId: string;
 
@@ -487,7 +489,7 @@ describe("Versões da descrição do chamado", () => {
       comentarioDoAutorId = ((await res.json()) as any).id;
     });
 
-    it("autor do comentário edita o próprio comentário (200)", async () => {
+    it("the comment author edits their own comment (200)", async () => {
       const res = await doAutor.patch(`${issuesUrl()}${issueId}/comments/${comentarioDoAutorId}/`, {
         comment_html: "<p>Comentário do autor, corrigido.</p>",
       });
@@ -495,15 +497,15 @@ describe("Versões da descrição do chamado", () => {
       expect(((await res.json()) as any).comment_html).toBe("<p>Comentário do autor, corrigido.</p>");
     });
 
-    it("não-autor NÃO edita comentário alheio (403)", async () => {
+    it("a non-author does NOT edit someone else's comment (403)", async () => {
       const res = await doOutro.patch(`${issuesUrl()}${issueId}/comments/${comentarioDoAutorId}/`, {
         comment_html: "<p>Reescrito por outra pessoa.</p>",
       });
       expect(res.status).toBe(403);
-      expect(((await res.json()) as any).detail).toBe("Somente o autor pode editar o comentário.");
+      expect(((await res.json()) as any).detail).toBe("Only the author can edit the comment.");
     });
 
-    it("administrador do espaço TAMBÉM NÃO edita comentário alheio (403)", async () => {
+    it("the workspace administrator ALSO does NOT edit someone else's comment (403)", async () => {
       const res = await doAdm.patch(`${issuesUrl()}${issueId}/comments/${comentarioDoAutorId}/`, {
         comment_html: "<p>Reescrito pelo administrador.</p>",
       });

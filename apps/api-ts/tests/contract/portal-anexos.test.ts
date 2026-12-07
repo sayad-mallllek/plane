@@ -1,17 +1,17 @@
 /**
- * Portal do cliente: texto com formatação e anexos.
+ * Customer portal: formatted text and attachments.
  *
- * O que este arquivo cobra, e por quê:
+ * What this file enforces, and why:
  *
- *  1. O cliente escreve com formatação — negrito, lista, link — e isso chega
- *     inteiro no chamado. O que ele NÃO consegue mandar é script, evento de
- *     clique ou `javascript:`: o texto é limpo no servidor antes de virar
- *     chamado, porque quem digita ali é gente de fora.
- *  2. O anexo do cliente vira anexo do chamado — o mesmo `issue_attachments`
- *     que a equipe já lê, no mesmo lugar da tela.
- *  3. Upload é superfície hostil: tipo fora da lista, arquivo acima do teto e
- *     excesso de arquivos por solicitação são recusados com o motivo em
- *     português.
+ *  1. The customer writes with formatting — bold, list, link — and it arrives
+ *     whole in the issue. What they CANNOT send is a script, click event or
+ *     `javascript:`: the text is sanitized on the server before becoming an
+ *     issue, because whoever types there is someone from outside.
+ *  2. The customer's attachment becomes an attachment of the issue — the same
+ *     `issue_attachments` that the team already reads, in the same place on the screen.
+ *  3. Upload is a hostile surface: a type outside the list, a file above the cap and
+ *     too many files per request are refused with the reason in
+ *     Portuguese.
  */
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -26,7 +26,7 @@ import {
 
 const SENHA = "portal-secreto-123";
 
-/** PNG de 1x1 de verdade: a assinatura do arquivo é conferida no servidor. */
+/** A real 1x1 PNG: the file signature is checked on the server. */
 const PNG = Uint8Array.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00,
   0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0a, 0x49,
@@ -34,7 +34,7 @@ const PNG = Uint8Array.from([
   0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 ]);
 
-/** MP4 mínimo: `....ftypisom` — o suficiente para a conferência de assinatura. */
+/** Minimal MP4: `....ftypisom` — enough for the signature check. */
 const MP4 = Uint8Array.from([
   0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0x00, 0x00, 0x02, 0x00, 0x69, 0x73, 0x6f,
   0x6d, 0x69, 0x73, 0x6f, 0x32,
@@ -45,7 +45,7 @@ function pngComTamanho(bytes: number): Blob {
   return new Blob([PNG, enchimento], { type: "image/png" });
 }
 
-/** Cliente HTTP do portal: token próprio no Authorization, nada de X-Api-Key. */
+/** Portal HTTP client: its own token in Authorization, no X-Api-Key. */
 function portalClient(token = "") {
   const base = `${TEST_API_BASE_URL}/portal/api`;
   const cabecalhos = () => ({
@@ -56,7 +56,7 @@ function portalClient(token = "") {
     get: (caminho: string) => fetch(`${base}${caminho}`, { headers: cabecalhos() }),
     post: (caminho: string, body: unknown) =>
       fetch(`${base}${caminho}`, { method: "POST", headers: cabecalhos(), body: JSON.stringify(body) }),
-    /** Multipart: o Content-Type sai do FormData, não pode ser fixado à mão. */
+    /** Multipart: the Content-Type comes from FormData, it cannot be set by hand. */
     anexar: (caminho: string, arquivo: Blob, nome: string) => {
       const formulario = new FormData();
       formulario.append("arquivo", arquivo, nome);
@@ -69,7 +69,7 @@ function portalClient(token = "") {
   };
 }
 
-describe("Portal do cliente — texto rico e anexos", () => {
+describe("Customer portal — rich text and attachments", () => {
   let admin: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let projetoId: string;
@@ -101,9 +101,9 @@ describe("Portal do cliente — texto rico e anexos", () => {
 
   afterAll(() => cleanDb());
 
-  // ── Texto com formatação ──────────────────────────────────────────────────
+  // ── Formatted text ────────────────────────────────────────────────────────
 
-  it("guarda a formatação que o cliente escreveu", async () => {
+  it("stores the formatting the customer wrote", async () => {
     const res = await portalClient(token).post("/solicitacoes", {
       sistema_id: projetoId,
       titulo: "Erro ao emitir a segunda via",
@@ -120,7 +120,7 @@ describe("Portal do cliente — texto rico e anexos", () => {
     expect(solicitacao.descricao_html).toContain('href="https://prefeitura.gov.br/iptu"');
   });
 
-  it("descarta script, evento de clique e javascript: do texto do cliente", async () => {
+  it("strips script, click event and javascript: from the customer's text", async () => {
     const res = await portalClient(token).post("/solicitacoes", {
       sistema_id: projetoId,
       titulo: "Tentativa de script",
@@ -135,20 +135,20 @@ describe("Portal do cliente — texto rico e anexos", () => {
     expect(html).not.toContain("onerror");
     expect(html).not.toContain("javascript:");
     expect(html).toContain("Olá");
-    // O texto do link continua legível mesmo com o endereço recusado.
+    // The link text stays readable even with the address refused.
     expect(html).toContain("clique");
   });
 
-  it("a equipe recebe o mesmo texto formatado no chamado", async () => {
+  it("the team receives the same formatted text in the issue", async () => {
     const res = await admin.get(`/workspaces/${wsSlug}/projects/${projetoId}/issues/${solicitacaoId}/`);
     expect(res.status).toBe(200);
     const chamado = (await res.json()) as any;
     expect(chamado.description_html).toContain("<strong>toda</strong>");
   });
 
-  // ── Anexos ────────────────────────────────────────────────────────────────
+  // ── Attachments ───────────────────────────────────────────────────────────
 
-  it("aceita imagem e devolve o anexo da solicitação", async () => {
+  it("accepts an image and returns the request attachment", async () => {
     const res = await portalClient(token).anexar(
       `/solicitacoes/${solicitacaoId}/anexos`,
       new Blob([PNG], { type: "image/png" }),
@@ -161,7 +161,7 @@ describe("Portal do cliente — texto rico e anexos", () => {
     expect(anexo.tamanho).toBe(PNG.length);
   });
 
-  it("aceita vídeo", async () => {
+  it("accepts video", async () => {
     const res = await portalClient(token).anexar(
       `/solicitacoes/${solicitacaoId}/anexos`,
       new Blob([MP4], { type: "video/mp4" }),
@@ -171,7 +171,7 @@ describe("Portal do cliente — texto rico e anexos", () => {
     expect(((await res.json()) as any).tipo).toBe("video/mp4");
   });
 
-  it("o anexo aparece no chamado, onde a equipe já vê anexos", async () => {
+  it("the attachment shows up in the issue, where the team already sees attachments", async () => {
     const res = await admin.get(
       `/assets/v2/workspaces/${wsSlug}/projects/${projetoId}/issues/${solicitacaoId}/attachments/`
     );
@@ -179,25 +179,25 @@ describe("Portal do cliente — texto rico e anexos", () => {
     const lista = (await res.json()) as any;
     const anexos: any[] = Array.isArray(lista) ? lista : lista.results;
     expect(anexos.map((a) => a.attributes?.name).toSorted()).toEqual(["gravacao.mp4", "tela-do-erro.png"]);
-    // Sem endereço não há como a equipe abrir o arquivo.
+    // Without an address there is no way for the team to open the file.
     expect(anexos.every((a) => Boolean(a.asset_url))).toBe(true);
 
-    // E o endereço tem de servir o arquivo de verdade. O `/api/` do navegador
-    // vira `/api/v1/` no proxy (ver apps/proxy-ts/nginx.conf).
+    // And the address must actually serve the file. The browser's `/api/`
+    // becomes `/api/v1/` in the proxy (see apps/proxy-ts/nginx.conf).
     const imagem = anexos.find((a) => a.attributes?.name === "tela-do-erro.png");
     const arquivo = await admin.get(String(imagem.asset_url).replace(/^\/api\//, "/"));
     expect(arquivo.status).toBe(200);
     expect((await arquivo.arrayBuffer()).byteLength).toBe(PNG.length);
   });
 
-  it("o cliente vê os próprios anexos na solicitação", async () => {
+  it("the customer sees their own attachments in the request", async () => {
     const res = await portalClient(token).get(`/solicitacoes/${solicitacaoId}`);
     const solicitacao = (await res.json()) as any;
     expect(solicitacao.anexos.length).toBe(2);
     expect(solicitacao.anexos[0].nome).toBeTruthy();
   });
 
-  it("baixa o anexo que o próprio cliente enviou", async () => {
+  it("downloads the attachment the customer themselves sent", async () => {
     const solicitacao = (await (await portalClient(token).get(`/solicitacoes/${solicitacaoId}`)).json()) as any;
     const anexo = solicitacao.anexos.find((a: any) => a.nome === "tela-do-erro.png");
     const res = await fetch(`${TEST_API_BASE_URL}/portal/api/solicitacoes/${solicitacaoId}/anexos/${anexo.id}`, {
@@ -208,19 +208,19 @@ describe("Portal do cliente — texto rico e anexos", () => {
     expect((await res.arrayBuffer()).byteLength).toBe(PNG.length);
   });
 
-  // ── Superfície hostil ─────────────────────────────────────────────────────
+  // ── Hostile surface ──────────────────────────────────────────────────────
 
-  it("recusa executável", async () => {
+  it("refuses an executable", async () => {
     const res = await portalClient(token).anexar(
       `/solicitacoes/${solicitacaoId}/anexos`,
       new Blob([new Uint8Array([0x4d, 0x5a, 0x90, 0x00])], { type: "application/x-msdownload" }),
       "virus.exe"
     );
     expect(res.status).toBe(415);
-    expect(((await res.json()) as any).detail).toContain("não aceito");
+    expect(((await res.json()) as any).detail).toContain("not accepted");
   });
 
-  it("recusa SVG e HTML, que executam script no navegador", async () => {
+  it("refuses SVG and HTML, which execute script in the browser", async () => {
     const svg = await portalClient(token).anexar(
       `/solicitacoes/${solicitacaoId}/anexos`,
       new Blob(['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'], { type: "image/svg+xml" }),
@@ -235,7 +235,7 @@ describe("Portal do cliente — texto rico e anexos", () => {
     expect(html.status).toBe(415);
   });
 
-  it("recusa arquivo cuja extensão mente sobre o conteúdo", async () => {
+  it("refuses a file whose extension lies about the content", async () => {
     const res = await portalClient(token).anexar(
       `/solicitacoes/${solicitacaoId}/anexos`,
       new Blob([new Uint8Array([0x4d, 0x5a, 0x90, 0x00, 0x03])], { type: "image/png" }),
@@ -244,7 +244,7 @@ describe("Portal do cliente — texto rico e anexos", () => {
     expect(res.status).toBe(415);
   });
 
-  it("recusa arquivo acima do teto", async () => {
+  it("refuses a file above the cap", async () => {
     const res = await portalClient(token).anexar(
       `/solicitacoes/${solicitacaoId}/anexos`,
       pngComTamanho(26 * 1024 * 1024),
@@ -254,12 +254,12 @@ describe("Portal do cliente — texto rico e anexos", () => {
     expect(((await res.json()) as any).detail).toContain("MB");
   });
 
-  it("recusa passar do limite de arquivos por solicitação", async () => {
+  it("refuses exceeding the file limit per request", async () => {
     const cliente = portalClient(token);
     const nova = await cliente.post("/solicitacoes", { sistema_id: projetoId, titulo: "Muitos arquivos" });
     const id = ((await nova.json()) as any).id;
 
-    // Um de cada vez, de propósito: o limite é contado no servidor a cada envio.
+    // One at a time, on purpose: the limit is counted on the server on each send.
     for (let n = 1; n <= 5; n++) {
       // oxlint-disable-next-line no-await-in-loop
       const ok = await cliente.anexar(
@@ -278,7 +278,7 @@ describe("Portal do cliente — texto rico e anexos", () => {
     expect(((await excedente.json()) as any).detail).toContain("5");
   });
 
-  it("uma conta não anexa na solicitação de outra", async () => {
+  it("one account cannot attach to another's request", async () => {
     await admin.post(`/workspaces/${wsSlug}/portal-accounts/`, {
       name: "Câmara de Teste",
       email: "camara-anexos@teste.test",
@@ -299,7 +299,7 @@ describe("Portal do cliente — texto rico e anexos", () => {
     expect(res.status).toBe(404);
   });
 
-  it("sem crachá não anexa", async () => {
+  it("without a badge it cannot attach", async () => {
     const res = await portalClient().anexar(
       `/solicitacoes/${solicitacaoId}/anexos`,
       new Blob([PNG], { type: "image/png" }),

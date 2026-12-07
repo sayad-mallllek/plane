@@ -1,6 +1,6 @@
 /**
- * Enforcement em runtime dos papéis configuráveis: resolveRole, guards de ação,
- * visibilidade de quadro e matriz de transição de estado.
+ * Runtime enforcement of configurable roles: resolveRole, action guards,
+ * board visibility, and the state transition matrix.
  */
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
 import prisma from "@db";
@@ -48,7 +48,7 @@ describe("permission-checks", () => {
     const project = await createProject(ws.id, admin.id);
     projectId = project.id;
 
-    // Substitui os estados em inglês do factory pelo conjunto pt-BR do workflow.
+    // Replaces the factory's English states with the workflow's pt-BR set.
     await prisma.state.deleteMany({where: {projectId}});
     for (const st of DEFAULT_STATES) {
       await prisma.state.create({
@@ -81,54 +81,54 @@ describe("permission-checks", () => {
   afterAll(() => cleanDb());
 
   describe("resolveRole", () => {
-    it("prefere o workflowRoleId explícito", async () => {
+    it("prefers the explicit workflowRoleId", async () => {
       const r = await resolveRole(workspaceId, 5, roleIds.gestor_projeto);
       expect(r.key).toBe("gestor_projeto");
       expect(r.level).toBe(18);
     });
 
-    it("cai para a busca por nível quando o id não existe", async () => {
+    it("falls back to the level lookup when the id does not exist", async () => {
       const r = await resolveRole(workspaceId, 12, "00000000-0000-0000-0000-000000000000");
       expect(r.key).toBe("ti");
       expect(r.id).toBe(roleIds.ti);
     });
 
-    it("resolve pelo nível quando não há workflowRoleId", async () => {
+    it("resolves by level when there is no workflowRoleId", async () => {
       expect((await resolveRole(workspaceId, 8, null)).key).toBe("qualidade");
       expect((await resolveRole(workspaceId, 20, undefined)).key).toBe("admin");
     });
 
-    it("usa os defaults em memória num workspace sem papéis semeados", async () => {
+    it("uses the in-memory defaults in a workspace without seeded roles", async () => {
       const other = await createWorkspace((await createUser()).id);
       const r = await resolveRole(other.id, 15);
       expect(r.id).toBeNull();
-      // DEFAULT_ROLES declara member(15) antes de ti(12); a busca precisa ser por
-      // nível, não pela ordem da lista, senão um membro vira TI.
+      // DEFAULT_ROLES declares member(15) before ti(12); the lookup must be by
+      // level, not by list order, or a member becomes IT.
       expect(r.key).toBe("member");
       expect((await resolveRole(other.id, 12)).key).toBe("ti");
       expect((await resolveRole(other.id, 19)).key).toBe("gestor_projeto");
     });
 
-    it("nível abaixo de qualquer papel cai no mais básico", async () => {
+    it("a level below any role falls back to the most basic one", async () => {
       const other = await createWorkspace((await createUser()).id);
       expect((await resolveRole(other.id, 0)).key).toBe("guest");
     });
   });
 
   describe("requireProjectAction", () => {
-    it("libera quando o papel tem a ação", async () => {
+    it("allows when the role has the action", async () => {
       const {role} = await requireProjectAction(workspaceId, projectId, tiId, EProjectAction.ISSUE_CREATE);
       expect(role.key).toBe("ti");
     });
 
-    it("403 quando o papel não tem a ação", async () => {
+    it("403 when the role does not have the action", async () => {
       const thrown = await catchThrown(() =>
         requireProjectAction(workspaceId, projectId, guestId, EProjectAction.ISSUE_CREATE),
       );
       expect(thrown).toMatchObject({status: 403});
     });
 
-    it("403 para quem não é membro do projeto", async () => {
+    it("403 for someone who is not a project member", async () => {
       const outsider = await createUser();
       const thrown = await catchThrown(() =>
         requireProjectAction(workspaceId, projectId, outsider.id, EProjectAction.ISSUE_VIEW),
@@ -138,7 +138,7 @@ describe("permission-checks", () => {
   });
 
   describe("requireOwnOrAll", () => {
-    it("passa direto quando o papel tem a permissão ampla", async () => {
+    it("passes through when the role has the broad permission", async () => {
       const {role} = await requireOwnOrAll(
         workspaceId,
         projectId,
@@ -150,7 +150,7 @@ describe("permission-checks", () => {
       expect(role.key).toBe("admin");
     });
 
-    it("passa quando o papel só tem a permissão própria E é o autor", async () => {
+    it("passes when the role only has the own permission AND is the author", async () => {
       const {role} = await requireOwnOrAll(
         workspaceId,
         projectId,
@@ -162,7 +162,7 @@ describe("permission-checks", () => {
       expect(role.key).toBe("ti");
     });
 
-    it("403 quando só tem a permissão própria e o registro é de outro", async () => {
+    it("403 when it only has the own permission and the record belongs to someone else", async () => {
       const thrown = await catchThrown(() =>
         requireOwnOrAll(
           workspaceId,
@@ -176,7 +176,7 @@ describe("permission-checks", () => {
       expect(thrown).toMatchObject({status: 403});
     });
 
-    it("403 quando o dono do registro é desconhecido", async () => {
+    it("403 when the record owner is unknown", async () => {
       const thrown = await catchThrown(() =>
         requireOwnOrAll(
           workspaceId,
@@ -192,21 +192,21 @@ describe("permission-checks", () => {
   });
 
   
-  describe("exceções por pessoa", () => {
+  describe("per-person exceptions", () => {
     const setOverrides = (memberId: string, granted: string[], revoked: string[]) =>
       prisma.workspaceMember.updateMany({
         where: {workspaceId, memberId},
         data: {grantedActions: granted, revokedActions: revoked},
       });
 
-    it("concessão à pessoa libera ação de sistema que a função não tem", async () => {
+    it("a per-person grant allows a system action the role does not have", async () => {
       await setOverrides(guestId, ["issue.priority"], []);
       const {role} = await requireProjectAction(workspaceId, projectId, guestId, EProjectAction.ISSUE_PRIORITY);
       expect(role.permissions).toContain("issue.priority");
       await setOverrides(guestId, [], []);
     });
 
-    it("negação à pessoa barra o que a função daria", async () => {
+    it("a per-person denial blocks what the role would allow", async () => {
       await setOverrides(tiId, [], ["cycle.manage"]);
       const thrown = await catchThrown(() =>
         requireProjectAction(workspaceId, projectId, tiId, EProjectAction.CYCLE_MANAGE),
@@ -215,14 +215,14 @@ describe("permission-checks", () => {
       await setOverrides(tiId, [], []);
     });
 
-    it("vale também para as ações do espaço de trabalho", async () => {
+    it("also applies to workspace actions", async () => {
       await setOverrides(qualidadeId, ["report.view"], ["chat.atender"]);
       expect(await hasWorkspaceAction(workspaceId, qualidadeId, EProjectAction.REPORT_VIEW)).toBe(true);
       expect(await hasWorkspaceAction(workspaceId, qualidadeId, EProjectAction.CHAT_ATENDER)).toBe(false);
       await setOverrides(qualidadeId, [], []);
     });
 
-    it("listMemberActions devolve função, efetivas e exceções", async () => {
+    it("listMemberActions returns role, effective permissions, and exceptions", async () => {
       await setOverrides(guestId, ["issue.priority"], ["comment.read"]);
       const r = await listMemberActions(workspaceId, guestId);
       expect(r.role.key).toBe("guest");
@@ -235,22 +235,22 @@ describe("permission-checks", () => {
   });
 
   describe("requireWorkspaceAction", () => {
-    it("403 para quem não tem a ação no espaço", async () => {
+    it("403 for someone who does not have the action in the workspace", async () => {
       const thrown = await catchThrown(() => requireWorkspaceAction(workspaceId, tiId, EProjectAction.WORKSPACE_SETTINGS));
       expect(thrown).toMatchObject({status: 403});
     });
 
-    it("admin do espaço passa", async () => {
+    it("workspace admin passes", async () => {
       const role = await requireWorkspaceAction(workspaceId, adminId, EProjectAction.WORKSPACE_SETTINGS);
       expect(role.key).toBe("admin");
     });
 
-    it("hasWorkspaceAction responde falso para quem não é do espaço", async () => {
+    it("hasWorkspaceAction returns false for someone outside the workspace", async () => {
       const outsider = await createUser();
       expect(await hasWorkspaceAction(workspaceId, outsider.id, EProjectAction.ISSUE_VIEW)).toBe(false);
     });
 
-    it("requireWorkspaceAnyAction passa com qualquer uma das ações e barra sem nenhuma", async () => {
+    it("requireWorkspaceAnyAction passes with any of the actions and blocks with none", async () => {
       const acoes = [EProjectAction.POSATENDIMENTO_RECORD, EProjectAction.POSATENDIMENTO_VERIFY];
       expect((await requireWorkspaceAnyAction(workspaceId, qualidadeId, acoes)).key).toBe("qualidade");
       expect(await catchThrown(() => requireWorkspaceAnyAction(workspaceId, tiId, acoes))).toMatchObject({status: 403});
@@ -261,8 +261,8 @@ describe("permission-checks", () => {
     });
   });
 
-  describe("admin do espaço dentro do sistema", () => {
-    it("não herda a função baixa gravada na associação ao sistema", async () => {
+  describe("workspace admin inside the project", () => {
+    it("does not inherit the low role recorded in the project membership", async () => {
       await prisma.projectMember.updateMany({
         where: {projectId, memberId: adminId},
         data: {role: 5, workflowRoleId: roleIds.guest},
@@ -280,48 +280,48 @@ describe("permission-checks", () => {
   describe("canTransition", () => {
     const s = (group: string, name: string) => ({group, name});
 
-    it("papel irrestrito move para qualquer lugar", async () => {
+    it("unrestricted role moves anywhere", async () => {
       const admin = await resolveRole(workspaceId, 20);
       expect(await canTransition(admin, s("triage", "Triagem"), s("completed", "Concluído"))).toBe(true);
     });
 
-    it("mover para o mesmo estado é sempre permitido", async () => {
+    it("moving to the same state is always allowed", async () => {
       const guest = await resolveRole(workspaceId, 5);
       expect(await canTransition(guest, s("backlog", "Pendências"), s("backlog", "Pendências"))).toBe(true);
     });
 
-    it("papel ainda não gravado no banco cai na matriz padrão, não em liberar tudo", async () => {
-      // Antes isto devolvia `true` para qualquer movimento: um espaço de
-      // trabalho sem as funções gravadas ficava SEM nenhuma restrição de etapa.
+    it("a role not yet stored in the database falls back to the default matrix, not allow-everything", async () => {
+      // Previously this returned `true` for any move: a workspace without
+      // the roles stored ended up with NO stage restrictions at all.
       const other = await createWorkspace((await createUser()).id);
       const naoSemeado = await resolveRole(other.id, 15);
       expect(await canTransition(naoSemeado, s("triage", "Triagem"), s("completed", "Concluído"))).toBe(false);
       expect(await canTransition(naoSemeado, s("triage", "Triagem"), s("unstarted", "A Fazer"))).toBe(true);
     });
 
-    it("TI leva A Fazer → Em Desenvolvimento, mas não A Fazer → Concluído", async () => {
+    it("IT takes A Fazer → Em Desenvolvimento, but not A Fazer → Concluído", async () => {
       const ti = await resolveRole(workspaceId, 12);
       expect(await canTransition(ti, s("unstarted", "A Fazer"), s("started", "Em Desenvolvimento"))).toBe(true);
       expect(await canTransition(ti, s("unstarted", "A Fazer"), s("completed", "Concluído"))).toBe(false);
     });
 
-    it("Qualidade aprova o intake para A Fazer", async () => {
+    it("Qualidade approves intake to A Fazer", async () => {
       const qualidade = await resolveRole(workspaceId, 8);
       expect(await canTransition(qualidade, s("triage", "Triagem"), s("unstarted", "A Fazer"))).toBe(true);
       expect(await canTransition(qualidade, s("triage", "Triagem"), s("started", "Em Desenvolvimento"))).toBe(false);
     });
 
-    it("Visualizador não move nada", async () => {
+    it("Viewer moves nothing", async () => {
       const guest = await resolveRole(workspaceId, 5);
       expect(await canTransition(guest, s("backlog", "Pendências"), s("unstarted", "A Fazer"))).toBe(false);
     });
 
-    it("regra com toStateName null aceita qualquer estado do grupo destino", async () => {
+    it("rule with toStateName null accepts any state in the target group", async () => {
       const ti = await resolveRole(workspaceId, 12);
       expect(await canTransition(ti, s("started", "Em Desenvolvimento"), s("cancelled", "Cancelado"))).toBe(true);
     });
 
-    it("TI entrega em Em Teste e não fecha: concluir é da Qualidade", async () => {
+    it("IT delivers in Em Teste and does not close: closing belongs to Qualidade", async () => {
       const ti = await resolveRole(workspaceId, 12);
       expect(await canTransition(ti, s("started", "Em Desenvolvimento"), s("started", "Em Teste"))).toBe(true);
       expect(await canTransition(ti, s("started", "Em Teste"), s("completed", "Concluído"))).toBe(false);
@@ -329,7 +329,7 @@ describe("permission-checks", () => {
       expect(await canTransition(ti, s("started", "Em Desenvolvimento"), s("started", "Em Análise"))).toBe(false);
     });
 
-    it("usa os ids de papel semeados (sanidade do fixture)", () => {
+    it("uses the seeded role ids (fixture sanity check)", () => {
       expect(Object.keys(roleIds)).toHaveLength(7);
       expect(qualidadeId).toBeDefined();
     });

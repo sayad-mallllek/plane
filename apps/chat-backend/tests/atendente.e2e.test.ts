@@ -1,7 +1,7 @@
 /**
- * W05 contra o servidor de pé (CHAT_URL): "enviar sem o nome" pelo socket do
- * atendente chega ao WhatsApp sem o `*Nome*:` e ao cliente sem o rótulo; os
- * dados técnicos mandados pelo sistema que embute o widget ficam na conversa.
+ * W05 against the running server (CHAT_URL): "send without the name" through the agent
+ * socket reaches WhatsApp without the `*Name*:` and the customer without the label; the
+ * technical data sent by the system that embeds the widget stays on the conversation.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -45,8 +45,8 @@ afterAll(async () => {
   await limparWorkspacePlane(slug);
 });
 
-describe("enviar sem o nome do atendente", () => {
-  it("o WhatsApp recebe só o texto; o padrão continua com o nome", async () => {
+describe("send without the agent name", () => {
+  it("WhatsApp receives only the text; the default keeps the name", async () => {
     const s = await prisma.chatSession.create({
       data: {
         workspaceId: slug,
@@ -62,23 +62,23 @@ describe("enviar sem o nome do atendente", () => {
     atendente.send({ type: "agent.message", session_id: s.id, text: "Com nome" });
     const comNome = await zapi.waitFor((c) => c.action === "send-text" && String(c.body.message).endsWith("Com nome"));
     expect(comNome.body.message).toMatch(/^\*.+\*:\nCom nome$/);
-    // O atendente não pode esconder o nome: o pedido de enviar sem ele é ignorado.
-    atendente.send({ type: "agent.message", session_id: s.id, text: "Pediu sem nome", without_sender_name: true });
+    // The agent cannot hide the name: the request to send without it is ignored.
+    atendente.send({ type: "agent.message", session_id: s.id, text: "Asked without name", without_sender_name: true });
     const pediuSemNome = await zapi.waitFor(
-      (c) => c.action === "send-text" && String(c.body.message).endsWith("Pediu sem nome")
+      (c) => c.action === "send-text" && String(c.body.message).endsWith("Asked without name")
     );
-    expect(pediuSemNome.body.message).toMatch(/^\*.+\*:\nPediu sem nome$/);
+    expect(pediuSemNome.body.message).toMatch(/^\*.+\*:\nAsked without name$/);
     const gravada = await waitUntil(() =>
-      prisma.chatMessage.findFirst({ where: { sessionId: s.id, text: "Pediu sem nome" } })
+      prisma.chatMessage.findFirst({ where: { sessionId: s.id, text: "Asked without name" } })
     );
     expect(gravada?.withoutSenderName).toBe(false);
   });
 });
 
-describe("conversa de outro atendente", () => {
-  // Direto no banco, já ativa e com dono: pelo POST /sessions/ a fila
-  // distribuiria a conversa para o atendente do teste quando ele está online
-  // (estado que outros arquivos deixam), desfazendo o dono do colega.
+describe("another agent's conversation", () => {
+  // Straight in the database, already active and owned: through POST /sessions/ the queue
+  // would hand the conversation to the test agent when they are online
+  // (state other files leave behind), undoing the colleague's ownership.
   const createConversaDoColega = async () => {
     const colega = await createPessoaComAcoes(slug, [CHAT_ACTION.ATENDER]);
     const criada = await prisma.chatSession.create({
@@ -89,7 +89,7 @@ describe("conversa de outro atendente", () => {
         status: "active",
         botState: "done",
         assignedAttendantId: colega.id,
-        clientName: "Cliente do colega",
+        clientName: "Colleague's customer",
         clientBrowserId: crypto.randomUUID(),
       },
     });
@@ -104,12 +104,12 @@ describe("conversa de outro atendente", () => {
     return { ws, eventos };
   };
 
-  it("quem vê todas lê, mas a mensagem é recusada e não chega ao cliente", async () => {
+  it("whoever sees all reads, but the message is rejected and does not reach the customer", async () => {
     const conversa = await createConversaDoColega();
-    atendente.send({ type: "agent.message", session_id: conversa.id, text: "no lugar do colega" });
+    atendente.send({ type: "agent.message", session_id: conversa.id, text: "in place of the colleague" });
     const recusa = await atendente.waitFor((e) => e.type === "error" && e.session_id === conversa.id);
     expect(recusa.action).toBe("message.send");
-    expect(recusa.detail).toBe("Esta conversa é de outro atendente. Você pode ler, mas não responder.");
+    expect(recusa.detail).toBe("This conversation belongs to another agent. You can read it, but not reply.");
     expect(await prisma.chatMessage.count({ where: { sessionId: conversa.id, sender: "attendant" } })).toBe(0);
 
     const historico = await fetch(`${CHAT_URL}/sessions/${conversa.id}/messages/`, {
@@ -118,7 +118,7 @@ describe("conversa de outro atendente", () => {
     expect(historico.status).toBe(200);
   });
 
-  it("o cliente não vê 'digitando' de quem não é o dono da conversa", async () => {
+  it("the customer does not see 'typing' from someone who is not the conversation owner", async () => {
     const conversa = await createConversaDoColega();
     const cliente = await connectCliente(conversa.token);
     atendente.send({ type: "agent.typing", session_id: conversa.id });
@@ -132,8 +132,8 @@ describe("conversa de outro atendente", () => {
   });
 });
 
-describe("dados técnicos do cliente", () => {
-  it("o POST /sessions/ guarda só as chaves conhecidas e a conversa retomada completa", async () => {
+describe("customer technical data", () => {
+  it("POST /sessions/ keeps only the known keys and the resumed conversation completes them", async () => {
     const browserId = crypto.randomUUID();
     const post = (clientInfo: unknown) =>
       fetch(`${CHAT_URL}/sessions/`, {
@@ -156,7 +156,7 @@ describe("dados técnicos do cliente", () => {
   });
 });
 
-describe("contato do pré-chat", () => {
+describe("pre-chat contact", () => {
   const post = (corpo: Record<string, unknown>) =>
     fetch(`${CHAT_URL}/sessions/`, {
       method: "POST",
@@ -164,17 +164,17 @@ describe("contato do pré-chat", () => {
       body: JSON.stringify({ workspace_id: slug, browser_id: crypto.randomUUID(), name: "Maria", ...corpo }),
     });
 
-  it("sem e-mail e telefone a conversa não começa, e o erro volta para cada campo", async () => {
+  it("without email and phone the conversation does not start, and the error comes back for each field", async () => {
     const res = await post({ email: "maria@" });
     expect(res.status).toBe(400);
     const corpo = (await res.json()) as { errors: Array<{ path: string; message: string }> };
     expect(corpo.errors).toEqual([
-      { path: "email", message: "E-mail inválido." },
-      { path: "phone", message: "Informe o telefone." },
+      { path: "email", message: "Invalid email." },
+      { path: "phone", message: "Enter the phone." },
     ]);
   });
 
-  it("a conversa guarda o e-mail e o telefone para o cadastro do responsável", async () => {
+  it("the conversation keeps the email and phone for the contact registration", async () => {
     const res = await post({ email: "Maria@Prefeitura.ms.gov.br", phone: "(67) 3333-4444" });
     expect(res.status).toBe(201);
     const { session } = (await res.json()) as { session: { client_email: string; client_phone: string } };

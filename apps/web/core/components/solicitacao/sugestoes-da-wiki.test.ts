@@ -1,6 +1,6 @@
 /**
- * O bloco "Na wiki" do modal de solicitação: o texto que vai para a busca
- * (título + complemento sem HTML) e quando vale buscar.
+ * The "In the wiki" block of the request modal: the text that goes into the
+ * search (title + complement without HTML) and when it is worth searching.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -13,43 +13,43 @@ import {
 } from "@/components/solicitacao/sugestoes-da-wiki";
 
 describe("extractTextoDoHtml", () => {
-  it("tira as marcas e junta os blocos com espaço", () => {
+  it("strips the tags and joins the blocks with a space", () => {
     expect(extractTextoDoHtml("<p>Guia não</p><p><strong>emite</strong> no SIA</p>")).toBe("Guia não emite no SIA");
   });
 
-  it("troca as entidades mais comuns pelo caractere", () => {
+  it("replaces the most common entities with the character", () => {
     expect(extractTextoDoHtml("<p>Tributos&nbsp;&amp; Taxas &lt;2026&gt; &quot;ok&quot; &#39;x&#39;</p>")).toBe(
       "Tributos & Taxas <2026> \"ok\" 'x'"
     );
   });
 
-  it("editor vazio vira texto vazio", () => {
+  it("an empty editor becomes empty text", () => {
     expect(extractTextoDoHtml("<p></p>")).toBe("");
     expect(extractTextoDoHtml("")).toBe("");
   });
 });
 
 describe("buildTextoDaBuscaNaWiki", () => {
-  it("junta o título e o complemento sem HTML", () => {
+  it("joins the title and the complement without HTML", () => {
     expect(buildTextoDaBuscaNaWiki("  Nota fiscal ", "<p>não sai no</p><p>SIA</p>")).toBe("Nota fiscal não sai no SIA");
   });
 
-  it("só o título, quando o complemento está vazio", () => {
+  it("only the title, when the complement is empty", () => {
     expect(buildTextoDaBuscaNaWiki("Nota fiscal rejeitada", "<p></p>")).toBe("Nota fiscal rejeitada");
   });
 });
 
 describe("isHoraDeBuscarNaWiki", () => {
-  it("busca a partir de três palavras", () => {
+  it("searches from three words on", () => {
     expect(isHoraDeBuscarNaWiki("nota fiscal rejeitada")).toBe(true);
   });
 
-  it("com menos de três palavras não busca", () => {
+  it("with fewer than three words it does not search", () => {
     expect(isHoraDeBuscarNaWiki("nota fiscal")).toBe(false);
     expect(isHoraDeBuscarNaWiki("")).toBe(false);
   });
 
-  it("pontuação e espaço não contam como palavra", () => {
+  it("punctuation and space do not count as words", () => {
     expect(isHoraDeBuscarNaWiki("nota  , - fiscal ...")).toBe(false);
   });
 });
@@ -57,26 +57,26 @@ describe("isHoraDeBuscarNaWiki", () => {
 const FONTE = { name: "Emissão de guia", url: "https://wiki.qualitysistemas.inf.br/siart/guia" };
 
 describe("readMensagemDaSugestao", () => {
-  it("devolve a sugestão quando houve", () => {
+  it("returns the suggestion when there was one", () => {
     expect(readMensagemDaSugestao({ sugestao: "Reemita a guia.", paginas_consultadas: [] })).toBe("Reemita a guia.");
   });
 
-  it("devolve o motivo quando não houve", () => {
+  it("returns the reason when there was none", () => {
     expect(readMensagemDaSugestao({ sugestao: null, motivo: MENSAGEM_SEM_IA })).toBe(MENSAGEM_SEM_IA);
   });
 
-  it("sem resposta, avisa que a IA da Quality não respondeu", () => {
+  it("with no response, warns that the Quality AI did not answer", () => {
     expect(readMensagemDaSugestao(undefined)).toBe(MENSAGEM_SEM_IA);
     expect(MENSAGEM_SEM_IA).not.toContain("—");
   });
 });
 
 describe("readFontesDaSugestao", () => {
-  it("devolve as páginas que a IA consultou", () => {
+  it("returns the pages the AI consulted", () => {
     expect(readFontesDaSugestao({ sugestao: "Reemita a guia.", paginas_consultadas: [FONTE] })).toEqual([FONTE]);
   });
 
-  it("sem sugestão, não há fonte", () => {
+  it("with no suggestion, there is no source", () => {
     expect(readFontesDaSugestao({ sugestao: null, motivo: MENSAGEM_SEM_IA })).toEqual([]);
     expect(readFontesDaSugestao(undefined)).toEqual([]);
   });

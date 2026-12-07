@@ -1,9 +1,9 @@
 /**
- * Relatório de visitas técnicas (`GET /technical-visits/report/`).
+ * Technical visit report (`GET /technical-visits/report/`).
  *
- * "Concluída" é `VISIT_STATUS.CONCLUIDA` (4). O relatório contava `status: 1`, que no
- * Plane é "Em Andamento": o total de concluídas e a duração média saíam das visitas
- * ainda abertas. API de verdade + banco de teste.
+ * "Concluída" is `VISIT_STATUS.CONCLUIDA` (4). The report counted `status: 1`,
+ * which in Plane is "Em Andamento": the completed total and the average
+ * duration came from visits that were still open. Real API + test database.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { VISIT_STATUS } from "@modules/technical-visit/visit-status";
@@ -13,7 +13,7 @@ import { cleanDb } from "@tests/helpers/setup";
 
 const HORA = 3_600_000;
 
-describe("relatório de visitas técnicas", () => {
+describe("technical visit report", () => {
   let client: ReturnType<typeof apiClient>;
   let wsSlug: string;
 
@@ -40,7 +40,7 @@ describe("relatório de visitas técnicas", () => {
 
   afterAll(() => cleanDb());
 
-  it("conta como concluída só a visita CONCLUIDA", async () => {
+  it("counts only CONCLUIDA visits as completed", async () => {
     const res = await client.get(`/workspaces/${wsSlug}/technical-visits/report/`);
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
@@ -49,7 +49,7 @@ describe("relatório de visitas técnicas", () => {
     expect(data.summary.completed).toBe(2);
   });
 
-  it("a duração média usa só as concluídas", async () => {
+  it("the average duration uses only completed visits", async () => {
     const res = await client.get(`/workspaces/${wsSlug}/technical-visits/report/`);
     const data = (await res.json()) as any;
     expect(data.summary.avg_duration_hours).toBe(3);

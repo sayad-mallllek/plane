@@ -1,9 +1,9 @@
 /**
- * Pós-atendimento pela API de verdade: fila de chamados e visitas concluídos, as
- * três abas, filtros, registro (chamado × visita), verificação da Qualidade,
- * painel do detalhe, relatório de satisfação e as permissões da matriz
- * (`posatendimento.record`, `posatendimento.verify`, `report.view`), inclusive
- * concessão por pessoa. Precisa de uma API rodando contra o banco de teste.
+ * Post-service through the real API: queue of completed issues and visits, the
+ * three tabs, filters, record (issue × visit), Qualidade verification,
+ * detail panel, satisfaction report and the matrix permissions
+ * (`posatendimento.record`, `posatendimento.verify`, `report.view`), including
+ * per-person grants. Requires an API running against the test database.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -24,13 +24,13 @@ import {
 
 type Client = ReturnType<typeof apiClient>;
 
-/** Etapa criada por `createProject`, pelo nome. */
+/** Stage created by `createProject`, by name. */
 const findStateId = async (projectId: string, name: string) =>
   (await prisma.state.findFirstOrThrow({ where: { projectId, name }, select: { id: true } })).id;
 
 const FORM = { expectativa: 4, classificacao: 3, meio_contato: 1, observacao: "Cliente satisfeito." };
 
-describe("pós-atendimento", () => {
+describe("post-service", () => {
   let slug: string;
   let wsId: string;
   let admin: Client;
@@ -97,12 +97,12 @@ describe("pós-atendimento", () => {
 
   afterAll(() => cleanDb());
 
-  it("TI sem a ação não vê a fila nem registra", async () => {
+  it("TI without the action can neither see the queue nor record", async () => {
     expect((await fila(ti)).res.status).toBe(403);
     expect((await ti.post(`${base()}/issues/${concluido.id}/`, FORM)).status).toBe(403);
   });
 
-  it("fila pendente traz chamado e visita concluídos, e só dos sistemas da pessoa", async () => {
+  it("the pending queue brings completed issues and visits, and only from the person's projects", async () => {
     const { res, body } = await fila(atendimento);
     expect(res.status).toBe(200);
     const ids = body.results.map((r: any) => r.id);
@@ -126,38 +126,38 @@ describe("pós-atendimento", () => {
     expect(visita.sistemas.map((s: any) => s.name)).toEqual(["SIARH"]);
   });
 
-  it("filtra por origem, entidade e responsável", async () => {
+  it("filters by origin, entity and assignee", async () => {
     expect(await idsDaFila(atendimento, "origem=visit")).toEqual([visitaConcluida.id]);
     expect(await idsDaFila(atendimento, `entity_id=${entityId}`)).toEqual([concluido.id]);
     expect(await idsDaFila(atendimento, `responsavel_id=${tiId}`)).toEqual([visitaConcluida.id]);
   });
 
-  it("chamado não concluído é recusado", async () => {
+  it("an incomplete issue is refused", async () => {
     const res = await atendimento.post(`${base()}/issues/${emAndamento.id}/`, FORM);
     expect(res.status).toBe(422);
   });
 
-  it("chamado fora dos sistemas da pessoa não existe para ela", async () => {
+  it("an issue outside the person's projects does not exist for them", async () => {
     expect((await atendimento.post(`${base()}/issues/${foraDoSistema.id}/`, FORM)).status).toBe(404);
   });
 
-  it("formulário incompleto volta com cada campo", async () => {
+  it("an incomplete form comes back with each field", async () => {
     const res = await atendimento.post(`${base()}/issues/${concluido.id}/`, { observacao: "" });
     expect(res.status).toBe(400);
     const body = (await res.json()) as any;
     expect(body.errors.map((e: any) => e.path)).toEqual(["expectativa", "classificacao", "meio_contato", "observacao"]);
   });
 
-  it("Atendimento registra; o chamado passa para pendente de verificação", async () => {
+  it("Support records; the issue becomes pending verification", async () => {
     const res = await atendimento.post(`${base()}/issues/${concluido.id}/`, FORM);
     expect(res.status).toBe(201);
     const pos = (await res.json()) as any;
     expect(pos).toMatchObject({
       origem: "issue",
       issue_id: concluido.id,
-      expectativa_label: "Sim",
-      classificacao_label: "Ótimo",
-      meio_contato_label: "Telefone",
+      expectativa_label: "Yes",
+      classificacao_label: "Great",
+      meio_contato_label: "Phone",
       situacao: "to_verify",
       verified_at: null,
     });
@@ -167,7 +167,7 @@ describe("pós-atendimento", () => {
     expect((await atendimento.post(`${base()}/issues/${concluido.id}/`, FORM)).status).toBe(409);
   });
 
-  it("painel do chamado mostra o pós feito", async () => {
+  it("the issue panel shows the post-service already done", async () => {
     const res = await ti.get(`${base()}/issues/${concluido.id}/`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
@@ -175,7 +175,7 @@ describe("pós-atendimento", () => {
     expect(body.pos.observacao).toBe("Cliente satisfeito.");
   });
 
-  it("Atendimento não verifica; Qualidade verifica com comentário, uma vez só", async () => {
+  it("Support does not verify; Qualidade verifies with a comment, only once", async () => {
     const { body } = await fila(qualidade, "situacao=to_verify");
     const pos = body.results.find((r: any) => r.id === concluido.id).pos;
     expect((await atendimento.post(`${base()}/${pos.id}/verify/`, {})).status).toBe(403);
@@ -189,7 +189,7 @@ describe("pós-atendimento", () => {
     expect(await idsDaFila(qualidade, "situacao=verified")).toContain(concluido.id);
   });
 
-  it("visita exige o problema resolvido; Qualidade registra já verificado", async () => {
+  it("a visit requires the problem to be resolved; Qualidade records it already verified", async () => {
     const url = `${base()}/visits/${visitaConcluida.id}/`;
     const semProblema = await qualidade.post(url, FORM);
     expect(semProblema.status).toBe(400);
@@ -198,14 +198,14 @@ describe("pós-atendimento", () => {
     expect(res.status).toBe(201);
     expect((await res.json()) as any).toMatchObject({
       origem: "visit",
-      problema_resolvido_label: "Parcialmente",
+      problema_resolvido_label: "Partially",
       situacao: "verified",
     });
     const painel = (await (await atendimento.get(url)).json()) as any;
     expect(painel.pos.visit_id).toBe(visitaConcluida.id);
   });
 
-  it("visita agendada é recusada", async () => {
+  it("a scheduled visit is refused", async () => {
     const res = await atendimento.post(`${base()}/visits/${visitaAgendada.id}/`, {
       ...FORM,
       problema_resolvido: "sim",
@@ -213,7 +213,7 @@ describe("pós-atendimento", () => {
     expect(res.status).toBe(422);
   });
 
-  it("concessão por pessoa libera a fila para o TI", async () => {
+  it("a per-person grant unlocks the queue for TI", async () => {
     const put = await admin.put(`/workspaces/${slug}/roles/members/${tiId}/`, {
       granted: ["posatendimento.record"],
       revoked: [],
@@ -222,7 +222,7 @@ describe("pós-atendimento", () => {
     expect((await fila(ti)).res.status).toBe(200);
   });
 
-  it("relatório de satisfação exige report.view e distribui as notas", async () => {
+  it("the satisfaction report requires report.view and distributes the scores", async () => {
     expect((await atendimento.get(`${base()}/report/`)).status).toBe(403);
     const res = await admin.get(`${base()}/report/`);
     expect(res.status).toBe(200);
@@ -235,10 +235,10 @@ describe("pós-atendimento", () => {
 
     const itens = (await (await admin.get(`${base()}/report/items/?classificacao=1`)).json()) as any;
     expect(itens.results.map((i: any) => i.id)).toEqual([visitaConcluida.id]);
-    expect(itens.results[0].pos.classificacao_label).toBe("Ruim");
+    expect(itens.results[0].pos.classificacao_label).toBe("Poor");
   });
 
-  it("outro espaço não enxerga nada", async () => {
+  it("another workspace sees nothing", async () => {
     const outro = await createUser();
     const outroWs = await createWorkspace(outro.id);
     await seedWorkflowRoles(prisma, outroWs.id);

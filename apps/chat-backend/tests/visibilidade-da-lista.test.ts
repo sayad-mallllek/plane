@@ -1,16 +1,16 @@
 /**
- * Quem vê qual conversa na lista do atendente, e quem é avisado quando uma
- * conversa troca de dono. Puro: sem banco e sem servidor.
+ * Who sees which conversation in the attendant list, and who is notified when a
+ * conversation changes owner. Pure: no database and no server.
  *
- * A regra é pela matriz de ações:
- *  - sem `chat.ver_todas`, só as conversas atribuídas a si;
- *  - com `chat.ver_todas`, as dos outros também (inclusive encerradas e as que
- *    a pessoa acabou de transferir);
- *  - a fila e o robô (`bot`, `queued`) só com `chat.ver_fila`.
+ * The rule is by the action matrix:
+ *  - without `chat.ver_todas`, only the conversations assigned to oneself;
+ *  - with `chat.ver_todas`, other people's too (including closed ones and the ones
+ *    the person just transferred);
+ *  - the queue and the bot (`bot`, `queued`) only with `chat.ver_fila`.
  *
- * O caso que motivou a regra da transferência: o dono transferiu um atendimento
- * e continuou vendo a conversa. Ele vê as dos outros; quem não vê deixa de ver
- * na hora.
+ * The case that motivated the transfer rule: the owner transferred a service
+ * and kept seeing the conversation. He sees other people's; those who do not see stop seeing
+ * immediately.
  */
 import { describe, expect, it } from "bun:test";
 import { buildAvisosDaTransferencia } from "@/transferencia";
@@ -23,37 +23,37 @@ const SO_AS_PROPRIAS = { verTodas: false, verFila: false };
 
 const transferida = { assignedAttendantId: "recebeu", status: "active" };
 
-describe("conversa transferida", () => {
-  it("quem vê as dos outros continua vendo depois de transferir", () => {
+describe("transferred conversation", () => {
+  it("whoever sees other people's keeps seeing after transferring", () => {
     expect(isSessaoVisivel({ userId: "transferiu", ...ADMIN }, transferida)).toBe(true);
     expect(isSessaoVisivel({ userId: "transferiu", verTodas: true, verFila: false }, transferida)).toBe(true);
   });
 
-  it("quem só vê as próprias deixa de ver", () => {
+  it("whoever only sees their own stops seeing", () => {
     expect(isSessaoVisivel({ userId: "transferiu", ...SO_AS_PROPRIAS }, transferida)).toBe(false);
   });
 
-  it("quem recebeu passa a ver", () => {
+  it("whoever received it starts seeing it", () => {
     expect(isSessaoVisivel({ userId: "recebeu", ...SO_AS_PROPRIAS }, transferida)).toBe(true);
   });
 });
 
-describe("fila e robô", () => {
-  it("sem chat.ver_fila nunca aparecem, mesmo atribuídas à pessoa ou com chat.ver_todas", () => {
+describe("queue and bot", () => {
+  it("without chat.ver_fila they never appear, even assigned to the person or with chat.ver_todas", () => {
     const acesso = { userId: "u", verTodas: true, verFila: false };
     expect(isSessaoVisivel(acesso, { assignedAttendantId: "u", status: "queued" })).toBe(false);
     expect(isSessaoVisivel(acesso, { assignedAttendantId: "u", status: "bot" })).toBe(false);
   });
 
-  it("com chat.ver_fila aparecem, mesmo sem dono", () => {
+  it("with chat.ver_fila they appear, even without an owner", () => {
     const acesso = { userId: "u", verTodas: false, verFila: true };
     expect(isSessaoVisivel(acesso, { assignedAttendantId: null, status: "queued" })).toBe(true);
     expect(isSessaoVisivel(acesso, { assignedAttendantId: "outro", status: "active" })).toBe(false);
   });
 });
 
-describe("filtro da consulta", () => {
-  it("só as próprias: atribuídas a si, fora da fila", () => {
+describe("query filter", () => {
+  it("only one's own: assigned to oneself, outside the queue", () => {
     expect(buildFiltroDaVisibilidade({ userId: EU, ...SO_AS_PROPRIAS }, null)).toEqual({
       OR: [{ status: { notIn: FILA }, assignedAttendantId: EU }],
     });
@@ -62,35 +62,35 @@ describe("filtro da consulta", () => {
     });
   });
 
-  it("com ver todas: as de qualquer atendente, ainda fora da fila", () => {
+  it("with see all: anyone's, still outside the queue", () => {
     expect(buildFiltroDaVisibilidade({ userId: EU, verTodas: true, verFila: false }, null)).toEqual({
       OR: [{ status: { notIn: FILA } }],
     });
   });
 
-  it("com ver a fila: as próprias e as que esperam atendente ou estão com o robô", () => {
+  it("with see queue: one's own and those waiting for an attendant or with the bot", () => {
     expect(buildFiltroDaVisibilidade({ userId: EU, verTodas: false, verFila: true }, null)).toEqual({
       OR: [{ status: { notIn: FILA }, assignedAttendantId: EU }, { status: { in: FILA } }],
     });
   });
 
-  it("com as duas e uma aba pedida: cada lado fica com os status que lhe cabem", () => {
+  it("with both and a requested tab: each side gets the statuses that apply to it", () => {
     expect(buildFiltroDaVisibilidade({ userId: EU, ...ADMIN }, ["queued", "closed"])).toEqual({
       OR: [{ status: { in: ["closed"] } }, { status: { in: ["queued"] } }],
     });
   });
 
-  it("pedir a aba da fila sem a ação não traz nada", () => {
+  it("requesting the queue tab without the action brings nothing", () => {
     expect(buildFiltroDaVisibilidade({ userId: EU, verTodas: true, verFila: false }, ["queued", "bot"])).toEqual({
       OR: [{ status: { in: [] } }],
     });
   });
 });
 
-describe("avisos da transferência", () => {
+describe("transfer notifications", () => {
   const base = { sessionId: "s1", clientName: "Maria", paraUserId: "recebeu" };
 
-  it("quem recebe é avisado; quem atendia e quem transferiu tiram a conversa da lista", () => {
+  it("whoever receives is notified; whoever was serving and whoever transferred remove the conversation from the list", () => {
     expect(buildAvisosDaTransferencia({ ...base, anteriorUserId: "atendia", porUserId: "gestor" })).toEqual([
       {
         userId: "recebeu",
@@ -101,12 +101,12 @@ describe("avisos da transferência", () => {
     ]);
   });
 
-  it("quem transferiu a própria conversa recebe um aviso só", () => {
+  it("whoever transferred their own conversation receives a single notification", () => {
     const avisos = buildAvisosDaTransferencia({ ...base, anteriorUserId: "gestor", porUserId: "gestor" });
     expect(avisos.map((a) => a.userId)).toEqual(["recebeu", "gestor"]);
   });
 
-  it("conversa sem dono e transferência feita por quem recebe não geram aviso de saída", () => {
+  it("a conversation without an owner and a transfer made by the receiver do not generate an exit notification", () => {
     const avisos = buildAvisosDaTransferencia({ ...base, anteriorUserId: null, porUserId: "recebeu" });
     expect(avisos.map((a) => a.userId)).toEqual(["recebeu"]);
   });

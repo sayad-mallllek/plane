@@ -1,11 +1,11 @@
 /**
- * Gateways de plugin (`/plugin-sdk`) e widget (`/widget-sdk`): quem não é membro
- * do workspace não lê nada dele, e dentro do workspace só aparecem os chamados dos
- * projetos de que o usuário participa.
+ * Plugin (`/plugin-sdk`) and widget (`/widget-sdk`) gateways: whoever is not a
+ * member of the workspace reads nothing from it, and inside the workspace only
+ * the tickets of the projects the user takes part in show up.
  *
- * Antes, sem `workspace_slug` as listas devolviam dados de TODAS as workspaces, e
- * `/worker-items/:id` e `/entities/:id` abriam qualquer registro pelo id.
- * API de verdade + banco de teste. A API sob teste roda SEM PLUGIN_BRIDGE_SECRET.
+ * Before, without `workspace_slug` the lists returned data from ALL workspaces,
+ * and `/worker-items/:id` and `/entities/:id` opened any record by id.
+ * Real API + test database. The API under test runs WITHOUT PLUGIN_BRIDGE_SECRET.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import {
@@ -124,7 +124,7 @@ beforeAll(async () => {
 afterAll(() => cleanDb());
 
 for (const gateway of GATEWAYS) {
-  describe(`gateway de ${gateway.nome}`, () => {
+  describe(`${gateway.nome} gateway`, () => {
     let extensaoId = "";
 
     beforeAll(async () => {
@@ -149,22 +149,22 @@ for (const gateway of GATEWAYS) {
       "/entities",
     ];
 
-    it.each(ROTAS_DE_LISTA)("%s sem workspace_slug responde 400", async (rota) => {
+    it.each(ROTAS_DE_LISTA)("%s without workspace_slug answers 400", async (rota) => {
       expect((await get(rota)).status).toBe(400);
     });
 
-    it.each(ROTAS_DE_LISTA)("%s em workspace de que não é membro responde 403", async (rota) => {
+    it.each(ROTAS_DE_LISTA)("%s in a workspace the user is not a member of answers 403", async (rota) => {
       const junta = rota.includes("?") ? "&" : "?";
       expect((await get(`${rota}${junta}workspace_slug=${seed.wsB}`)).status).toBe(403);
     });
 
-    it("lista só os chamados dos projetos do membro", async () => {
+    it("lists only the tickets of the member's projects", async () => {
       const data = (await (await get(`/worker-items?workspace_slug=${seed.wsA}`)).json()) as any;
       expect(data.data.map((i: any) => i.id)).toEqual([seed.issueVisivel]);
       expect(data.total).toBe(1);
     });
 
-    it("ações e estatísticas seguem o mesmo recorte", async () => {
+    it("actions and statistics follow the same cut", async () => {
       const acoes = (await (await get(`/actions?workspace_slug=${seed.wsA}`)).json()) as any;
       expect(acoes.total).toBe(1);
       const stats = (await (await get(`/worker-items/stats?workspace_slug=${seed.wsA}`)).json()) as any;
@@ -174,12 +174,12 @@ for (const gateway of GATEWAYS) {
       expect(overview.intakes_total).toBe(1);
     });
 
-    it("triagens só dos projetos do membro", async () => {
+    it("triages only from the member's projects", async () => {
       const data = (await (await get(`/intakes?workspace_slug=${seed.wsA}`)).json()) as any;
       expect(data.total).toBe(1);
     });
 
-    it("chamado por id: só o visível", async () => {
+    it("ticket by id: only the visible one", async () => {
       expect((await get(`/worker-items/${seed.issueVisivel}?workspace_slug=${seed.wsA}`)).status).toBe(200);
       expect((await get(`/worker-items/${seed.issueOutroProjeto}?workspace_slug=${seed.wsA}`)).status).toBe(404);
       expect((await get(`/worker-items/${seed.issueOutroWorkspace}?workspace_slug=${seed.wsA}`)).status).toBe(404);
@@ -187,17 +187,17 @@ for (const gateway of GATEWAYS) {
       expect((await get(`/worker-items/${seed.issueVisivel}`)).status).toBe(400);
     });
 
-    it("entidade por id: só do workspace", async () => {
+    it("entity by id: only from the workspace", async () => {
       expect((await get(`/entities/${seed.entityA}?workspace_slug=${seed.wsA}`)).status).toBe(200);
       expect((await get(`/entities/${seed.entityB}?workspace_slug=${seed.wsA}`)).status).toBe(404);
     });
 
-    it("estatística da entidade conta só os chamados visíveis", async () => {
+    it("the entity statistic counts only the visible tickets", async () => {
       const data = (await (await get(`/stats/entity/${seed.entityA}?workspace_slug=${seed.wsA}`)).json()) as any;
       expect(data.total).toBe(1);
     });
 
-    it("usuários: só membros do workspace", async () => {
+    it("users: only workspace members", async () => {
       const data = (await (await get(`/users?workspace_slug=${seed.wsA}`)).json()) as any;
       const ids = data.data.map((u: any) => u.id);
       expect(ids).toContain(seed.colegaId);
@@ -206,13 +206,13 @@ for (const gateway of GATEWAYS) {
       expect((await get(`/users/${seed.colegaId}?workspace_slug=${seed.wsA}`)).status).toBe(200);
     });
 
-    it("o próprio usuário continua acessível sem workspace", async () => {
+    it("the user themselves stays accessible without a workspace", async () => {
       expect((await get("/users/me")).status).toBe(200);
     });
   });
 }
 
-describe("gateway de plugin: rotas próprias", () => {
+describe("plugin gateway: own routes", () => {
   let pluginId = "";
 
   beforeAll(async () => {
@@ -225,21 +225,21 @@ describe("gateway de plugin: rotas próprias", () => {
       headers: { "X-Api-Key": seed.token, "X-Plugin-Id": pluginId, "Content-Type": "application/json" },
     });
 
-  it("permissões de workspace alheio respondem 403", async () => {
+  it("permissions of someone else's workspace answer 403", async () => {
     expect((await call(`/me/permissions?workspace_slug=${seed.wsB}`)).status).toBe(403);
     expect((await call(`/me/permissions?workspace_slug=${seed.wsA}`)).status).toBe(200);
   });
 
-  it("config de workspace alheio responde 403", async () => {
+  it("config of someone else's workspace answers 403", async () => {
     expect((await call(`/config?workspace_slug=${seed.wsB}`)).status).toBe(403);
     expect((await call(`/config?workspace_slug=${seed.wsA}`)).status).toBe(200);
   });
 
-  it("proxy do backend não assina workspace alheio", async () => {
+  it("the backend proxy does not sign someone else's workspace", async () => {
     expect((await call(`/backend/ping?workspace_slug=${seed.wsB}`)).status).toBe(403);
   });
 
-  it("sem PLUGIN_BRIDGE_SECRET o proxy responde 503", async () => {
+  it("without PLUGIN_BRIDGE_SECRET the proxy answers 503", async () => {
     const res = await call(`/backend/ping?workspace_slug=${seed.wsA}`);
     expect(res.status).toBe(503);
     const data = (await res.json()) as any;

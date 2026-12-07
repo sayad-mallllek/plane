@@ -1,7 +1,7 @@
 /**
- * Lista de e-mails dos responsáveis para disparo: filtros (entidade, tipo de
- * entidade, sistema), opt-in (`receive_messages`), usuários internos,
- * deduplicação e o CSV. DAO mockado; sem banco.
+ * Email list of the contacts for bulk messaging: filters (entity, entity
+ * type, system), opt-in (`receive_messages`), internal users,
+ * deduplication and the CSV. DAO mocked; no database.
  */
 import { describe, expect, it, mock } from "bun:test";
 import {
@@ -19,13 +19,13 @@ const P2 = "33333333-3333-4333-8333-333333333333";
 const E1 = "44444444-4444-4444-8444-444444444444";
 
 describe("readFiltrosDaLista", () => {
-  it("lê entidade, tipo, sistemas (lista) e internos", () => {
+  it("reads entity, type, systems (list) and internal", () => {
     expect(
       readFiltrosDaLista({ entity_id: E1, entity_type: "2", project_ids: `${P1},${P2},lixo`, include_members: "true" })
     ).toEqual({ entityId: E1, entityType: 2, projectIds: [P1, P2], isWithMembers: true });
   });
 
-  it("ignora o que não é id nem número", () => {
+  it("ignores what is neither an id nor a number", () => {
     expect(readFiltrosDaLista({ entity_id: "x", entity_type: "abc" })).toEqual({
       entityId: null,
       entityType: null,
@@ -36,7 +36,7 @@ describe("readFiltrosDaLista", () => {
 });
 
 describe("buildContatoWhere", () => {
-  it("só responsável ativo, que aceita mensagens, com e-mail e entidade ativa não congelada", () => {
+  it("only an active contact that accepts messages, has an email and an active, unfrozen entity", () => {
     expect(buildContatoWhere(WS, readFiltrosDaLista({}))).toEqual({
       workspaceId: WS,
       deletedAt: null,
@@ -47,7 +47,7 @@ describe("buildContatoWhere", () => {
     });
   });
 
-  it("aplica entidade, tipo e sistema", () => {
+  it("applies entity, type and system", () => {
     const where = buildContatoWhere(WS, { entityId: E1, entityType: 2, projectIds: [P1], isWithMembers: false });
     expect(where).toMatchObject({
       entityId: E1,
@@ -58,7 +58,7 @@ describe("buildContatoWhere", () => {
 });
 
 describe("mergeEmails", () => {
-  it("junta, tira repetidos (sem diferenciar maiúscula), descarta inválidos e ordena", () => {
+  it("merges, removes duplicates (case-insensitive), discards invalid ones and sorts", () => {
     const itens = mergeEmails([
       { email: "Ana@Pref.gov.br ", name: "Ana", entity_name: "Prefeitura", origem: "responsavel" },
       { email: "ana@pref.gov.br", name: "Ana 2", entity_name: "Câmara", origem: "responsavel" },
@@ -73,10 +73,10 @@ describe("mergeEmails", () => {
 });
 
 describe("buildEmailsCsv", () => {
-  it("separado por ponto e vírgula, com BOM e aspas escapadas", () => {
+  it("semicolon-separated, with BOM and escaped quotes", () => {
     const csv = buildEmailsCsv([{ email: "a@b.com", name: 'Ana "A"', entity_name: "Pref; X", origem: "responsavel" }]);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
-    expect(csv).toBe(BOM + 'e-mail;nome;entidade;origem\r\na@b.com;"Ana ""A""";"Pref; X";Responsável\r\n');
+    expect(csv).toBe(BOM + 'email;name;entity;source\r\na@b.com;"Ana ""A""";"Pref; X";Contact\r\n');
   });
 });
 
@@ -90,7 +90,7 @@ describe("ContatoEmailService.build", () => {
     return { service: createContatoEmailService({ dao }), dao };
   };
 
-  it("sem internos: não consulta os membros", async () => {
+  it("without internal users: does not query the members", async () => {
     const { service, dao } = makeService();
     const lista = await service.build(WS, {});
     expect(lista.emails).toEqual(["ana@pref.gov.br"]);
@@ -98,7 +98,7 @@ describe("ContatoEmailService.build", () => {
     expect(dao.findMembros).not.toHaveBeenCalled();
   });
 
-  it("com internos: soma os membros ativos do espaço", async () => {
+  it("with internal users: adds the active workspace members", async () => {
     const { service } = makeService();
     const lista = await service.build(WS, { include_members: "true" });
     expect(lista.emails).toEqual(["ana@pref.gov.br", "bruno@quality.com.br"]);

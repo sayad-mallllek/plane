@@ -1,8 +1,8 @@
 /**
- * O motivo das decisões sobre a solicitação (recusar, não atendido, reabrir)
- * chega do editor de texto rico em `motivo_html` (23/11/2026). O HTML passa
- * pela lista de permissão do portal e o mínimo conta só o texto visível. O
- * `motivo` em texto puro continua valendo para quem já chamava assim.
+ * The reason for the decisions about the request (reject, not attended, reopen)
+ * comes from the rich text editor in `motivo_html` (23/11/2026). The HTML goes
+ * through the portal allowlist and the minimum counts only the visible text. The
+ * `motivo` in plain text still works for those who already called it that way.
  */
 import { describe, expect, it } from "bun:test";
 import { buildComentarioComMotivo, readMotivoEscrito } from "@modules/solicitacao/motivo-escrito.rules";
@@ -19,7 +19,7 @@ const readErro = (corpo: Record<string, unknown>) => {
 };
 
 describe("readMotivoEscrito", () => {
-  it("texto rico: fica a formatação, sai o que não está na lista de permissão", () => {
+  it("rich text: the formatting stays, what is not in the allowlist goes", () => {
     const motivo = readMotivoEscrito(
       { motivo_html: '<p>Cliente <strong>não aceitou</strong> a recusa.</p><script>alert(1)</script><img src="x">' },
       SEM_MOTIVO
@@ -28,7 +28,7 @@ describe("readMotivoEscrito", () => {
     expect(motivo.texto).toBe("Cliente não aceitou a recusa.");
   });
 
-  it("texto rico curto volta para o campo motivo_html", () => {
+  it("short rich text comes back to the motivo_html field", () => {
     expect(readErro({ motivo_html: "<p><strong>curto</strong></p>" })).toEqual({
       status: 400,
       path: "motivo_html",
@@ -37,20 +37,20 @@ describe("readMotivoEscrito", () => {
     expect(readErro({ motivo_html: "<p></p>" })?.path).toBe("motivo_html");
   });
 
-  it("texto puro é escapado e vira parágrafo", () => {
+  it("plain text is escaped and becomes a paragraph", () => {
     const motivo = readMotivoEscrito({ motivo: "  <b>duplicado</b> do outro\nchamado  " }, SEM_MOTIVO);
     expect(motivo.html).toBe("<p>&lt;b&gt;duplicado&lt;/b&gt; do outro<br />chamado</p>");
     expect(motivo.texto).toBe("<b>duplicado</b> do outro\nchamado");
   });
 
-  it("texto puro curto ou ausente volta para o campo motivo", () => {
+  it("short or missing plain text comes back to the motivo field", () => {
     expect(readErro({ motivo: "não" })?.path).toBe("motivo");
     expect(readErro({})?.path).toBe("motivo");
   });
 });
 
 describe("buildComentarioComMotivo", () => {
-  it("o título em negrito e o motivo logo abaixo", () => {
+  it("the title in bold and the reason right below", () => {
     const motivo = { html: "<p>Cliente <em>insiste</em>.</p>", texto: "Cliente insiste." };
     expect(buildComentarioComMotivo("Solicitação reaberta.", motivo)).toEqual({
       html: "<p><strong>Solicitação reaberta.</strong></p><p>Cliente <em>insiste</em>.</p>",

@@ -1,9 +1,10 @@
 /**
- * Faixa de URGENTES (23/11/2026): cada urgente mostra o número anual do chamado
- * ("2851-2026") e diz em que pé está a solicitação, para o clique abrir a
- * solicitação (aceitar ou recusar) enquanto ela não foi aceita, e o chamado
- * depois. Aceitar ou recusar urgente é a ação `intake.review_urgent`, que vem
- * para todas as funções; o pedido sem urgência continua só com quem tria.
+ * URGENT section (23/11/2026): each urgent item shows the ticket's annual
+ * number ("2851-2026") and says where the request stands, so a click opens the
+ * request (accept or decline) while it has not been accepted, and the ticket
+ * afterwards. Accepting or declining an urgent one is the `intake.review_urgent`
+ * action, which comes to all roles; a request without urgency remains only with
+ * whoever triages.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -74,32 +75,32 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("destino na faixa de urgentes", () => {
-  it("cada urgente traz o número anual do chamado", async () => {
+describe("destination in the urgent section", () => {
+  it("each urgent item brings the ticket's annual number", async () => {
     const id = await openSolicitacao("Folha não fecha", "urgent");
     const chamado = await prisma.issue.findUniqueOrThrow({ where: { id } });
     const urgente = (await readFaixa()).find((u) => u.id === id);
     expect(urgente?.ticket_number).toBe(`${chamado.ticketSequence}-${chamado.ticketYear}`);
   });
 
-  it("solicitação ainda não aceita volta com o status, para o clique abrir a triagem", async () => {
+  it("a request not yet accepted comes back with the status, so the click opens triage", async () => {
     const id = await openSolicitacao("Ponto não importa", "urgent");
     expect((await readFaixa()).find((u) => u.id === id)?.solicitacao_status).toBe(-2);
   });
 
-  it("urgente aberto direto como chamado não tem solicitação", async () => {
+  it("an urgent item opened directly as a ticket has no request", async () => {
     const triagem = await prisma.state.findFirstOrThrow({ where: { projectId: sistemaId, group: "triage" } });
     const chamado = await createIssue(sistemaId, wsId, { name: "Direto", stateId: triagem.id, priority: "urgent" });
     expect((await readFaixa()).find((u) => u.id === chamado.id)?.solicitacao_status).toBeNull();
   });
 
-  it("quem não tria aceita a solicitação urgente, e a faixa passa a mandar ao chamado", async () => {
+  it("whoever does not triage accepts the urgent request, and the section then points to the ticket", async () => {
     const id = await openSolicitacao("eSocial travado", "urgent");
     expect((await atendimento.patch(`${base}/inbox-issues/${id}/`, { status: 1 })).status).toBe(200);
     expect((await readFaixa()).find((u) => u.id === id)?.solicitacao_status).toBe(1);
   });
 
-  it("quem não tria recusa a solicitação urgente com o motivo", async () => {
+  it("whoever does not triage declines the urgent request with a reason", async () => {
     const id = await openSolicitacao("Pedido em dobro", "urgent");
     const res = await atendimento.patch(`${base}/inbox-issues/${id}/`, {
       status: -1,
@@ -108,7 +109,7 @@ describe("destino na faixa de urgentes", () => {
     expect(res.status).toBe(200);
   });
 
-  it("sem urgência, quem não tria continua sem decidir", async () => {
+  it("without urgency, whoever does not triage still cannot decide", async () => {
     const id = await openSolicitacao("Relatório novo", "high");
     expect((await atendimento.patch(`${base}/inbox-issues/${id}/`, { status: 1 })).status).toBe(403);
   });

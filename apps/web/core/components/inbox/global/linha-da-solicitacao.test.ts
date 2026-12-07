@@ -1,12 +1,12 @@
 /**
- * Cada linha da lista global de solicitações: número, entidade e onde o pedido
- * está. Rodar com `bun test core/components/inbox/global`.
+ * Each row of the global request list: number, entity and where the request
+ * is. Run with `bun test core/components/inbox/global`.
  */
 import { describe, expect, it } from "bun:test";
 import { buildLinhaDaSolicitacao } from "@/components/inbox/global/linha-da-solicitacao";
 
 describe("buildLinhaDaSolicitacao", () => {
-  it("número anual, nome do sistema com o número, entidade e etapa com setor", () => {
+  it("annual number, system name with the number, entity and stage with department", () => {
     const linha = buildLinhaDaSolicitacao({
       project: { identifier: "ALMOXA", name: "Almoxarifado" },
       issue: { sequence_id: 11, ticket_number: "12-2026", state_name: "Em Análise" },
@@ -21,7 +21,7 @@ describe("buildLinhaDaSolicitacao", () => {
     });
   });
 
-  it("sem número anual nem entidade nem etapa, mostra o que houver", () => {
+  it("without annual number, entity or stage, shows what there is", () => {
     expect(
       buildLinhaDaSolicitacao({
         project: { identifier: "ALMOXA" },

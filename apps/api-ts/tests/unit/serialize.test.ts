@@ -1,6 +1,6 @@
 /**
- * Serializadores compartilhados — convertem o camelCase do Prisma no snake_case
- * que o frontend consome. Campo faltando aqui vira `undefined` na UI.
+ * Shared serializers — convert Prisma's camelCase into the snake_case
+ * the frontend consumes. A field missing here becomes `undefined` in the UI.
  */
 import {describe, expect, it} from "bun:test";
 import {
@@ -16,20 +16,20 @@ import {
 } from "@utils/serialize";
 
 describe("isoDate / dateOnly", () => {
-  it("converte Date para ISO e para data pura", () => {
+  it("converts Date to ISO and to a plain date", () => {
     const d = new Date("2026-03-04T15:30:00.000Z");
     expect(isoDate(d)).toBe("2026-03-04T15:30:00.000Z");
     expect(dateOnly(d)).toBe("2026-03-04");
   });
 
-  it("devolve null para valores vazios", () => {
+  it("returns null for empty values", () => {
     expect(isoDate(null)).toBeNull();
     expect(isoDate(undefined)).toBeNull();
     expect(isoDate("")).toBeNull();
     expect(dateOnly(null)).toBeNull();
   });
 
-  it("repassa strings já formatadas", () => {
+  it("passes through already formatted strings", () => {
     expect(isoDate("2026-03-04T00:00:00Z")).toBe("2026-03-04T00:00:00Z");
     expect(dateOnly("2026-03-04T00:00:00Z")).toBe("2026-03-04");
   });
@@ -66,7 +66,7 @@ describe("serializeIssue", () => {
     legacyTicketNumber: "12345",
   };
 
-  it("mapeia todos os campos para snake_case", () => {
+  it("maps every field to snake_case", () => {
     const out = serializeIssue(raw) as any;
     expect(out.sequence_id).toBe(42);
     expect(out.label_ids).toEqual(["l1", "l2"]);
@@ -74,15 +74,15 @@ describe("serializeIssue", () => {
     expect(out.state__group).toBe("started");
     expect(out.state__name).toBe("Em Análise");
     expect(out.start_date).toBe("2026-01-05");
-    // O vencimento sai com hora — é o que distingue "vence dia 9" de "vence
-    // dia 9 às 14h". O início continua data pura.
+    // The due date comes out with a time — that is what distinguishes "due on the 9th" from "due
+    // on the 9th at 14:00". The start remains a plain date.
     expect(out.target_date).toBe("2026-01-09T00:00:00.000Z");
     expect(out.created_at).toBe("2026-01-02T03:04:05.000Z");
     expect(out.entity).toEqual({id: "e1", name: "Prefeitura", entity_type: "cliente"});
     expect(out.legacy_ticket_number).toBe("12345");
   });
 
-  it("aplica defaults quando os vínculos não vêm no include", () => {
+  it("applies defaults when the relations are not in the include", () => {
     const out = serializeIssue({id: "i2"}) as any;
     expect(out.sequence_id).toBe(0);
     expect(out.sort_order).toBe(65535);
@@ -99,7 +99,7 @@ describe("serializeIssue", () => {
 });
 
 describe("serializeComment", () => {
-  it("monta actor_detail a partir do include do autor", () => {
+  it("builds actor_detail from the author include", () => {
     const out = serializeComment({
       id: "c1",
       workspaceId: "w1",
@@ -128,7 +128,7 @@ describe("serializeComment", () => {
     expect(out.comment_reactions).toEqual([]);
   });
 
-  it("devolve actor_detail nulo quando o autor não foi incluído", () => {
+  it("returns a null actor_detail when the author was not included", () => {
     const out = serializeComment({id: "c2"}) as any;
     expect(out.actor_detail).toBeNull();
     expect(out.comment_html).toBe("<p></p>");
@@ -137,7 +137,7 @@ describe("serializeComment", () => {
 });
 
 describe("serializeState / serializeLabel", () => {
-  it("expõe `order` como espelho de `sequence`", () => {
+  it("exposes `order` as a mirror of `sequence`", () => {
     const out = serializeState({
       id: "s1",
       name: "A Fazer",
@@ -153,7 +153,7 @@ describe("serializeState / serializeLabel", () => {
     expect(out.description).toBe("");
   });
 
-  it("normaliza os opcionais do label", () => {
+  it("normalizes the label optionals", () => {
     const out = serializeLabel({id: "l1", name: "Correção", projectId: "p1", workspaceId: "w1"}) as any;
     expect(out.color).toBe("");
     expect(out.parent).toBeNull();
@@ -161,7 +161,7 @@ describe("serializeState / serializeLabel", () => {
     expect(out.sort_order).toBe(65535);
   });
 
-  it("preserva sla_hours quando definido", () => {
+  it("preserves sla_hours when set", () => {
     const out = serializeLabel({id: "l1", name: "Correção", slaHours: 16, parentId: "l0", sortOrder: 1}) as any;
     expect(out.sla_hours).toBe(16);
     expect(out.parent).toBe("l0");
@@ -170,7 +170,7 @@ describe("serializeState / serializeLabel", () => {
 });
 
 describe("serializeModule", () => {
-  it("usa _count.moduleIssues como total_issues e mapeia membros/links", () => {
+  it("uses _count.moduleIssues as total_issues and maps members/links", () => {
     const out = serializeModule({
       id: "m1",
       name: "Sprint 1",
@@ -189,7 +189,7 @@ describe("serializeModule", () => {
     expect(out.status).toBe("backlog");
   });
 
-  it("aplica zeros/defaults quando o módulo vem sem agregações", () => {
+  it("applies zeros/defaults when the module comes without aggregations", () => {
     const out = serializeModule({id: "m2", name: "Vazio"}) as any;
     expect(out.total_issues).toBe(0);
     expect(out.member_ids).toEqual([]);
@@ -217,10 +217,10 @@ describe("serializeTimeLog", () => {
     createdById: "u1",
   };
 
-  it("expõe duração e data no snake_case que a tela lê", () => {
+  it("exposes duration and date in the snake_case the screen reads", () => {
     const out = serializeTimeLog(bruto) as any;
-    // O defeito original: a tela lia duration_minutes/logged_date e recebia
-    // undefined, virando "NaNh NaNm · Invalid Date".
+    // The original defect: the screen read duration_minutes/logged_date and got
+    // undefined, becoming "NaNh NaNm · Invalid Date".
     expect(out.duration_minutes).toBe(90);
     expect(out.logged_date).toBe("2026-08-25");
     expect(out.description).toBe("Alguma coisa com certeza");
@@ -231,13 +231,13 @@ describe("serializeTimeLog", () => {
     expect(out.created_at).toBe("2026-08-25T12:00:00.000Z");
   });
 
-  it("não devolve nenhuma chave em camelCase", () => {
+  it("returns no key in camelCase", () => {
     const out = serializeTimeLog(bruto) as any;
     expect(out.durationMinutes).toBeUndefined();
     expect(out.loggedDate).toBeUndefined();
   });
 
-  it("aceita registro sem membro carregado e sem descrição", () => {
+  it("accepts a record with no member loaded and no description", () => {
     const out = serializeTimeLog({id: "tl2", durationMinutes: 0, loggedDate: null}) as any;
     expect(out.member_detail).toBeNull();
     expect(out.description).toBeNull();
@@ -247,8 +247,8 @@ describe("serializeTimeLog", () => {
 });
 
 describe("serializeDraftIssue", () => {
-  // A tela de rascunhos esconde a linha sem `project_id` e ordena por `created_at`:
-  // com o objeto cru do Prisma o cabeçalho contava 1 e a lista ficava vazia.
+  // The drafts screen hides the row without `project_id` and sorts by `created_at`:
+  // with the raw Prisma object the header counted 1 and the list stayed empty.
   const raw = {
     id: "d1",
     name: "Rascunho",
@@ -265,7 +265,7 @@ describe("serializeDraftIssue", () => {
     typeId: null,
   };
 
-  it("entrega o rascunho no formato TWorkspaceDraftIssue", () => {
+  it("delivers the draft in the TWorkspaceDraftIssue format", () => {
     expect(serializeDraftIssue(raw)).toMatchObject({
       id: "d1",
       name: "Rascunho",
@@ -286,7 +286,7 @@ describe("serializeDraftIssue", () => {
     });
   });
 
-  it("não vaza o camelCase do Prisma", () => {
+  it("does not leak Prisma's camelCase", () => {
     const out = serializeDraftIssue(raw);
     expect(out).not.toHaveProperty("projectId");
     expect(out).not.toHaveProperty("createdAt");

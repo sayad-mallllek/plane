@@ -1,10 +1,10 @@
 /**
- * Conta desativada não entra no sistema.
+ * A deactivated account cannot enter the system.
  *
- * A base tem centenas de contas que existem só para o histórico ter autor:
- * gente desligada e, principalmente, contato externo — cliente, representante,
- * candidato a vaga. Elas eram importadas ativas e com a senha padrão, então
- * qualquer cliente migrado logava e recebia token.
+ * The database has hundreds of accounts that exist only so history has an
+ * author: former employees and, mainly, external contacts — customers,
+ * representatives, job applicants. They were imported as active and with the
+ * default password, so any migrated customer could log in and receive a token.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -20,7 +20,7 @@ const entrar = (email: string, senha: string) =>
     body: JSON.stringify({ email, password: senha }),
   });
 
-describe("TestAcessoDeContaInativa", () => {
+describe("TestInactiveAccountAccess", () => {
   let ativoEmail: string;
   let inativoEmail: string;
 
@@ -39,19 +39,19 @@ describe("TestAcessoDeContaInativa", () => {
 
   afterAll(() => cleanDb());
 
-  it("conta ativa entra e recebe token", async () => {
+  it("active account logs in and receives a token", async () => {
     const res = await entrar(ativoEmail, SENHA);
     expect(res.status).toBe(200);
     expect(((await res.json()) as any).token).toBeTruthy();
   });
 
-  it("conta inativa é recusada mesmo com a senha certa", async () => {
+  it("inactive account is rejected even with the right password", async () => {
     const res = await entrar(inativoEmail, SENHA);
     expect(res.status).toBe(403);
     expect(((await res.json()) as any).token).toBeUndefined();
   });
 
-  it("a recusa não revela que a conta existe", async () => {
+  it("the rejection does not reveal that the account exists", async () => {
     const inativa = await (await entrar(inativoEmail, SENHA)).json() as any;
     const inexistente = await (await entrar("ninguem@plane.test", SENHA)).json() as any;
     expect(inativa.detail).toBe(inexistente.detail);

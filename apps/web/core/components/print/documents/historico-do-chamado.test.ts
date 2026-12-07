@@ -1,7 +1,7 @@
 /**
- * Histórico e encerramento na impressão do chamado: rótulo de cada atividade,
- * ordem cronológica e de onde sai o encerramento. Puro.
- * Rodar com `bun test core/components/print`.
+ * History and closure in the ticket print: label of each activity,
+ * chronological order and where the closure comes from. Pure.
+ * Run with `bun test core/components/print`.
  */
 import { describe, expect, it } from "bun:test";
 import { buildHistoricoDoChamado, readEncerramento } from "@/components/print/documents/historico-do-chamado";
@@ -19,7 +19,7 @@ const atividade = (over: Record<string, unknown>) =>
   }) as any;
 
 describe("buildHistoricoDoChamado", () => {
-  it("rotula em português e ordena do mais antigo ao mais recente", () => {
+  it("labels in Portuguese and sorts from oldest to newest", () => {
     const historico = buildHistoricoDoChamado([
       atividade({
         id: "b",
@@ -58,7 +58,7 @@ describe("readEncerramento", () => {
     }),
   ];
 
-  it("chamado encerrado: a última entrada na etapa atual", () => {
+  it("closed ticket: the last entry in the current stage", () => {
     expect(readEncerramento(historico, { name: "Concluído", group: "completed" }, null)).toEqual({
       em: "2026-09-08T12:00:00Z",
       por: "q2",
@@ -66,11 +66,11 @@ describe("readEncerramento", () => {
     });
   });
 
-  it("chamado em aberto não tem encerramento", () => {
+  it("open ticket has no closure", () => {
     expect(readEncerramento(historico, { name: "Em Desenvolvimento", group: "started" }, null)).toBeNull();
   });
 
-  it("sem histórico, usa a data de conclusão gravada", () => {
+  it("without history, uses the saved completion date", () => {
     expect(readEncerramento([], { name: "Concluído", group: "completed" }, "2026-01-02T00:00:00Z")).toEqual({
       em: "2026-01-02T00:00:00Z",
       por: null,

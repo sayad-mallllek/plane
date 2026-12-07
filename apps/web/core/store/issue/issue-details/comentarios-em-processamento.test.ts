@@ -1,14 +1,14 @@
 /**
- * Comentário que ainda está sendo processado (análise da IA + gravação): quem
- * fecha o chamado nesse meio tempo perdia o texto. O registro diz, por chamado,
- * se há comentário em andamento, para o peek e a página avisarem antes de sair.
- * Rodar com `bun test core/store/issue/issue-details`.
+ * Comment that is still being processed (AI analysis + saving): anyone who
+ * closed the ticket in the meantime lost the text. The registry says, per
+ * ticket, whether a comment is in progress, so the peek and the page can warn
+ * before leaving. Run with `bun test core/store/issue/issue-details`.
  */
 import { describe, expect, it } from "bun:test";
 import { ComentariosEmProcessamento } from "@/store/issue/issue-details/comentarios-em-processamento";
 
 describe("ComentariosEmProcessamento", () => {
-  it("marca o chamado enquanto o comentário é processado", () => {
+  it("marks the ticket while the comment is being processed", () => {
     const registro = new ComentariosEmProcessamento();
     registro.start("c1");
     expect(registro.isProcessando("c1")).toBe(true);
@@ -17,7 +17,7 @@ describe("ComentariosEmProcessamento", () => {
     expect(registro.isProcessando("c1")).toBe(false);
   });
 
-  it("dois envios no mesmo chamado: só libera quando os dois terminam", () => {
+  it("two sends on the same ticket: only releases when both finish", () => {
     const registro = new ComentariosEmProcessamento();
     registro.start("c1");
     registro.start("c1");
@@ -27,14 +27,14 @@ describe("ComentariosEmProcessamento", () => {
     expect(registro.isProcessando("c1")).toBe(false);
   });
 
-  it("terminar o que não começou não deixa contagem negativa", () => {
+  it("finishing something that never started does not make the count negative", () => {
     const registro = new ComentariosEmProcessamento();
     registro.end("c1");
     registro.start("c1");
     expect(registro.isProcessando("c1")).toBe(true);
   });
 
-  it("diz se há algum comentário em processamento", () => {
+  it("says whether any comment is being processed", () => {
     const registro = new ComentariosEmProcessamento();
     expect(registro.hasAlgumProcessando).toBe(false);
     registro.start("c1");
@@ -42,8 +42,8 @@ describe("ComentariosEmProcessamento", () => {
   });
 });
 
-describe("rascunho de comentário", () => {
-  it("texto escrito e não enviado fica marcado até ser enviado ou apagado", () => {
+describe("comment draft", () => {
+  it("written but unsent text stays marked until sent or deleted", () => {
     const registro = new ComentariosEmProcessamento();
     registro.setRascunho("c1", true);
     expect(registro.readAvisoDeSaida("c1")).toBe("rascunho");
@@ -51,18 +51,18 @@ describe("rascunho de comentário", () => {
     expect(registro.readAvisoDeSaida("c1")).toBeNull();
   });
 
-  it("em processamento vence o rascunho: o aviso é para esperar", () => {
+  it("processing beats the draft: the warning is to wait", () => {
     const registro = new ComentariosEmProcessamento();
     registro.setRascunho("c1", true);
     registro.start("c1");
     expect(registro.readAvisoDeSaida("c1")).toBe("processando");
   });
 
-  it("sem texto e sem envio, sai sem aviso", () => {
+  it("with no text and no send, leaves without a warning", () => {
     expect(new ComentariosEmProcessamento().readAvisoDeSaida("c1")).toBeNull();
   });
 
-  it("rascunho conta para o aviso ao sair da página", () => {
+  it("a draft counts toward the warning when leaving the page", () => {
     const registro = new ComentariosEmProcessamento();
     registro.setRascunho("c1", true);
     expect(registro.hasAlgumProcessando).toBe(false);

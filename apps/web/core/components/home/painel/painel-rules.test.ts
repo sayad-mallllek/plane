@@ -1,8 +1,8 @@
 /**
- * Painel da página inicial: regras puras da tela (grupos de prazo das tarefas,
- * prazo e tempo relativos em pt-BR, texto de cada evento da atividade e o
- * ponto da série). Os números do cartão da pessoa vêm prontos da API. Datas montadas no fuso local, então o resultado
- * não depende do fuso da máquina. Rodar com `bun test core/components/home`.
+ * Home page dashboard: pure screen rules (task due date groups,
+ * relative due date and time in English, text of each activity event and the
+ * series point). The numbers on the person's card come ready from the API. Dates are built in local time, so the result
+ * does not depend on the machine time zone. Run with `bun test core/components/home`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -18,7 +18,7 @@ import {
 } from "@/components/home/painel/painel-rules";
 import type { TEventoDaHome, TTarefaDaHome } from "@/services/home-painel.service";
 
-/** Quarta-feira, 23/09/2026, 10h (horário local). */
+/** Wednesday, 09/23/2026, 10am (local time). */
 const AGORA = new Date(2026, 8, 23, 10, 0);
 
 const emDias = (dias: number, hora = 12) => new Date(2026, 8, 23 + dias, hora, 0).toISOString();
@@ -57,8 +57,8 @@ const evento = (tipo: TEventoDaHome["tipo"], extra: Partial<TEventoDaHome> = {})
   ...extra,
 });
 
-describe("grupos de prazo das tarefas", () => {
-  it("separa em Hoje, Amanhã, Esta semana, Depois e Atrasados, nesta ordem, sem grupo vazio", () => {
+describe("task due date groups", () => {
+  it("splits into Today, Tomorrow, This week, Later and Overdue, in this order, with no empty group", () => {
     const grupos = groupTarefasPorPrazo(
       [
         tarefa("atrasada", emDias(-2)),
@@ -70,7 +70,7 @@ describe("grupos de prazo das tarefas", () => {
       ],
       AGORA
     );
-    expect(grupos.map((g) => g.rotulo)).toEqual(["Hoje", "Amanhã", "Esta semana", "Depois", "Atrasados"]);
+    expect(grupos.map((g) => g.rotulo)).toEqual(["Today", "Tomorrow", "This week", "Later", "Overdue"]);
     expect(grupos.map((g) => g.tarefas.map((t) => t.id))).toEqual([
       ["hoje"],
       ["amanha"],
@@ -80,81 +80,81 @@ describe("grupos de prazo das tarefas", () => {
     ]);
   });
 
-  it("o que venceu hoje mais cedo já está atrasado", () => {
+  it("what was due earlier today is already overdue", () => {
     const grupos = groupTarefasPorPrazo([tarefa("cedo", emDias(0, 8))], AGORA);
     expect(grupos).toEqual([
-      { chave: "atrasados", rotulo: "Atrasados", tarefas: [expect.objectContaining({ id: "cedo" })] },
+      { chave: "atrasados", rotulo: "Overdue", tarefas: [expect.objectContaining({ id: "cedo" })] },
     ]);
   });
 
-  it("tarefa sem prazo não entra e lista vazia não tem grupo", () => {
+  it("task without a due date does not enter and an empty list has no group", () => {
     expect(groupTarefasPorPrazo([tarefa("sem", null)], AGORA)).toEqual([]);
     expect(groupTarefasPorPrazo([], AGORA)).toEqual([]);
   });
 });
 
 describe("prazo relativo", () => {
-  it("fala em dias de calendário, em pt-BR", () => {
-    expect(formatPrazoRelativo(emDias(0, 18), AGORA)).toBe("hoje");
-    expect(formatPrazoRelativo(emDias(1), AGORA)).toBe("amanhã");
-    expect(formatPrazoRelativo(emDias(5), AGORA)).toBe("em 5 dias");
-    expect(formatPrazoRelativo(emDias(-1), AGORA)).toBe("ontem");
-    expect(formatPrazoRelativo(emDias(-2), AGORA)).toBe("há 2 dias");
-    expect(formatPrazoRelativo(emDias(2), AGORA)).toBe("em 2 dias");
+  it("speaks in calendar days, in English", () => {
+    expect(formatPrazoRelativo(emDias(0, 18), AGORA)).toBe("today");
+    expect(formatPrazoRelativo(emDias(1), AGORA)).toBe("tomorrow");
+    expect(formatPrazoRelativo(emDias(5), AGORA)).toBe("in 5 days");
+    expect(formatPrazoRelativo(emDias(-1), AGORA)).toBe("yesterday");
+    expect(formatPrazoRelativo(emDias(-2), AGORA)).toBe("2 days ago");
+    expect(formatPrazoRelativo(emDias(2), AGORA)).toBe("in 2 days");
   });
 });
 
-describe("tempo relativo da atividade", () => {
+describe("relative activity time", () => {
   const antes = (ms: number) => new Date(AGORA.getTime() - ms).toISOString();
   const MIN = 60_000;
 
-  it("minutos e horas no mesmo dia", () => {
-    expect(formatTempoRelativo(antes(20_000), AGORA)).toBe("agora mesmo");
-    expect(formatTempoRelativo(antes(5 * MIN), AGORA)).toBe("há 5 minutos");
-    expect(formatTempoRelativo(antes(2 * 60 * MIN), AGORA)).toBe("há 2 horas");
+  it("minutes and hours on the same day", () => {
+    expect(formatTempoRelativo(antes(20_000), AGORA)).toBe("just now");
+    expect(formatTempoRelativo(antes(5 * MIN), AGORA)).toBe("5 minutes ago");
+    expect(formatTempoRelativo(antes(2 * 60 * MIN), AGORA)).toBe("2 hours ago");
   });
 
-  it("dias de calendário e, depois de uma semana, a data", () => {
-    expect(formatTempoRelativo(new Date(2026, 8, 22, 18, 0).toISOString(), AGORA)).toBe("ontem");
-    expect(formatTempoRelativo(new Date(2026, 8, 20, 9, 0).toISOString(), AGORA)).toBe("há 3 dias");
-    expect(formatTempoRelativo(new Date(2026, 7, 12, 9, 0).toISOString(), AGORA)).toBe("12 de ago.");
+  it("calendar days and, after a week, the date", () => {
+    expect(formatTempoRelativo(new Date(2026, 8, 22, 18, 0).toISOString(), AGORA)).toBe("yesterday");
+    expect(formatTempoRelativo(new Date(2026, 8, 20, 9, 0).toISOString(), AGORA)).toBe("3 days ago");
+    expect(formatTempoRelativo(new Date(2026, 7, 12, 9, 0).toISOString(), AGORA)).toBe("Aug 12");
   });
 });
 
-describe("texto do evento", () => {
-  it("cada tipo tem o seu verbo, e o chamado vai pelo número", () => {
-    expect(readTextoDoEvento(evento("abertura"))).toBe("Abriu o chamado 1248-2025");
-    expect(readTextoDoEvento(evento("conclusao"))).toBe("Concluiu o chamado 1248-2025");
-    expect(readTextoDoEvento(evento("comentario"))).toBe("Comentou no chamado 1248-2025");
-    expect(readTextoDoEvento(evento("solicitacao_atendida"))).toBe("Atendeu a solicitação do chamado 1248-2025");
+describe("event text", () => {
+  it("each type has its own verb, and the ticket goes by number", () => {
+    expect(readTextoDoEvento(evento("abertura"))).toBe("Opened the ticket 1248-2025");
+    expect(readTextoDoEvento(evento("conclusao"))).toBe("Completed the ticket 1248-2025");
+    expect(readTextoDoEvento(evento("comentario"))).toBe("Commented on the ticket 1248-2025");
+    expect(readTextoDoEvento(evento("solicitacao_atendida"))).toBe("Handled the request for the ticket 1248-2025");
   });
 
-  it("mudança de etapa diz para onde o chamado foi", () => {
+  it("stage change says where the ticket went", () => {
     expect(readTextoDoEvento(evento("etapa", { etapa: "Em andamento" }))).toBe(
-      "Moveu o chamado 1248-2025 para Em andamento"
+      "Moved the ticket 1248-2025 to Em andamento"
     );
-    expect(readTextoDoEvento(evento("etapa", { etapa: null }))).toBe("Moveu o chamado 1248-2025");
+    expect(readTextoDoEvento(evento("etapa", { etapa: null }))).toBe("Moved the ticket 1248-2025");
   });
 
-  it("chamado sem número anual cai no identificador do sistema", () => {
+  it("ticket without an annual number falls back to the system identifier", () => {
     expect(readReferenciaDoChamado({ ...chamado, numero: null })).toBe("TRIB-7");
   });
 });
 
-describe("eixo da série", () => {
+describe("series axis", () => {
   it("o dia sai como dd/mm", () => {
     expect(formatDiaDoEixo("2026-09-07")).toBe("07/09");
   });
 });
 
-describe("detalhes da pessoa", () => {
-  it("data por extenso, em pt-BR", () => {
-    expect(formatDataLonga(new Date(2024, 2, 12, 15, 0).toISOString())).toBe("12 de março de 2024");
+describe("person details", () => {
+  it("long date, in English", () => {
+    expect(formatDataLonga(new Date(2024, 2, 12, 15, 0).toISOString())).toBe("March 12, 2024");
   });
 });
 
 describe("tempo real", () => {
-  it("revalida com mudança em chamado e com comentário da própria pessoa", () => {
+  it("revalidates on a ticket change and on the person's own comment", () => {
     expect(isEventoDoPainel({ entity: "issue", actor: "bia" }, "ana")).toBe(true);
     expect(isEventoDoPainel({ entity: "comment", actor: "ana" }, "ana")).toBe(true);
     expect(isEventoDoPainel({ entity: "comment", actor: "bia" }, "ana")).toBe(false);
@@ -168,18 +168,18 @@ const resumo = (meus_atrasados: number, meus_vencem_hoje: number, meus_abertos: 
   meus_abertos,
 });
 
-describe("resumo do dia na saudação", () => {
-  it("o atraso vem antes do que vence hoje, que vem antes do total aberto", () => {
-    expect(buildResumoDoDia(resumo(1, 3, 9))).toBe("1 chamado passou do prazo");
-    expect(buildResumoDoDia(resumo(2, 3, 9))).toBe("2 chamados passaram do prazo");
-    expect(buildResumoDoDia(resumo(0, 1, 9))).toBe("1 chamado vence hoje");
-    expect(buildResumoDoDia(resumo(0, 3, 9))).toBe("3 chamados vencem hoje");
-    expect(buildResumoDoDia(resumo(0, 0, 1))).toBe("1 chamado aberto com você");
-    expect(buildResumoDoDia(resumo(0, 0, 9))).toBe("9 chamados abertos com você");
-    expect(buildResumoDoDia(resumo(0, 0, 0))).toBe("Nenhum chamado aberto com você");
+describe("summary of the day in the greeting", () => {
+  it("overdue comes before due today, which comes before the open total", () => {
+    expect(buildResumoDoDia(resumo(1, 3, 9))).toBe("1 ticket is overdue");
+    expect(buildResumoDoDia(resumo(2, 3, 9))).toBe("2 tickets are overdue");
+    expect(buildResumoDoDia(resumo(0, 1, 9))).toBe("1 ticket due today");
+    expect(buildResumoDoDia(resumo(0, 3, 9))).toBe("3 tickets due today");
+    expect(buildResumoDoDia(resumo(0, 0, 1))).toBe("1 open ticket assigned to you");
+    expect(buildResumoDoDia(resumo(0, 0, 9))).toBe("9 open tickets assigned to you");
+    expect(buildResumoDoDia(resumo(0, 0, 0))).toBe("No open tickets assigned to you");
   });
 
-  it("sem resumo, sem frase", () => {
+  it("without a summary, no sentence", () => {
     expect(buildResumoDoDia(undefined)).toBeUndefined();
   });
 });

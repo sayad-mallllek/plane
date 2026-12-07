@@ -4,25 +4,25 @@ import { isExtensionManager } from "@/hooks/extensions-access";
 const withPermissions = (permissions: string[]) => ({ permissions });
 
 describe("isExtensionManager", () => {
-  it("libera o admin da instância mesmo sem espaço", () => {
+  it("allows the instance admin even without a workspace", () => {
     expect(isExtensionManager(true, [])).toBe(true);
   });
 
-  it("libera quem envia extensões em algum espaço", () => {
+  it("allows whoever uploads extensions in any workspace", () => {
     expect(isExtensionManager(false, [withPermissions(["issue.view"]), withPermissions(["extension.upload"])])).toBe(
       true
     );
   });
 
-  it("libera quem gerencia plugins em algum espaço", () => {
+  it("allows whoever manages plugins in any workspace", () => {
     expect(isExtensionManager(false, [withPermissions(["plugin.manage"])])).toBe(true);
   });
 
-  it("nega quem não tem nenhuma das ações em nenhum espaço", () => {
+  it("denies whoever does not have any of the actions in any workspace", () => {
     expect(isExtensionManager(false, [withPermissions(["issue.view", "report.view"]), undefined])).toBe(false);
   });
 
-  it("nega enquanto a matriz não chegou", () => {
+  it("denies while the matrix has not arrived", () => {
     expect(isExtensionManager(false, [undefined])).toBe(false);
   });
 });

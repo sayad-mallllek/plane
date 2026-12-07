@@ -1,11 +1,11 @@
 /**
- * Views favoritas do projeto — /projects/{id}/user-favorite-views/.
+ * Favorite views of the project — /projects/{id}/user-favorite-views/.
  *
- * A estrela na lista de visualizações chamava estas rotas e recebia NOT_FOUND:
- * o favorito nunca era gravado e a estrela voltava sozinha ao recarregar.
- * Elas gravam na MESMA tabela dos demais favoritos (entity_type = "view"), o
- * que estes testes também fixam — senão a barra lateral e a tela de views
- * mostrariam listas diferentes.
+ * The star in the views list called these routes and received NOT_FOUND:
+ * the favorite was never stored and the star reverted on its own on reload.
+ * They write to the SAME table as the other favorites (entity_type = "view"), which
+ * these tests also lock — otherwise the sidebar and the views screen
+ * would show different lists.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -60,13 +60,13 @@ describe("TestFavoriteViews", () => {
     return (await res.json()) as any[];
   };
 
-  it("a lista começa vazia e devolve array puro", async () => {
+  it("the list starts empty and returns a plain array", async () => {
     const lista = await listarFavoritas();
     expect(lista).toBeInstanceOf(Array);
     expect(lista).toHaveLength(0);
   });
 
-  it("favoritar devolve 204 e passa a listar a view", async () => {
+  it("favoriting returns 204 and starts listing the view", async () => {
     const viewId = await criarView("Chamados atrasados");
 
     const res = await client.post(favoritas(), { view: viewId });
@@ -80,12 +80,12 @@ describe("TestFavoriteViews", () => {
     expect(lista[0].project_id).toBe(projectId);
   });
 
-  it("o favorito aparece também na lista geral de favoritos", async () => {
+  it("the favorite also appears in the general favorites list", async () => {
     const gerais = (await (await client.get(`/workspaces/${wsSlug}/user-favorites/`)).json()) as any[];
     expect(gerais.some((f) => f.entity_type === "view")).toBe(true);
   });
 
-  it("a view passa a vir com is_favorite verdadeiro", async () => {
+  it("the view now comes with is_favorite true", async () => {
     const lista = (await (await client.get(views())).json()) as any;
     const favorita = lista.results.find((v: any) => v.name === "Chamados atrasados");
     expect(favorita.is_favorite).toBe(true);
@@ -94,19 +94,19 @@ describe("TestFavoriteViews", () => {
     expect(detalhe.is_favorite).toBe(true);
   });
 
-  it("favoritar duas vezes não duplica o registro", async () => {
+  it("favoriting twice does not duplicate the record", async () => {
     const viewId = (await listarFavoritas())[0].view;
     expect((await client.post(favoritas(), { view: viewId })).status).toBe(204);
     expect(await listarFavoritas()).toHaveLength(1);
   });
 
-  it("o favorito é de quem favoritou — outro membro não o vê", async () => {
+  it("the favorite belongs to whoever favorited it — another member does not see it", async () => {
     expect(await listarFavoritas(outroMembro)).toHaveLength(0);
     const lista = (await (await outroMembro.get(views())).json()) as any;
     expect(lista.results.every((v: any) => v.is_favorite === false)).toBe(true);
   });
 
-  it("desfavoritar devolve 204 e tira da lista", async () => {
+  it("unfavoriting returns 204 and removes it from the list", async () => {
     const viewId = (await listarFavoritas())[0].view;
 
     const res = await client.delete(`${favoritas()}${viewId}/`);
@@ -117,26 +117,26 @@ describe("TestFavoriteViews", () => {
     expect(lista.results.find((v: any) => v.id === viewId).is_favorite).toBe(false);
   });
 
-  it("desfavoritar o que não é favorito devolve 404", async () => {
+  it("unfavoriting what is not a favorite returns 404", async () => {
     const viewId = await criarView("Nunca favoritada");
     expect((await client.delete(`${favoritas()}${viewId}/`)).status).toBe(404);
   });
 
-  it("favoritar sem informar a view devolve 400", async () => {
+  it("favoriting without informing the view returns 400", async () => {
     expect((await client.post(favoritas(), {})).status).toBe(400);
   });
 
-  it("favoritar view inexistente devolve 404", async () => {
+  it("favoriting a nonexistent view returns 404", async () => {
     const res = await client.post(favoritas(), { view: "00000000-0000-0000-0000-000000000000" });
     expect(res.status).toBe(404);
   });
 
-  it("favoritar view de outro projeto devolve 404", async () => {
+  it("favoriting a view from another project returns 404", async () => {
     const alheia = await criarView("View do outro sistema", outroProjectId);
     expect((await client.post(favoritas(), { view: alheia })).status).toBe(404);
   });
 
-  it("quem não é membro do projeto não lista nem favorita", async () => {
+  it("whoever is not a project member neither lists nor favorites", async () => {
     const estranho = await createUser({ email: "fav-views-estranho@plane.test" });
     await addMember(wsId, estranho.id, 15);
     const estranhoClient = apiClient((await createApiToken(estranho.id)).token);

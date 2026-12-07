@@ -1,8 +1,8 @@
 /**
- * Preferências da grade de widgets da página inicial: cada pessoa guarda, por
- * espaço, a ordem, o tamanho e o ligado/desligado de cada widget. Lê, salva,
- * migra quem ainda tem o formato antigo e recusa quem não está logado.
- * API de verdade + banco de teste.
+ * Preferences of the home page widget grid: each person stores, per workspace,
+ * the order, size and on/off state of each widget. It reads, saves, migrates
+ * those still on the old format and rejects those not logged in.
+ * Real API + test database.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import {
@@ -22,7 +22,7 @@ const LAYOUT = [
   { chave: "perfil", ordem: 2, tamanho: "1/3", ligado: false },
 ];
 
-describe("preferências dos widgets da home", () => {
+describe("home widget preferences", () => {
   let ana: ReturnType<typeof apiClient>;
   let bia: ReturnType<typeof apiClient>;
   let anaId: string;
@@ -57,23 +57,23 @@ describe("preferências dos widgets da home", () => {
     return ((await res.json()) as { widgets: unknown[] }).widgets;
   };
 
-  it("sem nada salvo devolve lista vazia", async () => {
+  it("with nothing saved it returns an empty list", async () => {
     expect(await readWidgets()).toEqual([]);
   });
 
-  it("salva a grade e lê de volta igual", async () => {
+  it("saves the grid and reads it back unchanged", async () => {
     const res = await ana.put(rota(), { widgets: LAYOUT });
     expect(res.status).toBe(200);
     expect(((await res.json()) as { widgets: unknown[] }).widgets).toEqual(LAYOUT);
     expect(await readWidgets()).toEqual(LAYOUT);
   });
 
-  it("a grade é por pessoa e por espaço", async () => {
+  it("the grid is per person and per workspace", async () => {
     expect(await readWidgets(bia)).toEqual([]);
     expect(await readWidgets(ana, outroSlug)).toEqual([]);
   });
 
-  it("não apaga as outras preferências guardadas no mesmo lugar", async () => {
+  it("does not delete the other preferences stored in the same place", async () => {
     const props = await prismaReal().workspaceUserProperties.findUnique({
       where: { workspaceId_userId: { workspaceId, userId: anaId } },
     });
@@ -86,16 +86,16 @@ describe("preferências dos widgets da home", () => {
     expect((depois!.displayFilters as Record<string, unknown>).quick_links).toEqual([{ id: "link-1" }]);
   });
 
-  it("tamanho inválido é recusado no campo do item", async () => {
+  it("an invalid size is rejected in the item's field", async () => {
     const res = await ana.put(rota(), { widgets: [{ chave: "mural", ordem: 0, tamanho: "3/4", ligado: true }] });
     expect(res.status).toBe(400);
     const corpo = (await res.json()) as { errors: { path: string; message: string }[] };
     expect(corpo.errors).toEqual([
-      { path: "widgets[0].tamanho", message: "Escolha um tamanho: 1/3, 1/2, 2/3 ou inteiro." },
+      { path: "widgets[0].tamanho", message: "Choose a size: 1/3, 1/2, 2/3 or full." },
     ]);
   });
 
-  it("migra quem ainda tem o formato antigo e, ao salvar, o antigo sai", async () => {
+  it("migrates those still on the old format and, on save, the old one is gone", async () => {
     await prismaReal().workspaceUserProperties.create({
       data: {
         workspaceId,
@@ -122,7 +122,7 @@ describe("preferências dos widgets da home", () => {
     expect(filtros.home_widgets).toEqual(LAYOUT);
   });
 
-  it("sem chave e sem sessão é 401", async () => {
+  it("without a key and without a session it is 401", async () => {
     const url = `${TEST_API_BASE_URL}/api/v1${rota()}`;
     expect((await fetch(url)).status).toBe(401);
     const put = await fetch(url, {
@@ -133,7 +133,7 @@ describe("preferências dos widgets da home", () => {
     expect(put.status).toBe(401);
   });
 
-  it("quem não é do espaço não lê nem salva", async () => {
+  it("someone outside the workspace neither reads nor saves", async () => {
     const estranha = await createUser({ firstName: "Cida" });
     const cida = apiClient((await createApiToken(estranha.id)).token);
     expect((await cida.get(rota())).status).toBe(403);

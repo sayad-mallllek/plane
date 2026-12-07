@@ -1,7 +1,7 @@
 /**
- * Regras puras do ciclo de vida do atendimento: tipo de abandono (os 5 do SAC),
- * resposta do cliente à pergunta de inatividade, horário de corte do fim do dia
- * e prazo da pausa. Sem banco e sem servidor.
+ * Pure rules of the service lifecycle: abandonment type (the 5 from SAC),
+ * the client's response to the inactivity question, the end-of-day cutoff time
+ * and the pause deadline. No database and no server.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -21,13 +21,13 @@ import { PRAZO_DA_PAUSA_MS, isPausaVencida } from "@/ciclo-de-vida/pausa-regras"
 import { parseCatalogoDeMotivos, validateEncerramento } from "@/ciclo-de-vida/encerramento-regras";
 
 describe("classifyAbandono", () => {
-  it("cliente que sai com a conversa em andamento: durante a conversa (1)", () => {
+  it("client leaves with the conversation in progress: during the conversation (1)", () => {
     expect(classifyAbandono(CAUSA_DO_FIM.CLIENTE_SAIU, { status: "active", hasAttendantMessage: true })).toBe(
       TIPO_ABANDONO.DURANTE_A_CONVERSA
     );
   });
 
-  it("atendente escolhido que nunca escreveu: antes de iniciar (2)", () => {
+  it("chosen attendant who never wrote: before starting (2)", () => {
     expect(classifyAbandono(CAUSA_DO_FIM.CLIENTE_SAIU, { status: "active", hasAttendantMessage: false })).toBe(
       TIPO_ABANDONO.ANTES_DE_INICIAR
     );
@@ -36,7 +36,7 @@ describe("classifyAbandono", () => {
     );
   });
 
-  it("ainda no robô ou na fila: fila de espera (3)", () => {
+  it("still in the bot or in the queue: waiting queue (3)", () => {
     expect(classifyAbandono(CAUSA_DO_FIM.INATIVIDADE, { status: "queued", hasAttendantMessage: false })).toBe(
       TIPO_ABANDONO.NA_FILA
     );
@@ -45,19 +45,19 @@ describe("classifyAbandono", () => {
     );
   });
 
-  it("pausa que venceu sem o cliente voltar: não retornou da pausa (4)", () => {
+  it("a pause that expired without the client returning: did not return from the pause (4)", () => {
     expect(classifyAbandono(CAUSA_DO_FIM.PAUSA_VENCIDA, { status: "paused", hasAttendantMessage: true })).toBe(
       TIPO_ABANDONO.NAO_VOLTOU_DA_PAUSA
     );
   });
 
-  it("silêncio depois da mensagem do atendente: inatividade (5)", () => {
+  it("silence after the attendant message: inactivity (5)", () => {
     expect(classifyAbandono(CAUSA_DO_FIM.INATIVIDADE, { status: "active", hasAttendantMessage: true })).toBe(
       TIPO_ABANDONO.INATIVIDADE
     );
   });
 
-  it("encerramento pelo atendente, pelo cliente (99) e no fim do dia não é abandono", () => {
+  it("closure by the attendant, by the client (99) and at end of day is not abandonment", () => {
     for (const causa of [
       CAUSA_DO_FIM.ATENDENTE,
       CAUSA_DO_FIM.CLIENTE_ENCERROU,
@@ -67,12 +67,12 @@ describe("classifyAbandono", () => {
       expect(classifyAbandono(causa, { status: "active", hasAttendantMessage: true })).toBeNull();
   });
 
-  it("todo tipo tem rótulo", () => {
+  it("every type has a label", () => {
     for (const tipo of Object.values(TIPO_ABANDONO)) expect(rotuloDoAbandono(tipo)).toBeTruthy();
-    expect(rotuloDoAbandono(null)).toBe("Não informado");
+    expect(rotuloDoAbandono(null)).toBe("Not reported");
   });
 
-  it("abandono do histórico do SAC (sem tipo gravado) também conta", () => {
+  it("abandonment from the SAC history (no recorded type) also counts", () => {
     expect(isAbandonado({ abandonType: 3, endKind: "inatividade" })).toBe(true);
     expect(isAbandonado({ abandonType: null, endKind: "abandono" })).toBe(true);
     expect(isAbandonado({ abandonType: null, endKind: "atendente" })).toBe(false);
@@ -80,7 +80,7 @@ describe("classifyAbandono", () => {
 });
 
 describe("parseRespostaDeInatividade", () => {
-  it("99 encerra, 1 continua, o resto é inválido", () => {
+  it("99 closes, 1 continues, the rest is invalid", () => {
     expect(parseRespostaDeInatividade(" 99 ")).toBe(RESPOSTA_DE_INATIVIDADE.ENCERRAR);
     expect(parseRespostaDeInatividade("*1*")).toBe(RESPOSTA_DE_INATIVIDADE.CONTINUAR);
     expect(parseRespostaDeInatividade("oi, voltei")).toBe(RESPOSTA_DE_INATIVIDADE.INVALIDA);
@@ -91,7 +91,7 @@ describe("isAguardandoCliente", () => {
   const agora = new Date("2026-09-22T15:00:00Z").getTime();
   const min = 60_000;
 
-  it("a última palavra foi do atendente há mais de 10 minutos", () => {
+  it("the last word was from the attendant more than 10 minutes ago", () => {
     expect(
       isAguardandoCliente(
         { lastAttendantMessageAt: new Date(agora - 11 * min), lastClientMessageAt: new Date(agora - 20 * min) },
@@ -100,7 +100,7 @@ describe("isAguardandoCliente", () => {
     ).toBe(true);
   });
 
-  it("o cliente respondeu depois do atendente: não pergunta", () => {
+  it("the client replied after the attendant: does not ask", () => {
     expect(
       isAguardandoCliente(
         { lastAttendantMessageAt: new Date(agora - 20 * min), lastClientMessageAt: new Date(agora - 11 * min) },
@@ -109,7 +109,7 @@ describe("isAguardandoCliente", () => {
     ).toBe(false);
   });
 
-  it("menos de 10 minutos ou atendente que nunca escreveu: não pergunta", () => {
+  it("less than 10 minutes or an attendant who never wrote: does not ask", () => {
     expect(
       isAguardandoCliente({ lastAttendantMessageAt: new Date(agora - 5 * min), lastClientMessageAt: null }, agora)
     ).toBe(false);
@@ -123,8 +123,8 @@ describe("buildCorteDoDia", () => {
     { weekday: 2, start_time: "13:00", end_time: "17:30" },
   ];
 
-  it("usa o horário informado, no fuso da empresa", () => {
-    // 22/09/2026 é terça (2). 18:00 em Campo Grande (UTC-4) = 22:00 UTC.
+  it("uses the informed time, in the company timezone", () => {
+    // 2026-09-22 is Tuesday (2). 18:00 in Campo Grande (UTC-4) = 22:00 UTC.
     const corte = buildCorteDoDia({
       agora: new Date("2026-09-22T23:00:00Z"),
       fuso: "America/Campo_Grande",
@@ -134,7 +134,7 @@ describe("buildCorteDoDia", () => {
     expect(corte?.toISOString()).toBe("2026-09-22T22:00:00.000Z");
   });
 
-  it("sem horário informado, usa o fim do expediente do dia", () => {
+  it("without an informed time, uses the end of the day business hours", () => {
     const corte = buildCorteDoDia({
       agora: new Date("2026-09-22T23:00:00Z"),
       fuso: "America/Campo_Grande",
@@ -144,7 +144,7 @@ describe("buildCorteDoDia", () => {
     expect(corte?.toISOString()).toBe("2026-09-22T21:30:00.000Z");
   });
 
-  it("antes do corte, ou dia sem expediente e sem horário: nada a encerrar", () => {
+  it("before the cutoff, or a day without business hours and without a time: nothing to close", () => {
     expect(
       buildCorteDoDia({
         agora: new Date("2026-09-22T15:00:00Z"),
@@ -165,7 +165,7 @@ describe("buildCorteDoDia", () => {
 });
 
 describe("isPausaVencida", () => {
-  it("vence 3 dias depois da última palavra do cliente (ou da pausa)", () => {
+  it("expires 3 days after the client's last word (or the pause)", () => {
     const pausa = new Date("2026-09-01T12:00:00Z");
     expect(PRAZO_DA_PAUSA_MS).toBe(3 * 24 * 60 * 60 * 1000);
     expect(
@@ -184,21 +184,21 @@ describe("validateEncerramento", () => {
     { key: "senha", label: "Senha" },
   ]);
 
-  it("sem entidade não encerra", () => {
+  it("without an entity it does not close", () => {
     expect(validateEncerramento({ entityId: null, motivo: "Dúvida", catalogo })).toBe(
-      "Informe a entidade para encerrar."
+      "Enter the entity to close."
     );
   });
 
-  it("motivo fora do catálogo é recusado; sem motivo passa", () => {
-    expect(validateEncerramento({ entityId: "e1", motivo: "Outro", catalogo })).toBe("Escolha um motivo da lista.");
+  it("a reason outside the catalog is rejected; without a reason it passes", () => {
+    expect(validateEncerramento({ entityId: "e1", motivo: "Outro", catalogo })).toBe("Choose a reason from the list.");
     expect(validateEncerramento({ entityId: "e1", motivo: null, catalogo })).toBeNull();
     expect(validateEncerramento({ entityId: "e1", motivo: "Senha", catalogo })).toBeNull();
   });
 });
 
 describe("parseCatalogoDeMotivos", () => {
-  it("descarta item sem rótulo, apara espaços e gera a chave", () => {
+  it("discards an item without a label, trims spaces and generates the key", () => {
     expect(
       parseCatalogoDeMotivos([{ label: "  Acesso " }, { key: "x" }, "lixo", { key: "dup", label: "Dúvida" }])
     ).toEqual([
@@ -207,7 +207,7 @@ describe("parseCatalogoDeMotivos", () => {
     ]);
   });
 
-  it("valor que não é lista vira catálogo vazio", () => {
+  it("a value that is not a list becomes an empty catalog", () => {
     expect(parseCatalogoDeMotivos(null)).toEqual([]);
   });
 });

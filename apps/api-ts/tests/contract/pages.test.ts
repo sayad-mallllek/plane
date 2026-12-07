@@ -46,9 +46,9 @@ describe("TestPageListCreateAPIEndpoint", () => {
     expect(typeof data.total_count).toBe("number");
   });
 
-  // A página nasce SEM nome: o botão "Nova página" manda só o `access` e o nome
-  // é digitado no título do editor, depois. Exigir nome aqui quebrava a criação
-  // inteira ("Não foi possível criar a página").
+  // The page is born WITHOUT a name: the "Nova página" button sends only the
+  // `access` and the name is typed into the editor title, later. Requiring a
+  // name here broke creation entirely ("Não foi possível criar a página").
   it("create page without name returns 201 with an empty name", async () => {
     const res = await client.post(url(), { description_html: "<p>no name</p>" });
     expect(res.status).toBe(201);
@@ -112,12 +112,12 @@ describe("TestPageListCreateAPIEndpoint", () => {
 });
 
 /**
- * Rotas do wiki que o frontend e o servidor `live` chamam e que respondiam 404:
- * favoritas, arquivadas, mover de projeto, menções e o binário do editor.
- * São todas da árvore de projeto — é por ela que `ProjectPageService` e
- * `apps/live` falam.
+ * Wiki routes the frontend and the `live` server call and that answered 404:
+ * favorites, archived, move between projects, mentions and the editor binary.
+ * They all belong to the project tree — that is how `ProjectPageService` and
+ * `apps/live` talk.
  */
-describe("Páginas — favoritas, arquivadas, mover, menções e binário", () => {
+describe("Pages — favorites, archived, move, mentions and binary", () => {
   let client: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let wsId: string;
@@ -156,7 +156,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
 
   // ── favorite-pages/ ───────────────────────────────────────────────────────
 
-  it("favoritar devolve 204 e a página passa a constar em favorite-pages", async () => {
+  it("favoriting returns 204 and the page starts showing in favorite-pages", async () => {
     const pagina = await criarPagina("Favoritável");
 
     const marcada = await client.post(`${favoritas()}${pagina.id}/`, {});
@@ -168,7 +168,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(lista.find((p: any) => p.id === pagina.id).is_favorite).toBe(true);
   });
 
-  it("is_favorite chega true também no detalhe e na listagem de páginas", async () => {
+  it("is_favorite also arrives true in the detail and in the page listing", async () => {
     const pagina = await criarPagina("Estrelada");
     await client.post(`${favoritas()}${pagina.id}/`, {});
 
@@ -179,7 +179,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(lista.find((p: any) => p.id === pagina.id).is_favorite).toBe(true);
   });
 
-  it("favoritar duas vezes não duplica o registro", async () => {
+  it("favoriting twice does not duplicate the record", async () => {
     const pagina = await criarPagina("Clique Duplo");
     await client.post(`${favoritas()}${pagina.id}/`, {});
     await client.post(`${favoritas()}${pagina.id}/`, {});
@@ -188,7 +188,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(lista.filter((p: any) => p.id === pagina.id)).toHaveLength(1);
   });
 
-  it("desfavoritar devolve 204 e tira a página da lista", async () => {
+  it("unfavoriting returns 204 and takes the page out of the list", async () => {
     const pagina = await criarPagina("Desfavoritável");
     await client.post(`${favoritas()}${pagina.id}/`, {});
 
@@ -199,7 +199,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(lista.map((p: any) => p.id)).not.toContain(pagina.id);
   });
 
-  it("favoritos não vazam entre projetos do mesmo workspace", async () => {
+  it("favorites do not leak between projects of the same workspace", async () => {
     const pagina = await criarPagina("Só Deste Projeto");
     await client.post(`${favoritas()}${pagina.id}/`, {});
 
@@ -209,7 +209,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
 
   // ── archived-pages/ ───────────────────────────────────────────────────────
 
-  it("arquivar move a página de pages/ para archived-pages/ e apaga o favorito", async () => {
+  it("archiving moves the page from pages/ to archived-pages/ and deletes the favorite", async () => {
     const pagina = await criarPagina("Vai Para o Arquivo");
     await client.post(`${favoritas()}${pagina.id}/`, {});
 
@@ -227,7 +227,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(favoritos.map((p: any) => p.id)).not.toContain(pagina.id);
   });
 
-  it("restaurar tira a página de archived-pages/", async () => {
+  it("restoring takes the page out of archived-pages/", async () => {
     const pagina = await criarPagina("Volta do Arquivo");
     await client.post(`${paginas()}${pagina.id}/archive/`, {});
     expect((await client.delete(`${paginas()}${pagina.id}/archive/`)).status).toBe(200);
@@ -238,7 +238,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
 
   // ── pages/:page_id/move/ ──────────────────────────────────────────────────
 
-  it("mover troca o vínculo de projeto em vez de acumular vínculos", async () => {
+  it("moving swaps the project link instead of piling up links", async () => {
     const pagina = await criarPagina("Mudança de Endereço");
 
     const movida = await json(await client.post(`${paginas()}${pagina.id}/move/`, { new_project_id: outroProjectId }));
@@ -251,7 +251,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(destino.map((p: any) => p.id)).toContain(pagina.id);
   });
 
-  it("mover leva a subárvore junto e preserva a hierarquia interna", async () => {
+  it("moving takes the subtree along and preserves the inner hierarchy", async () => {
     const pai = await criarPagina("Pai Mudando");
     const filha = await criarPagina("Filha", { parent: pai.id });
     const neta = await criarPagina("Neta", { parent: filha.id });
@@ -267,7 +267,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect((porId.get(neta.id) as any).parent_id).toBe(filha.id);
   });
 
-  it("mover uma sub-página solta o vínculo com o pai que ficou para trás", async () => {
+  it("moving a subpage releases the link to the parent left behind", async () => {
     const pai = await criarPagina("Pai Que Fica");
     const filha = await criarPagina("Filha Que Sai", { parent: pai.id });
 
@@ -278,13 +278,13 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(origem.map((p: any) => p.id)).toContain(pai.id);
   });
 
-  it("mover sem projeto de destino devolve 400", async () => {
+  it("moving without a destination project returns 400", async () => {
     const pagina = await criarPagina("Sem Destino");
     const res = await client.post(`${paginas()}${pagina.id}/move/`, {});
     expect(res.status).toBe(400);
   });
 
-  it("mover para projeto de outro workspace devolve 404", async () => {
+  it("moving to a project of another workspace returns 404", async () => {
     const estranho = await createUser({ email: "wiki-estranho@plane.test" });
     const outroWs = await createWorkspace(estranho.id);
     const projetoAlheio = await createProject(outroWs.id, estranho.id, { identifier: "ALHE" });
@@ -294,7 +294,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(res.status).toBe(404);
   });
 
-  it("quem não é dono nem administrador não move a página", async () => {
+  it("whoever is neither owner nor administrator does not move the page", async () => {
     const pagina = await criarPagina("Alheia");
     const { token } = await createMemberWithToken(wsId, 15, projectId, 15);
     const membro = apiClient(token);
@@ -303,20 +303,20 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(res.status).toBe(403);
   });
 
-  it("página de outro sistema não abre pela URL deste", async () => {
+  it("a page from another system does not open through this one's URL", async () => {
     const pagina = await criarPagina("Só do Primeiro");
     expect((await client.get(`${paginas(outroProjectId)}${pagina.id}/`)).status).toBe(404);
     expect((await client.patch(`${paginas(outroProjectId)}${pagina.id}/`, { name: "x" })).status).toBe(404);
   });
 
-  it("criar ignora project_ids do corpo: o vínculo vem só da URL", async () => {
+  it("creating ignores project_ids from the body: the link comes only from the URL", async () => {
     const pagina = await criarPagina("Vínculo da URL", { project_ids: [outroProjectId] });
     expect(pagina.project_ids).toEqual([projectId]);
   });
 
   // ── pages/:page_id/mentions/ ──────────────────────────────────────────────
 
-  it("mentions devolve os usuários citados no conteúdo, na ordem do texto", async () => {
+  it("mentions returns the users cited in the content, in text order", async () => {
     const citado = await createUser({ email: "wiki-citado@plane.test", displayName: "Pessoa Citada" });
     await addMember(wsId, citado.id, 15, projectId, 15);
 
@@ -331,7 +331,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(mencoes[0].display_name).toBe("Pessoa Citada");
   });
 
-  it("mentions ignora menções que não são de usuário e não repete o mesmo id", async () => {
+  it("mentions ignores mentions that are not users and does not repeat the same id", async () => {
     const html =
       `<p><mention-component id="1" entity_identifier="${donoId}" entity_name="user_mention"></mention-component>` +
       `<mention-component id="1" entity_identifier="${donoId}" entity_name="user_mention"></mention-component>` +
@@ -342,7 +342,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(mencoes.map((m: any) => m.id)).toEqual([donoId]);
   });
 
-  it("página sem menção devolve lista vazia", async () => {
+  it("a page with no mention returns an empty list", async () => {
     const pagina = await criarPagina("Sem Menção");
     const mencoes = await json(await client.get(`${paginas()}${pagina.id}/mentions/`));
     expect(mencoes).toEqual([]);
@@ -350,7 +350,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
 
   // ── pages/:page_id/description/ (binário Yjs) ─────────────────────────────
 
-  /** Todos os 256 valores possíveis: prova que nada é perdido em UTF-8. */
+  /** All 256 possible values: proves nothing is lost in UTF-8. */
   const BINARIO = new Uint8Array(Array.from({ length: 256 }, (_, i) => i));
   const BINARIO_B64 = Buffer.from(BINARIO).toString("base64");
 
@@ -359,13 +359,13 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     return new Uint8Array(await res.arrayBuffer());
   }
 
-  it("página nova devolve corpo vazio — o live remonta o Yjs a partir do HTML", async () => {
+  it("a new page returns an empty body — live rebuilds the Yjs from the HTML", async () => {
     const pagina = await criarPagina("Sem Binário");
     const corpo = await bytes(await client.get(`${paginas()}${pagina.id}/description/`));
     expect(corpo.byteLength).toBe(0);
   });
 
-  it("PATCH grava o binário em base64 e o GET devolve os mesmos bytes", async () => {
+  it("PATCH writes the binary in base64 and GET returns the same bytes", async () => {
     const pagina = await criarPagina("Com Binário");
 
     const gravou = await client.patch(`${paginas()}${pagina.id}/description/`, {
@@ -383,7 +383,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(detalhe.description_html).toBe("<p>conteúdo</p>");
   });
 
-  it("POST em description/ grava igual ao PATCH", async () => {
+  it("POST on description/ writes the same as PATCH", async () => {
     const pagina = await criarPagina("Binário Via POST");
 
     const gravou = await client.post(`${paginas()}${pagina.id}/description/`, {
@@ -396,7 +396,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(Array.from(corpo)).toEqual(Array.from(BINARIO));
   });
 
-  it("atualizar só o HTML não apaga o binário já gravado", async () => {
+  it("updating only the HTML does not erase the binary already stored", async () => {
     const pagina = await criarPagina("Binário Preservado");
     await client.patch(`${paginas()}${pagina.id}/description/`, { description_binary: BINARIO_B64 });
     await client.patch(`${paginas()}${pagina.id}/description/`, { description_html: "<p>só texto</p>" });
@@ -405,7 +405,7 @@ describe("Páginas — favoritas, arquivadas, mover, menções e binário", () =
     expect(corpo.byteLength).toBe(BINARIO.byteLength);
   });
 
-  it("página bloqueada recusa a gravação de conteúdo de quem não a administra", async () => {
+  it("a locked page refuses content writes from whoever does not administer it", async () => {
     const pagina = await criarPagina("Trancada");
     await client.post(`${paginas()}${pagina.id}/lock/`, {});
 

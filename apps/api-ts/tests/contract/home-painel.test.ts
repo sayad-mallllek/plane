@@ -1,9 +1,9 @@
 /**
- * Painel da página inicial: série de abertos x encerrados por período, tarefas
- * com prazo (e se a pessoa pode concluí-las), métricas do mês decididas pelo
- * papel, chamados por sistema e os detalhes da pessoa. Tudo do usuário logado
- * (responsável ou criador), visto por um Administrador e por um Visualizador.
- * API de verdade + banco de teste.
+ * Home page dashboard: open vs. closed series by period, tasks with a due date
+ * (and whether the person can complete them), month metrics decided by the role,
+ * issues by project and the person's details. All for the logged-in user
+ * (assignee or creator), seen by an Administrator and by a Viewer.
+ * Real API + test database.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import {
@@ -27,7 +27,7 @@ const DIA_MS = 24 * HORA_MS;
 
 const soma = (dias: any[], campo: "abertos" | "encerrados") => dias.reduce((t, d) => t + d[campo], 0);
 
-describe("painel da home: série, tarefas, métricas, sistemas e perfil", () => {
+describe("home dashboard: series, tasks, metrics, projects and profile", () => {
   let ana: ReturnType<typeof apiClient>;
   let vera: ReturnType<typeof apiClient>;
   let tarefaDaVera: string;
@@ -69,12 +69,12 @@ describe("painel da home: série, tarefas, métricas, sistemas e perfil", () => 
     const caio = await createUser({ firstName: "Caio" });
     await addMember(ws.id, bia.id, 15, p1.id, 15);
     await addMember(ws.id, caio.id, 15, p1.id, 15);
-    // Vera é Visualizadora (5) no espaço e na Tributos.
-    const visualizadora = await createUser({ firstName: "Vera", lastName: "Visualizadora" });
+    // Vera is a Viewer (5) in the workspace and in Tributos.
+    const visualizadora = await createUser({ firstName: "Vera", lastName: "Viewera" });
     vera = apiClient((await createApiToken(visualizadora.id)).token);
     await addMember(ws.id, visualizadora.id, 5, p1.id, 5);
-    // Vínculo repetido com o mesmo sistema (a unicidade do banco inclui `deleted_at`,
-    // que é nulo nos dois): o perfil tem que listar a Tributos uma vez só.
+    // Repeated membership with the same project (the database uniqueness includes
+    // `deleted_at`, which is null in both): the profile must list Tributos only once.
     await db.projectMember.create({
       data: { projectId: p1.id, workspaceId: ws.id, memberId: anaId, role: 20, isActive: true },
     });
@@ -105,9 +105,9 @@ describe("painel da home: série, tarefas, métricas, sistemas e perfil", () => 
       return issue.id;
     };
 
-    // Da Ana: 2 abertos hoje (um com prazo amanhã, outro sem prazo), 1 aberto há
-    // 2 dias e encerrado agora, 1 atrasado aberto há 3 dias, 1 antigo encerrado
-    // há 40 dias e 1 na Folha aberto ontem.
+    // From Ana: 2 open today (one due tomorrow, another with no due date), 1 opened
+    // 2 days ago and closed now, 1 overdue opened 3 days ago, 1 old closed
+    // 40 days ago and 1 in Folha opened yesterday.
     tarefaDeAmanha = await criar(tributos, todo1, anaId, { prazoEm: DIA_MS, nome: "Guia do ISS", prioridade: "high" });
     await criar(tributos, todo1, anaId, { nome: "Sem prazo" });
     await criar(tributos, done1, anaId, { criadoHa: 2 * DIA_MS, encerradoHa: 60_000, nome: "Encerrado agora" });
@@ -118,7 +118,7 @@ describe("painel da home: série, tarefas, métricas, sistemas e perfil", () => 
     });
     await criar(tributos, done1, anaId, { criadoHa: 45 * DIA_MS, encerradoHa: 40 * DIA_MS, nome: "Antigo" });
     await criar(p2.id, todo2, anaId, { criadoHa: DIA_MS, prazoEm: 5 * DIA_MS, nome: "Folha de setembro" });
-    // Criado pela Ana, sem responsável: conta na série (criadora), não nas tarefas.
+    // Created by Ana, unassigned: counts in the series (as creator), not in the tasks.
     const criadoPelaAna = await createIssue(p2.id, ws.id, {
       name: "Aberto pela Ana",
       stateId: done2,
@@ -126,13 +126,13 @@ describe("painel da home: série, tarefas, métricas, sistemas e perfil", () => 
     });
     await db.issue.update({ where: { id: criadoPelaAna.id }, data: { completedAt: new Date(agora - 30_000) } });
 
-    // Dos outros: Bia encerrou 3 no mês, Caio 1. Não entram na série da Ana.
+    // From the others: Bia closed 3 this month, Caio 1. They do not enter Ana's series.
     await Promise.all([1, 2, 3].map(() => criar(tributos, done1, bia.id, { encerradoHa: HORA_MS })));
     await criar(tributos, done1, caio.id, { encerradoHa: HORA_MS });
 
-    // Movimentações do mês: Vera mudou a etapa de um chamado e comentou em dois
-    // (um deles o mesmo), então movimentou 2 chamados com 2 comentários. Bia
-    // mudou a etapa de 3. Caio comentou num chamado de OUTRO espaço: não conta.
+    // Month movements: Vera changed the stage of one issue and commented on two
+    // (one of them the same), so she moved 2 issues with 2 comments. Bia
+    // changed the stage of 3. Caio commented on an issue in ANOTHER workspace: it does not count.
     tarefaDaVera = await criar(tributos, todo1, visualizadora.id, { prazoEm: 2 * DIA_MS, nome: "Tarefa da Vera" });
     const trilha = (issueId: string, actorId: string) =>
       db.issueActivity.create({
@@ -178,7 +178,7 @@ describe("painel da home: série, tarefas, métricas, sistemas e perfil", () => 
     return { status: res.status, body: (await res.json()) as any };
   };
 
-  it("sem sessão as rotas do painel respondem 401", async () => {
+  it("without a session the dashboard routes respond 401", async () => {
     const rotas = [
       "serie-de-chamados/",
       "tarefas/",
@@ -193,21 +193,21 @@ describe("painel da home: série, tarefas, métricas, sistemas e perfil", () => 
     expect(respostas.map((r) => r.status)).toEqual(rotas.map(() => 401));
   });
 
-  it("a série da semana tem 7 dias, abertos e encerrados da pessoa, sem os dos outros", async () => {
+  it("the week series has 7 days, the person's open and closed ones, without the others'", async () => {
     const { status, body } = await getJson("serie-de-chamados/?periodo=semana");
     expect(status).toBe(200);
     expect(body.periodo).toBe("semana");
     expect(body.dias).toHaveLength(7);
     expect(Object.keys(body.dias[0]).toSorted()).toEqual(["abertos", "data", "encerrados"]);
-    // Abertos na semana: 2 hoje, 1 há 2 dias, 1 há 3 dias, 1 ontem, 1 criado por ela hoje.
+    // Opened in the week: 2 today, 1 two days ago, 1 three days ago, 1 yesterday, 1 created by her today.
     expect(soma(body.dias, "abertos")).toBe(6);
-    // Encerrados na semana: o de agora e o que ela criou.
+    // Closed in the week: the current one and the one she created.
     expect(soma(body.dias, "encerrados")).toBe(2);
     expect(body.total_abertos).toBe(6);
     expect(body.total_encerrados).toBe(2);
   });
 
-  it("o trimestre alcança o chamado antigo e o período inválido cai na semana", async () => {
+  it("the quarter reaches the old issue and an invalid period falls back to the week", async () => {
     const trimestre = await getJson("serie-de-chamados/?periodo=trimestre");
     expect(trimestre.body.dias).toHaveLength(90);
     expect(soma(trimestre.body.dias, "abertos")).toBe(7);
@@ -220,7 +220,7 @@ describe("painel da home: série, tarefas, métricas, sistemas e perfil", () => 
     expect(invalido.body.periodo).toBe("semana");
   });
 
-  it("tarefas: só os abertos com prazo, do prazo mais próximo, com sistema, entidade e etapa de conclusão", async () => {
+  it("tasks: only open ones with a due date, nearest due date first, with project, entity and completion stage", async () => {
     const { status, body } = await getJson("tarefas/");
     expect(status).toBe(200);
     expect(body.map((t: any) => t.name)).toEqual(["Atrasado", "Guia do ISS", "Folha de setembro"]);
@@ -237,44 +237,44 @@ describe("painel da home: série, tarefas, métricas, sistemas e perfil", () => 
     expect(amanha.numero).toMatch(/^\d+-\d{4}$/);
     expect(typeof amanha.target_date).toBe("string");
     expect(body.find((t: any) => t.id === tarefaAtrasada)).toBeDefined();
-    // Administrador move para qualquer etapa: conclui todas.
+    // Administrator moves to any stage: completes all of them.
     expect(body.every((t: any) => t.pode_concluir === true)).toBe(true);
   });
 
-  it("tarefas do Visualizador: a dele vem, mas sem poder concluir", async () => {
+  it("Viewer tasks: theirs shows up, but without the ability to complete", async () => {
     const { status, body } = await getJson("tarefas/", "vera");
     expect(status).toBe(200);
     expect(body.map((t: any) => t.id)).toEqual([tarefaDaVera]);
     expect(body[0]).toMatchObject({ completed_state_id: concluidoTributos, pode_concluir: false });
   });
 
-  it("métricas do Administrador: encerrados, em aberto, tempo médio e ranking de encerrados", async () => {
+  it("Administrator metrics: closed, open, average time and closed ranking", async () => {
     const { status, body } = await getJson("metricas-do-mes/");
     expect(status).toBe(200);
-    // Bia 3, Ana 1, Caio 1: Ana divide a 2ª posição com o Caio. O encerrado do
-    // mês foi aberto há 2 dias e encerrado há 1 minuto: 48 h, arredondado.
+    // Bia 3, Ana 1, Caio 1: Ana shares 2nd place with Caio. The closed one of the
+    // month was opened 2 days ago and closed 1 minute ago: 48 h, rounded.
     expect(body).toEqual([
-      { rotulo: "Encerrados", valor: "1", complemento: "no mês" },
-      { rotulo: "Em aberto", valor: "4", complemento: "com você" },
-      { rotulo: "Tempo médio", valor: "48 h", complemento: "até encerrar" },
-      { rotulo: "Ranking", valor: "2º", complemento: "de 3 pessoas" },
+      { rotulo: "Closed", valor: "1", complemento: "this month" },
+      { rotulo: "Em aberto", valor: "4", complemento: "with you" },
+      { rotulo: "Avg. time", valor: "48 h", complemento: "to close" },
+      { rotulo: "Ranking", valor: "#2", complemento: "of 3 people" },
     ]);
   });
 
-  it("métricas do Visualizador: movimentados, comentários, em aberto e ranking de movimentações", async () => {
+  it("Viewer metrics: moved, comments, open and movement ranking", async () => {
     const { status, body } = await getJson("metricas-do-mes/", "vera");
     expect(status).toBe(200);
-    expect(body.map((m: any) => m.rotulo)).not.toContain("Encerrados");
-    // Bia movimentou 3 chamados, Vera 2. O comentário do Caio é de outro espaço.
+    expect(body.map((m: any) => m.rotulo)).not.toContain("Closed");
+    // Bia moved 3 issues, Vera 2. Caio's comment is from another workspace.
     expect(body).toEqual([
-      { rotulo: "Movimentados", valor: "2", complemento: "no mês" },
-      { rotulo: "Comentários", valor: "2", complemento: "no mês" },
-      { rotulo: "Em aberto", valor: "1", complemento: "com você" },
-      { rotulo: "Ranking", valor: "2º", complemento: "de 2 pessoas" },
+      { rotulo: "Moved", valor: "2", complemento: "this month" },
+      { rotulo: "Comments", valor: "2", complemento: "this month" },
+      { rotulo: "Em aberto", valor: "1", complemento: "with you" },
+      { rotulo: "Ranking", valor: "#2", complemento: "of 2 people" },
     ]);
   });
 
-  it("chamados por sistema: abertos no período, do sistema com mais chamados para o com menos", async () => {
+  it("issues by project: opened in the period, from the project with the most issues to the fewest", async () => {
     const { status, body } = await getJson("chamados-por-sistema/?periodo=semana");
     expect(status).toBe(200);
     expect(body.periodo).toBe("semana");
@@ -284,7 +284,7 @@ describe("painel da home: série, tarefas, métricas, sistemas e perfil", () => 
     ]);
   });
 
-  it("perfil: nome, papel, equipe, entrada no espaço, sistemas, e-mail e último acesso", async () => {
+  it("profile: name, role, team, workspace join date, projects, email and last access", async () => {
     const { status, body } = await getJson("perfil/");
     expect(status).toBe(200);
     expect(body).toMatchObject({
@@ -299,14 +299,14 @@ describe("painel da home: série, tarefas, métricas, sistemas e perfil", () => 
     expect(body.papel.length).toBeGreaterThan(0);
     expect(typeof body.entrou_em).toBe("string");
     expect(body.sistemas.map((s: any) => s.name).toSorted()).toEqual(["Folha", "Tributos"]);
-    // Ana atua nos dois sistemas ativos do espaço: o resumo é o total, sem lista.
-    expect(body.sistemas_resumo).toEqual({ texto: "Todos os sistemas (2)", etiquetas: [], restantes: 0 });
+    // Ana works in both active projects of the workspace: the summary is the total, without a list.
+    expect(body.sistemas_resumo).toEqual({ texto: "All systems (2)", etiquetas: [], restantes: 0 });
   });
 
-  it("perfil do Visualizador: só o sistema em que atua, como etiqueta", async () => {
+  it("Viewer profile: only the project they work in, as a tag", async () => {
     const { status, body } = await getJson("perfil/", "vera");
     expect(status).toBe(200);
-    expect(body.papel).toBe("Visualizador");
+    expect(body.papel).toBe("Viewer");
     expect(body.sistemas_resumo).toEqual({
       texto: null,
       etiquetas: [{ id: tributos, name: "Tributos", identifier: "TRIB" }],

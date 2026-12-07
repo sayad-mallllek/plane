@@ -19,7 +19,7 @@ const readNomeDoDono = (widget: IWidget) => {
   return nome || widget.owner?.display_name || "Removed user";
 };
 
-const formatData = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+const formatData = (iso: string) => new Date(iso).toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" });
 
 /** "From users" tab: private widgets, with who uploaded them, when, and the action to publish for everyone. */
 export function WidgetListDeUsuarios({ widgets, isLoading, onMakeGlobal, onRemove, onSelect }: TProps) {

@@ -1,9 +1,9 @@
 /**
- * A tela de contas do portal em Configurações: criar, editar, vincular à
- * entidade, desativar e redefinir a senha, tudo pela ação `portal.manage`.
+ * The portal accounts screen under Settings: create, edit, link to the entity,
+ * deactivate and reset the password, all through the `portal.manage` action.
  *
- * O servidor sob teste precisa subir com EMAIL_TRANSPORT=fake, SMTP_* e o mesmo
- * EMAIL_OUTBOX_DIR deste processo: é ali que o link de nova senha aparece.
+ * The server under test must start with EMAIL_TRANSPORT=fake, SMTP_* and this
+ * process's EMAIL_OUTBOX_DIR: that is where the new-password link shows up.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -23,8 +23,8 @@ import { clearFakeOutbox, readFakeOutbox } from "@utils/email-transport";
 const SENHA = "portal-secreto-123";
 const prisma = () => prismaReal();
 
-// Endereço próprio deste arquivo: o limite de login do portal é por IP e fica na
-// memória do servidor, então a suíte inteira dividiria as mesmas 10 tentativas.
+// This file's own address: the portal login limit is per IP and lives in the
+// server's memory, so the whole suite would share the same 10 attempts.
 const IP_DO_TESTE = "10.10.0.1";
 
 const entrar = (workspace: string, email: string, senha: string) =>
@@ -34,7 +34,7 @@ const entrar = (workspace: string, email: string, senha: string) =>
     body: JSON.stringify({ workspace, email, senha }),
   });
 
-describe("Contas do portal em Configurações", () => {
+describe("Portal accounts under Settings", () => {
   let admin: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let wsId: string;
@@ -60,14 +60,14 @@ describe("Contas do portal em Configurações", () => {
 
   afterAll(() => cleanDb());
 
-  it("criar com dados inválidos devolve cada erro no seu campo", async () => {
+  it("creating with invalid data returns each error on its field", async () => {
     const res = await admin.post(contas(), { name: "", email: "sem-arroba", password: "123" });
     expect(res.status).toBe(400);
     const corpo = (await res.json()) as any;
     expect(corpo.errors.map((e: any) => e.path).toSorted()).toEqual(["email", "name", "password"]);
   });
 
-  it("entidade de outro espaço é recusada no campo", async () => {
+  it("an entity from another workspace is refused on the field", async () => {
     const res = await admin.post(contas(), {
       name: "Prefeitura",
       email: "contato@prefeitura.test",
@@ -78,7 +78,7 @@ describe("Contas do portal em Configurações", () => {
     expect(((await res.json()) as any).errors).toEqual([{ path: "entity_id", message: expect.any(String) }]);
   });
 
-  it("sistema de outro espaço é recusado no campo", async () => {
+  it("a project from another workspace is refused on the field", async () => {
     const res = await admin.post(contas(), {
       name: "Prefeitura",
       email: "contato@prefeitura.test",
@@ -89,7 +89,7 @@ describe("Contas do portal em Configurações", () => {
     expect(((await res.json()) as any).errors[0].path).toBe("project_ids");
   });
 
-  it("cria vinculada à entidade e devolve o nome dela na lista", async () => {
+  it("creates linked to the entity and returns its name in the list", async () => {
     const res = await admin.post(contas(), {
       name: "Prefeitura",
       email: "Contato@Prefeitura.test",
@@ -111,19 +111,19 @@ describe("Contas do portal em Configurações", () => {
     });
   });
 
-  it("e-mail repetido volta no campo", async () => {
+  it("a repeated email comes back on the field", async () => {
     const res = await admin.post(contas(), { name: "Outra", email: "contato@prefeitura.test", password: SENHA });
     expect(res.status).toBe(409);
     expect(((await res.json()) as any).errors).toEqual([{ path: "email", message: expect.any(String) }]);
   });
 
-  it("edita o nome e desvincula a entidade", async () => {
+  it("edits the name and unlinks the entity", async () => {
     const res = await admin.patch(contas(contaId), { name: "Prefeitura Municipal", entity_id: null });
     expect(res.status).toBe(200);
     expect((await res.json()) as any).toMatchObject({ name: "Prefeitura Municipal", entity_id: null, entity: null });
   });
 
-  it("desativa e reativa", async () => {
+  it("deactivates and reactivates", async () => {
     expect((await (await admin.patch(contas(contaId), { is_active: false })).json()) as any).toMatchObject({
       is_active: false,
     });
@@ -132,8 +132,8 @@ describe("Contas do portal em Configurações", () => {
     expect((await entrar(wsSlug, "contato@prefeitura.test", SENHA)).status).toBe(200);
   });
 
-  describe("redefinir senha", () => {
-    it("com e-mail configurado, manda o link para a conta", async () => {
+  describe("reset password", () => {
+    it("with email configured, sends the link to the account", async () => {
       await clearFakeOutbox();
       const res = await admin.post(contas(`${contaId}/reset-password/`), {});
       expect(res.status).toBe(200);
@@ -142,7 +142,7 @@ describe("Contas do portal em Configurações", () => {
       expect(email?.text).toContain("/portal/?");
     });
 
-    it("a senha provisória troca a senha e derruba a sessão aberta", async () => {
+    it("the temporary password changes the password and drops the open session", async () => {
       const antes = (await (await entrar(wsSlug, "contato@prefeitura.test", SENHA)).json()) as any;
       const res = await admin.post(contas(`${contaId}/reset-password/`), { modo: "provisoria" });
       expect(res.status).toBe(200);
@@ -158,7 +158,7 @@ describe("Contas do portal em Configurações", () => {
       expect(sessaoVelha.status).toBe(401);
     });
 
-    it("conta de outro espaço responde 404", async () => {
+    it("an account from another workspace responds 404", async () => {
       const res = await admin.post(
         `/workspaces/${wsSlug}/portal-accounts/0192f4b8-0000-7000-8000-000000000999/reset-password/`,
         {}
@@ -167,15 +167,15 @@ describe("Contas do portal em Configurações", () => {
     });
   });
 
-  describe("permissão", () => {
-    it("membro sem portal.manage não lista nem redefine", async () => {
+  describe("permission", () => {
+    it("a member without portal.manage can neither list nor reset", async () => {
       const membro = await createMemberWithToken(wsId, 15);
       const cliente = apiClient(membro.token);
       expect((await cliente.get(contas())).status).toBe(403);
       expect((await cliente.post(contas(`${contaId}/reset-password/`), {})).status).toBe(403);
     });
 
-    it("concessão por pessoa de portal.manage libera a tela", async () => {
+    it("a per-person grant of portal.manage unlocks the screen", async () => {
       const membro = await createMemberWithToken(wsId, 15);
       await prisma().workspaceMember.updateMany({
         where: { workspaceId: wsId, memberId: membro.user.id },

@@ -1,15 +1,15 @@
 /**
- * Chamado aberto a partir de uma conversa do chat.
+ * Request opened from a chat conversation.
  *
- * Antes o botão só criava a solicitação com um link para a conversa: o chamado
- * não sabia de onde veio, a conversa não sabia que virou chamado, e quem pegava
- * o chamado tinha de abrir o chat para ler o que o cliente disse. Agora a
- * transcrição e os arquivos vão junto, a prioridade urgente ("cliente parado")
- * e o módulo entram na abertura, e o chamado aponta para a conversa
+ * Before, the button only created the request with a link to the conversation: the request
+ * did not know where it came from, the conversation did not know it became a request, and whoever took
+ * the request had to open the chat to read what the customer said. Now the
+ * transcript and the files come along, the urgent priority ("cliente parado")
+ * and the module are set on opening, and the request points to the conversation
  * (`external_source = "chat"`, `external_id = <sessão>`).
  *
- * Os arquivos da conversa vêm da rota /media do chat-backend: o servidor da API
- * sob teste precisa de CHAT_INTERNAL_URL=http://localhost:8299 (servido aqui).
+ * The conversation files come from the chat-backend /media route: the API server
+ * under test needs CHAT_INTERNAL_URL=http://localhost:8299 (served here).
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -36,7 +36,7 @@ let projetoId: string;
 let moduloId: string;
 let entidadeId: string;
 
-/** A conversa nasce com a entidade de teste: abrir solicitação exige entidade. `entityId: null` tira. */
+/** The conversation is born with the test entity: opening a request requires an entity. `entityId: null` removes it. */
 async function createConversa(slug: string, dados: Record<string, unknown> = {}) {
   const id = crypto.randomUUID();
   await prisma.$executeRawUnsafe(
@@ -98,7 +98,7 @@ describe("POST .../inbox-issues/from-chat/", () => {
   let sessaoId: string;
   let chamadoId: string;
 
-  it("abre a solicitação com transcrição, arquivos, prioridade urgente, módulo e entidade", async () => {
+  it("opens the request with the transcript, files, urgent priority, module and entity", async () => {
     sessaoId = await createConversa(wsSlug, { entityId: entidadeId });
     const res = await admin.post(url(), {
       session_id: sessaoId,
@@ -134,18 +134,18 @@ describe("POST .../inbox-issues/from-chat/", () => {
     expect((anexos[0]!.attributes as any).name).toBe("print.png");
   });
 
-  it("a mesma conversa não vira dois chamados: 409 com o chamado existente", async () => {
+  it("the same conversation does not become two requests: 409 with the existing request", async () => {
     const res = await admin.post(url(), { session_id: sessaoId });
     expect(res.status).toBe(409);
     expect(((await res.json()) as any).issue_id).toBe(chamadoId);
   });
 
-  it("conversa de outro espaço: 404", async () => {
+  it("conversation from another workspace: 404", async () => {
     const outra = await createConversa("outro-espaco");
     expect((await admin.post(url(), { session_id: outra })).status).toBe(404);
   });
 
-  it("módulo de outro sistema e prioridade inválida: 422", async () => {
+  it("module from another system and invalid priority: 422", async () => {
     const conversa = await createConversa(wsSlug);
     const outroProjeto = await createProject(wsId, (await createUser()).id);
     const moduloAlheio = await createModule(outroProjeto.id, wsId);
@@ -153,7 +153,7 @@ describe("POST .../inbox-issues/from-chat/", () => {
     expect((await admin.post(url(), { session_id: conversa, priority: "altissima" })).status).toBe(422);
   });
 
-  it("a entidade escolhida no modal prevalece sobre a da conversa", async () => {
+  it("the entity chosen in the modal prevails over the conversation's", async () => {
     const outra = await createEntity(wsId, { name: "Câmara de Teste" });
     const conversa = await createConversa(wsSlug, { entityId: entidadeId });
     const res = await admin.post(url(), { session_id: conversa, entity_id: outra.id });
@@ -162,7 +162,7 @@ describe("POST .../inbox-issues/from-chat/", () => {
     expect(chamado.entityId).toBe(outra.id);
   });
 
-  it("entidade de outro espaço: 422 no campo entity_id", async () => {
+  it("entity from another workspace: 422 on the entity_id field", async () => {
     const outroEspaco = await createWorkspace((await createUser()).id);
     const alheia = await createEntity(outroEspaco.id, { name: "Entidade Alheia" });
     const res = await admin.post(url(), { session_id: await createConversa(wsSlug), entity_id: alheia.id });
@@ -172,20 +172,20 @@ describe("POST .../inbox-issues/from-chat/", () => {
     ]);
   });
 
-  it("sem entidade na conversa nem no modal: 422 no campo entity_id", async () => {
+  it("without an entity in the conversation or the modal: 422 on the entity_id field", async () => {
     const res = await admin.post(url(), { session_id: await createConversa(wsSlug, { entityId: null }) });
     expect(res.status).toBe(422);
     expect(((await res.json()) as any).errors).toEqual([{ path: "entity_id", message: "Informe a entidade." }]);
   });
 
-  it("pela conversa a descrição é a transcrição: o complemento não é exigido", async () => {
+  it("through the conversation the description is the transcript: the complement is not required", async () => {
     const res = await admin.post(url(), { session_id: await createConversa(wsSlug) });
     expect(res.status).toBe(201);
-    // O número que o atendente passa ao cliente.
+    // The number the attendant gives to the customer.
     expect(((await res.json()) as any).issue.ticket_number).toMatch(/^\d+-\d{4}$/);
   });
 
-  it("o complemento em texto rico entra na descrição como veio, antes da conversa", async () => {
+  it("the rich-text complement enters the description as it came, before the conversation", async () => {
     const res = await admin.post(url(), {
       session_id: await createConversa(wsSlug),
       description_html: "<p>Cliente usa a <strong>versão 3</strong>.</p>",
@@ -196,7 +196,7 @@ describe("POST .../inbox-issues/from-chat/", () => {
     expect(chamado.descriptionHtml).toContain("O sistema não emite a guia.");
   });
 
-  it("complemento em texto puro continua escapado, e o editor vazio não entra", async () => {
+  it("plain-text complement remains escaped, and the empty editor does not enter", async () => {
     const puro = await admin.post(url(), { session_id: await createConversa(wsSlug), description_html: "a < b" });
     const comPuro = await prisma.issue.findUniqueOrThrow({ where: { id: ((await puro.json()) as any).issue.id } });
     expect(comPuro.descriptionHtml).toStartWith("<p>a &lt; b</p>");
@@ -206,28 +206,28 @@ describe("POST .../inbox-issues/from-chat/", () => {
     expect(comVazio.descriptionHtml).not.toStartWith("<p></p>");
   });
 
-  it("sistema de outro espaço: 404", async () => {
+  it("system from another workspace: 404", async () => {
     const outroDono = await createUser();
     const alheio = await createProject((await createWorkspace(outroDono.id)).id, outroDono.id);
     const res = await admin.post(url(alheio.id), { session_id: await createConversa(wsSlug) });
     expect(res.status).toBe(404);
   });
 
-  it("quem não abre pedido de chamado no sistema: 403", async () => {
+  it("whoever cannot open a request in the system: 403", async () => {
     const conversa = await createConversa(wsSlug);
     const visitante = await createMemberWithToken(wsId, 5, projetoId, 5);
     const res = await apiClient(visitante.token).post(url(), { session_id: conversa });
     expect(res.status).toBe(403);
   });
 
-  it("atendente sem vínculo com o sistema abre mesmo assim: a ação do chat no espaço basta", async () => {
+  it("an attendant without a link to the system opens it anyway: the chat action in the workspace is enough", async () => {
     const atendente = await createMemberWithToken(wsId, 6);
     const res = await apiClient(atendente.token).post(url(), { session_id: await createConversa(wsSlug) });
     expect(res.status).toBe(201);
     expect((await res.json()).issue.project_id).toBe(projetoId);
   });
 
-  it("atendente com chat.abrir_chamado abre; negada a ação por pessoa, 403", async () => {
+  it("an attendant with chat.abrir_chamado opens it; with the action denied per person, 403", async () => {
     const atendente = await createMemberWithToken(wsId, 6, projetoId, 6);
     const cliente = apiClient(atendente.token);
     expect((await cliente.post(url(), { session_id: await createConversa(wsSlug) })).status).toBe(201);

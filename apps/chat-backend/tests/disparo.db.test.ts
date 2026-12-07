@@ -1,10 +1,10 @@
 /**
- * Disparo em massa no próprio processo (`module.handle`), contra o banco:
- * permissão pela matriz (`chat.disparo`), cadastro com arquivo, prévia pelos
- * filtros, fila por telefone no ritmo configurado, retomada depois de queda,
- * cancelamento, Status, fila da Z-API e auditoria.
+ * Mass send in the process itself (`module.handle`), against the database:
+ * permission via the matrix (`chat.disparo`), registration with a file, preview via the
+ * filters, queue per phone at the configured pace, resume after a crash,
+ * cancellation, Status, Z-API queue and audit.
  *
- * A Z-API é um servidor falso local: nenhuma mensagem sai de verdade.
+ * Z-API is a local fake server: no message really goes out.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -138,7 +138,7 @@ beforeAll(async () => {
   }>;
   workspaceUuid = ws!.id;
 
-  // Quem dispara recebe a ação por pessoa (a função de teste só atende).
+  // Whoever sends receives the action per person (the test helper only serves).
   await prisma.$executeRaw`
     UPDATE workspace_members SET granted_actions = '["chat.disparo"]'::jsonb
      WHERE workspace_id = ${workspaceUuid}::uuid AND member_id = ${user.id}::uuid`;
@@ -167,7 +167,7 @@ beforeAll(async () => {
   contador = await createTipoDeContato("Contador");
   await createTipoDeContato("Técnico T.I.");
   await createContato(prefeitura, "(67) 9999-0001", { projeto, tipo: prefeito });
-  await createContato(prefeitura, "5567999990001"); // mesmo número com nono dígito
+  await createContato(prefeitura, "5567999990001"); // same number with the ninth digit
   await createContato(prefeitura, "(67) 3321-0000", { tipo: contador });
   await createContato(prefeitura, null);
   await createContato(prefeitura, "67999990009", { ativo: false });
@@ -184,34 +184,34 @@ afterAll(async () => {
   await prisma.$executeRaw`DELETE FROM users WHERE id::text = ${withoutAcaoId}`;
 });
 
-describe("permissão", () => {
-  it("sem login 401; sem chat.disparo 403", async () => {
+describe("permission", () => {
+  it("no login 401; without chat.disparo 403", async () => {
     expect((await call("GET", "/mensagens/", undefined, null)).status).toBe(401);
     expect((await call("GET", "/mensagens/", undefined, withoutAcao)).status).toBe(403);
     expect((await call("POST", "/previa/", {}, withoutAcao)).status).toBe(403);
     expect((await call("GET", "/fila-zapi/", undefined, withoutAcao)).status).toBe(403);
   });
 
-  it("com a ação concedida por pessoa, entra", async () => {
+  it("with the action granted per person, it enters", async () => {
     expect((await call("GET", "/mensagens/")).status).toBe(200);
   });
 });
 
-describe("cadastro de mensagem", () => {
-  it("recusa sem título, no campo", async () => {
+describe("message registration", () => {
+  it("rejects without a title, in the field", async () => {
     const r = await call("POST", "/mensagens/", formDaMensagem({ titulo: "", texto: "Oi" }));
     expect(r.status).toBe(400);
     expect(r.body.errors).toEqual([{ path: "titulo", message: "Informe o título." }]);
   });
 
-  it("recusa arquivo que não é imagem nem PDF", async () => {
+  it("rejects a file that is neither image nor PDF", async () => {
     const zip = new File([new Uint8Array([1, 2])], "a.zip", { type: "application/zip" });
     const r = await call("POST", "/mensagens/", formDaMensagem({ titulo: "X", texto: "Oi" }, zip));
     expect(r.status).toBe(400);
     expect(r.body.errors[0].path).toBe("arquivo");
   });
 
-  it("cria, lista, altera e exclui", async () => {
+  it("creates, lists, updates and deletes", async () => {
     const criada = await call("POST", "/mensagens/", formDaMensagem({ titulo: "Aviso", texto: "Olá" }));
     expect(criada.status).toBe(201);
     expect(criada.body).toMatchObject({ titulo: "Aviso", texto: "Olá", media_key: null });
@@ -231,32 +231,32 @@ describe("cadastro de mensagem", () => {
   });
 });
 
-describe("prévia", () => {
-  it("conta um por telefone, só quem está ativo e aceita mensagem", async () => {
+describe("preview", () => {
+  it("counts one per phone, only those active and accepting messages", async () => {
     const r = await call("POST", "/previa/", {});
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ total: 3, without_telefone: 1, repetidos: 1 });
   });
 
-  it("filtra por tipo de entidade, entidade e sistema", async () => {
+  it("filters by entity type, entity and system", async () => {
     expect((await call("POST", "/previa/", { entity_type: 1 })).body.total).toBe(1);
     expect((await call("POST", "/previa/", { entity_id: prefeitura })).body.total).toBe(2);
     expect((await call("POST", "/previa/", { project_id: projeto })).body.total).toBe(2);
   });
 
-  it("filtra por um ou mais tipos de contato", async () => {
+  it("filters by one or more contact types", async () => {
     expect((await call("POST", "/previa/", { contact_type_ids: [prefeito] })).body.total).toBe(1);
     expect((await call("POST", "/previa/", { contact_type_ids: [prefeito, contador] })).body.total).toBe(2);
   });
 
-  it("filtro inválido volta no campo", async () => {
+  it("invalid filter returns in the field", async () => {
     const r = await call("POST", "/previa/", { entity_id: "x" });
     expect(r.status).toBe(400);
     expect(r.body.errors[0].path).toBe("entity_id");
   });
 });
 
-describe("envio, fila e histórico", () => {
+describe("send, queue and history", () => {
   let mensagemId: string;
   let execucaoId: string;
 
@@ -266,13 +266,13 @@ describe("envio, fila e histórico", () => {
     mensagemId = r.body.id;
   });
 
-  it("enviar sem destinatário é recusado", async () => {
+  it("sending without a recipient is rejected", async () => {
     const vazio = await createEntidade("Consórcio Vazio", 7);
     const r = await call("POST", `/mensagens/${mensagemId}/enviar/`, { entity_id: vazio });
     expect(r.status).toBe(422);
   });
 
-  it("enviar cria a execução, um item por telefone, e grava a auditoria", async () => {
+  it("sending creates the run, one item per phone, and records the audit", async () => {
     const r = await call("POST", `/mensagens/${mensagemId}/enviar/`, {});
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ total: 3, without_telefone: 1, repetidos: 1, status: "em_andamento" });
@@ -290,15 +290,15 @@ describe("envio, fila e histórico", () => {
     expect(audit).toMatchObject({ action: "send", metadata: { total: 3, titulo: "Campanha" } });
   });
 
-  it("a mesma mensagem não sai duas vezes ao mesmo tempo", async () => {
+  it("the same message does not go out twice at the same time", async () => {
     expect((await call("POST", `/mensagens/${mensagemId}/enviar/`, {})).status).toBe(409);
   });
 
-  it("o worker envia um por vez, no ritmo do espaço, com a legenda", async () => {
+  it("the worker sends one at a time, at the workspace pace, with the caption", async () => {
     zapi.chamadas.length = 0;
     const t0 = new Date("2030-01-01T12:00:00Z");
     await processWorkspace(slug, t0);
-    await processWorkspace(slug, new Date(t0.getTime() + 1000)); // 20/min: ainda não
+    await processWorkspace(slug, new Date(t0.getTime() + 1000)); // 20/min: not yet
     expect(zapi.chamadas).toHaveLength(1);
     expect(zapi.chamadas[0]).toMatchObject({ action: "send-image", body: { caption: "Legenda" } });
     expect(String(zapi.chamadas[0]!.body.image)).toStartWith("data:image/png;base64,");
@@ -307,7 +307,7 @@ describe("envio, fila e histórico", () => {
     expect(zapi.chamadas).toHaveLength(2);
   });
 
-  it("falha do provedor fica no item, com o motivo, e a execução termina", async () => {
+  it("provider failure stays on the item, with the reason, and the run finishes", async () => {
     zapi.falhar = true;
     await processWorkspace(slug, new Date("2030-01-01T12:01:00Z"));
     zapi.falhar = false;
@@ -323,7 +323,7 @@ describe("envio, fila e histórico", () => {
     expect(historico.body[0]).toMatchObject({ id: execucaoId, resumo: { enviado: 2, falhou: 1 } });
   });
 
-  it("depois de concluída, a mesma mensagem pode sair de novo; cancelar para o que falta", async () => {
+  it("once completed, the same message can go out again; cancel for what remains", async () => {
     const r = await call("POST", `/mensagens/${mensagemId}/enviar/`, { entity_type: 0 });
     expect(r.status).toBe(201);
     const cancelada = await call("POST", `/execucoes/${r.body.id}/cancelar/`);
@@ -334,7 +334,7 @@ describe("envio, fila e histórico", () => {
     expect(zapi.chamadas).toHaveLength(0);
   });
 
-  it("item que estava sendo enviado na queda vira falha, sem reenviar", async () => {
+  it("an item that was being sent during the crash becomes a failure, without resending", async () => {
     const r = await call("POST", `/mensagens/${mensagemId}/enviar/`, { entity_type: 1 });
     await prisma.chatDisparoItem.updateMany({ where: { execucaoId: r.body.id }, data: { status: "processando" } });
 
@@ -349,21 +349,21 @@ describe("envio, fila e histórico", () => {
     expect((await call("GET", `/execucoes/${r.body.id}/`)).body.status).toBe("concluida");
   });
 
-  it("publica a imagem no Status", async () => {
+  it("publishes the image to Status", async () => {
     zapi.chamadas.length = 0;
     const r = await call("POST", `/mensagens/${mensagemId}/status/`);
     expect(r.status).toBe(200);
     expect(zapi.chamadas[0]).toMatchObject({ action: "send-image-status" });
   });
 
-  it("Status sem imagem é recusado", async () => {
+  it("Status without an image is rejected", async () => {
     const texto = await call("POST", "/mensagens/", formDaMensagem({ titulo: "Só texto", texto: "Oi" }));
     expect((await call("POST", `/mensagens/${texto.body.id}/status/`)).status).toBe(422);
   });
 });
 
-describe("fila da Z-API e configuração", () => {
-  it("lê a fila de saída", async () => {
+describe("Z-API queue and configuration", () => {
+  it("reads the outbound queue", async () => {
     const r = await call("GET", "/fila-zapi/");
     expect(r.status).toBe(200);
     expect(r.body).toEqual([
@@ -371,7 +371,7 @@ describe("fila da Z-API e configuração", () => {
     ]);
   });
 
-  it("ritmo: padrão 20, grava de 1 a 60 e recusa fora disso no campo", async () => {
+  it("pace: default 20, saves 1 to 60 and rejects outside that in the field", async () => {
     expect((await call("GET", "/config/")).body).toEqual({ mensagens_por_minuto: 20 });
     expect((await call("PUT", "/config/", { mensagens_por_minuto: 30 })).body).toEqual({ mensagens_por_minuto: 30 });
     const r = await call("PUT", "/config/", { mensagens_por_minuto: 0 });

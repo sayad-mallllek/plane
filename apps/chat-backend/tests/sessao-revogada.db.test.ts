@@ -1,7 +1,7 @@
 /**
- * O chat respeita a revogação de sessão do Plane: token emitido antes da troca
- * de senha, do congelamento ou do "sair de todos os lugares" não abre o chat.
- * Usa o banco compartilhado e apaga o que criou.
+ * The chat respects Plane session revocation: a token issued before the password
+ * change, the freeze or the "sign out everywhere" does not open the chat.
+ * Uses the shared database and deletes what it created.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { SignJWT } from "jose";
@@ -44,20 +44,20 @@ afterAll(async () => {
 });
 
 describe("verifyPlaneJwt", () => {
-  it("usuário nunca revogado entra com token antigo, sem versão", async () => {
+  it("a never revoked user enters with an old token, without version", async () => {
     expect((await verifyPlaneJwt(await signToken(ids.nunca)))?.id).toBe(ids.nunca);
   });
 
-  it("token de antes da revogação não entra", async () => {
+  it("a token from before the revocation does not enter", async () => {
     expect(await verifyPlaneJwt(await signToken(ids.revogado))).toBeNull();
     expect(await verifyPlaneJwt(await signToken(ids.revogado, MARCO.getTime() - 1))).toBeNull();
   });
 
-  it("token da versão atual entra", async () => {
+  it("the current version token enters", async () => {
     expect((await verifyPlaneJwt(await signToken(ids.revogado, MARCO.getTime())))?.id).toBe(ids.revogado);
   });
 
-  it("conta desativada ou congelada não entra", async () => {
+  it("a deactivated or frozen account does not enter", async () => {
     expect(await verifyPlaneJwt(await signToken(ids.inativo))).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 /**
- * Mural de recados: regras puras da tela (consulta do histórico, payload do
- * formulário, erros por campo e o recado do aviso obrigatório).
- * Rodar com `bun test core/components/mural`.
+ * Message board: pure screen rules (history query, form
+ * payload, field errors and the mandatory notice message).
+ * Run with `bun test core/components/mural`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -17,21 +17,21 @@ import {
 } from "./helpers";
 
 describe("buildMuralQuery", () => {
-  it("leva só o que foi preenchido", () => {
+  it("carries only what was filled in", () => {
     expect(buildMuralQuery({ desde: "2026-09-01", ate: "", perPage: 20 })).toBe("?desde=2026-09-01&per_page=20");
   });
 
-  it("inativos e cursor entram quando pedidos", () => {
+  it("inactive and cursor are included when requested", () => {
     expect(buildMuralQuery({ inactive: true, cursor: "20:1:0" })).toBe("?inactive=true&cursor=20%3A1%3A0");
   });
 
-  it("sem filtro não gera interrogação", () => {
+  it("without a filter it generates no question mark", () => {
     expect(buildMuralQuery({})).toBe("");
   });
 });
 
 describe("buildRecadoPayload", () => {
-  it("corta espaços do título e manda validade e anexo vazios como nulo", () => {
+  it("trims the title spaces and sends empty validity and attachment as null", () => {
     const payload = buildRecadoPayload({ ...MURAL_FORM_VAZIO, title: "  Aviso  ", description_html: "<p>x</p>" });
     expect(payload).toEqual({
       title: "Aviso",
@@ -45,7 +45,7 @@ describe("buildRecadoPayload", () => {
 });
 
 describe("toRecadoForm", () => {
-  it("abre o recado existente no formato do formulário", () => {
+  it("opens the existing message in the form format", () => {
     const form = toRecadoForm({
       title: "T",
       description_html: "<p>x</p>",
@@ -58,7 +58,7 @@ describe("toRecadoForm", () => {
     expect(form.expires_at).toMatch(/^2026-09-30$|^2026-10-01$/);
   });
 
-  it("sem recado devolve o formulário vazio", () => {
+  it("without a message returns the empty form", () => {
     expect(toRecadoForm(null)).toEqual(MURAL_FORM_VAZIO);
   });
 });
@@ -73,36 +73,36 @@ describe("editorInicial", () => {
     attachment: null,
   };
 
-  it("o editor abre com o texto do recado em edição", () => {
+  it("the editor opens with the text of the message being edited", () => {
     expect(editorInicial(toRecadoForm(recado))).toBe(recado.description_html);
   });
 
-  it("recado novo abre com parágrafo em branco", () => {
+  it("new message opens with a blank paragraph", () => {
     expect(editorInicial(MURAL_FORM_VAZIO)).toBe("<p></p>");
   });
 
-  // A regressão que isto cobre: o editor montava com o texto de uma abertura
-  // anterior enquanto o estado do formulário já estava vazio, e a API recusava
-  // "Escreva o recado." com o texto à vista.
-  it("o que o editor mostra é o que vai para a API", () => {
+  // The regression this covers: the editor mounted with the text of an earlier
+  // opening while the form state was already empty, and the API refused
+  // "Escreva o recado." with the text in view.
+  it("what the editor shows is what goes to the API", () => {
     const form = toRecadoForm(recado);
     expect(buildRecadoPayload(form).description_html).toBe(editorInicial(form));
   });
 });
 
 describe("getFieldErrors", () => {
-  it("transforma a lista da API em mapa por campo", () => {
+  it("turns the API list into a map by field", () => {
     const erro = { detail: "Revise", errors: [{ path: "title", message: "Informe o título do recado." }] };
     expect(getFieldErrors(erro)).toEqual({ title: "Informe o título do recado." });
   });
 
-  it("erro sem lista vira mapa vazio", () => {
+  it("error without a list becomes an empty map", () => {
     expect(getFieldErrors(undefined)).toEqual({});
   });
 });
 
 describe("getAvisoAtual", () => {
-  it("é o primeiro pendente ainda não confirmado nesta sessão", () => {
+  it("is the first pending one not yet confirmed in this session", () => {
     const pendentes = [{ id: "a" }, { id: "b" }];
     expect(getAvisoAtual(pendentes, new Set(["a"]))?.id).toBe("b");
     expect(getAvisoAtual(pendentes, new Set(["a", "b"]))).toBeUndefined();
@@ -111,18 +111,18 @@ describe("getAvisoAtual", () => {
 });
 
 describe("countRecadosNovos", () => {
-  it("conta só os que a pessoa ainda não leu", () => {
+  it("counts only the ones the person has not read yet", () => {
     expect(countRecadosNovos([{ is_read: false }, { is_read: true }, { is_read: false }])).toBe(2);
   });
 
-  it("sem lista, ou com tudo lido, não há recado novo e o cartão da home fica compacto", () => {
+  it("without a list, or with everything read, there is no new message and the home card stays compact", () => {
     expect(countRecadosNovos(undefined)).toBe(0);
     expect(countRecadosNovos([{ is_read: true }])).toBe(0);
   });
 });
 
 describe("isMuralEvent", () => {
-  it("reage só a evento do mural", () => {
+  it("reacts only to a message board event", () => {
     expect(isMuralEvent({ entity: "mural", action: "create" })).toBe(true);
     expect(isMuralEvent({ entity: "issue", action: "create" })).toBe(false);
   });

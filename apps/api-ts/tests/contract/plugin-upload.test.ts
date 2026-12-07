@@ -1,6 +1,6 @@
 /**
- * Upload de plugin: cadastro, atualização de versão, recusa de versão igual ou
- * menor e reenvio depois de excluir. API de verdade + banco de teste.
+ * Plugin upload: registration, version update, rejection of an equal or lower
+ * version and re-upload after deletion. Real API + test database.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { strToU8, zipSync } from "fflate";
@@ -26,7 +26,7 @@ const makePluginZip = (version: string): Blob => {
   return new Blob([zipped], { type: "application/zip" });
 };
 
-describe("upload de plugin", () => {
+describe("plugin upload", () => {
   let apiToken: string;
   let client: ReturnType<typeof apiClient>;
   let pluginId: string;
@@ -51,7 +51,7 @@ describe("upload de plugin", () => {
 
   afterAll(() => cleanDb());
 
-  it("cadastra a primeira versão", async () => {
+  it("registers the first version", async () => {
     const res = await upload("1.0.0");
     expect(res.status).toBe(201);
     const data = (await res.json()) as any;
@@ -59,7 +59,7 @@ describe("upload de plugin", () => {
     pluginId = data.id;
   });
 
-  it("versão maior atualiza o mesmo plugin e grava a versão no histórico", async () => {
+  it("a higher version updates the same plugin and records the version in the history", async () => {
     const res = await upload("1.1.0");
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
@@ -71,25 +71,25 @@ describe("upload de plugin", () => {
     expect(versoes.map((v) => v.version).toSorted()).toEqual(["1.0.0", "1.1.0"]);
   });
 
-  it("serve o pacote da versão nova", async () => {
+  it("serves the bundle of the new version", async () => {
     const res = await client.get(`/plugins/${pluginId}/assets/plugin.js`);
     expect(res.status).toBe(200);
     expect(await res.text()).toContain("1.1.0");
   });
 
-  it("versão igual é recusada com 409", async () => {
+  it("an equal version is rejected with 409", async () => {
     const res = await upload("1.1.0");
     expect(res.status).toBe(409);
     const data = (await res.json()) as any;
     expect(data.detail).toContain("1.1.0");
   });
 
-  it("versão menor é recusada com 409", async () => {
+  it("a lower version is rejected with 409", async () => {
     const res = await upload("1.0.5");
     expect(res.status).toBe(409);
   });
 
-  it("depois de excluir, o reenvio reativa o mesmo cadastro", async () => {
+  it("after deletion, re-uploading reactivates the same registration", async () => {
     expect((await client.delete(`/plugins/${pluginId}`)).status).toBe(204);
     expect((await client.get(`/plugins/${pluginId}`)).status).toBe(404);
 

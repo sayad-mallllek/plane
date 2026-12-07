@@ -1,6 +1,6 @@
 /**
- * Decisões de tela sobre o chamado que juntam mais de uma ação da matriz.
- * Puro: recebe o `can` de `useMyWorkspaceActions`. Rodar com `bun test core/lib/permissoes`.
+ * Screen decisions about the ticket that combine more than one matrix action.
+ * Pure: receives the `can` from `useMyWorkspaceActions`. Run with `bun test core/lib/permissoes`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -13,22 +13,22 @@ import {
 const can = (permitidas: string[]) => (acao: string) => permitidas.includes(acao);
 
 describe("isIssueEditAllowed", () => {
-  it("edita quem edita qualquer chamado ou os próprios", () => {
+  it("edits if they can edit any ticket or their own", () => {
     expect(isIssueEditAllowed(can(["issue.edit.all"]))).toBe(true);
     expect(isIssueEditAllowed(can(["issue.edit.own"]))).toBe(true);
   });
 
-  it("nega a quem só abre pedidos", () => {
+  it("denies those who only open requests", () => {
     expect(isIssueEditAllowed(can(["intake.create", "comment.create"]))).toBe(false);
   });
 });
 
 describe("isIssueDeleteAllowed", () => {
-  it("exclui qualquer chamado com issue.delete.all", () => {
+  it("deletes any ticket with issue.delete.all", () => {
     expect(isIssueDeleteAllowed(can(["issue.delete.all"]), false)).toBe(true);
   });
 
-  it("exclui o próprio só com issue.delete.own", () => {
+  it("deletes their own only with issue.delete.own", () => {
     expect(isIssueDeleteAllowed(can(["issue.delete.own"]), true)).toBe(true);
     expect(isIssueDeleteAllowed(can(["issue.delete.own"]), false)).toBe(false);
     expect(isIssueDeleteAllowed(can([]), true)).toBe(false);
@@ -36,7 +36,7 @@ describe("isIssueDeleteAllowed", () => {
 });
 
 describe("isIntakeOnlyOperator", () => {
-  it("é quem abre pedido e não cria chamado", () => {
+  it("is whoever opens a request and does not create a ticket", () => {
     expect(isIntakeOnlyOperator(can(["intake.create"]))).toBe(true);
     expect(isIntakeOnlyOperator(can(["intake.create", "issue.create"]))).toBe(false);
     expect(isIntakeOnlyOperator(can([]))).toBe(false);
@@ -44,15 +44,15 @@ describe("isIntakeOnlyOperator", () => {
 });
 
 describe("isSolicitacaoNoLugarDoChamado", () => {
-  it("quem só abre pedidos vê o modal de solicitação em TODO botão de criar", () => {
+  it("anyone who only opens requests sees the request modal on EVERY create button", () => {
     expect(isSolicitacaoNoLugarDoChamado(can(["intake.create"]), false)).toBe(true);
   });
 
-  it("quem cria chamado continua no modal de chamado", () => {
+  it("anyone who creates tickets stays in the ticket modal", () => {
     expect(isSolicitacaoNoLugarDoChamado(can(["intake.create", "issue.create"]), false)).toBe(false);
   });
 
-  it("editar um chamado existente nunca vira solicitação", () => {
+  it("editing an existing ticket never becomes a request", () => {
     expect(isSolicitacaoNoLugarDoChamado(can(["intake.create"]), true)).toBe(false);
   });
 });

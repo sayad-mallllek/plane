@@ -1,9 +1,9 @@
 /**
- * Imagem colada no modal de solicitação. O editor guarda o `uploadFile` da
- * PRIMEIRA renderização (só é recriado quando muda `editable`), quando o
- * sistema ainda está vazio: o upload falhava em silêncio para sempre, mesmo
- * depois de escolher o sistema. As funções leem o sistema na hora do upload.
- * Rodar com `bun test core/components/solicitacao`.
+ * Image pasted into the request modal. The editor keeps the `uploadFile` from the
+ * FIRST render (it is only recreated when `editable` changes), when the system
+ * is still empty: the upload failed silently forever, even after choosing the
+ * system. The functions read the system at upload time.
+ * Run with `bun test core/components/solicitacao`.
  */
 import { describe, expect, it, mock } from "bun:test";
 import { buildImagensDaSolicitacao } from "@/components/solicitacao/imagens-da-solicitacao";
@@ -26,25 +26,25 @@ const montar = (sistemaInicial: string) => {
 };
 
 describe("buildImagensDaSolicitacao", () => {
-  it("usa o sistema escolhido DEPOIS de criadas as funções", async () => {
+  it("uses the system chosen AFTER the functions are created", async () => {
     const { imagens, guardados, escolher } = montar("");
     escolher("p1");
     expect(await imagens.uploadImagem("bloco", new File(["x"], "a.png"))).toBe("img-p1");
     expect(guardados).toEqual(["img-p1"]);
   });
 
-  it("duplicar também lê o sistema atual", async () => {
+  it("duplicating also reads the current system", async () => {
     const { imagens, escolher } = montar("");
     escolher("p2");
     expect(await imagens.duplicateImagem("a1")).toBe("dup-p2");
   });
 
-  it("sem sistema, avisa na tela e não sobe nada", async () => {
+  it("without a system, warns on screen and uploads nothing", async () => {
     const { imagens, upload, onSemSistema } = montar("");
     await expect(imagens.uploadImagem("bloco", new File(["x"], "a.png"))).rejects.toThrow(
-      "Escolha o sistema antes de anexar imagem ou arquivo."
+      "Choose the system before attaching an image or file."
     );
-    expect(onSemSistema).toHaveBeenCalledWith("Escolha o sistema antes de anexar imagem ou arquivo.");
+    expect(onSemSistema).toHaveBeenCalledWith("Choose the system before attaching an image or file.");
     expect(upload).not.toHaveBeenCalled();
   });
 });

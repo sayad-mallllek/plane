@@ -23,8 +23,8 @@ export type TTechnicalVisitRecord = TTechnicalVisit;
 
 const CELL = "border border-neutral-300 px-2 py-1 align-top";
 
-const formatDateTime = (value?: string | null) => (value ? new Date(value).toLocaleString("pt-BR") : "—");
-const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString("pt-BR") : "—");
+const formatDateTime = (value?: string | null) => (value ? new Date(value).toLocaleString("en-US") : "—");
+const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString("en-US") : "—");
 
 const buildTitulo = (visit: Pick<TTechnicalVisit, "visit_number">, prefixo = "Technical visit") =>
   `${prefixo} ${visit.visit_number ? `no. ${visit.visit_number}` : ""}`.trim();

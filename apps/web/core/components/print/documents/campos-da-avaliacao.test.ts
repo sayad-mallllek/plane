@@ -1,8 +1,8 @@
 /**
- * A avaliação do cliente na impressão da transcrição: só com
- * `chat.ver_avaliacao`. Sem a ação, os campos nem aparecem (um "—" daria a
- * entender que o cliente não avaliou). Puro.
- * Rodar com `bun test core/components/print`.
+ * The customer's rating in the transcript print: only with
+ * `chat.ver_avaliacao`. Without the action, the fields do not even appear (a "—"
+ * would suggest the customer did not rate). Pure.
+ * Run with `bun test core/components/print`.
  */
 import { describe, expect, it } from "bun:test";
 import { buildCamposDaAvaliacao } from "@/components/print/documents/campos-da-avaliacao";
@@ -10,21 +10,21 @@ import { buildCamposDaAvaliacao } from "@/components/print/documents/campos-da-a
 const avaliada = { rating_score: 4, rating_comment: "Resolveu rápido" };
 
 describe("buildCamposDaAvaliacao", () => {
-  it("com a ação, mostra a nota e o comentário", () => {
+  it("with the action, shows the score and the comment", () => {
     expect(buildCamposDaAvaliacao(avaliada, true)).toEqual([
-      { label: "Avaliação", value: "4" },
-      { label: "Comentário da avaliação", value: "Resolveu rápido" },
+      { label: "Rating", value: "4" },
+      { label: "Rating comment", value: "Resolveu rápido" },
     ]);
   });
 
-  it("com a ação e sem avaliação, mostra o traço", () => {
+  it("with the action and no rating, shows the dash", () => {
     expect(buildCamposDaAvaliacao({ rating_score: null, rating_comment: null }, true)).toEqual([
-      { label: "Avaliação", value: "—" },
-      { label: "Comentário da avaliação", value: "—" },
+      { label: "Rating", value: "—" },
+      { label: "Rating comment", value: "—" },
     ]);
   });
 
-  it("sem a ação, nenhum campo da avaliação", () => {
+  it("without the action, no rating fields", () => {
     expect(buildCamposDaAvaliacao(avaliada, false)).toEqual([]);
   });
 });

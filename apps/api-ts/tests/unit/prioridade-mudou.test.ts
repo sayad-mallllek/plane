@@ -1,25 +1,25 @@
 /**
- * Quando o pedido MUDA a prioridade do chamado. Só a mudança exige a ação
- * `issue.priority`: reenviar o mesmo valor (o formulário manda tudo) não é
- * alterar prioridade. Função pura, sem banco.
+ * When the request CHANGES the ticket's priority. Only the change requires the
+ * `issue.priority` action: resending the same value (the form sends everything) is not
+ * changing priority. Pure function, no database.
  */
 import { describe, expect, it } from "bun:test";
 import { isPriorityChange } from "@utils/prioridade";
 
 describe("isPriorityChange", () => {
-  it("campo ausente não muda nada", () => {
+  it("a missing field changes nothing", () => {
     expect(isPriorityChange("high", undefined)).toBe(false);
   });
 
-  it("mesmo valor não é mudança", () => {
+  it("the same value is not a change", () => {
     expect(isPriorityChange("high", "high")).toBe(false);
   });
 
-  it("valor diferente é mudança", () => {
+  it("a different value is a change", () => {
     expect(isPriorityChange("none", "urgent")).toBe(true);
   });
 
-  it("chamado sem prioridade gravada recebendo uma é mudança", () => {
+  it("a ticket with no stored priority receiving one is a change", () => {
     expect(isPriorityChange(null, "low")).toBe(true);
     expect(isPriorityChange(null, "none")).toBe(false);
   });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { buildMemberMenuActions } from "./member-menu-actions";
 
 describe("buildMemberMenuActions", () => {
-  it("quem tem workspace.members redefine senha, congela e remove outro membro ativo", () => {
+  it("whoever has workspace.members resets the password, freezes and removes another active member", () => {
     expect(buildMemberMenuActions({ canManageMembers: true, isCurrentUser: false, isSuspended: false })).toEqual([
       "reset-password",
       "freeze",
@@ -10,25 +10,25 @@ describe("buildMemberMenuActions", () => {
     ]);
   });
 
-  it("membro suspenso só pode ser removido", () => {
+  it("a suspended member can only be removed", () => {
     expect(buildMemberMenuActions({ canManageMembers: true, isCurrentUser: false, isSuspended: true })).toEqual([
       "remove",
     ]);
   });
 
-  it("na própria linha só sai do espaço, mesmo com workspace.members", () => {
+  it("on their own row they can only leave the workspace, even with workspace.members", () => {
     expect(buildMemberMenuActions({ canManageMembers: true, isCurrentUser: true, isSuspended: false })).toEqual([
       "remove",
     ]);
   });
 
-  it("sem workspace.members, a pessoa só sai do espaço pela própria linha", () => {
+  it("without workspace.members, the person can only leave the workspace from their own row", () => {
     expect(buildMemberMenuActions({ canManageMembers: false, isCurrentUser: true, isSuspended: false })).toEqual([
       "remove",
     ]);
   });
 
-  it("sem workspace.members, a linha de outro membro não tem ação", () => {
+  it("without workspace.members, another member's row has no action", () => {
     expect(buildMemberMenuActions({ canManageMembers: false, isCurrentUser: false, isSuspended: false })).toEqual([]);
   });
 });

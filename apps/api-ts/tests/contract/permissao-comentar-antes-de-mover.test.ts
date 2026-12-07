@@ -1,8 +1,9 @@
 /**
- * "Precisa comentar antes de mudar a etapa" como ação da matriz de permissões
- * (`issue.require_comment_to_move`). Marcada na função, a pessoa comenta antes
- * de mover; desmarcada, move direto. As exceções por pessoa valem por cima da
- * função, nos dois sentidos. Entra por sessão: chave de API é sempre isenta.
+ * "Must comment before changing the stage" as an action of the permissions
+ * matrix (`issue.require_comment_to_move`). Checked on the role, the person
+ * comments before moving; unchecked, they move straight away. Per-person
+ * exceptions override the role, in both directions. Goes through a session: an
+ * API key is always exempt.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -19,9 +20,9 @@ import {
 } from "@tests/helpers/factory";
 
 const ACAO = "issue.require_comment_to_move";
-const ERRO = { path: "state_id", message: "Comente no chamado antes de mudar a etapa." };
+const ERRO = { path: "state_id", message: "Comment on the ticket before changing the stage." };
 
-describe("Permissão: comentar antes de mudar a etapa", () => {
+describe("Permission: comment before changing the stage", () => {
   let admin: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let projectId: string;
@@ -43,7 +44,7 @@ describe("Permissão: comentar antes de mudar a etapa", () => {
   const definirExcecao = (quem: string, excecao: { granted: string[]; revoked: string[] }) =>
     admin.put(`/workspaces/${wsSlug}/roles/members/${pessoa[quem]!.id}/`, excecao);
 
-  // Membro (15): move de Backlog para Todo pela matriz de transições padrão.
+  // Member (15): moves from Backlog to Todo through the default transition matrix.
   const criarMembro = async (workspaceId: string, apelido: string) => {
     const email = `${apelido}-perm-mover@plane.test`;
     const user = await createUser({ email });
@@ -69,29 +70,29 @@ describe("Permissão: comentar antes de mudar a etapa", () => {
 
   afterAll(() => cleanDb());
 
-  it("a tela de Funções recebe a ação no catálogo, no grupo Chamados", async () => {
+  it("the Roles screen receives the action in the catalog, in the Tickets group", async () => {
     const res = await admin.get(`/workspaces/${wsSlug}/roles/actions/`);
     const acao = ((await res.json()) as any[]).find((a) => a.key === ACAO);
     expect(acao).toMatchObject({
-      label: "Precisa comentar antes de mudar a etapa",
-      group: "Chamados",
+      label: "Must comment before changing the stage",
+      group: "Tickets",
       scope: "project",
     });
     expect(typeof acao.description).toBe("string");
   });
 
-  it("função com a ação marcada: mover sem comentar é recusado", async () => {
+  it("role with the action checked: moving without commenting is refused", async () => {
     const res = await moverSemComentar("ana");
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).errors).toEqual([ERRO]);
   });
 
-  it("exceção por pessoa negando a ação: move sem comentar", async () => {
+  it("per-person exception denying the action: moves without commenting", async () => {
     expect((await definirExcecao("ana", { granted: [], revoked: [ACAO] })).status).toBe(200);
     expect((await moverSemComentar("ana")).status).toBe(200);
   });
 
-  it("função com a ação desmarcada na tela: move sem comentar", async () => {
+  it("role with the action unchecked on the screen: moves without commenting", async () => {
     const funcoes = (await (await admin.get(`/workspaces/${wsSlug}/roles/`)).json()) as any[];
     const membro = funcoes.find((f) => f.key === "member");
     expect(membro.permissions).toContain(ACAO);
@@ -104,7 +105,7 @@ describe("Permissão: comentar antes de mudar a etapa", () => {
     expect((await moverSemComentar("bruno")).status).toBe(200);
   });
 
-  it("exceção por pessoa concedendo a ação: volta a exigir o comentário", async () => {
+  it("per-person exception granting the action: requires the comment again", async () => {
     expect((await definirExcecao("bruno", { granted: [ACAO], revoked: [] })).status).toBe(200);
     const res = await moverSemComentar("bruno");
     expect(res.status).toBe(400);

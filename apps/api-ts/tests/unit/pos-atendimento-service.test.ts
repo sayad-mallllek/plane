@@ -1,6 +1,6 @@
 /**
- * PosAtendimentoService: registrar (chamado e visita), verificar, painel e a fila
- * intercalando as duas origens. DAO mockado; sem banco.
+ * PosAtendimentoService: record (issue and visit), verify, panel, and the queue
+ * interleaving the two origins. Mocked DAO; no database.
  */
 import { describe, expect, it, mock } from "bun:test";
 import { createPosAtendimentoService, type PosDeps } from "@modules/pos-atendimento/pos-atendimento.service";
@@ -97,8 +97,8 @@ const ctx = { workspaceId: WS, userId: "atendente", canVerify: false, projectIds
 
 const FORM = { expectativa: 4, classificacao: 3, meio_contato: 1, observacao: "Cliente satisfeito." };
 
-describe("registrar", () => {
-  it("grava o pós do chamado concluído, com quem registrou", async () => {
+describe("record", () => {
+  it("stores the post-service of the completed issue, with who recorded it", async () => {
     const { service, dao } = makeService();
     const dto = await service.record(ctx, "issue", I1, FORM);
     expect((dao.createPos as any).mock.calls[0][0]).toMatchObject({
@@ -111,17 +111,17 @@ describe("registrar", () => {
       recordedAt: AGORA,
     });
     expect((dao.createPos as any).mock.calls[0][0].verifiedAt).toBeUndefined();
-    expect(dto).toMatchObject({ origem: "issue", situacao: "to_verify", expectativa_label: "Sim" });
+    expect(dto).toMatchObject({ origem: "issue", situacao: "to_verify", expectativa_label: "Yes" });
     expect(dto.recorded_by?.display_name).toBe("Carla");
   });
 
-  it("quem verifica (Qualidade) já registra verificado, como no legado", async () => {
+  it("the verifier (Qualidade) records as verified, as in the legacy system", async () => {
     const { service, dao } = makeService();
     await service.record({ ...ctx, canVerify: true }, "issue", I1, FORM);
     expect((dao.createPos as any).mock.calls[0][0]).toMatchObject({ verifiedAt: AGORA, verifiedById: "atendente" });
   });
 
-  it("chamado não concluído é recusado sem gravar", async () => {
+  it("a not completed issue is rejected without storing", async () => {
     const { service, dao } = makeService({
       findIssueAlvo: mock(async () => issueDoBanco({ state: { group: "started" } })),
     });
@@ -131,7 +131,7 @@ describe("registrar", () => {
     expect(dao.createPos).not.toHaveBeenCalled();
   });
 
-  it("segundo pós do mesmo chamado é conflito", async () => {
+  it("a second post-service for the same issue is a conflict", async () => {
     const { service } = makeService({
       findIssueAlvo: mock(async () => issueDoBanco({ posAtendimento: posDoBanco() })),
     });
@@ -140,14 +140,14 @@ describe("registrar", () => {
     expect(erro.status).toBe(409);
   });
 
-  it("chamado de outro espaço ou fora dos sistemas da pessoa é 404", async () => {
+  it("an issue from another workspace or outside the person's systems is 404", async () => {
     const { service } = makeService({ findIssueAlvo: mock(async () => null) });
     expect(
       await service.record(ctx, "issue", "33333333-3333-4333-8333-333333333333", FORM).catch((e) => e)
     ).toBeInstanceOf(PosNotFoundError);
   });
 
-  it("formulário incompleto volta com os campos", async () => {
+  it("an incomplete form returns with the fields", async () => {
     const { service, dao } = makeService();
     const erro = await service.record(ctx, "visit", V1, FORM).catch((e) => e);
     expect(erro).toBeInstanceOf(PosValidationError);
@@ -155,13 +155,13 @@ describe("registrar", () => {
     expect(dao.createPos).not.toHaveBeenCalled();
   });
 
-  it("visita concluída grava com o problema resolvido", async () => {
+  it("a completed visit stores with the resolved problem", async () => {
     const { service, dao } = makeService();
     await service.record(ctx, "visit", V1, { ...FORM, problema_resolvido: "sim" });
     expect((dao.createPos as any).mock.calls[0][0]).toMatchObject({ visitId: V1, problemaResolvido: "sim" });
   });
 
-  it("visita ainda não concluída é recusada", async () => {
+  it("a visit not yet completed is rejected", async () => {
     const { service } = makeService({
       findVisitAlvo: mock(async () => visitDoBanco({ status: VISIT_STATUS.RELATORIO })),
     });
@@ -170,8 +170,8 @@ describe("registrar", () => {
   });
 });
 
-describe("verificar", () => {
-  it("marca verificado com comentário", async () => {
+describe("verify", () => {
+  it("marks verified with a comment", async () => {
     const { service, dao } = makeService();
     await service.verify({ ...ctx, canVerify: true, userId: "qualidade" }, POS1, { comment: "Conferido" });
     expect((dao.updatePos as any).mock.calls[0][1]).toEqual({
@@ -181,14 +181,14 @@ describe("verificar", () => {
     });
   });
 
-  it("verificar de novo é conflito", async () => {
+  it("verifying again is a conflict", async () => {
     const { service } = makeService({
       findPos: mock(async () => ({ ...posDoBanco({ verifiedAt: AGORA }), issue: { projectId: PROJ } })),
     });
     expect(await service.verify(ctx, POS1, {}).catch((e) => e)).toBeInstanceOf(PosConflictError);
   });
 
-  it("pós de chamado fora dos sistemas da pessoa é 404", async () => {
+  it("a post-service of an issue outside the person's systems is 404", async () => {
     const { service } = makeService({
       findPos: mock(async () => ({ ...posDoBanco(), issue: { projectId: "outro" } })),
     });
@@ -196,8 +196,8 @@ describe("verificar", () => {
   });
 });
 
-describe("id malformado", () => {
-  it("vira 404 sem chegar ao banco", async () => {
+describe("malformed id", () => {
+  it("becomes 404 without reaching the database", async () => {
     const { service, dao } = makeService();
     expect(await service.getByAlvo(ctx, "issue", "abc").catch((e) => e)).toBeInstanceOf(PosNotFoundError);
     expect(await service.verify(ctx, "abc", {}).catch((e) => e)).toBeInstanceOf(PosNotFoundError);
@@ -206,13 +206,13 @@ describe("id malformado", () => {
   });
 });
 
-describe("painel", () => {
-  it("chamado concluído sem pós", async () => {
+describe("panel", () => {
+  it("completed issue without post-service", async () => {
     const { service } = makeService();
     expect(await service.getByAlvo(ctx, "issue", I1)).toEqual({ concluido: true, pos: null });
   });
 
-  it("visita com pós devolve o registro", async () => {
+  it("a visit with post-service returns the record", async () => {
     const { service } = makeService({
       findVisitAlvo: mock(async () => visitDoBanco({ posAtendimento: posDoBanco({ issueId: null, visitId: V1 }) })),
     });
@@ -221,8 +221,8 @@ describe("painel", () => {
   });
 });
 
-describe("fila", () => {
-  it("intercala chamados e visitas pela data de conclusão", async () => {
+describe("queue", () => {
+  it("interleaves issues and visits by completion date", async () => {
     const { service } = makeService({
       findIssues: mock(async () => [issueDoBanco()]),
       countIssues: mock(async () => 1),
@@ -245,7 +245,7 @@ describe("fila", () => {
     expect((pagina.results[0] as any).sistemas).toEqual([{ id: PROJ, name: "SIARH", identifier: "SIARH" }]);
   });
 
-  it("origem só visita não consulta chamados", async () => {
+  it("origin visit only does not query issues", async () => {
     const { service, dao } = makeService();
     await service.list(ctx, { origem: "visit" });
     expect(dao.findIssues).not.toHaveBeenCalled();

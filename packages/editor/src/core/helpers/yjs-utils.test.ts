@@ -1,7 +1,7 @@
 /**
- * O anexo (arquivo ou vídeo) sobrevive à conversão HTML ↔ Yjs também no editor
- * de texto rico (descrição do chamado), não só no de documentos.
- * Rodar com `bun test src/core/helpers` dentro de packages/editor.
+ * An attachment (file or video) survives the HTML ↔ Yjs conversion also in the rich text
+ * editor (issue description), not only in the documents one.
+ * Run with `bun test src/core/helpers` inside packages/editor.
  */
 import { describe, expect, it } from "bun:test";
 import { convertHTMLDocumentToAllFormats } from "@/helpers/yjs-utils";
@@ -9,8 +9,8 @@ import { convertHTMLDocumentToAllFormats } from "@/helpers/yjs-utils";
 const VIDEO =
   '<attachment-component id="v1" src="asset-9" name="erro na tela.mp4" size="4096" mimetype="video/mp4"></attachment-component>';
 
-describe("anexo no editor de texto rico", () => {
-  it("mantém arquivo, nome, tamanho e tipo na ida e volta", () => {
+describe("attachment in the rich text editor", () => {
+  it("keeps file, name, size, and type on the round trip", () => {
     const { description_html } = convertHTMLDocumentToAllFormats({
       document_html: `<p>Antes</p>${VIDEO}<p>Depois</p>`,
       variant: "rich",
@@ -22,7 +22,7 @@ describe("anexo no editor de texto rico", () => {
     expect(description_html.indexOf("Antes")).toBeLessThan(description_html.indexOf("attachment-component"));
   });
 
-  it("o editor de documentos continua com o anexo", () => {
+  it("the documents editor keeps the attachment", () => {
     const { description_html } = convertHTMLDocumentToAllFormats({
       document_html: `<p>Antes</p>${VIDEO}`,
       variant: "document",

@@ -1,7 +1,7 @@
 /**
- * Currículos: o PDF que o robô recebe, filtros da tela, marcar lido e
- * entrevistado, exclusão definitiva (arquivo + registro) e o prazo de guarda
- * da LGPD. DAO e storage mockados; sem banco.
+ * Résumés: the PDF the bot receives, screen filters, marking read and
+ * interviewed, permanent deletion (file + record) and the retention period
+ * from the LGPD. DAO and storage mocked; no database.
  */
 import { describe, expect, it, mock } from "bun:test";
 import {
@@ -21,35 +21,35 @@ const AGORA = new Date("2026-09-22T15:00:00.000Z");
 const PDF = new Blob(["%PDF-1.7\n..."], { type: "application/pdf" });
 
 describe("validatePdf", () => {
-  it("aceita PDF pelo tipo e pelo conteúdo", async () => {
+  it("accepts a PDF by type and by content", async () => {
     expect(await validatePdf(PDF)).toEqual([]);
   });
 
-  it("recusa arquivo ausente, que não é PDF ou que só diz ser PDF", async () => {
-    expect(await validatePdf(null)).toEqual([{ path: "file", message: "Envie o currículo em PDF." }]);
+  it("rejects a missing file, one that is not a PDF or one that only claims to be a PDF", async () => {
+    expect(await validatePdf(null)).toEqual([{ path: "file", message: "Send the résumé as a PDF." }]);
     expect(await validatePdf(new Blob(["oi"], { type: "text/plain" }))).toEqual([
-      { path: "file", message: "O arquivo enviado não é um PDF. Envie o currículo em PDF." },
+      { path: "file", message: "The uploaded file is not a PDF. Send the résumé as a PDF." },
     ]);
     expect(await validatePdf(new Blob(["MZ..."], { type: "application/pdf" }))).toEqual([
-      { path: "file", message: "O arquivo enviado não é um PDF. Envie o currículo em PDF." },
+      { path: "file", message: "The uploaded file is not a PDF. Send the résumé as a PDF." },
     ]);
   });
 
-  it("recusa PDF acima de 10 MB", async () => {
+  it("rejects a PDF over 10 MB", async () => {
     const grande = new Blob(["%PDF-", new Uint8Array(10 * 1024 * 1024)], { type: "application/pdf" });
-    expect(await validatePdf(grande)).toEqual([{ path: "file", message: "O PDF pode ter até 10 MB." }]);
+    expect(await validatePdf(grande)).toEqual([{ path: "file", message: "The PDF can be at most 10 MB." }]);
   });
 });
 
 describe("validateCurriculoInput", () => {
-  it("nome e vaga são obrigatórios", () => {
+  it("name and position are required", () => {
     expect(validateCurriculoInput({}).errors).toEqual([
-      { path: "name", message: "Informe o nome." },
-      { path: "position", message: "Informe a vaga de interesse." },
+      { path: "name", message: "Enter the name." },
+      { path: "position", message: "Enter the position of interest." },
     ]);
   });
 
-  it("limpa os campos", () => {
+  it("cleans the fields", () => {
     const { data } = validateCurriculoInput({ name: " Ana ", position: " Programador ", phone: "5567", message: "" });
     expect(data).toEqual({
       name: "Ana",
@@ -78,7 +78,7 @@ describe("buildCurriculoWhere", () => {
 });
 
 describe("buildMarcacao", () => {
-  it("marcar grava quem e quando; desmarcar limpa os dois", () => {
+  it("marking records who and when; unmarking clears both", () => {
     expect(buildMarcacao({ is_read: true, is_interviewed: false }, "u1", AGORA)).toEqual({
       readAt: AGORA,
       readById: "u1",
@@ -89,12 +89,12 @@ describe("buildMarcacao", () => {
   });
 });
 
-describe("retenção", () => {
-  it("prazo padrão de um ano", () => {
+describe("retention", () => {
+  it("default period of one year", () => {
     expect(RETENCAO_PADRAO_DIAS).toBe(365);
   });
 
-  it("vence depois do prazo, não no dia", () => {
+  it("expires after the period, not on the day", () => {
     const recebido = new Date("2025-09-22T15:00:00.000Z");
     expect(isVencido(recebido, 365, AGORA)).toBe(false);
     expect(isVencido(recebido, 364, AGORA)).toBe(true);
@@ -103,7 +103,7 @@ describe("retenção", () => {
   it("prazo entre 30 e 3650 dias, inteiro", () => {
     expect(validateRetencao(180)).toEqual([]);
     expect(validateRetencao(10)).toEqual([
-      { path: "retention_days", message: "Informe um prazo entre 30 e 3650 dias." },
+      { path: "retention_days", message: "Enter a period between 30 and 3650 days." },
     ]);
     expect(validateRetencao("abc")).toHaveLength(1);
     expect(validateRetencao(40.5)).toHaveLength(1);
@@ -151,7 +151,7 @@ const makeService = (over: Record<string, unknown> = {}) => {
 };
 
 describe("CurriculoService.create", () => {
-  it("guarda o PDF no storage e registra", async () => {
+  it("stores the PDF in storage and records it", async () => {
     const { service, dao, storage } = makeService();
     const dto = await service.create(WS, { name: "Ana", position: "Programador" }, PDF, "meu cv.pdf");
     expect((storage.save as any).mock.calls[0][0]).toBe(`curriculos/${WS}/c1.pdf`);
@@ -165,7 +165,7 @@ describe("CurriculoService.create", () => {
     expect(dto).toMatchObject({ id: "c1", name: "Ana", position: "Programador", is_read: false });
   });
 
-  it("não é PDF: recusa sem gravar nada", async () => {
+  it("not a PDF: rejects without saving anything", async () => {
     const { service, dao, storage } = makeService();
     const erro = await service.create(WS, { name: "Ana", position: "X" }, new Blob(["x"]), "x.doc").catch((e) => e);
     expect(erro).toBeInstanceOf(FieldValidationError);
@@ -175,21 +175,21 @@ describe("CurriculoService.create", () => {
 });
 
 describe("CurriculoService.remove", () => {
-  it("exclusão definitiva: apaga o arquivo e o registro", async () => {
+  it("permanent deletion: deletes the file and the record", async () => {
     const { service, dao, storage } = makeService();
     await service.remove(WS, "c1");
     expect((storage.remove as any).mock.calls[0][0]).toBe("curriculos/ws/c1.pdf");
     expect((dao.remove as any).mock.calls[0][0]).toBe("c1");
   });
 
-  it("de outro espaço: não encontrado", async () => {
+  it("from another workspace: not found", async () => {
     const { service } = makeService({ findOne: mock(async () => null) });
     expect(service.remove(WS, "c1")).rejects.toBeInstanceOf(NotFoundError);
   });
 });
 
 describe("CurriculoService.purgeExpired", () => {
-  it("apaga só o que passou do prazo do próprio espaço", async () => {
+  it("deletes only what is past the retention period of its own workspace", async () => {
     const OUTRO = "22222222-2222-4222-8222-222222222222";
     const antigo = linha({ id: "velho", receivedAt: new Date("2026-01-01T00:00:00.000Z") });
     const doOutro = linha({ id: "outro", workspaceId: OUTRO, receivedAt: new Date("2026-01-01T00:00:00.000Z") });
@@ -198,7 +198,7 @@ describe("CurriculoService.purgeExpired", () => {
       findRecebidosAntesDe: mock(async () => [antigo, doOutro]),
     });
     const apagados = await service.purgeExpired();
-    // O espaço sem configuração usa o padrão de 365 dias: o de janeiro ainda fica.
+    // A workspace without configuration uses the default of 365 days: the January one stays.
     expect(apagados.map((c) => c.id)).toEqual(["velho"]);
     expect((dao.remove as any).mock.calls).toEqual([["velho"]]);
     expect(storage.remove).toHaveBeenCalledTimes(1);

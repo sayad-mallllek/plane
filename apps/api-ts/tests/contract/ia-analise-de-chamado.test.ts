@@ -1,22 +1,22 @@
 /**
- * IA de levantamento de requisitos — a análise do chamado no momento de salvar,
- * e a configuração por espaço de trabalho que liga ou desliga cada parte.
+ * Requirements-gathering AI — the analysis of the issue at save time,
+ * and the per-workspace configuration that turns each part on or off.
  *
- * Duas coisas mandam nestes testes, as mesmas do vizinho
+ * Two things rule these tests, the same as in the neighboring
  * `ia-sugestao-de-requisito.test.ts`:
  *
- *  - **Nada aqui toca o serviço de IA de verdade.** Um servidor falso local
- *    (`Bun.serve`, porta 0) faz o papel do worker, respondendo nos quatro
- *    formatos de provedor e sabendo falhar, demorar e devolver prosa.
- *  - **A configuração do PROVEDOR vive no processo do servidor**, então cada
- *    cenário sobe uma instância própria da API apontando para o falso. Já a
- *    configuração do ESPAÇO DE TRABALHO vive no banco e é lida a cada chamada:
- *    ligar e desligar não exige reiniciar nada.
+ *  - **Nothing here touches the real AI service.** A local fake server
+ *    (`Bun.serve`, port 0) plays the worker, answering in the four provider
+ *    formats and knowing how to fail, be slow and return prose.
+ *  - **The PROVIDER configuration lives in the server process**, so each
+ *    scenario starts its own API instance pointing at the fake. The WORKSPACE
+ *    configuration, on the other hand, lives in the database and is read on every
+ *    call: turning it on and off requires no restart.
  *
- * O que está coberto: análise com a IA desligada no servidor e desligada no
- * espaço, IA com erro, IA lenta, os quatro provedores, cada chave da
- * configuração, leitura e escrita da configuração com permissão certa e errada,
- * JSON corrompido no banco, permissão da análise e trilha LGPD.
+ * What is covered: analysis with AI off on the server and off in the
+ * workspace, AI with an error, slow AI, the four providers, each configuration
+ * key, reading and writing the configuration with the right and wrong permission,
+ * corrupted JSON in the database, analysis permission and the LGPD trail.
  */
 
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from "bun:test";
@@ -40,7 +40,7 @@ import {seedWorkflowRoles} from "@utils/permissions";
 import {saveAsset} from "@utils/storage";
 import path from "path";
 
-// ── Servidor de IA falso ──────────────────────────────────────────────────────
+// ── Fake AI server ────────────────────────────────────────────────────────────
 
 type ChamadaIa = {caminho: string; corpo: any; chave: string | null; autorizacao: string | null};
 
@@ -48,23 +48,23 @@ type ModoIa = "ok" | "erro" | "lento" | "prosa" | "sem-nota";
 
 const SUGESTAO = "O sistema deve recalcular o total do rodapé somando apenas as linhas visíveis.";
 const TEXTO_DO_PRINT = "Erro 500 ao salvar o lançamento";
-/** Quanto o modo "lento" demora — bem acima de qualquer tempo limite de teste. */
+/** How long the "lento" mode takes — well above any test timeout. */
 const DEMORA_MS = 2500;
 
 const BLOCOS = [
-  {bloco: "Identificação", percentual: 100, faltando: []},
-  {bloco: "Números", percentual: 0, faltando: ["Falta um exemplo numérico mostrando a conta."]},
+  {bloco: "Identification", percentual: 100, faltando: []},
+  {bloco: "Numbers", percentual: 0, faltando: ["Falta um exemplo numérico mostrando a conta."]},
 ];
 const PORQUES = ["Por que o total sai errado? Porque o filtro não exclui as linhas escondidas."];
 const FEEDBACK = "Falta o exemplo numérico e um critério de aceite em DADO / QUANDO / ENTÃO.";
 const SUGESTOES = ["DADO 3 linhas visíveis somando 300, QUANDO o filtro for aplicado, ENTÃO o rodapé deve exibir 300."];
 
-/** O que o serviço nativo devolve: a nota sai do checklist determinístico dele. */
+/** What the native service returns: the score comes from its deterministic checklist. */
 const ANALISE_NATIVA = {aceitacao: 62, blocos: BLOCOS, porques: PORQUES, feedback: FEEDBACK, sugestoes: SUGESTOES};
 /**
- * O que um modelo genérico devolve. A nota vem propositalmente errada (99): para
- * quem não é o provedor nativo, ela é DESCARTADA e recalculada dos blocos —
- * (100 + 0) / 2 = 50 —, senão o medidor da tela contradiria a lista de baixo.
+ * What a generic model returns. The score comes on purpose wrong (99): for
+ * whoever is not the native provider, it is DISCARDED and recalculated from the
+ * blocks — (100 + 0) / 2 = 50 — otherwise the meter on screen would contradict the list below.
  */
 const ANALISE_DO_MODELO = {...ANALISE_NATIVA, aceitacao: 99};
 const ACEITACAO_DOS_BLOCOS = 50;
@@ -73,23 +73,23 @@ function iniciarIaFalsa() {
   const chamadas: ChamadaIa[] = [];
   let modo: ModoIa = "ok";
 
-  /** A régua da análise só viaja no prompt de quem não é o provedor nativo. */
-  const pedeAnalise = (corpo: unknown) => JSON.stringify(corpo ?? {}).includes("Cinco porquês");
+  /** The analysis rubric only travels in the prompt of whoever is not the native provider. */
+  const pedeAnalise = (corpo: unknown) => JSON.stringify(corpo ?? {}).includes("Five whys");
 
   const RESPOSTA_POR_CAMINHO: Record<string, (analise: boolean) => unknown> = {
-    // Formato nativo do contrato: cada rota já devolve tudo pronto.
+    // Native contract format: each route already returns everything ready.
     "/sugerir": () => ({sugestao: SUGESTAO, faltando: [], confianca: 0.82}),
     "/analisar": () => ANALISE_NATIVA,
-    // OpenAI: JSON dentro de choices[0].message.content.
+    // OpenAI: JSON inside choices[0].message.content.
     "/v1/chat/completions": (analise) => ({
       choices: [{message: {role: "assistant", content: JSON.stringify(analise ? ANALISE_DO_MODELO : {sugestao: SUGESTAO})}}],
     }),
-    // llama.cpp: JSON dentro de .content, embrulhado em cerca de código — que é
-    // como o modelo costuma responder de verdade.
+    // llama.cpp: JSON inside .content, wrapped in a code fence — which is
+    // how the model usually answers in practice.
     "/completion": (analise) => ({
       content: "```json\n" + JSON.stringify(analise ? ANALISE_DO_MODELO : {sugestao: SUGESTAO}) + "\n```",
     }),
-    // Ollama: JSON dentro de .message.content.
+    // Ollama: JSON inside .message.content.
     "/api/chat": (analise) => ({
       message: {role: "assistant", content: JSON.stringify(analise ? ANALISE_DO_MODELO : {sugestao: SUGESTAO})},
     }),
@@ -114,13 +114,13 @@ function iniciarIaFalsa() {
       if (modo === "erro") return new Response("modelo caiu", {status: 500});
       if (modo === "lento") await Bun.sleep(DEMORA_MS);
       if (modo === "prosa") {
-        // Modelo que ignorou o pedido de JSON. Análise vazia vale mais que
-        // análise inventada, então a rota tem de descartar isto.
+        // Model that ignored the JSON request. An empty analysis is worth more than
+        // an invented one, so the route has to discard this.
         return Response.json({choices: [{message: {content: "Claro! O chamado está ótimo."}}]});
       }
       if (modo === "sem-nota") {
-        // O serviço analisou mas o checklist não fechou nota. `null` é "não
-        // tenho nota" — nunca zero, que na tela é outra coisa.
+        // The service analyzed but the checklist came up with no score. `null` is "I
+        // have no score" — never zero, which on screen is something else.
         return Response.json({aceitacao: null, blocos: [], porques: [], feedback: FEEDBACK, sugestoes: []});
       }
 
@@ -144,7 +144,7 @@ function iniciarIaFalsa() {
   };
 }
 
-// ── Instâncias da API, uma por configuração de provedor ───────────────────────
+// ── API instances, one per provider configuration ─────────────────────────────
 
 const RAIZ_API = path.resolve(import.meta.dir, "../..");
 
@@ -191,9 +191,9 @@ async function esperarAte<T>(fn: () => Promise<T | null>, tempoMs = 5000): Promi
   return null;
 }
 
-// ── Cenário ───────────────────────────────────────────────────────────────────
+// ── Scenario ──────────────────────────────────────────────────────────────────
 
-describe("IA de análise de chamado", () => {
+describe("Issue analysis AI", () => {
   const ia = iniciarIaFalsa();
   const apis: Record<string, ApiDeTeste> = {};
 
@@ -210,7 +210,7 @@ describe("IA de análise de chamado", () => {
   const caminhoDaConfig = () => `/workspaces/${slug}/ia/configuracao/`;
   const caminhoDoFantasma = () => `/workspaces/${slug}/ia/sugestao-de-requisito/`;
 
-  /** Pedido completo, do jeito que a modal manda ao clicar em salvar. */
+  /** Full request, the way the modal sends it when clicking save. */
   const pedido = (extra: Record<string, unknown> = {}) => ({
     campo: "chamado",
     titulo: "[Folha] Total do rodapé diverge do somatório das linhas",
@@ -220,7 +220,7 @@ describe("IA de análise de chamado", () => {
     ...extra,
   });
 
-  /** Grava a configuração do espaço direto no banco — é de onde a rota lê. */
+  /** Stores the workspace configuration straight in the database — it is where the route reads from. */
   async function gravarConfig(valor: unknown) {
     await prisma.workspaceSetting.upsert({
       where: {workspaceId_key: {workspaceId, key: CHAVE_CONFIG_IA}},
@@ -270,8 +270,8 @@ describe("IA de análise de chamado", () => {
       },
     });
 
-    // Anexo com imagem de verdade no storage, para o caminho do OCR rodar
-    // inteiro também na análise (banco → storage → /ocr → contexto).
+    // A real image attachment in storage, so the OCR path also runs
+    // end to end in the analysis (database → storage → /ocr → context).
     const arquivo = await prisma.fileAsset.create({
       data: {
         workspaceId: ws.id,
@@ -296,7 +296,7 @@ describe("IA de análise de chamado", () => {
       },
     });
 
-    // Atendimento (6) abre chamado pela triagem; Visualizador (5) não abre nada.
+    // Support (6) opens an issue through triage; Viewer (5) opens nothing.
     tokenAtendimento = (await createMemberWithToken(ws.id, 6, projeto.id, 6)).token;
     const visualizador = await createUser();
     tokenVisualizador = (await createApiToken(visualizador.id)).token;
@@ -320,8 +320,8 @@ describe("IA de análise de chamado", () => {
     ia.parar();
   });
 
-  // Cada teste começa do estado de fábrica: a configuração vive no banco e é
-  // lida a cada chamada, então um cenário não pode vazar para o seguinte.
+  // Each test starts from the factory state: the configuration lives in the database
+  // and is read on every call, so one scenario cannot leak into the next.
   beforeEach(async () => {
     ia.limpar();
     await prisma.workspaceSetting.deleteMany({where: {workspaceId, key: CHAVE_CONFIG_IA}});
@@ -329,20 +329,20 @@ describe("IA de análise de chamado", () => {
 
   const cliente = (nome: string, chaveDeAcesso = token) => apiClient(chaveDeAcesso, apis[nome]!.base);
 
-  // ── A IA pode não estar lá ──────────────────────────────────────────────────
+  // ── The AI may not be there ─────────────────────────────────────────────────
 
-  it("sem IA configurada responde 200 sem nota e não chama ninguém", async () => {
+  it("without AI configured it responds 200 without a score and calls no one", async () => {
     const res = await cliente("desligada").post(caminho(), pedido());
     expect(res.status).toBe(200);
 
     const corpo = await res.json();
     expect(corpo).toMatchObject({aceitacao: null, blocos: [], porques: [], feedback: "", sugestoes: []});
-    // Sem nota a tela não bloqueia, nem no modo `exigir`.
+    // Without a score the screen does not block, not even in `exigir` mode.
     expect(corpo.analisado).toBe(false);
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  it("IA com erro devolve 200 sem nota", async () => {
+  it("AI with an error returns 200 without a score", async () => {
     ia.definirModo("erro");
     const res = await cliente("aviao").post(caminho(), pedido());
     ia.definirModo("ok");
@@ -352,7 +352,7 @@ describe("IA de análise de chamado", () => {
     expect(ia.chamadas.some((c) => c.caminho === "/analisar")).toBe(true);
   });
 
-  it("IA lenta estoura o tempo limite e devolve 200 sem nota", async () => {
+  it("slow AI hits the timeout and returns 200 without a score", async () => {
     ia.definirModo("lento");
     const inicio = Date.now();
     const res = await cliente("aviao").post(caminho(), pedido());
@@ -361,25 +361,25 @@ describe("IA de análise de chamado", () => {
 
     expect(res.status).toBe(200);
     expect((await res.json()).aceitacao).toBeNull();
-    // Cortou pelo tempo limite (800 ms) e não esperou o modelo (2,5 s).
+    // Cut by the timeout (800 ms) and did not wait for the model (2.5 s).
     expect(decorrido).toBeLessThan(DEMORA_MS);
   });
 
-  it("serviço que devolve aceitacao null não vira nota zero", async () => {
+  it("a service that returns aceitacao null does not become a zero score", async () => {
     ia.definirModo("sem-nota");
     const res = await cliente("aviao").post(caminho(), pedido());
     ia.definirModo("ok");
 
     expect(res.status).toBe(200);
     const corpo = await res.json();
-    // Zero seria "reprovado"; null é "não tenho nota" — e sem nota não se bloqueia.
+    // Zero would be "failed"; null is "I have no score" — and without a score nothing is blocked.
     expect(corpo.aceitacao).toBeNull();
     expect(corpo.analisado).toBe(false);
-    // O que veio de útil continua chegando à tela.
+    // What came useful still reaches the screen.
     expect(corpo.feedback).toBe(FEEDBACK);
   });
 
-  it("modelo que responde prosa em vez de JSON não vira análise", async () => {
+  it("a model that answers prose instead of JSON does not become an analysis", async () => {
     ia.definirModo("prosa");
     const res = await cliente("openai").post(caminho(), pedido());
     ia.definirModo("ok");
@@ -388,14 +388,14 @@ describe("IA de análise de chamado", () => {
     expect(await res.json()).toMatchObject({aceitacao: null, blocos: [], feedback: "", analisado: false});
   });
 
-  // ── Um provedor por formato ─────────────────────────────────────────────────
+  // ── One provider per format ────────────────────────────────────────────────
 
-  it("provedor aviao usa o /analisar do contrato, autentica com X-API-Key e respeita a nota do serviço", async () => {
+  it("the aviao provider uses the contract's /analisar, authenticates with X-API-Key and respects the service's score", async () => {
     const res = await cliente("aviao").post(caminho(), pedido());
     expect(res.status).toBe(200);
 
     const corpo = await res.json();
-    // A nota do provedor nativo sai do checklist determinístico dele.
+    // The native provider's score comes from its deterministic checklist.
     expect(corpo.aceitacao).toBe(62);
     expect(corpo.analisado).toBe(true);
     expect(corpo.blocos).toEqual(BLOCOS);
@@ -405,25 +405,25 @@ describe("IA de análise de chamado", () => {
 
     const chamada = ia.chamadas.find((c) => c.caminho === "/analisar")!;
     expect(chamada).toBeDefined();
-    // A credencial sai do servidor, nunca do navegador.
+    // The credential leaves the server, never the browser.
     expect(chamada.chave).toBe("chave-secreta-do-servidor");
     expect(chamada.corpo.campo).toBe("chamado");
     expect(chamada.corpo.titulo).toBe("[Folha] Total do rodapé diverge do somatório das linhas");
     expect(chamada.corpo.descricao).toContain("rodapé continua somando as linhas escondidas");
-    // O anexo chega com o texto extraído do print pelo /ocr do worker.
+    // The attachment arrives with the text extracted from the screenshot by the worker's /ocr.
     expect(chamada.corpo.contexto.anexos).toEqual([{nome: "erro.png", texto_extraido: TEXTO_DO_PRINT}]);
     expect(chamada.corpo.contexto.tipo).toBe("correcao");
-    // Título e descrição já viajam no corpo: repeti-los no contexto só duplicaria.
+    // Title and description already travel in the body: repeating them in the context would only duplicate.
     expect(chamada.corpo.contexto.titulo).toBeUndefined();
     expect(chamada.corpo.contexto.descricao).toBeUndefined();
   });
 
-  it("provedor openai lê a análise de choices[0].message.content e recalcula a nota pelos blocos", async () => {
+  it("the openai provider reads the analysis from choices[0].message.content and recalculates the score from the blocks", async () => {
     const res = await cliente("openai").post(caminho(), pedido());
     expect(res.status).toBe(200);
 
     const corpo = await res.json();
-    // O 99 que o modelo mandou é descartado: a nota é a média dos blocos.
+    // The 99 the model sent is discarded: the score is the average of the blocks.
     expect(corpo.aceitacao).toBe(ACEITACAO_DOS_BLOCOS);
     expect(corpo.blocos).toEqual(BLOCOS);
     expect(corpo.feedback).toBe(FEEDBACK);
@@ -432,19 +432,19 @@ describe("IA de análise de chamado", () => {
     expect(chamada).toBeDefined();
     expect(chamada.autorizacao).toBe("Bearer chave-secreta-do-servidor");
     expect(chamada.corpo.model).toBe("qwen3.5-4b");
-    // A metodologia da Aula 18-3 viaja no prompt para quem não é o modelo nativo.
-    expect(chamada.corpo.messages[0].content).toContain("Cinco porquês");
-    expect(chamada.corpo.messages[0].content).toContain("Critérios de aceite");
+    // The Aula 18-3 methodology travels in the prompt for whoever is not the native model.
+    expect(chamada.corpo.messages[0].content).toContain("Five whys");
+    expect(chamada.corpo.messages[0].content).toContain("Acceptance criteria");
   });
 
-  it("provedor llamacpp lê a análise de .content, mesmo em cerca de código", async () => {
+  it("the llamacpp provider reads the analysis from .content, even inside a code fence", async () => {
     const res = await cliente("llamacpp").post(caminho(), pedido());
     expect(res.status).toBe(200);
     expect((await res.json()).aceitacao).toBe(ACEITACAO_DOS_BLOCOS);
     expect(ia.chamadas.some((c) => c.caminho === "/completion")).toBe(true);
   });
 
-  it("provedor ollama lê a análise de .message.content", async () => {
+  it("the ollama provider reads the analysis from .message.content", async () => {
     const res = await cliente("ollama").post(caminho(), pedido());
     expect(res.status).toBe(200);
     expect((await res.json()).aceitacao).toBe(ACEITACAO_DOS_BLOCOS);
@@ -454,9 +454,9 @@ describe("IA de análise de chamado", () => {
     expect(chamada.corpo.format).toBe("json");
   });
 
-  // ── Comentário ──────────────────────────────────────────────────────────────
+  // ── Comment ────────────────────────────────────────────────────────────────
 
-  it("no comentário o chamado salvo vira contexto, e é o comentário que é analisado", async () => {
+  it("in a comment the saved issue becomes context, and it is the comment that is analyzed", async () => {
     const res = await cliente("aviao").post(
       caminho(),
       pedido({campo: "comentario", titulo: undefined, descricao: undefined, comentario: "Continua acontecendo hoje."}),
@@ -472,16 +472,16 @@ describe("IA de análise de chamado", () => {
     expect(enviado.contexto.comentarios).toEqual(["Acontece desde a atualização de terça."]);
   });
 
-  it("nada escrito não vira chamada à IA", async () => {
+  it("nothing written does not become an AI call", async () => {
     const res = await cliente("aviao").post(caminho(), pedido({titulo: "", descricao: "   "}));
     expect(res.status).toBe(200);
     expect((await res.json()).analisado).toBe(false);
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  // ── Cada chave da configuração do espaço ────────────────────────────────────
+  // ── Each key of the workspace configuration ────────────────────────────────
 
-  it("analise_ativa: false desliga a análise e não chama a IA", async () => {
+  it("analise_ativa: false turns the analysis off and does not call the AI", async () => {
     await gravarConfig({...CONFIG_IA_PADRAO, analise_ativa: false});
     const res = await cliente("aviao").post(caminho(), pedido());
     expect(res.status).toBe(200);
@@ -489,7 +489,7 @@ describe("IA de análise de chamado", () => {
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  it("analise_em_comentarios: false desliga só o comentário; o chamado continua analisado", async () => {
+  it("analise_em_comentarios: false turns off only the comment; the issue keeps being analyzed", async () => {
     await gravarConfig({...CONFIG_IA_PADRAO, analise_em_comentarios: false});
 
     const comentario = await cliente("aviao").post(caminho(), pedido({campo: "comentario", comentario: "Continua."}));
@@ -503,7 +503,7 @@ describe("IA de análise de chamado", () => {
     expect(ia.chamadas.some((c) => c.caminho === "/analisar")).toBe(true);
   });
 
-  it("fantasma_ativo: false desliga o texto fantasma sem afetar a análise", async () => {
+  it("fantasma_ativo: false turns off the ghost text without affecting the analysis", async () => {
     await gravarConfig({...CONFIG_IA_PADRAO, fantasma_ativo: false});
 
     const fantasma = await cliente("aviao").post(caminhoDoFantasma(), {
@@ -522,7 +522,7 @@ describe("IA de análise de chamado", () => {
     expect((await analise.json()).aceitacao).toBe(62);
   });
 
-  it("com a configuração padrão (nada gravado) as duas rotas funcionam", async () => {
+  it("with the default configuration (nothing stored) both routes work", async () => {
     const analise = await cliente("aviao").post(caminho(), pedido());
     expect(analise.status).toBe(200);
     expect((await analise.json()).analisado).toBe(true);
@@ -538,9 +538,9 @@ describe("IA de análise de chamado", () => {
     expect((await fantasma.json()).sugestao).toBe(SUGESTAO);
   });
 
-  // ── Leitura e escrita da configuração ───────────────────────────────────────
+  // ── Reading and writing the configuration ──────────────────────────────────
 
-  it("qualquer membro lê a configuração, e sem nada gravado vêm os padrões do contrato", async () => {
+  it("any member reads the configuration, and with nothing stored the contract defaults come", async () => {
     const res = await cliente("aviao", tokenVisualizador).get(caminhoDaConfig());
     expect(res.status).toBe(200);
 
@@ -548,50 +548,50 @@ describe("IA de análise de chamado", () => {
     expect(corpo).toMatchObject(CONFIG_IA_PADRAO as unknown as Record<string, unknown>);
     expect(corpo.modo).toBe("avisar");
     expect(corpo.minimo_aceitacao).toBe(70);
-    // A tela precisa saber se existe provedor; a chave e o endereço, jamais.
+    // The screen needs to know whether a provider exists; the key and the address, never.
     expect(corpo.ia_disponivel).toBe(true);
     expect(JSON.stringify(corpo)).not.toContain("chave-secreta-do-servidor");
     expect(JSON.stringify(corpo)).not.toContain(new URL(ia.base).host);
   });
 
-  it("com a IA desligada no servidor a leitura avisa que não há provedor", async () => {
+  it("with AI off on the server the read reports that there is no provider", async () => {
     const res = await cliente("desligada", tokenVisualizador).get(caminhoDaConfig());
     expect(res.status).toBe(200);
     expect((await res.json()).ia_disponivel).toBe(false);
   });
 
-  it("quem não é membro do espaço não lê a configuração", async () => {
+  it("whoever is not a workspace member cannot read the configuration", async () => {
     const estranho = await createUser();
     const tokenEstranho = (await createApiToken(estranho.id)).token;
     const res = await cliente("aviao", tokenEstranho).get(caminhoDaConfig());
     expect(res.status).toBe(403);
   });
 
-  it("administrador grava a configuração, e a escrita é parcial", async () => {
+  it("an administrator stores the configuration, and the write is partial", async () => {
     const res = await cliente("aviao").patch(caminhoDaConfig(), {modo: "exigir", minimo_aceitacao: 85});
     expect(res.status).toBe(200);
 
     const corpo = await res.json();
     expect(corpo.modo).toBe("exigir");
     expect(corpo.minimo_aceitacao).toBe(85);
-    // O que não veio no corpo continua como estava.
+    // What did not come in the body stays as it was.
     expect(corpo.analise_ativa).toBe(true);
     expect(corpo.mostrar_indicador).toBe(true);
 
     expect(await configGravada()).toMatchObject({modo: "exigir", minimo_aceitacao: 85});
 
-    // E a próxima leitura devolve o que foi gravado.
+    // And the next read returns what was stored.
     const lida = await cliente("aviao").get(caminhoDaConfig());
     expect((await lida.json()).modo).toBe("exigir");
   });
 
-  it("quem não administra o espaço não grava a configuração", async () => {
+  it("whoever does not administer the workspace cannot store the configuration", async () => {
     const res = await cliente("aviao", tokenAtendimento).patch(caminhoDaConfig(), {analise_ativa: false});
     expect(res.status).toBe(403);
     expect(await configGravada()).toBeUndefined();
   });
 
-  it("valor fora do combinado não entra: modo inválido e porcentagem absurda caem no que vale", async () => {
+  it("a value outside the agreed range does not go in: an invalid mode and an absurd percentage fall back to what holds", async () => {
     const res = await cliente("aviao").patch(caminhoDaConfig(), {
       modo: "explodir",
       minimo_aceitacao: 500,
@@ -605,7 +605,7 @@ describe("IA de análise de chamado", () => {
     expect(corpo.analise_ativa).toBe(true);
   });
 
-  it("null no PATCH é 'não mexi nisso', não zero", async () => {
+  it("null in the PATCH is 'I did not touch this', not zero", async () => {
     await gravarConfig({...CONFIG_IA_PADRAO, minimo_aceitacao: 85});
     const res = await cliente("aviao").patch(caminhoDaConfig(), {minimo_aceitacao: null, modo: null});
     expect(res.status).toBe(200);
@@ -615,22 +615,22 @@ describe("IA de análise de chamado", () => {
     expect(corpo.modo).toBe("avisar");
   });
 
-  it("modo exigir não faz a rota bloquear nada: quem bloqueia é a tela, e só com nota", async () => {
+  it("the exigir mode does not make the route block anything: the screen blocks, and only with a score", async () => {
     await gravarConfig({...CONFIG_IA_PADRAO, modo: "exigir", minimo_aceitacao: 90});
     ia.definirModo("erro");
     const res = await cliente("aviao").post(caminho(), pedido());
     ia.definirModo("ok");
 
-    // Serviço fora do ar no modo mais rígido: ainda é 200, e sem nota.
+    // Service down in the strictest mode: still 200, and without a score.
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({aceitacao: null, analisado: false});
   });
 
-  // ── Banco com lixo ──────────────────────────────────────────────────────────
+  // ── Database with garbage ──────────────────────────────────────────────────
 
-  it("JSON corrompido no banco não derruba a leitura nem a análise", async () => {
-    // A coluna é Json, mas nada garante que o conteúdo tenha a nossa forma:
-    // texto que nem JSON é, texto que vira nulo, número solto e lista.
+  it("corrupted JSON in the database breaks neither the read nor the analysis", async () => {
+    // The column is Json, but nothing guarantees the content has our shape:
+    // text that is not even JSON, text that becomes null, a bare number and a list.
     for (const lixo of ["{isso não é json", "null", 42, []]) {
       await gravarConfig(lixo);
 
@@ -644,7 +644,7 @@ describe("IA de análise de chamado", () => {
     }
   });
 
-  it("configuração pela metade completa o que falta com os padrões", async () => {
+  it("a half configuration completes what is missing with the defaults", async () => {
     await gravarConfig({analise_ativa: false});
     const res = await cliente("aviao").get(caminhoDaConfig());
     expect(res.status).toBe(200);
@@ -656,46 +656,46 @@ describe("IA de análise de chamado", () => {
     expect(corpo.minimo_aceitacao).toBe(70);
   });
 
-  // ── Permissão da análise ────────────────────────────────────────────────────
+  // ── Analysis permission ────────────────────────────────────────────────────
 
-  it("quem não pode abrir chamado no projeto recebe 403", async () => {
+  it("whoever cannot open an issue in the project receives 403", async () => {
     const res = await cliente("aviao", tokenVisualizador).post(caminho(), pedido());
     expect(res.status).toBe(403);
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  it("Atendimento, que abre chamado pela triagem, recebe análise", async () => {
+  it("Support, which opens an issue through triage, receives an analysis", async () => {
     const res = await cliente("aviao", tokenAtendimento).post(caminho(), pedido());
     expect(res.status).toBe(200);
     expect((await res.json()).aceitacao).toBe(62);
   });
 
-  it("campo inválido é 400 e não chega à IA", async () => {
+  it("an invalid field is 400 and does not reach the AI", async () => {
     const res = await cliente("aviao").post(caminho(), pedido({campo: "titulo"}));
     expect(res.status).toBe(400);
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  it("sem projeto e sem chamado é 400, porque não há permissão a conferir", async () => {
+  it("without a project and without an issue it is 400, because there is no permission to check", async () => {
     const res = await cliente("aviao").post(caminho(), pedido({project_id: undefined, issue_id: undefined}));
     expect(res.status).toBe(400);
     expect(ia.chamadas).toHaveLength(0);
   });
 
-  // ── Trilha LGPD ─────────────────────────────────────────────────────────────
+  // ── LGPD trail ─────────────────────────────────────────────────────────────
 
-  it("registra na trilha que o chamado saiu para análise, sem copiar o conteúdo", async () => {
+  it("records in the trail that the issue left for analysis, without copying the content", async () => {
     await prisma.auditLog.deleteMany({where: {entityId: chamadoId}});
 
     const marco = new Date();
     const res = await cliente("aviao").post(caminho(), pedido());
     expect(res.status).toBe(200);
 
-    // recordAudit é assíncrono de propósito: a gravação não segura a resposta.
+    // recordAudit is asynchronous on purpose: the write does not hold the response.
     const registro = await esperarAte(() =>
       prisma.auditLog.findFirst({
-        // Ancorado no ator e no instante: o recordAudit é disparado sem espera,
-        // então a gravação do teste anterior pode chegar depois do deleteMany.
+        // Anchored on the actor and the instant: recordAudit is fired without waiting,
+        // so the previous test's write may arrive after the deleteMany.
         where: {entityId: chamadoId, action: "export", actorId: usuarioId, createdAt: {gte: marco}},
         orderBy: {createdAt: "desc"},
       }),
@@ -706,7 +706,7 @@ describe("IA de análise de chamado", () => {
 
     const meta = registro!.metadata as Record<string, unknown>;
     expect(meta.servico).toBe("ia-requisitos");
-    // É o que separa a análise do texto fantasma na tela de Auditoria.
+    // It is what separates the analysis from the ghost text on the Audit screen.
     expect(meta.operacao).toBe("analise");
     expect(meta.formato).toBe("aviao");
     expect(meta.destino).toBe(new URL(ia.base).host);
@@ -718,16 +718,16 @@ describe("IA de análise de chamado", () => {
     expect(meta.anexos_enviados).toBe(1);
     expect(meta.anexos_com_texto).toBe(1);
 
-    // A trilha diz que saiu; ela não é uma segunda cópia do que saiu.
+    // The trail says it left; it is not a second copy of what left.
     const gravado = JSON.stringify({changes: registro!.changes, metadata: registro!.metadata});
     expect(gravado).not.toContain("Total do rodapé diverge");
     expect(gravado).not.toContain(TEXTO_DO_PRINT);
     expect(gravado).not.toContain("Acontece desde a atualização");
-    // Nem a credencial da IA, que nunca sai do servidor.
+    // Nor the AI credential, which never leaves the server.
     expect(gravado).not.toContain("chave-secreta-do-servidor");
   });
 
-  it("análise desligada no espaço não gera trilha: nada saiu da aplicação", async () => {
+  it("analysis off in the workspace generates no trail: nothing left the application", async () => {
     await gravarConfig({...CONFIG_IA_PADRAO, analise_ativa: false});
     await prisma.auditLog.deleteMany({where: {entityId: chamadoId}});
 

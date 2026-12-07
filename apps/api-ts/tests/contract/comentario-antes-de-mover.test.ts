@@ -1,15 +1,15 @@
 /**
- * Comentário obrigatório antes de mudar a etapa do chamado.
+ * Mandatory comment before changing the request stage.
  *
- * O dono do produto pediu que ninguém movimente um chamado sem deixar registro
- * do porquê. Não é modal: a pessoa só precisa ter comentado no chamado DEPOIS
- * da última mudança de etapa (ou da criação). A regra vale para quem está
- * logado; script com chave de API, aceite na triagem e quem só cria o chamado
- * seguem livres.
+ * The product owner asked that nobody move a request without leaving a record
+ * of why. It is not a modal: the person only needs to have commented on the request AFTER
+ * the last stage change (or creation). The rule applies to whoever is
+ * logged in; a script with an API key, acceptance in triage and whoever only creates the request
+ * remain free.
  *
- * Quem move aqui é o admin, e a obrigação é a ação `issue.require_comment_to_move`,
- * que vem marcada para todas as funções. Marcar e desmarcar por função e por
- * pessoa: `permissao-comentar-antes-de-mover.test.ts`.
+ * Whoever moves here is the admin, and the obligation is the action `issue.require_comment_to_move`,
+ * which comes checked for all roles. Checking and unchecking per role and per
+ * person: `permissao-comentar-antes-de-mover.test.ts`.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -24,9 +24,9 @@ import {
   createWorkspace,
 } from "@tests/helpers/factory";
 
-const ERRO = { path: "state_id", message: "Comente no chamado antes de mudar a etapa." };
+const ERRO = { path: "state_id", message: "Comment on the ticket before changing the stage." };
 
-describe("Comentário antes de mover o chamado", () => {
+describe("Comment before moving the request", () => {
   let jwt: string;
   let script: ReturnType<typeof apiClient>;
   let wsSlug: string;
@@ -62,7 +62,7 @@ describe("Comentário antes de mover o chamado", () => {
 
   afterAll(() => cleanDb());
 
-  it("mover sem comentar é recusado com o erro no campo da etapa", async () => {
+  it("moving without commenting is rejected with the error on the stage field", async () => {
     const id = await criarChamado("Sem comentário");
     const res = await mover(id, "Todo");
     expect(res.status).toBe(400);
@@ -74,7 +74,7 @@ describe("Comentário antes de mover o chamado", () => {
     expect(chamado.stateId).toBe(etapa.Backlog!);
   });
 
-  it("comentar e mover passa; mover de novo sem comentar volta a ser recusado", async () => {
+  it("commenting and moving passes; moving again without commenting is rejected again", async () => {
     const id = await criarChamado("Com comentário");
     expect((await comentar(id)).status).toBe(201);
     expect((await mover(id, "Todo")).status).toBe(200);
@@ -87,25 +87,25 @@ describe("Comentário antes de mover o chamado", () => {
     expect((await mover(id, "In Progress")).status).toBe(200);
   });
 
-  it("editar o chamado sem trocar a etapa não exige comentário", async () => {
+  it("editing the request without changing the stage does not require a comment", async () => {
     const id = await criarChamado("Só edição");
     const res = await enviar("PATCH", `/issues/${id}/`, { name: "Só edição (revisado)", state_id: etapa.Backlog });
     expect(res.status).toBe(200);
   });
 
-  it("criar o chamado já numa etapa não exige comentário", async () => {
+  it("creating the request already in a stage does not require a comment", async () => {
     const res = await enviar("POST", "/issues/", { name: "Criado em andamento", state_id: etapa["In Progress"] });
     expect(res.status).toBe(201);
   });
 
-  it("concluir pela home segue a mesma regra", async () => {
+  it("completing from the home follows the same rule", async () => {
     const id = await criarChamado("Concluir pela home");
     expect((await mover(id, "Done")).status).toBe(400);
     await comentar(id);
     expect((await mover(id, "Done")).status).toBe(200);
   });
 
-  it("script com chave de API move sem comentário", async () => {
+  it("a script with an API key moves without a comment", async () => {
     const id = await criarChamado("Movido por script");
     const res = await script.patch(`/workspaces/${wsSlug}/projects/${projectId}/issues/${id}/`, {
       state_id: etapa.Todo,
@@ -113,7 +113,7 @@ describe("Comentário antes de mover o chamado", () => {
     expect(res.status).toBe(200);
   });
 
-  it("ação em lote recusa se algum chamado não foi comentado", async () => {
+  it("bulk action rejects if any request was not commented", async () => {
     const comentado = await criarChamado("Lote comentado");
     const calado = await criarChamado("Lote sem comentário");
     await comentar(comentado);
@@ -129,7 +129,7 @@ describe("Comentário antes de mover o chamado", () => {
     expect((await lote([comentado, calado])).status).toBe(200);
   });
 
-  it("aceitar a solicitação na triagem continua passando sem comentário", async () => {
+  it("accepting the request in triage still passes without a comment", async () => {
     const { issue } = await createIntakeIssue(projectId, wsId, { status: -2 });
     const res = await withBearer(jwt, `/api/v1/workspaces/${wsSlug}/projects/${projectId}/inbox-issues/${issue.id}/`, {
       method: "PATCH",

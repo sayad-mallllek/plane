@@ -1,7 +1,7 @@
 /**
- * `hasChatAction` e `listAtendentes` contra o banco compartilhado: função
- * vinculada, função pelo nível, exceção por pessoa e espaço sem função gravada.
- * Cria um espaço próprio (slug aleatório) e apaga no fim.
+ * `hasChatAction` and `listAtendentes` against the shared database: linked role,
+ * role by level, per-person exception and workspace without a recorded role.
+ * Creates its own workspace (random slug) and deletes it at the end.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -61,27 +61,27 @@ afterAll(async () => {
 });
 
 describe("hasChatAction", () => {
-  it("função pelo nível dá o que ela tem", async () => {
+  it("role by level gives what it has", async () => {
     expect(await hasChatAction(slug, ids.atendente, CHAT_ACTION.ATENDER)).toBe(true);
     expect(await hasChatAction(slug, ids.atendente, CHAT_ACTION.TRANSFERIR)).toBe(false);
   });
 
-  it("exceção por pessoa soma e tira", async () => {
+  it("per-person exception adds and removes", async () => {
     expect(await hasChatAction(slug, ids.negado, CHAT_ACTION.ATENDER)).toBe(false);
     expect(await hasChatAction(slug, ids.concedido, CHAT_ACTION.TRANSFERIR)).toBe(true);
   });
 
-  it("espaço sem função gravada nega, mesmo para quem tem papel 20", async () => {
+  it("workspace without a recorded role denies, even for someone with role 20", async () => {
     expect(await hasChatAction(semFuncoes, ids.atendente, CHAT_ACTION.CONFIGURAR)).toBe(false);
   });
 
-  it("quem não é do espaço não tem nada", async () => {
+  it("whoever is not from the workspace has nothing", async () => {
     expect(await hasChatAction(slug, crypto.randomUUID(), CHAT_ACTION.ATENDER)).toBe(false);
   });
 });
 
 describe("listAtendentes", () => {
-  it("lista quem tem chat.atender, pela função ou por concessão", async () => {
+  it("lists whoever has chat.atender, by role or by grant", async () => {
     const nomes = (await listAtendentes(slug)).map((a) => a.id).sort();
     expect(nomes).toEqual([ids.atendente, ids.concedido].sort());
   });

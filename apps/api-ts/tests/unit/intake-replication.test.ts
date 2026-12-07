@@ -1,8 +1,8 @@
 /**
- * H4 — replicação para os intakes vinculados. Quando o work item de origem é
- * concluído ou cancelado, seus comentários e atividades são copiados para o
- * intake que apontava para ele como duplicata, e o intake recebe o desfecho.
- * As cópias são idempotentes (externalSource/externalId).
+ * H4 — replication to linked intakes. When the source work item is
+ * completed or canceled, its comments and activities are copied to the
+ * intake that pointed to it as a duplicate, and the intake receives the outcome.
+ * The copies are idempotent (externalSource/externalId).
  */
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
 import prisma from "@db";
@@ -28,7 +28,7 @@ describe("replicateToLinkedIntakes", () => {
 
   afterAll(() => cleanDb());
 
-  /** Cria a origem (com 1 comentário + 1 atividade) e um intake ligado a ela. */
+  /** Creates the source (with 1 comment + 1 activity) and an intake linked to it. */
   async function scenario() {
     const source = await createIssue(projectId, workspaceId, {name: "Origem"});
     const target = await createIssue(projectId, workspaceId, {name: "Intake"});
@@ -63,7 +63,7 @@ describe("replicateToLinkedIntakes", () => {
     return {source, target, comment, activity, link};
   }
 
-  it("copia comentários e atividades e marca o intake como aceito", async () => {
+  it("copies comments and activities and marks the intake as accepted", async () => {
     const {source, target, comment, activity, link} = await scenario();
     await replicateToLinkedIntakes(source.id, "completed");
 
@@ -82,13 +82,13 @@ describe("replicateToLinkedIntakes", () => {
     expect((await prisma.intakeIssue.findUniqueOrThrow({where: {id: link.id}})).status).toBe(1);
   });
 
-  it("cancelado marca o intake como recusado (-1)", async () => {
+  it("canceled marks the intake as declined (-1)", async () => {
     const {source, link} = await scenario();
     await replicateToLinkedIntakes(source.id, "cancelled");
     expect((await prisma.intakeIssue.findUniqueOrThrow({where: {id: link.id}})).status).toBe(-1);
   });
 
-  it("é idempotente — rodar de novo não duplica cópias", async () => {
+  it("is idempotent — running again does not duplicate copies", async () => {
     const {source, target} = await scenario();
     await replicateToLinkedIntakes(source.id, "completed");
     await replicateToLinkedIntakes(source.id, "completed");
@@ -96,7 +96,7 @@ describe("replicateToLinkedIntakes", () => {
     expect(await prisma.issueActivity.count({where: {issueId: target.id}})).toBe(1);
   });
 
-  it("não faz nada quando nenhum intake aponta para a origem", async () => {
+  it("does nothing when no intake points to the source", async () => {
     const orphan = await createIssue(projectId, workspaceId, {name: "Sem intake"});
     await prisma.issueComment.create({
       data: {issueId: orphan.id, projectId, workspaceId, actorId, commentHtml: "<p>x</p>", commentStripped: "x"},
@@ -105,7 +105,7 @@ describe("replicateToLinkedIntakes", () => {
     expect(await prisma.issueComment.count({where: {issueId: orphan.id}})).toBe(1);
   });
 
-  it("ignora vínculo cuja origem é o próprio intake", async () => {
+  it("ignores a link whose source is the intake itself", async () => {
     const self = await createIssue(projectId, workspaceId, {name: "Auto-referência"});
     await prisma.intakeIssue.create({
       data: {intakeId, issueId: self.id, projectId, workspaceId, status: -2, duplicateOf: self.id},
@@ -117,7 +117,7 @@ describe("replicateToLinkedIntakes", () => {
     expect(await prisma.issueComment.count({where: {issueId: self.id}})).toBe(1);
   });
 
-  it("não replica atividades que pertencem a um comentário", async () => {
+  it("does not replicate activities that belong to a comment", async () => {
     const {source, target} = await scenario();
     const c = await prisma.issueComment.findFirstOrThrow({where: {issueId: source.id}});
     await prisma.issueActivity.create({

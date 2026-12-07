@@ -1,7 +1,7 @@
 /**
- * Infra de e-mail: de onde vem a configuração SMTP (instância primeiro, variável
- * de ambiente como reserva), o modelo da mensagem e o transporte falso usado nos
- * testes. Sem banco e sem SMTP de verdade.
+ * E-mail infrastructure: where the SMTP configuration comes from (instance first, environment
+ * variable as fallback), the message template and the fake transport used in
+ * tests. No database and no real SMTP.
  */
 import { afterEach, describe, expect, it } from "bun:test";
 import { mkdtempSync } from "fs";
@@ -15,32 +15,32 @@ describe("resolveSmtpConfig", () => {
   const INSTANCIA = { host: "smtp.instancia.test", port: 587, from_address: "suporte@instancia.test" };
   const AMBIENTE = { SMTP_HOST: "smtp.env.test", SMTP_PORT: "2525", SMTP_FROM: "env@env.test" };
 
-  it("usa a configuração da instância quando ela é utilizável", () => {
+  it("uses the instance configuration when it is usable", () => {
     const resolvida = resolveSmtpConfig(INSTANCIA, AMBIENTE);
     expect(resolvida.origin).toBe("instance");
     expect(resolvida.config.host).toBe("smtp.instancia.test");
   });
 
-  it("cai para as variáveis de ambiente quando a instância não tem SMTP", () => {
+  it("falls back to environment variables when the instance has no SMTP", () => {
     const resolvida = resolveSmtpConfig({}, AMBIENTE);
     expect(resolvida.origin).toBe("env");
     expect(resolvida.config.host).toBe("smtp.env.test");
     expect(resolvida.config.port).toBe(2525);
   });
 
-  it("sem nenhuma das duas, não há SMTP", () => {
+  it("with neither, there is no SMTP", () => {
     const resolvida = resolveSmtpConfig(null, {});
     expect(resolvida.origin).toBe("none");
     expect(isSmtpUsable(resolvida.config)).toBe(false);
   });
 
-  it("instância pela metade (sem remetente) não vale: usa o ambiente", () => {
+  it("a half-configured instance (no sender) does not count: the environment is used", () => {
     expect(resolveSmtpConfig({ host: "smtp.x.test" }, AMBIENTE).origin).toBe("env");
   });
 });
 
 describe("readSmtpConfigFromEnv", () => {
-  it("lê as variáveis SMTP_* com porta numérica e segurança padrão", () => {
+  it("reads the SMTP_* variables with a numeric port and default security", () => {
     const cfg = readSmtpConfigFromEnv({
       SMTP_HOST: "smtp.a.test",
       SMTP_USER: "usuario",
@@ -59,13 +59,13 @@ describe("readSmtpConfigFromEnv", () => {
     });
   });
 
-  it("porta 465 sem segurança declarada vira SSL", () => {
+  it("port 465 with no declared security becomes SSL", () => {
     expect(readSmtpConfigFromEnv({ SMTP_HOST: "h", SMTP_PORT: "465", SMTP_FROM: "a@a.test" }).security).toBe("ssl");
   });
 });
 
 describe("buildEmail", () => {
-  it("escapa HTML do conteúdo e traz o botão de ação", () => {
+  it("escapes HTML in the content and brings the action button", () => {
     const email = buildEmail({
       subject: "Redefinir senha",
       title: "Olá, <b>Fulano</b>",
@@ -79,20 +79,20 @@ describe("buildEmail", () => {
     expect(email.text).toContain("Use o link abaixo.");
   });
 
-  it("não usa travessão no texto padrão", () => {
+  it("does not use an em dash in the default text", () => {
     const email = buildEmail({ subject: "Aviso", title: "Aviso", paragraphs: ["Linha."] });
     expect(email.html).not.toContain("—");
     expect(email.text).not.toContain("—");
   });
 });
 
-describe("transporte falso", () => {
+describe("fake transport", () => {
   const anterior = process.env.EMAIL_OUTBOX_DIR;
   afterEach(() => {
     process.env.EMAIL_OUTBOX_DIR = anterior;
   });
 
-  it("grava a mensagem na caixa de saída local em vez de enviar", async () => {
+  it("writes the message to the local outbox instead of sending", async () => {
     process.env.EMAIL_OUTBOX_DIR = mkdtempSync(path.join(tmpdir(), "outbox-"));
     await clearFakeOutbox();
     const transporte = createEmailTransport("fake");
@@ -105,7 +105,7 @@ describe("transporte falso", () => {
     expect(caixa[0]).toMatchObject({ to: "a@a.test", subject: "Teste", from: "de@a.test" });
   });
 
-  it("transporte desconhecido cai no SMTP", () => {
+  it("an unknown transport falls back to SMTP", () => {
     expect(createEmailTransport("qualquer").kind).toBe("smtp");
     expect(createEmailTransport(undefined).kind).toBe("smtp");
     expect(createEmailTransport("fake").kind).toBe("fake");

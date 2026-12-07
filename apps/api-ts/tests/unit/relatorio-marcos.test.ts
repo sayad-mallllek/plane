@@ -1,7 +1,7 @@
 /**
- * Motor de marcos por etapa dos relatórios (atribuído, início e fim no TI,
- * homologação, encerramento e devoluções), lido do histórico de etapa
- * (`issue_activities` field=state). Puro, sem banco.
+ * Stage milestone engine for reports (assigned, start and end in IT,
+ * approval, closing and returns), read from the stage history
+ * (`issue_activities` field=state). Pure, no database.
  */
 import { describe, expect, it } from "bun:test";
 import { buildMarcos, type ChamadoParaMarcos } from "@modules/reports/marcos/marcos";
@@ -25,13 +25,13 @@ const chamado = (over: Partial<ChamadoParaMarcos> = {}): ChamadoParaMarcos => ({
 const t = (de: string | null, para: string | null, em: Date, por = "u1") => ({ de, para, em, por });
 
 describe("buildMarcos", () => {
-  it("as etapas usadas existem no fluxo padrão", () => {
+  it("the stages used exist in the default workflow", () => {
     for (const nome of [STATE.EM_DESENVOLVIMENTO, STATE.EM_TESTE, STATE.CONCLUIDO, STATE.CANCELADO]) {
       expect(GRUPO_DA_ETAPA[nome]).toBeDefined();
     }
   });
 
-  it("atribuído é a primeira atribuição", () => {
+  it("assigned is the first assignment", () => {
     const m = buildMarcos(
       chamado({
         atribuicoes: [
@@ -45,7 +45,7 @@ describe("buildMarcos", () => {
     expect(m.abertoEm).toEqual(dia(1));
   });
 
-  it("início do TI é a primeira entrada em Em Desenvolvimento", () => {
+  it("IT start is the first entry into Em Desenvolvimento", () => {
     const m = buildMarcos(
       chamado({
         transicoes: [
@@ -59,7 +59,7 @@ describe("buildMarcos", () => {
     expect(m.inicioTiEm).toEqual(dia(4));
   });
 
-  it("finalizado TI é a ÚLTIMA saída de Em Desenvolvimento, com quem moveu", () => {
+  it("IT finished is the LAST exit from Em Desenvolvimento, with who moved it", () => {
     const m = buildMarcos(
       chamado({
         etapaAtual: STATE.EM_TESTE,
@@ -76,7 +76,7 @@ describe("buildMarcos", () => {
     expect(m.finalizadoTiPor).toBe("dev2");
   });
 
-  it("cancelar direto de Em Desenvolvimento não é finalizar no TI", () => {
+  it("canceling straight from Em Desenvolvimento is not finishing in IT", () => {
     const m = buildMarcos(
       chamado({ etapaAtual: STATE.CANCELADO, transicoes: [t(STATE.EM_DESENVOLVIMENTO, STATE.CANCELADO, dia(5))] }),
       grupoDaEtapa
@@ -84,7 +84,7 @@ describe("buildMarcos", () => {
     expect(m.finalizadoTiEm).toBeNull();
   });
 
-  it("homologado é a saída de Em Teste para uma etapa concluída", () => {
+  it("approved is the exit from Em Teste to a completed stage", () => {
     const m = buildMarcos(
       chamado({
         etapaAtual: STATE.CONCLUIDO,
@@ -99,7 +99,7 @@ describe("buildMarcos", () => {
     expect(m.homologadoPor).toBe("qld");
   });
 
-  it("encerrado é a última entrada numa etapa encerrada, enquanto ele continua encerrado", () => {
+  it("closed is the last entry into a closed stage, while it remains closed", () => {
     const m = buildMarcos(
       chamado({
         etapaAtual: STATE.CONCLUIDO,
@@ -111,7 +111,7 @@ describe("buildMarcos", () => {
     expect(m.encerradoPor).toBe("qld");
   });
 
-  it("chamado reaberto não tem encerramento", () => {
+  it("a reopened ticket has no closing", () => {
     const m = buildMarcos(
       chamado({
         etapaAtual: STATE.EM_DESENVOLVIMENTO,
@@ -123,13 +123,13 @@ describe("buildMarcos", () => {
     expect(m.encerradoEm).toBeNull();
   });
 
-  it("sem histórico, o encerramento vem de completed_at (chamado migrado)", () => {
+  it("with no history, the closing comes from completed_at (migrated ticket)", () => {
     const m = buildMarcos(chamado({ etapaAtual: STATE.CONCLUIDO, concluidoEm: dia(20) }), grupoDaEtapa);
     expect(m.encerradoEm).toEqual(dia(20));
     expect(m.encerradoPor).toBeNull();
   });
 
-  it("devolução é cada volta de Em Teste para Em Desenvolvimento", () => {
+  it("a return is each move back from Em Teste to Em Desenvolvimento", () => {
     const m = buildMarcos(
       chamado({
         transicoes: [
@@ -147,7 +147,7 @@ describe("buildMarcos", () => {
     ]);
   });
 
-  it("ordena o histórico antes de ler, qualquer que seja a ordem recebida", () => {
+  it("sorts the history before reading, whatever order it arrives in", () => {
     const m = buildMarcos(
       chamado({
         etapaAtual: STATE.EM_TESTE,

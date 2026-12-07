@@ -1,45 +1,45 @@
 /**
- * Normalização do telefone usada para casar o WhatsApp com o Responsável.
+ * Phone normalization used to match WhatsApp with the Owner.
  *
- * É aqui que mora a diferença entre "achou o cadastro" e "o bot perguntou o
- * nome de novo para quem é cliente há dez anos": o WhatsApp entrega
- * 55 DD 9XXXXXXXX e o cadastro herdado do SAC guardou, muitas vezes, o mesmo
- * número sem o nono dígito.
+ * Here lies the difference between "found the registration" and "the bot asked the
+ * name again to someone who has been a client for ten years": WhatsApp delivers
+ * 55 DD 9XXXXXXXX and the registration inherited from SAC often stored the same
+ * number without the ninth digit.
  */
 import { describe, expect, it } from "bun:test";
 import { onlyDigitos, telefoneWithDdi, variantesDeTelefone } from "@/responsaveis";
 
 describe("telefoneWithDdi", () => {
-  it("prefixa 55 no formato brasileiro sem DDI", () => {
+  it("prefixes 55 in the Brazilian format without country code", () => {
     expect(telefoneWithDdi("(67) 99999-0000")).toBe("5567999990000");
     expect(telefoneWithDdi("6733210000")).toBe("556733210000");
   });
 
-  it("mantém o número que já veio com DDI", () => {
+  it("keeps the number that already came with a country code", () => {
     expect(telefoneWithDdi("5567999990000")).toBe("5567999990000");
   });
 
-  it("devolve vazio quando não há dígito nenhum", () => {
+  it("returns empty when there is no digit at all", () => {
     expect(telefoneWithDdi("sem telefone")).toBe("");
     expect(onlyDigitos(null)).toBe("");
   });
 });
 
 describe("variantesDeTelefone", () => {
-  it("procura o mesmo celular com e sem o nono dígito", () => {
+  it("looks for the same mobile with and without the ninth digit", () => {
     const variantes = variantesDeTelefone("5567999990000");
     expect(variantes).toContain("5567999990000");
     expect(variantes).toContain("556799990000");
     expect(variantes).toContain("67999990000");
   });
 
-  it("procura o fixo/antigo também na forma com nono dígito", () => {
+  it("looks for the landline/old number also in the form with the ninth digit", () => {
     const variantes = variantesDeTelefone("556733210000");
     expect(variantes).toContain("556733210000");
     expect(variantes).toContain("5567933210000");
   });
 
-  it("não procura nada quando o número é curto demais para ser telefone", () => {
+  it("looks for nothing when the number is too short to be a phone", () => {
     expect(variantesDeTelefone("123")).toEqual([]);
     expect(variantesDeTelefone(undefined)).toEqual([]);
   });

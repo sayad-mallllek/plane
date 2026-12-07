@@ -1,15 +1,15 @@
 /**
- * Arquitetura das permissões: nenhuma rota decide acesso pelo NÚMERO do papel.
+ * Permission architecture: no route decides access by the role NUMBER.
  *
- * Toda pergunta "esta pessoa pode X?" passa pela matriz de ações
+ * Every question "can this person do X?" goes through the action matrix
  * (`requireProjectAction`, `requireWorkspaceAction`, `hasWorkspaceAction`…).
- * Comparar `role` com número ignora a função configurada na tela, as exceções
- * por pessoa e os papéis do fork (Atendimento 6, Qualidade 8, TI 12), e foi
- * assim que Gestor ficou sem gerenciar membros e TI sem ciclos.
+ * Comparing `role` with a number ignores the role configured on the screen, the
+ * per-person exceptions, and the fork's roles (Atendimento 6, Qualidade 8, TI 12), and that
+ * is how Manager was left unable to manage members and IT without cycles.
  *
- * Regra estrutural legítima (admin do espaço participa de todo sistema,
- * contagem de estatística) leva o marcador `permissao-estrutural` na linha ou
- * na linha de cima, com o motivo. Lê os arquivos; não sobe nada.
+ * A legitimate structural rule (a workspace admin participates in every system,
+ * statistics counting) carries the `permissao-estrutural` marker on the line or
+ * on the line above, with the reason. It reads the files; it does not run anything.
  */
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "fs";
@@ -45,8 +45,8 @@ const findViolations = (): string[] =>
     });
   });
 
-describe("checagem de acesso", () => {
-  it("não compara papel com número fora da matriz de ações", () => {
+describe("access check", () => {
+  it("does not compare role with a number outside the action matrix", () => {
     expect(findViolations()).toEqual([]);
   });
 });

@@ -1,8 +1,8 @@
 /**
- * "Comentar e movimentar": a Qualidade não sabia como mandar o chamado para o
- * desenvolvimento (só arrastando aparecia "comente antes de mover"). O botão ao
- * lado de Comentário grava o comentário e, só se ele entrou, muda a etapa.
- * Rodar com `bun test core/components/comments/movimentacao`.
+ * "Comment and move": Quality did not know how to send the ticket to
+ * development (only by dragging did "comment before moving" appear). The button next
+ * to Comment saves the comment and, only if it went in, changes the stage.
+ * Run with `bun test core/components/comments/movimentacao`.
  */
 import { describe, expect, it, mock } from "bun:test";
 import { sendComentarioEMovimentacao } from "@/components/comments/movimentacao/comentar-e-movimentar";
@@ -12,7 +12,7 @@ const mover = async () => {
 };
 
 describe("sendComentarioEMovimentacao", () => {
-  it("comenta primeiro e depois move para a etapa escolhida", async () => {
+  it("comments first and then moves to the chosen stage", async () => {
     const ordem: string[] = [];
     const comentar = mock(async () => {
       ordem.push("comentar");
@@ -25,13 +25,13 @@ describe("sendComentarioEMovimentacao", () => {
     expect(ordem).toEqual(["comentar", "mover:dev"]);
   });
 
-  it("comentário que não entrou (painel da IA, erro) não move o chamado", async () => {
+  it("comment that did not go in (AI panel, error) does not move the ticket", async () => {
     const naoMover = mock(async () => undefined);
     expect(await sendComentarioEMovimentacao({ comentar: async () => false, mover: naoMover }, "dev")).toBe(false);
     expect(naoMover).not.toHaveBeenCalled();
   });
 
-  it("recusa da mudança de etapa devolve falso, com o comentário já gravado", async () => {
+  it("refusal of the stage change returns false, with the comment already saved", async () => {
     const comentar = mock(async () => true);
     expect(await sendComentarioEMovimentacao({ comentar, mover }, "dev")).toBe(false);
     expect(comentar).toHaveBeenCalledTimes(1);

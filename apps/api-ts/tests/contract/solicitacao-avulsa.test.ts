@@ -1,12 +1,12 @@
 /**
  * `POST /workspaces/:slug/projects/:project_id/inbox-issues/`
  *
- * A solicitação avulsa, aberta pelo botão "Novo chamado" de quem só abre
- * solicitação (Atendimento): o mesmo modal da conversa do chat, sem a conversa.
- * Leva título, prioridade ("cliente parado" = urgente), módulo, entidade e o
- * complemento em texto rico. Entidade e descrição do problema são obrigatórias
- * (testes da nova intranet, 16/11/2026: gravava sem nada), e a resposta traz o
- * número que o atendimento passa ao cliente.
+ * The standalone request, opened by the "New ticket" button of someone who only
+ * opens requests (Service): the same chat conversation modal, without the
+ * conversation. It carries title, priority ("customer stuck" = urgent), module,
+ * entity and the complement in rich text. Entity and problem description are
+ * mandatory (new intranet tests, 16/11/2026: it was saving with nothing), and
+ * the response brings the number that service gives the customer.
  */
 import { beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -31,7 +31,7 @@ let entidadeId: string;
 
 const url = (projeto = projetoId) => `/workspaces/${wsSlug}/projects/${projeto}/inbox-issues/`;
 
-/** O mínimo que a abertura exige: título, entidade e a descrição do problema. */
+/** The minimum the opening requires: title, entity and the problem description. */
 const pedido = (extra: Record<string, unknown> = {}) => ({
   name: "Pedido",
   entity_id: entidadeId,
@@ -51,8 +51,8 @@ beforeAll(async () => {
   entidadeId = (await createEntity(ws.id, { name: "Prefeitura de Teste" })).id;
 });
 
-describe("POST .../inbox-issues/ (solicitação avulsa)", () => {
-  it("abre na triagem com prioridade, módulo, entidade e complemento rico", async () => {
+describe("POST .../inbox-issues/ (standalone request)", () => {
+  it("opens in triage with priority, module, entity and rich complement", async () => {
     const res = await admin.post(url(), {
       name: "Guia não emite",
       priority: "urgent",
@@ -73,27 +73,27 @@ describe("POST .../inbox-issues/ (solicitação avulsa)", () => {
     expect(await prisma.moduleIssue.count({ where: { issueId, moduleId: moduloId } })).toBe(1);
   });
 
-  it("módulo de outro sistema: 422 no campo module_id", async () => {
+  it("module from another system: 422 in the module_id field", async () => {
     const outroProjeto = await createProject(wsId, (await createUser()).id);
     const alheio = await createModule(outroProjeto.id, wsId);
     const res = await admin.post(url(), pedido({ module_id: alheio.id }));
     expect(res.status).toBe(422);
     expect(((await res.json()) as any).errors).toEqual([
-      { path: "module_id", message: "O módulo não pertence ao sistema escolhido." },
+      { path: "module_id", message: "The module does not belong to the chosen system." },
     ]);
   });
 
-  it("entidade de outro espaço: 422 no campo entity_id", async () => {
+  it("entity from another workspace: 422 in the entity_id field", async () => {
     const outroEspaco = await createWorkspace((await createUser()).id);
     const alheia = await createEntity(outroEspaco.id, { name: "Entidade Alheia" });
     const res = await admin.post(url(), pedido({ entity_id: alheia.id }));
     expect(res.status).toBe(422);
     expect(((await res.json()) as any).errors).toEqual([
-      { path: "entity_id", message: "A entidade não foi encontrada neste espaço." },
+      { path: "entity_id", message: "The entity was not found in this workspace." },
     ]);
   });
 
-  it("atendente do sistema abre a solicitação", async () => {
+  it("a system's service agent opens the request", async () => {
     const atendente = await createMemberWithToken(wsId, 6, projetoId, 6);
     const res = await apiClient(atendente.token).post(
       url(),
@@ -102,14 +102,14 @@ describe("POST .../inbox-issues/ (solicitação avulsa)", () => {
     expect(res.status).toBe(201);
   });
 
-  it("atendente sem vínculo com o sistema abre mesmo assim: intake.create no espaço basta", async () => {
+  it("a service agent with no link to the system opens it anyway: intake.create in the workspace is enough", async () => {
     const atendente = await createMemberWithToken(wsId, 6);
     const res = await apiClient(atendente.token).post(url(), pedido({ name: "Pedido de quem não participa" }));
     expect(res.status).toBe(201);
     expect(((await res.json()) as any).issue.project_id).toBe(projetoId);
   });
 
-  it("negada a ação intake.create por pessoa, 403", async () => {
+  it("with the intake.create action denied per person, 403", async () => {
     const atendente = await createMemberWithToken(wsId, 6);
     await prisma.workspaceMember.updateMany({
       where: { workspaceId: wsId, memberId: atendente.user.id },
@@ -118,25 +118,25 @@ describe("POST .../inbox-issues/ (solicitação avulsa)", () => {
     expect((await apiClient(atendente.token).post(url(), pedido())).status).toBe(403);
   });
 
-  it("sistema de outro espaço: 404", async () => {
+  it("system from another workspace: 404", async () => {
     const outroDono = await createUser();
     const outroEspaco = await createWorkspace(outroDono.id);
     const alheio = await createProject(outroEspaco.id, outroDono.id);
     expect((await admin.post(url(alheio.id), pedido())).status).toBe(404);
   });
 
-  it("sem entidade e sem descrição: 422 nos dois campos, nada gravado", async () => {
+  it("without entity and without description: 422 in both fields, nothing saved", async () => {
     const antes = await prisma.issue.count();
     const res = await admin.post(url(), { name: "Sem nada" });
     expect(res.status).toBe(422);
     expect(((await res.json()) as any).errors).toEqual([
-      { path: "entity_id", message: "Informe a entidade." },
-      { path: "description_html", message: "Descreva o problema do cliente." },
+      { path: "entity_id", message: "Enter the entity." },
+      { path: "description_html", message: "Describe the client problem." },
     ]);
     expect(await prisma.issue.count()).toBe(antes);
   });
 
-  it("descrição só com marcação ou espaço conta como vazia", async () => {
+  it("a description with only markup or space counts as empty", async () => {
     const vazias = ["<p></p>", "<p>   </p><p><br></p>", "&nbsp;"];
     const respostas = await Promise.all(vazias.map((vazia) => admin.post(url(), pedido({ description_html: vazia }))));
     expect(respostas.map((res) => res.status)).toEqual([422, 422, 422]);
@@ -144,7 +144,7 @@ describe("POST .../inbox-issues/ (solicitação avulsa)", () => {
     for (const corpo of corpos) expect(corpo.errors.map((e) => e.path)).toEqual(["description_html"]);
   });
 
-  it("devolve o número para o cliente (N-AAAA), o do sistema e o nome do sistema", async () => {
+  it("returns the customer number (N-YYYY), the system's and the system name", async () => {
     const res = await admin.post(url(), pedido());
     expect(res.status).toBe(201);
     const { issue } = (await res.json()) as any;
@@ -158,7 +158,7 @@ describe("POST .../inbox-issues/ (solicitação avulsa)", () => {
 describe("GET /workspaces/:slug/sistemas-para-solicitacao/", () => {
   const rota = () => `/workspaces/${wsSlug}/sistemas-para-solicitacao/`;
 
-  it("atendente sem vínculo recebe todos os sistemas do espaço, só id, nome e identificador", async () => {
+  it("a service agent with no link receives all the workspace systems, only id, name and identifier", async () => {
     const atendente = await createMemberWithToken(wsId, 6);
     const res = await apiClient(atendente.token).get(rota());
     expect(res.status).toBe(200);
@@ -169,7 +169,7 @@ describe("GET /workspaces/:slug/sistemas-para-solicitacao/", () => {
     expect(sistemas.map((p) => p.id)).toContain(projetoId);
   });
 
-  it("sem intake.create, 403", async () => {
+  it("without intake.create, 403", async () => {
     const atendente = await createMemberWithToken(wsId, 6);
     await prisma.workspaceMember.updateMany({
       where: { workspaceId: wsId, memberId: atendente.user.id },

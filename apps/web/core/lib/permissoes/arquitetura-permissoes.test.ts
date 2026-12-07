@@ -1,16 +1,16 @@
 /**
- * Trava contra regressão: nenhuma decisão de tela sai de lista fixa de nível de
- * papel. Tudo pela matriz de ações (`useMyWorkspaceActions(slug).can`), a mesma
- * que o api-ts confere. Pedido do dono do produto, repetido várias vezes.
+ * Regression guard: no screen decision comes from a fixed role-level list.
+ * Everything goes through the action matrix (`useMyWorkspaceActions(slug).can`),
+ * the same one api-ts checks. Product owner request, repeated many times.
  *
- * Uso legítimo (exibir o nome do nível, valor padrão de um convite) não compara
- * nem filtra; se um dia precisar, a linha (ou a de cima) leva
- * `// permissao-estrutural: <motivo>`.
+ * Legitimate use (displaying the level name, default value of an invite) does not
+ * compare or filter; if it ever needs to, the line (or the one above) takes
+ * `// permissao-estrutural: <reason>`.
  *
- * Também confere que toda chave de ação citada no web existe no catálogo do
- * backend (`apps/api-ts/src/utils/permissions.ts` e `acoes-do-chat.ts`): um erro
- * de digitação esconderia o botão de todo mundo em silêncio.
- * Rodar com `bun test core/lib/permissoes`.
+ * It also checks that every action key mentioned in web exists in the backend
+ * catalog (`apps/api-ts/src/utils/permissions.ts` and `acoes-do-chat.ts`): a typo
+ * would silently hide the button from everyone.
+ * Run with `bun test core/lib/permissoes`.
  */
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -77,8 +77,8 @@ const readCatalogo = (): Set<string> => {
   return new Set(Array.from(texto.matchAll(/key:\s*"([^"]+)"/g), (m) => m[1]));
 };
 
-// Chamadas que recebem uma chave do catálogo: can("x"), canInProject("x", ...),
-// canDo("x"), isIssue... não (regras puras citam as chaves nos próprios testes).
+// Calls that receive a catalog key: can("x"), canInProject("x", ...),
+// canDo("x"), isIssue... no (pure rules cite the keys in their own tests).
 const CHAMADAS = /\b(?:can|canInProject|canDo|canDoInProject)\(\s*"([a-z_.]+)"/g;
 const ACAO_DE_ITEM = /\baction:\s*("([a-z_.]+)"|\[([^\]]*)\])/g;
 
@@ -95,12 +95,12 @@ const findChavesUsadas = (): { chave: string; onde: string }[] =>
     return diretas.concat(deItens);
   });
 
-describe("web sem lista fixa de nível de papel", () => {
-  it("nenhuma decisão de tela compara ou filtra por nível", () => {
+describe("web without a fixed role-level list", () => {
+  it("no screen decision compares or filters by level", () => {
     expect(findViolacoes()).toEqual([]);
   });
 
-  it("toda chave de ação citada no web existe no catálogo do backend", () => {
+  it("every action key mentioned in web exists in the backend catalog", () => {
     const catalogo = readCatalogo();
     expect(catalogo.size).toBeGreaterThan(40);
     const desconhecidas = findChavesUsadas().filter(({ chave }) => chave.includes(".") && !catalogo.has(chave));

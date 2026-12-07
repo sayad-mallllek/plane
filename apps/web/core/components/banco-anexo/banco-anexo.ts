@@ -22,7 +22,7 @@ export const buildAttrsDoBanco = (
 });
 
 const formatDia = (iso: string | null) =>
-  iso ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Campo_Grande" }).format(new Date(iso)) : null;
+  iso ? new Intl.DateTimeFormat("en-US", { timeZone: "America/Campo_Grande" }).format(new Date(iso)) : null;
 
 export const readRotuloDoBanco = (attrs: TBancoAnexoAttrs): string => {
   const partes = [attrs.nome, attrs.entidade, attrs.sistema, formatDia(attrs.recebidoEm)].filter(Boolean);

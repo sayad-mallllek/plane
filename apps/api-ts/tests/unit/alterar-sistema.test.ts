@@ -1,7 +1,7 @@
 /**
- * "Alterar sistema" do chamado: regras puras, sem banco. Qual etapa recebe o
- * chamado novo no destino, qual etapa recebe o antigo (cancelados), como as
- * etiquetas são casadas por nome e quando o pedido é recusado.
+ * Issue "Change system": pure rules, no database. Which stage receives the new
+ * issue at the destination, which stage receives the old one (cancelled), how
+ * labels are matched by name and when the request is rejected.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -36,38 +36,38 @@ const DESTINO = [
 ];
 
 describe("pickEtapaInicial", () => {
-  it("prefere a etapa de mesmo nome, sem diferenciar maiúsculas", () => {
+  it("prefers the stage with the same name, ignoring case", () => {
     expect(pickEtapaInicial(DESTINO, { name: "em teste", group: "started" })?.id).toBe("teste");
   });
 
-  it("sem o mesmo nome, usa a primeira etapa do mesmo grupo", () => {
+  it("without the same name, uses the first stage of the same group", () => {
     expect(pickEtapaInicial(DESTINO, { name: "Codificando", group: "started" })?.id).toBe("fazendo");
   });
 
-  it("sem nome nem grupo iguais, usa a etapa padrão do destino", () => {
+  it("without matching name or group, uses the destination's default stage", () => {
     expect(pickEtapaInicial(DESTINO, { name: "Pronto", group: "completed" })?.id).toBe("backlog");
   });
 
-  it("chamado sem etapa vai para a padrão", () => {
+  it("an issue without a stage goes to the default one", () => {
     expect(pickEtapaInicial(DESTINO, null)?.id).toBe("backlog");
   });
 
-  it("destino sem etapa padrão usa a primeira pela ordem", () => {
+  it("a destination without a default stage uses the first by order", () => {
     const semPadrao = DESTINO.map((e) => ({ ...e, default: false })).toReversed();
     expect(pickEtapaInicial(semPadrao, { name: "Pronto", group: "completed" })?.id).toBe("triagem");
   });
 
-  it("destino sem etapa nenhuma devolve null", () => {
+  it("a destination with no stages returns null", () => {
     expect(pickEtapaInicial([], { name: "Backlog", group: "backlog" })).toBeNull();
   });
 });
 
 describe("findEtapaCancelada", () => {
-  it("acha a etapa do grupo cancelados", () => {
+  it("finds the stage in the cancelled group", () => {
     expect(findEtapaCancelada(DESTINO)?.id).toBe("cancelado");
   });
 
-  it("com mais de uma, fica a primeira pela ordem", () => {
+  it("with more than one, the first by order wins", () => {
     const duas = [
       etapa("b", "Recusado", "cancelled", { sequence: 20 }),
       etapa("a", "Cancelado", "cancelled", { sequence: 10 }),
@@ -75,13 +75,13 @@ describe("findEtapaCancelada", () => {
     expect(findEtapaCancelada(duas)?.id).toBe("a");
   });
 
-  it("sem etapa de cancelados devolve null", () => {
+  it("without a cancelled stage returns null", () => {
     expect(findEtapaCancelada(DESTINO.filter((e) => e.group !== "cancelled"))).toBeNull();
   });
 });
 
 describe("buildPlanoDeEtiquetas", () => {
-  it("reaproveita a etiqueta de mesmo nome do destino e cria só as que faltam", () => {
+  it("reuses the destination label with the same name and creates only the missing ones", () => {
     const plano = buildPlanoDeEtiquetas(
       [
         { name: "Erro", color: "#f00" },
@@ -97,7 +97,7 @@ describe("buildPlanoDeEtiquetas", () => {
     expect(plano.criar).toEqual([{ name: "Urgente", color: "#00f" }]);
   });
 
-  it("não cria a mesma etiqueta duas vezes", () => {
+  it("does not create the same label twice", () => {
     const plano = buildPlanoDeEtiquetas(
       [
         { name: "Nova", color: "#111" },
@@ -109,8 +109,8 @@ describe("buildPlanoDeEtiquetas", () => {
   });
 });
 
-describe("validação do pedido", () => {
-  it("exige o sistema de destino, no campo project_id_destino", () => {
+describe("request validation", () => {
+  it("requires the destination system, in the project_id_destino field", () => {
     expect(() => requireDestinoValido("origem", undefined)).toThrow(MENSAGENS_DE_ALTERAR_SISTEMA.destinoObrigatorio);
     try {
       requireDestinoValido("origem", "");
@@ -119,26 +119,26 @@ describe("validação do pedido", () => {
     }
   });
 
-  it("recusa o próprio sistema como destino", () => {
+  it("rejects the system itself as the destination", () => {
     expect(() => requireDestinoValido("origem", "origem")).toThrow(MENSAGENS_DE_ALTERAR_SISTEMA.mesmoSistema);
   });
 
-  it("devolve o destino quando é outro sistema", () => {
+  it("returns the destination when it is another system", () => {
     expect(requireDestinoValido("origem", "destino")).toBe("destino");
   });
 
-  it("recusa chamado que já foi movido", () => {
+  it("rejects an issue that has already been moved", () => {
     expect(() => requireNaoMovido({ movedToIssueId: "novo" })).toThrow(MENSAGENS_DE_ALTERAR_SISTEMA.jaMovido);
     expect(() => requireNaoMovido({ movedToIssueId: null })).not.toThrow();
   });
 
-  it("nenhuma mensagem leva travessão", () => {
+  it("no message contains an em dash", () => {
     for (const mensagem of Object.values(MENSAGENS_DE_ALTERAR_SISTEMA)) expect(mensagem).not.toContain("—");
   });
 });
 
 describe("buildIdentificador", () => {
-  it("junta o identificador do sistema e a sequência", () => {
+  it("joins the system identifier and the sequence", () => {
     expect(buildIdentificador("SIART", 123)).toBe("SIART-123");
   });
 });

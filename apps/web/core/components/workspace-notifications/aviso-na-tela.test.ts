@@ -1,13 +1,13 @@
 /**
- * O aviso dentro da tela quando chega notificação: antes ela só ia para o
- * sistema operacional, que pede permissão e HTTPS, e a Qualidade não via o
- * cliente parado. Rodar com `bun test core/components/workspace-notifications`.
+ * The on-screen notice when a notification arrives: before, it only went to the
+ * operating system, which asks for permission and HTTPS, and Quality did not see
+ * the stalled customer. Run with `bun test core/components/workspace-notifications`.
  */
 import { describe, expect, it } from "bun:test";
 import { buildAvisoNaTela } from "@/components/workspace-notifications/aviso-na-tela";
 
 describe("buildAvisoNaTela", () => {
-  it("cliente parado vem como alerta", () => {
+  it("a stalled customer comes as an alert", () => {
     expect(
       buildAvisoNaTela({
         title: "Cliente parado: nova solicitação",
@@ -17,10 +17,10 @@ describe("buildAvisoNaTela", () => {
     ).toEqual({ tipo: "alerta", titulo: "Cliente parado: nova solicitação", mensagem: "Folha não fecha" });
   });
 
-  it("o resto vem como informação, com título padrão quando faltar", () => {
+  it("the rest comes as information, with a default title when missing", () => {
     expect(buildAvisoNaTela({ title: "", message_html: "Relatório", data: {} })).toEqual({
       tipo: "informacao",
-      titulo: "Novidade no chamado",
+      titulo: "Ticket update",
       mensagem: "Relatório",
     });
   });

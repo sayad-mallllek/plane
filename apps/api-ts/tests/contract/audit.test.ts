@@ -1,9 +1,9 @@
 /**
- * Trilha de auditoria (LGPD) — testes de contrato.
+ * Audit trail (LGPD) — contract tests.
  *
- * Verifica que as ações do usuário realmente viram registro (abrir, ver,
- * interagir, encerrar, imprimir) e que a consulta respeita a regra de acesso:
- * a trilha inteira é de administrador; o titular vê só os próprios acessos.
+ * Verifies that user actions really become records (open, view,
+ * interact, close, print) and that the query respects the access rule:
+ * the whole trail belongs to administrators; the data subject sees only their own accesses.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
@@ -11,7 +11,7 @@ import prisma from "@db";
 import { cleanDb } from "@tests/helpers/setup";
 import { apiClient, createApiToken, createProject, createUser, createWorkspace } from "@tests/helpers/factory";
 
-/** A gravação é assíncrona (não bloqueia a resposta) — espera o registro aparecer. */
+/** The write is asynchronous (it does not block the response) — wait for the record to appear. */
 async function waitForLog(where: any, timeoutMs = 5000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -59,7 +59,7 @@ describe("TestAuditTrail", () => {
   const issuesUrl = () => `/workspaces/${wsSlug}/projects/${projectId}/issues/`;
   const auditUrl = () => `/workspaces/${wsSlug}/audit-logs/`;
 
-  it("abrir um chamado gera registro de criação", async () => {
+  it("opening a request generates a creation record", async () => {
     const res = await admin.post(issuesUrl(), { name: "Chamado auditado" });
     expect(res.status).toBe(201);
     issueId = ((await res.json()) as any).id;
@@ -71,7 +71,7 @@ describe("TestAuditTrail", () => {
     expect((log!.metadata as any).project_id).toBe(projectId);
   });
 
-  it("visualizar um chamado gera registro de acesso, com o ator correto", async () => {
+  it("viewing a request generates an access record, with the correct actor", async () => {
     const res = await membro.get(`${issuesUrl()}${issueId}/`);
     expect(res.status).toBe(200);
 
@@ -80,7 +80,7 @@ describe("TestAuditTrail", () => {
     expect(log!.actorEmail).toBe("audit-membro@plane.test");
   });
 
-  it("comentar gera registro de interação vinculado ao chamado", async () => {
+  it("commenting generates an interaction record linked to the request", async () => {
     const res = await membro.post(`${issuesUrl()}${issueId}/comments/`, { comment_html: "<p>Retorno ao cliente</p>" });
     expect(res.status).toBe(201);
     const commentId = ((await res.json()) as any).id;
@@ -90,7 +90,7 @@ describe("TestAuditTrail", () => {
     expect((log!.metadata as any).issue_id).toBe(issueId);
   });
 
-  it("encerrar o chamado (estado concluído) vira ação de encerramento, não update genérico", async () => {
+  it("closing the request (completed state) becomes a closing action, not a generic update", async () => {
     const done = await prisma.state.findFirst({ where: { projectId, group: "completed" } });
     const res = await admin.patch(`${issuesUrl()}${issueId}/`, { state_id: done!.id });
     expect(res.status).toBe(200);
@@ -100,7 +100,7 @@ describe("TestAuditTrail", () => {
     expect((log!.changes as any).state?.para).toBe(done!.name);
   });
 
-  it("alterar prioridade registra o diff de/para", async () => {
+  it("changing the priority records the from/to diff", async () => {
     const res = await admin.patch(`${issuesUrl()}${issueId}/`, { priority: "urgent" });
     expect(res.status).toBe(200);
 
@@ -109,7 +109,7 @@ describe("TestAuditTrail", () => {
     expect((log!.changes as any).priority?.para).toBe("urgent");
   });
 
-  it("excluir o chamado gera registro de exclusão", async () => {
+  it("deleting the request generates a deletion record", async () => {
     const res = await admin.post(issuesUrl(), { name: "Chamado para excluir" });
     const alvo = ((await res.json()) as any).id;
     expect((await admin.delete(`${issuesUrl()}${alvo}/`)).status).toBe(204);
@@ -118,8 +118,8 @@ describe("TestAuditTrail", () => {
     expect(log).not.toBeNull();
   });
 
-  describe("registro de eventos de tela (impressão)", () => {
-    it("aceita impressão e grava o ator autenticado", async () => {
+  describe("screen event records (printing)", () => {
+    it("accepts printing and records the authenticated actor", async () => {
       const res = await membro.post(auditUrl(), {
         action: "print",
         entity: "issue",
@@ -135,22 +135,22 @@ describe("TestAuditTrail", () => {
       expect((log!.metadata as any).tela).toBe("detalhe-do-chamado");
     });
 
-    it("recusa ação fora do vocabulário permitido ao cliente", async () => {
+    it("rejects an action outside the vocabulary allowed to the client", async () => {
       const res = await membro.post(auditUrl(), { action: "delete", entity: "issue", entity_id: issueId });
       expect(res.status).toBe(400);
     });
 
-    it("recusa entidade desconhecida", async () => {
+    it("rejects an unknown entity", async () => {
       const res = await membro.post(auditUrl(), { action: "print", entity: "planilha_secreta", entity_id: issueId });
       expect(res.status).toBe(400);
     });
 
-    it("exige entity_id", async () => {
+    it("requires entity_id", async () => {
       const res = await membro.post(auditUrl(), { action: "print", entity: "issue" });
       expect(res.status).toBe(400);
     });
 
-    it("o ator vem do token, não do corpo da requisição", async () => {
+    it("the actor comes from the token, not from the request body", async () => {
       const res = await membro.post(auditUrl(), {
         action: "export",
         entity: "report",
@@ -165,8 +165,8 @@ describe("TestAuditTrail", () => {
     });
   });
 
-  describe("consulta", () => {
-    it("administrador lista a trilha inteira, paginada", async () => {
+  describe("query", () => {
+    it("administrator lists the whole trail, paginated", async () => {
       const res = await admin.get(auditUrl());
       expect(res.status).toBe(200);
       const data = (await res.json()) as any;
@@ -176,12 +176,12 @@ describe("TestAuditTrail", () => {
       expect(data.results[0].actor_email).toBeDefined();
     });
 
-    it("membro comum não acessa a trilha de terceiros", async () => {
+    it("a regular member does not access third parties' trail", async () => {
       const res = await membro.get(auditUrl());
       expect(res.status).toBe(403);
     });
 
-    it("filtra por entidade e por ação", async () => {
+    it("filters by entity and by action", async () => {
       const porEntidade = (await (await admin.get(`${auditUrl()}?entity=comment`)).json()) as any;
       expect(porEntidade.results.every((l: any) => l.entity === "comment")).toBe(true);
 
@@ -190,12 +190,12 @@ describe("TestAuditTrail", () => {
       expect(porAcao.total_count).toBeGreaterThan(0);
     });
 
-    it("filtra por várias ações de uma vez", async () => {
+    it("filters by several actions at once", async () => {
       const res = (await (await admin.get(`${auditUrl()}?action=create,delete`)).json()) as any;
       expect(res.results.every((l: any) => ["create", "delete"].includes(l.action))).toBe(true);
     });
 
-    it("filtra por ator e por registro específico", async () => {
+    it("filters by actor and by specific record", async () => {
       const porAtor = (await (await admin.get(`${auditUrl()}?actor_id=${membroId}`)).json()) as any;
       expect(porAtor.results.every((l: any) => l.actor_id === membroId)).toBe(true);
 
@@ -203,7 +203,7 @@ describe("TestAuditTrail", () => {
       expect(porRegistro.results.every((l: any) => l.entity_id === issueId)).toBe(true);
     });
 
-    it("filtra por período", async () => {
+    it("filters by period", async () => {
       const futuro = new Date(Date.now() + 86400000).toISOString();
       const vazio = (await (await admin.get(`${auditUrl()}?date_from=${futuro}`)).json()) as any;
       expect(vazio.results).toHaveLength(0);
@@ -214,7 +214,7 @@ describe("TestAuditTrail", () => {
       expect(cheio.total_count).toBeGreaterThan(0);
     });
 
-    it("titular consulta os próprios acessos sem ser administrador", async () => {
+    it("the data subject queries their own accesses without being an administrator", async () => {
       const res = await membro.get(`${auditUrl()}me/`);
       expect(res.status).toBe(200);
       const data = (await res.json()) as any;
@@ -222,7 +222,7 @@ describe("TestAuditTrail", () => {
       expect(data.results.every((l: any) => l.actor_id === membroId)).toBe(true);
     });
 
-    it("exportação em CSV é restrita a administrador e vira registro", async () => {
+    it("CSV export is restricted to administrator and becomes a record", async () => {
       const negado = await membro.get(`${auditUrl()}export/`);
       expect(negado.status).toBe(403);
 
@@ -237,7 +237,7 @@ describe("TestAuditTrail", () => {
       expect(log).not.toBeNull();
     });
 
-    it("não vaza trilha de outro workspace", async () => {
+    it("does not leak another workspace's trail", async () => {
       const outroDono = await createUser({ email: "audit-outro@plane.test" });
       const outroWs = await createWorkspace(outroDono.id);
       const outroClient = apiClient((await createApiToken(outroDono.id)).token);
@@ -248,7 +248,7 @@ describe("TestAuditTrail", () => {
       expect(data.total_count).toBe(0);
     });
 
-    it("cada linha traz o registro resolvido, com rótulo legível e rota que o abre", async () => {
+    it("each row brings the resolved record, with a readable label and the route that opens it", async () => {
       const res = await admin.get(`${auditUrl()}?entity_id=${issueId}&action=view`);
       const data = (await res.json()) as any;
       const linha = data.results[0];
@@ -258,7 +258,7 @@ describe("TestAuditTrail", () => {
       expect(linha.registro.caminho).toBe(`/${wsSlug}/projects/${projectId}/issues/${issueId}`);
     });
 
-    it("registro apagado continua legível, mas sem link para abrir", async () => {
+    it("a deleted record remains readable, but without a link to open", async () => {
       const criado = await admin.post(issuesUrl(), { name: "Chamado que some" });
       const alvo = ((await criado.json()) as any).id;
       expect((await admin.delete(`${issuesUrl()}${alvo}/`)).status).toBe(204);
@@ -268,23 +268,23 @@ describe("TestAuditTrail", () => {
       expect(data.results.length).toBeGreaterThan(0);
       for (const linha of data.results) {
         expect(linha.registro.caminho).toBeNull();
-        expect(linha.registro.rotulo).toContain("(removido)");
+        expect(linha.registro.rotulo).toContain("(removed)");
       }
     });
 
-    it("o titular também recebe o registro resolvido nos próprios acessos", async () => {
+    it("the data subject also receives the resolved record in their own accesses", async () => {
       const data = (await (await membro.get(`${auditUrl()}me/`)).json()) as any;
       expect(data.results.every((l: any) => typeof l.registro?.rotulo === "string")).toBe(true);
     });
 
-    it("o CSV ganha a coluna do rótulo do registro", async () => {
+    it("the CSV gains the record label column", async () => {
       const csv = await (await admin.get(`${auditUrl()}export/?entity_id=${issueId}`)).text();
       const [cabecalho, ...linhas] = csv.split("\n");
       expect(cabecalho!.split(",")).toContain("registro");
       expect(linhas.some((l) => l.includes("Chamado auditado"))).toBe(true);
     });
 
-    it("sem autenticação não há trilha", async () => {
+    it("without authentication there is no trail", async () => {
       const res = await fetch(`${process.env.API_BASE_URL ?? "http://localhost:8011"}/api/v1${auditUrl()}`);
       expect(res.status).toBe(401);
     });

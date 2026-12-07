@@ -1,15 +1,15 @@
 /**
- * Toda solicitação pede resposta ao concluir — não só a que veio do portal.
+ * Every request asks for a response on completion — not only the one that came from the portal.
  *
- * A primeira versão cobrava só o chamado nascido no portal, porque era ali que o
- * cliente ficava sem retorno. Mas quem abre pela triagem — o atendimento
- * repassando um pedido do telefone, alguém do time abrindo pelo "Adicionar
- * chamado" — está na mesma situação: pediu, esperou, e o chamado fecha em
- * silêncio. Origem da solicitação não muda o fato de haver alguém do outro lado.
+ * The first version only required it for the request born in the portal, because that was where the
+ * customer was left without an answer. But whoever opens it through triage — the service desk
+ * forwarding a phone request, someone from the team opening it through "Adicionar
+ * chamado" — is in the same situation: they asked, waited, and the request closes in
+ * silence. The origin of the request does not change the fact that there is someone on the other side.
  *
- * Então a fila de "responder" passou a ser a das SOLICITAÇÕES (intake), e a
- * origem só decide para ONDE a resposta vai: o portal mostra na conta do
- * cliente; as demais avisam quem abriu.
+ * So the "answer" queue became the one of the REQUESTS (intake), and the
+ * origin only decides WHERE the answer goes: the portal shows it on the customer's
+ * account; the others notify whoever opened it.
  */
 import { describe, it, expect, beforeAll } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -24,7 +24,7 @@ import {
 } from "@tests/helpers/factory";
 import prisma from "@db";
 
-describe("Responder qualquer solicitação ao concluir", () => {
+describe("Answer any request on completion", () => {
   let admin: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let wsId: string;
@@ -65,7 +65,7 @@ describe("Responder qualquer solicitação ao concluir", () => {
     emTeste = estados.find((e) => e.group === "started")!.id;
   });
 
-  it("solicitação aberta pela triagem entra na fila de resposta ao concluir", async () => {
+  it("a request opened through triage enters the answer queue on completion", async () => {
     const { issue } = await createIntakeIssue(projetoId, wsId, {
       name: "Servidor não emite a guia",
       source: "in-app",
@@ -80,14 +80,14 @@ describe("Responder qualquer solicitação ao concluir", () => {
     expect(meu.titulo).toBe("Servidor não emite a guia");
   });
 
-  it("a fila diz de onde veio, para a tela saber o que prometer", async () => {
+  it("the queue says where it came from, so the screen knows what to promise", async () => {
     const { issue } = await createIntakeIssue(projetoId, wsId, { source: "in-app", createdById: quemPediuId });
     await mover(issue.id, concluido);
     const meu = (await filaDeResposta()).find((p) => p.issue_id === issue.id);
     expect(meu.origem).toBe("in-app");
   });
 
-  it("responder grava o comentário e tira da fila", async () => {
+  it("answering stores the comment and removes it from the queue", async () => {
     const { issue } = await createIntakeIssue(projetoId, wsId, { source: "in-app", createdById: quemPediuId });
     await mover(issue.id, concluido);
 
@@ -104,7 +104,7 @@ describe("Responder qualquer solicitação ao concluir", () => {
     expect(comentario!.commentStripped).toContain("A guia já emite");
   });
 
-  it("quem abriu a solicitação é avisado da resposta", async () => {
+  it("whoever opened the request is notified of the answer", async () => {
     const { issue } = await createIntakeIssue(projetoId, wsId, { source: "in-app", createdById: quemPediuId });
     await mover(issue.id, concluido);
     await admin.post(`/workspaces/${wsSlug}/portal-answers/${issue.id}/`, { resposta: "Resolvido." });
@@ -114,10 +114,10 @@ describe("Responder qualquer solicitação ao concluir", () => {
       orderBy: { createdAt: "desc" },
     });
     expect(aviso).not.toBeNull();
-    expect(String(aviso!.title)).toMatch(/respost/i);
+    expect(String(aviso!.title)).toMatch(/repl/i);
   });
 
-  it("não avisa quem respondeu a si mesmo", async () => {
+  it("does not notify whoever answered themselves", async () => {
     const { issue } = await createIntakeIssue(projetoId, wsId, { source: "in-app", createdById: euId });
     await mover(issue.id, concluido);
     await admin.post(`/workspaces/${wsSlug}/portal-answers/${issue.id}/`, { resposta: "Eu mesmo abri e resolvi." });
@@ -128,7 +128,7 @@ describe("Responder qualquer solicitação ao concluir", () => {
     expect(aviso).toBeNull();
   });
 
-  it("concluir sem responder continua valendo para qualquer origem", async () => {
+  it("completing without answering still counts for any origin", async () => {
     const { issue } = await createIntakeIssue(projetoId, wsId, { source: "in-app", createdById: quemPediuId });
     await mover(issue.id, concluido);
     const res = await admin.post(`/workspaces/${wsSlug}/portal-answers/${issue.id}/`, {
@@ -139,7 +139,7 @@ describe("Responder qualquer solicitação ao concluir", () => {
     expect((await filaDeResposta()).some((p) => p.issue_id === issue.id)).toBe(false);
   });
 
-  it("devolver para Em Teste e concluir de novo volta a cobrar", async () => {
+  it("returning to Em Teste and completing again requires it again", async () => {
     const { issue } = await createIntakeIssue(projetoId, wsId, { source: "in-app", createdById: quemPediuId });
     await mover(issue.id, concluido);
     expect((await filaDeResposta()).some((p) => p.issue_id === issue.id)).toBe(true);
@@ -151,7 +151,7 @@ describe("Responder qualquer solicitação ao concluir", () => {
     expect((await filaDeResposta()).some((p) => p.issue_id === issue.id)).toBe(true);
   });
 
-  it("chamado que não nasceu de solicitação nenhuma continua fora da fila", async () => {
+  it("a request that came from no request at all remains out of the queue", async () => {
     const criado = await admin.post(`/workspaces/${wsSlug}/projects/${projetoId}/issues/`, {
       name: "Chamado nascido no quadro",
     });
@@ -163,7 +163,7 @@ describe("Responder qualquer solicitação ao concluir", () => {
     expect(res.status).toBe(404);
   });
 
-  it("solicitação aberta pela triagem sabe quem pediu, e a fila mostra o nome", async () => {
+  it("a request opened through triage knows who asked, and the queue shows the name", async () => {
     const res = await admin.post(`/workspaces/${wsSlug}/projects/${projetoId}/inbox-issues/`, {
       issue: await buildPedidoDeSolicitacao(wsId, { name: "Pedido do atendimento por telefone" }),
     });
@@ -174,8 +174,8 @@ describe("Responder qualquer solicitação ao concluir", () => {
     await mover(issueId, concluido);
     const meu = (await filaDeResposta()).find((p) => p.issue_id === issueId);
     expect(meu).toBeDefined();
-    // Sem o `createdById` gravado na solicitação, a fila só sabia dizer
-    // "Quem abriu a solicitação" e não tinha para quem tocar o sino.
+    // Without the `createdById` stored on the request, the queue could only say
+    // "Quem abriu a solicitação" and had no one to ring the bell for.
     expect(meu.cliente).not.toBe("Quem abriu a solicitação");
     expect(meu.origem).toBe("in-app");
   });

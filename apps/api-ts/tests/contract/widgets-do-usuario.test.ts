@@ -1,7 +1,7 @@
 /**
- * Widgets "meus": qualquer membro ativo envia um widget que só aparece na home
- * dele. Quem administra a instância (ou é do TI) vê esses widgets na aba
- * "De usuários" e pode torná-los globais.
+ * "My" widgets: any active member uploads a widget that only shows up on their
+ * own home. Whoever administers the instance (or is in TI) sees those widgets in
+ * the "De usuários" tab and can make them global.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { strToU8, zipSync } from "fflate";
@@ -42,7 +42,7 @@ function uploadTo(path: string, token: string, zip: Blob) {
 
 const idsDe = (res: { results: Array<{ id: string }> }) => res.results.map((w) => w.id);
 
-describe("widgets do usuário", () => {
+describe("user widgets", () => {
   let autora: { id: string; token: string };
   let outra: { id: string; token: string };
   let admin: { id: string; token: string };
@@ -69,7 +69,7 @@ describe("widgets do usuário", () => {
 
   afterAll(() => cleanDb());
 
-  it("membro comum envia o próprio widget sem ser admin", async () => {
+  it("a regular member uploads their own widget without being admin", async () => {
     const res = await uploadTo("/widgets/mine/", autora.token, buildWidgetZip("Meu painel"));
     expect(res.status).toBe(201);
     const body = (await res.json()) as any;
@@ -79,56 +79,56 @@ describe("widgets do usuário", () => {
     meuId = body.id;
   });
 
-  it("quem não participa de nenhum espaço ativo não envia", async () => {
+  it("whoever is in no active workspace cannot upload", async () => {
     const res = await uploadTo("/widgets/mine/", semEspaco.token, buildWidgetZip("Sem espaço"));
     expect(res.status).toBe(403);
   });
 
-  it("o manifesto passa pela mesma validação do envio global", async () => {
+  it("the manifest goes through the same validation as the global upload", async () => {
     const res = await uploadTo("/widgets/mine/", autora.token, buildWidgetZip("Ruim", "1.0"));
     expect(res.status).toBe(400);
   });
 
-  it("a mesma versão do mesmo widget não entra duas vezes para a mesma pessoa", async () => {
+  it("the same version of the same widget does not go in twice for the same person", async () => {
     const res = await uploadTo("/widgets/mine/", autora.token, buildWidgetZip("Meu painel"));
     expect(res.status).toBe(409);
   });
 
-  it("outra pessoa pode ter um widget com o mesmo nome e versão", async () => {
+  it("another person can have a widget with the same name and version", async () => {
     const res = await uploadTo("/widgets/mine/", outra.token, buildWidgetZip("Meu painel"));
     expect(res.status).toBe(201);
   });
 
-  it("GET /widgets/mine/ lista só os da pessoa", async () => {
+  it("GET /widgets/mine/ lists only the person's own", async () => {
     const res = await apiClient(autora.token).get("/widgets/mine/");
     expect(res.status).toBe(200);
     expect(idsDe((await res.json()) as any)).toEqual([meuId]);
   });
 
-  it("a listagem da home devolve o meu para a autora", async () => {
+  it("the home listing returns mine to the author", async () => {
     const res = await apiClient(autora.token).get("/widgets/?status=ACTIVE");
     expect(idsDe((await res.json()) as any)).toContain(meuId);
   });
 
-  it("o widget privado não aparece para outra pessoa", async () => {
+  it("the private widget does not show up for another person", async () => {
     const lista = await apiClient(outra.token).get("/widgets/?status=ACTIVE");
     expect(idsDe((await lista.json()) as any)).not.toContain(meuId);
     expect((await apiClient(outra.token).get(`/widgets/${meuId}`)).status).toBe(404);
     expect((await apiClient(outra.token).get(`/widgets/${meuId}/assets/widget.js`)).status).toBe(404);
   });
 
-  it("o gateway do SDK recusa o widget privado de outra pessoa", async () => {
+  it("the SDK gateway refuses another person's private widget", async () => {
     const res = await fetch(`${API}/widget-sdk/users/me`, {
       headers: { "X-Api-Key": outra.token, "X-Widget-Id": meuId },
     });
     expect(res.status).toBe(403);
   });
 
-  it("a autora carrega o pacote do próprio widget", async () => {
+  it("the author loads the bundle of their own widget", async () => {
     expect((await apiClient(autora.token).get(`/widgets/${meuId}/assets/widget.js`)).status).toBe(200);
   });
 
-  it("a aba De usuários é só para quem administra", async () => {
+  it("the De usuários tab is only for whoever administers", async () => {
     expect((await apiClient(autora.token).get("/widgets/?scope=users")).status).toBe(403);
     const res = await apiClient(admin.token).get("/widgets/?scope=users");
     expect(res.status).toBe(200);
@@ -139,17 +139,17 @@ describe("widgets do usuário", () => {
     expect(meu.version).toBe("1.0.0");
   });
 
-  it("a aba Globais não mistura widgets de usuários", async () => {
+  it("the Globais tab does not mix in user widgets", async () => {
     const res = await apiClient(admin.token).get("/widgets/?scope=global");
     expect(idsDe((await res.json()) as any)).not.toContain(meuId);
   });
 
-  it("quem não administra não torna global", async () => {
+  it("whoever is not an admin cannot make it global", async () => {
     const res = await apiClient(autora.token).post(`/widgets/${meuId}/make-global/`, {});
     expect(res.status).toBe(403);
   });
 
-  it("o admin torna global e o widget passa a aparecer para todos", async () => {
+  it("the admin makes it global and the widget starts showing up for everyone", async () => {
     const res = await apiClient(admin.token).post(`/widgets/${meuId}/make-global/`, {});
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
@@ -160,24 +160,24 @@ describe("widgets do usuário", () => {
     expect(idsDe((await lista.json()) as any)).toContain(meuId);
   });
 
-  it("depois de global ele sai do GET /widgets/mine/ da autora", async () => {
+  it("once global, it leaves the author's GET /widgets/mine/", async () => {
     const res = await apiClient(autora.token).get("/widgets/mine/");
     expect(idsDe((await res.json()) as any)).not.toContain(meuId);
   });
 
-  it("tornar global um widget que já é global responde 400", async () => {
+  it("making a widget that is already global global answers 400", async () => {
     const res = await apiClient(admin.token).post(`/widgets/${meuId}/make-global/`, {});
     expect(res.status).toBe(400);
   });
 
-  it("tornar global com nome e versão já publicados responde 409", async () => {
+  it("making it global with a name and version already published answers 409", async () => {
     const res = await apiClient(outra.token).get("/widgets/mine/");
     const [doOutro] = idsDe((await res.json()) as any);
     const conflito = await apiClient(admin.token).post(`/widgets/${doOutro}/make-global/`, {});
     expect(conflito.status).toBe(409);
   });
 
-  it("a pessoa remove o próprio widget, mas não o de outra", async () => {
+  it("a person removes their own widget, but not another's", async () => {
     const enviado = await uploadTo("/widgets/mine/", autora.token, buildWidgetZip("Rascunho", "0.1.0"));
     const { id } = (await enviado.json()) as any;
     expect((await apiClient(outra.token).delete(`/widgets/mine/${id}/`)).status).toBe(404);
@@ -185,7 +185,7 @@ describe("widgets do usuário", () => {
     expect((await apiClient(autora.token).get(`/widgets/${id}`)).status).toBe(404);
   });
 
-  it("o admin remove o widget de um usuário", async () => {
+  it("the admin removes a user's widget", async () => {
     const enviado = await uploadTo("/widgets/mine/", autora.token, buildWidgetZip("Outro", "0.2.0"));
     const { id } = (await enviado.json()) as any;
     expect((await apiClient(admin.token).delete(`/widgets/${id}`)).status).toBe(204);

@@ -1,7 +1,7 @@
 /**
- * Agregações puras dos relatórios de chamados: tipo pela etiqueta, período em
- * horário de Brasília, visão por sistema (pendente, em andamento, a homologar,
- * concluído) × tipo, balanço com saldo acumulado e o sintético semanal. Sem banco.
+ * Pure aggregations for ticket reports: type by label, period in
+ * Brasília time, view by system (pending, in progress, awaiting approval,
+ * completed) × type, balance with running total and the weekly summary. No database.
  */
 import { describe, expect, it } from "bun:test";
 import { buildBalanco } from "@modules/reports/balanco/balanco";
@@ -14,38 +14,38 @@ import { STATE } from "@utils/permissions";
 const utc = (iso: string) => new Date(iso);
 
 describe("resolveTipoDoChamado", () => {
-  it("lê a etiqueta sem ligar para acento ou caixa", () => {
+  it("reads the label ignoring accents or case", () => {
     expect(resolveTipoDoChamado(["CORRECAO"])).toBe("correcao");
     expect(resolveTipoDoChamado(["Melhoria"])).toBe("melhoria");
     expect(resolveTipoDoChamado(["projeto"])).toBe("projeto");
   });
 
-  it("sem etiqueta de tipo é Outros", () => {
+  it("with no type label it is Others", () => {
     expect(resolveTipoDoChamado(["Urgente", "Financeiro"])).toBe("outros");
     expect(resolveTipoDoChamado([])).toBe("outros");
   });
 
-  it("com duas etiquetas de tipo, Correção vence Melhoria, que vence Projeto", () => {
+  it("with two type labels, Correção beats Melhoria, which beats Projeto", () => {
     expect(resolveTipoDoChamado(["Projeto", "Melhoria"])).toBe("melhoria");
     expect(resolveTipoDoChamado(["Melhoria", "Correção"])).toBe("correcao");
   });
 });
 
-describe("período em horário de Brasília", () => {
-  it("a semana atual vai de segunda 00:00 a domingo 23:59:59 em Brasília", () => {
-    // quarta, 23/09/2026 10:00 em Brasília
+describe("period in Brasília time", () => {
+  it("the current week runs from Monday 00:00 to Sunday 23:59:59 in Brasília", () => {
+    // Wednesday, 09/23/2026 10:00 in Brasília
     const { inicio, fim } = resolveSemanaAtual(utc("2026-09-23T13:00:00Z"));
     expect(inicio.toISOString()).toBe("2026-09-21T03:00:00.000Z");
     expect(fim.toISOString()).toBe("2026-09-28T02:59:59.999Z");
   });
 
-  it("domingo à noite em Brasília ainda é a mesma semana", () => {
-    // domingo 27/09 22:00 em Brasília = segunda 01:00 UTC
+  it("Sunday night in Brasília is still the same week", () => {
+    // Sunday 09/27 22:00 in Brasília = Monday 01:00 UTC
     const { inicio } = resolveSemanaAtual(utc("2026-09-28T01:00:00Z"));
     expect(inicio.toISOString()).toBe("2026-09-21T03:00:00.000Z");
   });
 
-  it("usa o período informado e só cai no padrão para o que falta", () => {
+  it("uses the given period and falls back to the default only for what is missing", () => {
     const padrao = () => ({ inicio: utc("2026-01-01T00:00:00Z"), fim: utc("2026-12-31T00:00:00Z") });
     const p = resolvePeriodo({ dateFrom: utc("2026-05-01T00:00:00Z") }, padrao);
     expect(p.inicio.toISOString()).toBe("2026-05-01T00:00:00.000Z");
@@ -53,8 +53,8 @@ describe("período em horário de Brasília", () => {
   });
 });
 
-describe("visão por sistema", () => {
-  it("classifica a etapa na situação do painel do SAC", () => {
+describe("view by system", () => {
+  it("classifies the stage into the SAC panel status", () => {
     expect(classifySituacaoDoSistema({ etapa: STATE.TRIAGEM, grupo: "triage" })).toBe("pendente");
     expect(classifySituacaoDoSistema({ etapa: STATE.A_FAZER, grupo: "unstarted" })).toBe("pendente");
     expect(classifySituacaoDoSistema({ etapa: STATE.PENDENCIAS, grupo: "backlog" })).toBe("pendente");
@@ -65,7 +65,7 @@ describe("visão por sistema", () => {
     expect(classifySituacaoDoSistema({ etapa: null, grupo: null })).toBe("pendente");
   });
 
-  it("conta por sistema e cruza com o tipo", () => {
+  it("counts by system and cross-references with type", () => {
     const visao = buildVisaoPorSistema([
       { projetoId: "p1", etapa: STATE.EM_TESTE, grupo: "started", tipo: "correcao" },
       { projetoId: "p1", etapa: STATE.EM_TESTE, grupo: "started", tipo: "melhoria" },
@@ -82,7 +82,7 @@ describe("visão por sistema", () => {
   });
 });
 
-describe("balanço", () => {
+describe("balance", () => {
   const chamados = [
     { criadoEm: utc("2025-12-10T12:00:00Z"), encerradoEm: null },
     { criadoEm: utc("2025-12-11T12:00:00Z"), encerradoEm: utc("2026-01-05T12:00:00Z") },
@@ -91,7 +91,7 @@ describe("balanço", () => {
     { criadoEm: utc("2026-02-02T12:00:00Z"), encerradoEm: utc("2026-02-03T12:00:00Z") },
   ];
 
-  it("mensal: saldo anterior, abertos, encerrados e saldo acumulado", () => {
+  it("monthly: previous balance, opened, closed and running balance", () => {
     const b = buildBalanco({
       chamados,
       inicio: utc("2026-01-01T03:00:00Z"),
@@ -104,7 +104,7 @@ describe("balanço", () => {
     expect(b.totais).toMatchObject({ saldo_inicial: 2, abertos: 3, encerrados: 3, saldo_final: 2 });
   });
 
-  it("o mês é o de Brasília: 31/12 às 22h ainda é dezembro", () => {
+  it("the month is Brasília's: 12/31 at 22:00 is still December", () => {
     const b = buildBalanco({
       chamados: [{ criadoEm: utc("2027-01-01T01:00:00Z"), encerradoEm: null }],
       inicio: utc("2026-12-01T03:00:00Z"),
@@ -114,7 +114,7 @@ describe("balanço", () => {
     expect(b.linhas.find((l) => l.periodo === "2026-12")!.abertos).toBe(1);
   });
 
-  it("anual: um bucket por ano com o saldo que vem do ano anterior", () => {
+  it("yearly: one bucket per year with the balance carried from the previous year", () => {
     const b = buildBalanco({
       chamados,
       inicio: utc("2025-01-01T03:00:00Z"),
@@ -127,12 +127,12 @@ describe("balanço", () => {
   });
 });
 
-describe("sintético semanal", () => {
+describe("weekly summary", () => {
   const periodo = { inicio: utc("2026-09-21T03:00:00Z"), fim: utc("2026-09-28T02:59:59Z") };
   const dentro = utc("2026-09-23T15:00:00Z");
   const fora = utc("2026-09-10T15:00:00Z");
 
-  it("monta responsável × sistema × tipo com concluídos, pendentes e interações", () => {
+  it("builds assignee × system × type with completed, pending and interactions", () => {
     const linhas = buildSinteticoSemanal({
       periodo,
       chamados: [
@@ -178,7 +178,7 @@ describe("sintético semanal", () => {
     const dev = linhas.find((l) => l.usuarioId === "dev")!;
     const p1 = dev.sistemas.find((s) => s.projetoId === "p1")!;
     expect(p1.concluidos).toMatchObject({ correcao: 1, melhoria: 0, total: 1 });
-    // Em Teste já saiu do TI: não é pendência dele
+    // Once in Em Teste it has already left IT: not a pending item for them
     expect(p1.pendentes).toMatchObject({ projeto: 1, correcao: 0, total: 1 });
     expect(p1.interacoes).toBe(5);
     expect(dev.sistemas.find((s) => s.projetoId === "p2")!.pendentes.correcao).toBe(1);
@@ -187,7 +187,7 @@ describe("sintético semanal", () => {
     expect(linhas.find((l) => l.usuarioId === "outro")!.totais.pendentes).toBe(1);
   });
 
-  it("quem não tem nada na semana não aparece", () => {
+  it("whoever has nothing in the week does not appear", () => {
     const linhas = buildSinteticoSemanal({
       periodo,
       chamados: [

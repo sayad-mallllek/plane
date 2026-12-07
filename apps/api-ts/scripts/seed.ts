@@ -100,7 +100,7 @@ async function main() {
         isEmailVerified: true,
         displayName: ADMIN_NAME,
         firstName: ADMIN_NAME,
-        language: "pt-BR",
+        language: "en",
       },
     });
     log(`✅  Admin user updated: ${ADMIN_EMAIL}`);
@@ -118,7 +118,7 @@ async function main() {
         isInstanceAdmin: true,
         isActive: true,
         isEmailVerified: true,
-        language: "pt-BR",
+        language: "en",
       },
     });
     log(`✅  Admin user created: ${ADMIN_EMAIL}`);
@@ -221,7 +221,7 @@ async function main() {
             isInstanceAdmin: true,
             isActive: true,
             isEmailVerified: true,
-            language: "pt-BR",
+            language: "en",
           },
         });
 
@@ -261,7 +261,7 @@ async function main() {
             // `false` on purpose: the password is known and must not be
             // overwritten by the step that resets auto-generated passwords.
             isPasswordAutoset: false,
-            language: "pt-BR",
+            language: "en",
           },
         });
 

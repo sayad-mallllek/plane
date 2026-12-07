@@ -1,7 +1,7 @@
 /**
- * Status do servidor das entidades no painel do mapa: a regra pura (quem está
- * online pelas conexões do gateway) e o provedor que fala com o gateway, com o
- * `fetch` injetado — sem rede.
+ * Server status of the entities in the map panel: the pure rule (who is
+ * online by the gateway connections) and the provider that talks to the gateway, with
+ * `fetch` injected — no network.
  */
 import { describe, expect, it, mock } from "bun:test";
 import { buildStatusDasEntidades } from "@modules/painel-tv/servidores/status";
@@ -23,8 +23,8 @@ const sacPorLegado = new Map([
   [4, 104],
 ]);
 
-describe("regra do status", () => {
-  it("online quando há conexão aberta da entidade; offline quando todas caíram", () => {
+describe("status rule", () => {
+  it("online when the entity has an open connection; offline when all have dropped", () => {
     const status = buildStatusDasEntidades({
       conexoes: [
         { entCodigo: 3, connected: true },
@@ -39,12 +39,12 @@ describe("regra do status", () => {
     ]);
   });
 
-  it("entidade que o gateway não conhece fica de fora (sem informação, nunca vermelha)", () => {
+  it("an entity the gateway does not know stays out (no information, never red)", () => {
     const status = buildStatusDasEntidades({ conexoes: [{ entCodigo: 3, connected: true }], entidades, sacPorLegado });
     expect(status.map((s) => s.entityId)).toEqual(["uuid-a"]);
   });
 
-  it("entende também o `status` da lista do monitor (healthy/down)", () => {
+  it("also understands the monitor list's `status` (healthy/down)", () => {
     const status = buildStatusDasEntidades({
       conexoes: [
         { entCodigo: 3, status: "healthy" },
@@ -56,7 +56,7 @@ describe("regra do status", () => {
     expect(status.map((s) => s.online)).toEqual([true, false]);
   });
 
-  it("a tela de monitoração não conta como servidor do cliente", () => {
+  it("the monitoring screen does not count as the customer's server", () => {
     const status = buildStatusDasEntidades({
       conexoes: [{ entCodigo: 3, connected: true, isMonitor: true }],
       entidades,
@@ -69,8 +69,8 @@ describe("regra do status", () => {
 const resposta = (clients: unknown[]) =>
   new Response(JSON.stringify({ ok: true, data: { clients } }), { headers: { "content-type": "application/json" } });
 
-describe("provedor do gateway", () => {
-  it("consulta `clients.list` com o token administrativo no cabeçalho", async () => {
+describe("gateway provider", () => {
+  it("queries `clients.list` with the admin token in the header", async () => {
     const buscar = mock(async () => resposta([{ entCodigo: 3, connected: true }]));
     const fonte = createFonteGatewayDeStatus({
       url: "https://gw.exemplo/",
@@ -84,7 +84,7 @@ describe("provedor do gateway", () => {
     expect((init.headers as Record<string, string>)["x-admin-token"]).toBe("token-de-teste");
   });
 
-  it("uma consulta ao gateway serve as chamadas seguidas do painel", async () => {
+  it("one gateway query serves the panel's subsequent calls", async () => {
     const buscar = mock(async () => resposta([]));
     const fonte = createFonteGatewayDeStatus({
       url: "https://gw.exemplo",
@@ -97,18 +97,18 @@ describe("provedor do gateway", () => {
     expect(buscar).toHaveBeenCalledTimes(1);
   });
 
-  it("sem o token do gateway, a fonte é a vazia", async () => {
+  it("without the gateway token, the source is the empty one", async () => {
     expect(await createFonteDeStatusDeServidor({}).findStatus(entidades, AGORA)).toEqual([]);
     expect(
       await createFonteDeStatusDeServidor({ GATEWAY_ADMIN_URL: "https://gw" }).findStatus(entidades, AGORA)
     ).toEqual([]);
   });
 
-  it("o endereço padrão é o gateway de produção, onde os bservers realmente estão", () => {
+  it("the default address is the production gateway, where the bservers really are", () => {
     expect(GATEWAY_PADRAO).toBe("https://gwsocket.qualitysistemas.inf.br");
   });
 
-  it("gateway fora do ar não derruba o mapa: devolve lista vazia", async () => {
+  it("a gateway that is down does not take the map down: returns an empty list", async () => {
     const fonte = createFonteDeStatusDeServidor({
       GATEWAY_ADMIN_URL: "https://127.0.0.1:1/",
       GATEWAY_ADMIN_TOKEN: "t",

@@ -1,8 +1,8 @@
 /**
- * Solicitação devolvida à Qualidade (23/11/2026): reaberta depois da recusa ou
- * "Não atendido" depois de concluída. Volta com prioridade alta (urgente fica
- * urgente), marcada como devolvida enquanto espera a triagem, e vem primeiro
- * na lista. A marca sai quando a Qualidade decide de novo.
+ * Request returned to Quality (23/11/2026): reopened after a refusal or
+ * "Não atendido" after being completed. It comes back with high priority (urgent
+ * stays urgent), marked as returned while it waits for triage, and comes first
+ * in the list. The mark goes away when Quality decides again.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -97,8 +97,8 @@ const readGlobaisPendentes = async () =>
     }
   ).results.map((r) => ({ id: r.issue.id, devolvido: r.issue.is_devolvido }));
 
-describe("solicitação devolvida à Qualidade", () => {
-  it("reabrir: prioridade alta, marcada como devolvida e primeiro na lista", async () => {
+describe("request returned to Quality", () => {
+  it("reopen: high priority, marked as returned and first in the list", async () => {
     const id = await openRecusada("Devolvida reaberta");
     const maisNova = await openSolicitacao("Pendente mais nova");
     await reabrir(atendente.api, id, "<p>Cliente não aceitou a recusa.</p>");
@@ -111,7 +111,7 @@ describe("solicitação devolvida à Qualidade", () => {
     expect((await readGlobaisPendentes())[0]).toEqual({ id, devolvido: true });
   });
 
-  it("não atendido: também volta alta e devolvida", async () => {
+  it("Não atendido: also comes back high and returned", async () => {
     const id = await openSolicitacao("Devolvida não atendida");
     await qualidade.api.patch(`${base}/inbox-issues/${id}/`, { status: 1 });
     await prisma.issue.update({ where: { id }, data: { stateId: concluido } });
@@ -124,14 +124,14 @@ describe("solicitação devolvida à Qualidade", () => {
     expect(issue.is_devolvido).toBe(true);
   });
 
-  it("urgente continua urgente", async () => {
+  it("urgent stays urgent", async () => {
     const id = await openRecusada("Devolvida urgente");
     await prisma.issue.update({ where: { id }, data: { priority: "urgent" } });
     await reabrir(atendente.api, id, "<p>Cliente parado de novo.</p>");
     expect((await readSolicitacao(id)).issue.priority).toBe("urgent");
   });
 
-  it("quando a Qualidade decide de novo, deixa de ser devolvida", async () => {
+  it("when Quality decides again, it is no longer returned", async () => {
     const id = await openRecusada("Devolvida e aceita");
     await reabrir(atendente.api, id, "<p>Cliente insiste no ajuste.</p>");
     expect((await qualidade.api.patch(`${base}/inbox-issues/${id}/`, { status: 1 })).status).toBe(200);
@@ -140,7 +140,7 @@ describe("solicitação devolvida à Qualidade", () => {
     expect((chamado as { is_devolvido?: boolean }).is_devolvido).toBe(false);
   });
 
-  it("o chamado devolvido também traz a marca, para o contorno no quadro", async () => {
+  it("the returned ticket also carries the mark, for the outline on the board", async () => {
     const id = await openRecusada("Devolvida no quadro");
     await reabrir(atendente.api, id, "<p>Cliente pediu de novo.</p>");
     const chamado = (await (await qualidade.api.get(`${base}/issues/${id}/`)).json()) as { is_devolvido?: boolean };

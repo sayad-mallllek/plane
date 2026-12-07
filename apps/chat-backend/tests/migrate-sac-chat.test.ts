@@ -1,10 +1,10 @@
 /**
- * Regras de conversão do histórico do chat antigo (SAC) — ver
+ * Conversion rules for the old chat (SAC) history — see
  * scripts/sac-chat-mapping.ts.
  *
- * São funções puras: nada aqui toca banco, storage ou rede. É o contrato que a
- * migração (scripts/migrate-sac-chat.ts) precisa respeitar em 2 milhões de
- * mensagens, então cada mapeamento é fixado aqui.
+ * These are pure functions: nothing here touches the database, storage or network. It is the contract that the
+ * migration (scripts/migrate-sac-chat.ts) must honor across 2 million
+ * messages, so each mapping is pinned here.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -26,54 +26,54 @@ import {
   typeWithMedia,
 } from "@scripts/sac-chat-mapping";
 
-describe("autor → sender", () => {
-  test("0 é o atendente da conversa, 1 o cliente e 2 a mensagem automática", () => {
+describe("author → sender", () => {
+  test("0 is the conversation attendant, 1 the client and 2 the automatic message", () => {
     expect(mapSender(0)).toEqual({ sender: "attendant", attendantLegacyId: null });
     expect(mapSender(1)).toEqual({ sender: "client", attendantLegacyId: null });
     expect(mapSender(2)).toEqual({ sender: "bot", attendantLegacyId: null });
   });
 
-  test("ids acima de 2 são atendentes gravados pelo formato antigo", () => {
+  test("ids above 2 are attendants recorded by the old format", () => {
     expect(mapSender(405)).toEqual({ sender: "attendant", attendantLegacyId: 405 });
   });
 
-  test("sem autor vira mensagem de sistema (bot)", () => {
+  test("no author becomes a system message (bot)", () => {
     expect(mapSender(null)).toEqual({ sender: "bot", attendantLegacyId: null });
     expect(mapSender(undefined)).toEqual({ sender: "bot", attendantLegacyId: null });
   });
 });
 
 describe("chat_tipo_msg → type", () => {
-  test("texto, mídia e casos especiais", () => {
+  test("text, media and special cases", () => {
     expect(mapMessageType(1)).toBe("text");
     expect(mapMessageType(2)).toBe("image");
     expect(mapMessageType(3)).toBe("image"); // sticker
     expect(mapMessageType(4)).toBe("file");
     expect(mapMessageType(5)).toBe("audio");
     expect(mapMessageType(6)).toBe("video");
-    expect(mapMessageType(7)).toBe("text"); // contato
+    expect(mapMessageType(7)).toBe("text"); // contact
   });
 
-  test("nulo (1,4 milhão de linhas antigas) e desconhecido caem em texto", () => {
+  test("null (1.4 million old rows) and unknown fall back to text", () => {
     expect(mapMessageType(null)).toBe("text");
     expect(mapMessageType(99)).toBe("text");
   });
 
-  test("com anexo, o mime do arquivo decide o tipo final", () => {
+  test("with an attachment, the file mime decides the final type", () => {
     expect(typeWithMedia("text", "image/jpeg")).toBe("image");
     expect(typeWithMedia("text", "audio/ogg")).toBe("audio");
     expect(typeWithMedia("text", "video/mp4")).toBe("video");
     expect(typeWithMedia("text", "application/pdf")).toBe("file");
   });
 
-  test("sem mime (só link externo) o tipo do legado é mantido", () => {
+  test("without mime (external link only) the legacy type is kept", () => {
     expect(typeWithMedia("image", null)).toBe("image");
     expect(typeWithMedia("text", undefined)).toBe("text");
   });
 });
 
 describe("chat_atendido → status", () => {
-  test("todo histórico entra encerrado, com o motivo preservado", () => {
+  test("all history enters closed, with the reason preserved", () => {
     expect(mapSessionStatus(2)).toEqual({ status: "closed", closedReason: "finished" });
     expect(mapSessionStatus(3)).toEqual({ status: "closed", closedReason: "finished" });
     expect(mapSessionStatus(4)).toEqual({ status: "closed", closedReason: "abandoned" });
@@ -82,47 +82,47 @@ describe("chat_atendido → status", () => {
     expect(mapSessionStatus(5)).toEqual({ status: "closed", closedReason: "unfinished" });
   });
 
-  test("código fora da tabela legada não quebra a importação", () => {
+  test("a code outside the legacy table does not break the import", () => {
     expect(mapSessionStatus(99)).toEqual({ status: "closed", closedReason: "unknown" });
     expect(mapSessionStatus(null)).toEqual({ status: "closed", closedReason: "unknown" });
   });
 });
 
-describe("canal", () => {
-  test("chat_zap = 1 é WhatsApp; o resto é o widget nativo", () => {
+describe("channel", () => {
+  test("chat_zap = 1 is WhatsApp; the rest is the native widget", () => {
     expect(mapChannel(1)).toBe("whatsapp");
     expect(mapChannel(0)).toBe("native");
     expect(mapChannel(null)).toBe("native");
   });
 });
 
-describe("protocolo", () => {
-  test("reaproveita o número conhecido pelo cliente com prefixo LEG-", () => {
+describe("protocol", () => {
+  test("reuses the number known to the client with the LEG- prefix", () => {
     expect(legacyProtocol(104804, "6492-2026")).toBe("LEG-6492-2026");
   });
 
-  test("números repetidos no legado recebem o chat_id como desempate", () => {
+  test("duplicate numbers in the legacy data get the chat_id as tiebreaker", () => {
     expect(legacyProtocol(50123, "2651-2021", true)).toBe("LEG-2651-2021-50123");
   });
 
-  test("sem número, cai no chat_id — determinístico e único", () => {
+  test("without a number, falls back to chat_id — deterministic and unique", () => {
     expect(legacyProtocol(77, null)).toBe("LEG-77");
     expect(legacyProtocol(77, "  ")).toBe("LEG-77");
   });
 
-  test("nunca colide com o formato atual YYYYMMDD-####", () => {
+  test("never collides with the current YYYYMMDD-#### format", () => {
     expect(legacyProtocol(1, "20260803-0001")).not.toMatch(/^\d{8}-\d{4}$/);
   });
 });
 
-describe("telefone e chat_cliente_info", () => {
-  test("normaliza para dígitos e descarta o que não é telefone", () => {
+describe("phone and chat_cliente_info", () => {
+  test("normalizes to digits and discards what is not a phone", () => {
     expect(normalizePhone("+55 (67) 99694-7583")).toBe("5567996947583");
     expect(normalizePhone("123")).toBeNull();
     expect(normalizePhone(null)).toBeNull();
   });
 
-  test("formato do widget web: telefone, nome e browser id", () => {
+  test("web widget format: phone, name and browser id", () => {
     const info =
       "web|web|web|2026-05-22 15:36:16|Mozilla/5.0 (Windows NT 10.0)|web|67888888888|0|Teste|uuid:cust_6b0eecd7-ab56";
     expect(parseClienteInfo(info)).toEqual({
@@ -132,7 +132,7 @@ describe("telefone e chat_cliente_info", () => {
     });
   });
 
-  test("formato do WhatsApp: telefone e nome, sem browser id", () => {
+  test("WhatsApp format: phone and name, without browser id", () => {
     const info = "versao|Firebird|computador|data|navegador|S.O.|5567996947583|ZAP|Carlos Eduardo";
     expect(parseClienteInfo(info)).toEqual({
       phone: "5567996947583",
@@ -141,7 +141,7 @@ describe("telefone e chat_cliente_info", () => {
     });
   });
 
-  test("formato antigo de 2011 não tem cliente algum", () => {
+  test("old 2011 format has no client at all", () => {
     expect(parseClienteInfo("2.0.0.0|WI-V2.1.3|FINANSERVER|21/11/2011 08:20:56|msie 7.0|Windows XP")).toEqual({
       phone: null,
       name: null,
@@ -151,18 +151,18 @@ describe("telefone e chat_cliente_info", () => {
   });
 });
 
-describe("texto legado", () => {
-  test("converte o HTML gravado pelo chat antigo em texto puro", () => {
+describe("legacy text", () => {
+  test("converts the HTML recorded by the old chat into plain text", () => {
     expect(sanitizeLegacyText("<b>Contato recebido:</b> Adelino - 556799835766")).toBe(
       "Contato recebido: Adelino - 556799835766"
     );
     expect(sanitizeLegacyText("linha 1<br>linha 2")).toBe("linha 1\nlinha 2");
-    // Token de quebra da ponte do WhatsApp + CRLF do sistema antigo.
+    // WhatsApp bridge line-break token + CRLF from the old system.
     expect(sanitizeLegacyText("Bem-vindo.|br|\r\nOlá, meu nome é Mauricio")).toBe("Bem-vindo.\nOlá, meu nome é Mauricio");
     expect(sanitizeLegacyText('<img src="https://tempstorage.download/a.webp">')).toBe("");
   });
 
-  test("decodifica as entidades acentuadas gravadas pelo chat antigo", () => {
+  test("decodes the accented entities recorded by the old chat", () => {
     expect(sanitizeLegacyText("H&aacute; algo em que eu possa ajudar?")).toBe("Há algo em que eu possa ajudar?");
     expect(sanitizeLegacyText("estamos &agrave; disposi&ccedil;&atilde;o &amp; obrigado")).toBe(
       "estamos à disposição & obrigado"
@@ -170,47 +170,47 @@ describe("texto legado", () => {
     expect(sanitizeLegacyText("n&#227;o &#x27;ok&#x27;")).toBe("não 'ok'");
   });
 
-  test("remove os caracteres de controle que o Postgres rejeita", () => {
+  test("removes the control characters that Postgres rejects", () => {
     expect(sanitizeLegacyText("bom\u0000 dia")).toBe("bom dia");
   });
 
-  test("corrige o UTF-8 duplamente codificado de parte das linhas", () => {
+  test("fixes the doubly encoded UTF-8 of some rows", () => {
     expect(sanitizeLegacyText("Este Ã© o chat nÃºmero 2989-2026")).toBe("Este é o chat número 2989-2026");
     expect(fixMojibake("já está correto")).toBe("já está correto");
   });
 
-  test("descarta a mídia embutida em base64 no corpo da mensagem", () => {
+  test("discards media embedded as base64 in the message body", () => {
     const embedded = `- <img id=9FCBE8FF src=data:image/jpeg;base64,${"/9j/4AAQSkZJRg".repeat(80)}>`;
     expect(sanitizeLegacyText(embedded)).toBe("");
     expect(sanitizeLegacyText(`Segue a foto <img src="data:image/png;base64,iVBORw0KGgo=">`)).toBe("Segue a foto");
   });
 
-  test("link com data URI mantém só o rótulo", () => {
+  test("a link with a data URI keeps only the label", () => {
     expect(sanitizeLegacyText('<a href="data:application/pdf;base64,JVBERi0=">Baixar</a>')).toBe("Baixar");
   });
 
-  test("preserva o destino do link de arquivo da intranet", () => {
+  test("preserves the destination of the intranet file link", () => {
     const html = 'O cliente enviou um arquivo: <a href="../intranet/arquivos_chat/2026/02/ERRO.png">Clique aqui.</a>';
     expect(sanitizeLegacyText(html)).toBe(
       "O cliente enviou um arquivo: Clique aqui. (../intranet/arquivos_chat/2026/02/ERRO.png)"
     );
   });
 
-  test("vazio/nulo viram string vazia", () => {
+  test("empty/null become an empty string", () => {
     expect(sanitizeLegacyText(null)).toBe("");
     expect(sanitizeLegacyText("   ")).toBe("");
   });
 });
 
-describe("anexos", () => {
+describe("attachments", () => {
   const jpegBase64 = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAY=";
 
-  test("data URI completo entrega base64, mime e nome padrão", () => {
+  test("a full data URI yields base64, mime and default name", () => {
     const parsed = parseLegacyAttachment(`data:image/jpeg;base64,${jpegBase64}`, { legacyMessageId: 42 });
     expect(parsed).toEqual({ base64: jpegBase64, mime: "image/jpeg", name: "legado-42.jpg" });
   });
 
-  test("base64 cru usa tipo_arquivo/nome_arquivo do legado", () => {
+  test("raw base64 uses the legacy tipo_arquivo/nome_arquivo", () => {
     expect(parseLegacyAttachment(jpegBase64, { nome: "foto2.jpg", tipo: "jpg" })).toEqual({
       base64: jpegBase64,
       mime: "image/jpeg",
@@ -218,38 +218,38 @@ describe("anexos", () => {
     });
   });
 
-  test("tipo genérico do WhatsApp usa a extensão do nome", () => {
+  test("generic WhatsApp type uses the extension from the name", () => {
     expect(mimeForLegacyFile("document", "ManualWebServ_v4.pdf")).toBe("application/pdf");
     expect(mimeForLegacyFile("ptt", null)).toBe("audio/ogg");
     expect(mimeForLegacyFile("sticker", null)).toBe("image/webp");
     expect(mimeForLegacyFile(null, "arquivo.desconhecido")).toBe("application/octet-stream");
   });
 
-  test("blob vazio não vira anexo", () => {
+  test("an empty blob does not become an attachment", () => {
     expect(parseLegacyAttachment(null)).toBeNull();
     expect(parseLegacyAttachment("data:image/jpeg;base64,")).toBeNull();
   });
 
-  test("a chave no storage é determinística por sessão + mensagem", () => {
+  test("the storage key is deterministic per session + message", () => {
     const key = mediaKeyFor("11111111-2222-3333-4444-555555555555", 987);
     expect(key).toBe("11111111-2222-3333-4444-555555555555/legacy-987");
     expect(mediaKeyFor("11111111-2222-3333-4444-555555555555", 987)).toBe(key);
   });
 
-  test("mídia sem blob guarda o link do WhatsApp na convenção ext:", () => {
+  test("media without a blob stores the WhatsApp link in the ext: convention", () => {
     expect(externalMediaKey("https://tempstorage.download/a.jpeg")).toBe("ext:https://tempstorage.download/a.jpeg");
     expect(externalMediaKey("BEGIN:VCARD\nVERSION:3.0")).toBeNull();
     expect(externalMediaKey(null)).toBeNull();
   });
 });
 
-describe("classificação do encerramento (colunas do ciclo de vida)", () => {
-  test("tipo de atendimento 1..5 vira o rótulo do catálogo; abandono vira end_kind", () => {
+describe("closure classification (lifecycle columns)", () => {
+  test("service type 1..5 becomes the catalog label; abandonment becomes end_kind", () => {
     expect(mapClassificacaoDoSac(2, "finished")).toEqual({ closeReason: "Dúvida", endKind: "atendente" });
     expect(mapClassificacaoDoSac(5, "abandoned")).toEqual({ closeReason: "Senha", endKind: "abandono" });
   });
 
-  test("sem tipo ou encerramento incompleto: nulos", () => {
+  test("no type or incomplete closure: nulls", () => {
     expect(mapClassificacaoDoSac(null, "unfinished")).toEqual({ closeReason: null, endKind: null });
     expect(mapClassificacaoDoSac(9, "unknown")).toEqual({ closeReason: null, endKind: null });
   });

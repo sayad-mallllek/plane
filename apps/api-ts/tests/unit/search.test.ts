@@ -1,7 +1,7 @@
 /**
- * Infraestrutura de busca (FTS + trigram). ensureSearchIndexes roda no boot e
- * numa rota de reindex autenticada, então precisa ser idempotente e nunca
- * derrubar a aplicação quando um statement falha.
+ * Search infrastructure (FTS + trigram). ensureSearchIndexes runs on boot and
+ * on an authenticated reindex route, so it must be idempotent and never
+ * take the application down when a statement fails.
  */
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
 import prisma from "@db";
@@ -17,18 +17,18 @@ import {
   ensureSearchIndexes,
 } from "@utils/search";
 
-describe("expressões de documento", () => {
-  it("usam a configuração pt_unaccent", () => {
+describe("document expressions", () => {
+  it("use the pt_unaccent configuration", () => {
     expect(PT_FTS_CONFIG).toBe("pt_unaccent");
     expect(ISSUE_FTS_DOC).toContain(`to_tsvector('pt_unaccent'`);
     expect(COMMENT_FTS_DOC_C).toContain("c.comment_stripped");
   });
 
-  it("a variante com alias `i` é idêntica, apenas qualificada", () => {
+  it("the variant with alias `i` is identical, just qualified", () => {
     expect(ISSUE_FTS_DOC_I).toBe(ISSUE_FTS_DOC.replace(/coalesce\(/g, "coalesce(i."));
   });
 
-  it("o documento do chamado cobre título, descrição e número legado", () => {
+  it("the ticket document covers title, description and legacy number", () => {
     for (const col of ["name", "description_stripped", "legacy_ticket_number"]) {
       expect(ISSUE_FTS_DOC).toContain(col);
     }
@@ -39,7 +39,7 @@ describe("ensureSearchIndexes", () => {
   beforeAll(() => cleanDb());
   afterAll(() => cleanDb());
 
-  it("cria extensões, configuração e índices sem erro", async () => {
+  it("creates extensions, configuration and indexes without error", async () => {
     const result = await ensureSearchIndexes();
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
@@ -48,7 +48,7 @@ describe("ensureSearchIndexes", () => {
     expect(result.applied).toContain("ANALYZE issues");
   });
 
-  it("é idempotente (segunda execução também termina ok)", async () => {
+  it("is idempotent (a second run also finishes ok)", async () => {
     const result = await ensureSearchIndexes();
     expect(result.ok).toBe(true);
     expect(result.errors).toEqual([]);
@@ -61,7 +61,7 @@ describe("ensureSearchIndexes", () => {
     expect(result.applied).not.toContain("ANALYZE issue_comments");
   });
 
-  it("cria de fato o índice FTS e a configuração de texto", async () => {
+  it("actually creates the FTS index and the text configuration", async () => {
     const idx = await prisma.$queryRawUnsafe<{indexname: string}[]>(
       `SELECT indexname FROM pg_indexes WHERE indexname = 'idx_issues_fts'`,
     );
@@ -72,7 +72,7 @@ describe("ensureSearchIndexes", () => {
     expect(cfg).toHaveLength(1);
   });
 
-  it("o documento indexado casa busca sem acento (unaccent)", async () => {
+  it("the indexed document matches an unaccented search (unaccent)", async () => {
     const user = await createUser();
     const ws = await createWorkspace(user.id);
     const project = await createProject(ws.id, user.id);
@@ -84,7 +84,7 @@ describe("ensureSearchIndexes", () => {
     expect(rows).toHaveLength(1);
   });
 
-  it("busca por número legado usa o mesmo documento", async () => {
+  it("search by legacy number uses the same document", async () => {
     const user = await createUser();
     const ws = await createWorkspace(user.id);
     const project = await createProject(ws.id, user.id);
@@ -98,13 +98,13 @@ describe("ensureSearchIndexes", () => {
 });
 
 describe("chaveDoChamado", () => {
-  it("lê a chave composta como ela aparece na tela", () => {
+  it("reads the composite key as it appears on screen", () => {
     expect(chaveDoChamado("ALMOXA-954")).toEqual({identificador: "ALMOXA", sequencial: 954});
   });
 
-  // O identificador sai como foi digitado; quem compara sem diferenciar caixa é
+  // The identifier comes out as typed; whoever compares case-insensitively is
   // a consulta (`upper(p.identifier) = upper(...)`).
-  it("aceita as grafias que gente digita", () => {
+  it("accepts the spellings people type", () => {
     for (const digitado of ["almoxa-954", "ALMOXA 954", "almoxa 954", "ALMOXA_954", "  ALMOXA - 954  "]) {
       const chave = chaveDoChamado(digitado);
       expect(chave?.identificador.toUpperCase()).toBe("ALMOXA");
@@ -112,7 +112,7 @@ describe("chaveDoChamado", () => {
     }
   });
 
-  it("não confunde número legado nem texto solto com chave de chamado", () => {
+  it("does not confuse a legacy number or loose text with a ticket key", () => {
     for (const digitado of ["500-2026", "954", "Cálculo IPTU", "", "-954", "ALMOXA-"]) {
       expect(chaveDoChamado(digitado)).toBeNull();
     }
@@ -120,9 +120,9 @@ describe("chaveDoChamado", () => {
 });
 
 describe("findChamados", () => {
-  // O chamado do defeito: ALMOXA-954 "Cálculo IPTU", sem número legado. Procurar
-  // pela chave composta não achava nada, porque a busca da paleta só olhava
-  // título e número legado.
+  // The ticket from the defect: ALMOXA-954 "Cálculo IPTU", no legacy number. Searching
+  // by the composite key found nothing, because the palette search only looked at
+  // title and legacy number.
   let workspaceId = "";
   let chamadoId = "";
   let legadoId = "";
@@ -143,38 +143,38 @@ describe("findChamados", () => {
 
   afterAll(() => cleanDb());
 
-  it("acha pela chave composta que a pessoa copia da tela", async () => {
+  it("finds by the composite key the person copies from the screen", async () => {
     const achados = await findChamados(workspaceId, "ALMOXA-954", 10);
     expect(achados[0]?.id).toBe(chamadoId);
   });
 
-  it("acha nas grafias que gente digita", async () => {
+  it("finds by the spellings people type", async () => {
     for (const digitado of ["almoxa-954", "ALMOXA 954", "#ALMOXA-954"]) {
       const achados = await findChamados(workspaceId, digitado, 10);
       expect(achados[0]?.id).toBe(chamadoId);
     }
   });
 
-  it("continua achando pelo número do chamado legado", async () => {
+  it("still finds by the legacy ticket number", async () => {
     for (const digitado of ["500-2026", "500/2026", "#500-2026"]) {
       const achados = await findChamados(workspaceId, digitado, 10);
       expect(achados[0]?.id).toBe(legadoId);
     }
   });
 
-  it("o número solto continua achando os números legados que o contêm", async () => {
+  it("a loose number still finds the legacy numbers that contain it", async () => {
     const achados = await findChamados(workspaceId, "954", 10);
     expect(achados.map((c) => c.legacy_ticket_number)).toContain("954-2025");
   });
 
-  it("devolve o projeto e o estado junto, que é o que as duas rotas serializam", async () => {
+  it("returns the project and state together, which is what both routes serialize", async () => {
     const [achado] = await findChamados(workspaceId, "ALMOXA-954", 10);
     expect(achado.project_identifier).toBe("ALMOXA");
     expect(achado.sequence_id).toBe(954);
     expect(achado.name).toBe("Cálculo IPTU");
   });
 
-  it("acha pelo número anual do chamado (N-AAAA), também nas grafias soltas", async () => {
+  it("finds by the ticket annual number (N-YYYY), also in loose spellings", async () => {
     const chamado = await prisma.issue.findUniqueOrThrow({where: {id: chamadoId}});
     const numero = `${chamado.ticketSequence}-${chamado.ticketYear}`;
     for (const digitado of [numero, `#${numero}`, numero.replace("-", "/")]) {
@@ -184,7 +184,7 @@ describe("findChamados", () => {
     }
   });
 
-  it("termo vazio não busca nada", async () => {
+  it("an empty term searches for nothing", async () => {
     expect(await findChamados(workspaceId, "   ", 10)).toEqual([]);
   });
 });

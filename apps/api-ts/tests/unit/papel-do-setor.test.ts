@@ -1,7 +1,7 @@
 /**
- * Setor do SAC legado → função do modelo novo, quem da migração entra ativo, e
- * a correção de bases já migradas (associações com o nível 10, que não existe).
- * As regras puras rodam sem banco; a correção usa o banco de teste.
+ * Legacy SAC sector → new model role, who from the migration enters active, and
+ * the fix for already migrated databases (memberships with level 10, which does not exist).
+ * The pure rules run without a database; the fix uses the test database.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -38,7 +38,7 @@ describe("resolveNivelDoSetor", () => {
     expect(resolveNivelDoSetor(setor)).toBe(nivelDe(papel));
   });
 
-  it("nunca devolve um nível que não existe no modelo novo", () => {
+  it("never returns a level that does not exist in the new model", () => {
     for (const setor of ["Financeiro", "Comercial", "RH", "Outro", "Suporte Técnico", "Representante"]) {
       expect(NIVEIS_VALIDOS).toContain(resolveNivelDoSetor(setor));
     }
@@ -46,13 +46,13 @@ describe("resolveNivelDoSetor", () => {
 });
 
 describe("isSetorDeCampo", () => {
-  it("representante, consultor e técnico são de campo", () => {
+  it("representative, consultant and technician are field roles", () => {
     expect(isSetorDeCampo("Representante Comercial")).toBe(true);
     expect(isSetorDeCampo("Consultor")).toBe(true);
     expect(isSetorDeCampo("Técnico")).toBe(true);
   });
 
-  it("Suporte Técnico NÃO é de campo: são os contatos das prefeituras", () => {
+  it("Suporte Técnico is NOT field: they are the city hall contacts", () => {
     expect(isSetorDeCampo("Suporte Técnico")).toBe(false);
   });
 });
@@ -60,21 +60,21 @@ describe("isSetorDeCampo", () => {
 describe("isContaDaCasa", () => {
   const DOMINIO = "@qualitysistemas.com.br";
 
-  it("equipe interna com e-mail corporativo entra", () => {
+  it("internal staff with a corporate e-mail enter", () => {
     expect(isContaDaCasa("TI", "ana@qualitysistemas.com.br", DOMINIO)).toBe(true);
   });
 
-  it("setor interno com e-mail de fora continua fora", () => {
+  it("an internal sector with an outside e-mail stays out", () => {
     expect(isContaDaCasa("Suporte Técnico", "contato@prefeitura.gov.br", DOMINIO)).toBe(false);
     expect(isContaDaCasa("Financeiro", "x@gmail.com", DOMINIO)).toBe(false);
   });
 
-  it("representante, consultor e técnico entram mesmo com e-mail próprio", () => {
+  it("representative, consultant and technician enter even with a personal e-mail", () => {
     expect(isContaDaCasa("Representante", "rep@gmail.com", DOMINIO)).toBe(true);
     expect(isContaDaCasa("Técnico", "tec@hotmail.com", DOMINIO)).toBe(true);
   });
 
-  it("cliente sem setor da casa fica fora", () => {
+  it("a client with no in-house sector stays out", () => {
     expect(isContaDaCasa("Prefeitura", "a@b.com", DOMINIO)).toBe(false);
   });
 });
@@ -105,7 +105,7 @@ describe("fixNiveisLegado", () => {
     return u.id;
   };
 
-  it("Gestor com vínculo 10 num sistema herda o 18 que tem nos outros", async () => {
+  it("a Manager with membership 10 in one system inherits the 18 it has in the others", async () => {
     const id = await associar(15, { [projetoA]: 18, [projetoB]: NIVEL_INVALIDO_LEGADO });
     await fixNiveisLegado(prisma, workspaceId);
     const b = await prisma.projectMember.findFirstOrThrow({ where: { projectId: projetoB, memberId: id } });
@@ -114,7 +114,7 @@ describe("fixNiveisLegado", () => {
     expect(b.workflowRoleId).toBe(gestor.id);
   });
 
-  it("quem só tem nível 10 vira Atendimento no espaço e nos sistemas", async () => {
+  it("whoever has only level 10 becomes Support in the workspace and in the systems", async () => {
     const id = await associar(NIVEL_INVALIDO_LEGADO, { [projetoA]: NIVEL_INVALIDO_LEGADO });
     const r = await fixNiveisLegado(prisma, workspaceId);
     const wm = await prisma.workspaceMember.findFirstOrThrow({ where: { workspaceId, memberId: id } });
@@ -124,14 +124,14 @@ describe("fixNiveisLegado", () => {
     expect(r.workspaceMembers).toBeGreaterThanOrEqual(1);
   });
 
-  it("TI com vínculo 10 fica com o nível do espaço", async () => {
+  it("IT with membership 10 keeps the workspace level", async () => {
     const id = await associar(12, { [projetoA]: NIVEL_INVALIDO_LEGADO });
     await fixNiveisLegado(prisma, workspaceId);
     const pm = await prisma.projectMember.findFirstOrThrow({ where: { projectId: projetoA, memberId: id } });
     expect(pm.role).toBe(12);
   });
 
-  it("é idempotente: a segunda passada não acha mais nada", async () => {
+  it("is idempotent: the second pass finds nothing more", async () => {
     const r = await fixNiveisLegado(prisma, workspaceId);
     expect(r).toEqual({ workspaceMembers: 0, projectMembers: 0 });
     expect(await prisma.projectMember.count({ where: { workspaceId, role: NIVEL_INVALIDO_LEGADO } })).toBe(0);

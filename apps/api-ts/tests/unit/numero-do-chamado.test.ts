@@ -1,8 +1,8 @@
 /**
- * Número anual do chamado ("12-2026"): geração no banco (gatilho em `issues`),
- * reinício a cada ano, contador por espaço de trabalho, número legado do SAC,
- * concorrência, backfill idempotente e a leitura/escrita da grafia em
- * @utils/numero-do-chamado. Usa o banco de teste de verdade.
+ * Annual issue number ("12-2026"): generation in the database (trigger on
+ * `issues`), yearly reset, per-workspace counter, legacy SAC number,
+ * concurrency, idempotent backfill and reading/writing the spelling in
+ * @utils/numero-do-chamado. Uses the real test database.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -21,18 +21,18 @@ const ANO_ATUAL = Number(
 );
 
 describe("formatNumeroDoChamado", () => {
-  it("monta N-AAAA", () => {
+  it("builds N-YYYY", () => {
     expect(formatNumeroDoChamado({ ticketSequence: 12, ticketYear: 2026 })).toBe("12-2026");
   });
 
-  it("devolve null enquanto o chamado não tem número", () => {
+  it("returns null while the issue has no number", () => {
     expect(formatNumeroDoChamado({ ticketSequence: null, ticketYear: null })).toBeNull();
     expect(formatNumeroDoChamado({})).toBeNull();
   });
 });
 
 describe("buildNumerosDaSolicitacao", () => {
-  it("junta o número anual, o do sistema e o nome do sistema", () => {
+  it("joins the annual number, the system number and the system name", () => {
     const issue = {
       id: "c1",
       name: "Guia",
@@ -56,20 +56,20 @@ describe("buildNumerosDaSolicitacao", () => {
 });
 
 describe("parseNumeroDoChamado", () => {
-  it("lê as grafias que a pessoa digita", () => {
+  it("reads the spellings people type", () => {
     for (const digitado of ["12-2026", " 12-2026 ", "12/2026", "12 2026", "12.2026", "#12-2026", "122026"]) {
       expect(parseNumeroDoChamado(digitado)).toEqual({ sequencial: 12, ano: 2026 });
     }
   });
 
-  it("recusa o que não tem cara de número do chamado", () => {
+  it("rejects what does not look like an issue number", () => {
     for (const digitado of ["12", "ALMOXA-12", "12-26", "abc", "", "12-1850"]) {
       expect(parseNumeroDoChamado(digitado)).toBeNull();
     }
   });
 });
 
-describe("numeração no banco", () => {
+describe("numbering in the database", () => {
   let workspaceA: string;
   let workspaceB: string;
   let projetoA: string;
@@ -90,7 +90,7 @@ describe("numeração no banco", () => {
 
   afterAll(() => cleanDb());
 
-  it("todo chamado criado ganha um número, sem o caminho de criação precisar lembrar", async () => {
+  it("every created issue gets a number, without the creation path needing to remember", async () => {
     const primeiro = await createIssue(projetoA, workspaceA);
     const segundo = await createIssue(projetoA, workspaceA);
     expect(primeiro.ticketYear).toBe(ANO_ATUAL);
@@ -98,17 +98,17 @@ describe("numeração no banco", () => {
     expect(segundo.ticketSequence).toBe(2);
   });
 
-  it("o contador é do espaço de trabalho, não do projeto", async () => {
+  it("the counter belongs to the workspace, not the project", async () => {
     const outroProjeto = await createIssue(projetoA2, workspaceA);
     expect(outroProjeto.ticketSequence).toBe(3);
   });
 
-  it("cada espaço de trabalho tem a sua própria contagem", async () => {
+  it("each workspace has its own count", async () => {
     const noOutro = await createIssue(projetoB, workspaceB);
     expect(noOutro.ticketSequence).toBe(1);
   });
 
-  it("o ano é o da abertura e a contagem reinicia a cada ano", async () => {
+  it("the year is the opening year and the count resets every year", async () => {
     const antigo = await prisma.issue.create({
       data: {
         projectId: projetoA,
@@ -121,8 +121,8 @@ describe("numeração no banco", () => {
     expect(antigo.ticketSequence).toBe(1);
   });
 
-  it("a virada do ano segue o horário de Brasília", async () => {
-    // 31/12/2024 22h em Brasília já é 2025 em UTC.
+  it("the year rollover follows Brasília time", async () => {
+    // Dec 31, 2024, 10 pm in Brasília is already 2025 in UTC.
     const reveillon = await prisma.issue.create({
       data: {
         projectId: projetoA,
@@ -135,7 +135,7 @@ describe("numeração no banco", () => {
     expect(reveillon.ticketSequence).toBe(2);
   });
 
-  it("chamado migrado fica com o número legado, e a contagem continua depois dele", async () => {
+  it("a migrated issue keeps the legacy number, and the count continues after it", async () => {
     const migrado = await createIssue(projetoA, workspaceA, { legacyTicketNumber: "500-2023" });
     expect(migrado.ticketSequence).toBe(500);
     expect(migrado.ticketYear).toBe(2023);
@@ -151,25 +151,25 @@ describe("numeração no banco", () => {
     expect(seguinte.ticketSequence).toBe(501);
   });
 
-  it("número legado fora do padrão N-AAAA não é aproveitado: o chamado ganha um número novo", async () => {
+  it("a legacy number outside the N-YYYY pattern is not reused: the issue gets a new number", async () => {
     const estranho = await createIssue(projetoA, workspaceA, { legacyTicketNumber: "458325" });
     expect(estranho.ticketYear).toBe(ANO_ATUAL);
     expect(estranho.ticketSequence).toBeGreaterThan(0);
   });
 
-  it("criações simultâneas nunca repetem número", async () => {
+  it("simultaneous creations never repeat a number", async () => {
     const criados = await Promise.all(Array.from({ length: 25 }, () => createIssue(projetoB, workspaceB)));
     const numeros = new Set(criados.map((c) => c.ticketSequence));
     expect(numeros.size).toBe(25);
   });
 
-  it("o serializer entrega o número pronto para a tela", async () => {
+  it("the serializer delivers the number ready for the screen", async () => {
     const chamado = await createIssue(projetoB, workspaceB);
     expect(serializeIssue(chamado).ticket_number).toBe(`${chamado.ticketSequence}-${ANO_ATUAL}`);
   });
 
   describe("backfill", () => {
-    it("numera o que ficou sem número, respeitando legado e ordem de abertura, e é idempotente", async () => {
+    it("numbers whatever was left without a number, respecting legacy and opening order, and is idempotent", async () => {
       const user = await createUser();
       const ws = await createWorkspace(user.id);
       const projeto = (await createProject(ws.id, user.id)).id;
@@ -188,7 +188,7 @@ describe("numeração no banco", () => {
         await criar("A", "2022-05-01T12:00:00Z"),
         await criar("L", "2022-01-01T12:00:00Z", "40-2022"),
       ];
-      // Simula a base de antes da migração: nenhum chamado numerado, contador vazio.
+      // Simulates the pre-migration database: no numbered issues, empty counter.
       await prisma.issue.updateMany({
         where: { workspaceId: ws.id },
         data: { ticketSequence: null, ticketYear: null },

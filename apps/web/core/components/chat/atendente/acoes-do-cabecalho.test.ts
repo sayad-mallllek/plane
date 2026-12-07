@@ -1,8 +1,8 @@
 /**
- * Cabeçalho da conversa aberta: quais ações a conversa oferece (pelo estado e
- * pelas ações do chat na matriz) e quais ficam à vista ou vão para o menu "Mais"
- * conforme a largura do cabeçalho. Em 1366 px os botões passavam por cima do
- * nome do cliente. Rodar com `bun test core/components/chat/atendente/acoes-do-cabecalho`.
+ * Header of the open conversation: which actions the conversation offers (by state and
+ * by the chat actions in the matrix) and which stay visible or go to the "More" menu
+ * depending on the header width. At 1366 px the buttons overlapped the
+ * customer name. Run with `bun test core/components/chat/atendente/acoes-do-cabecalho`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -22,11 +22,11 @@ const withSessao = (status: string, extra: { channel?: string; issue_label?: str
 });
 
 describe("findAcoesDaConversa", () => {
-  it("conversa na fila: assumir, link, chamado e transferir", () => {
+  it("conversation in the queue: take over, link, ticket and transfer", () => {
     expect(findAcoesDaConversa(withSessao("queued"), TODAS)).toEqual(["assumir", "link", "chamado", "transferir"]);
   });
 
-  it("conversa ativa: tudo menos assumir, na ordem da tela", () => {
+  it("active conversation: everything but take over, in screen order", () => {
     expect(findAcoesDaConversa(withSessao("active"), TODAS)).toEqual([
       "link",
       "chamado",
@@ -37,7 +37,7 @@ describe("findAcoesDaConversa", () => {
     ]);
   });
 
-  it("conversa em pausa: retomar sem o alerta de cliente sem resposta", () => {
+  it("paused conversation: resume without the no-reply customer alert", () => {
     expect(findAcoesDaConversa(withSessao("paused"), TODAS)).toEqual([
       "link",
       "chamado",
@@ -47,11 +47,11 @@ describe("findAcoesDaConversa", () => {
     ]);
   });
 
-  it("sem as ações do chat só sobram o link e o alerta", () => {
+  it("without the chat actions only the link and the alert remain", () => {
     expect(findAcoesDaConversa(withSessao("active"), NENHUMA)).toEqual(["link", "alerta"]);
   });
 
-  it("chamado já aberto aparece mesmo sem poder abrir outro", () => {
+  it("already open ticket shows even without being able to open another", () => {
     expect(findAcoesDaConversa(withSessao("active", { issue_label: "SUP-12" }), NENHUMA)).toEqual([
       "link",
       "chamado",
@@ -59,15 +59,15 @@ describe("findAcoesDaConversa", () => {
     ]);
   });
 
-  it("ligação tem o próprio painel: só link e transferir no cabeçalho", () => {
+  it("call has its own panel: only link and transfer in the header", () => {
     expect(findAcoesDaConversa(withSessao("active", { channel: "phone" }), TODAS)).toEqual(["link", "transferir"]);
   });
 
-  it("conversa encerrada: link e chamado, sem transferir nem encerrar", () => {
+  it("closed conversation: link and ticket, without transfer or close", () => {
     expect(findAcoesDaConversa(withSessao("closed"), TODAS)).toEqual(["link", "chamado"]);
   });
 
-  it("conversa com o robô pode ser assumida e não pode ser transferida", () => {
+  it("conversation with the robot can be taken over and cannot be transferred", () => {
     expect(findAcoesDaConversa(withSessao("bot"), TODAS)).toEqual(["assumir", "link", "chamado"]);
   });
 });
@@ -75,7 +75,7 @@ describe("findAcoesDaConversa", () => {
 describe("splitAcoesPorLargura", () => {
   const ATIVA = ["link", "chamado", "pausar", "alerta", "transferir", "encerrar"] as const;
 
-  it("cabeçalho largo mostra todas as ações com rótulo e não tem menu", () => {
+  it("wide header shows all actions with a label and has no menu", () => {
     expect(splitAcoesPorLargura(ATIVA, LARGURA_COMPLETA)).toEqual({
       visiveis: [...ATIVA],
       noMenu: [],
@@ -83,7 +83,7 @@ describe("splitAcoesPorLargura", () => {
     });
   });
 
-  it("cabeçalho médio deixa as principais à vista e manda as outras para o menu", () => {
+  it("medium header keeps the main ones visible and sends the others to the menu", () => {
     expect(splitAcoesPorLargura(ATIVA, LARGURA_COMPLETA - 1)).toEqual({
       visiveis: ["chamado", "encerrar"],
       noMenu: ["link", "pausar", "alerta", "transferir"],
@@ -91,7 +91,7 @@ describe("splitAcoesPorLargura", () => {
     });
   });
 
-  it("cabeçalho estreito mostra as principais só com ícone", () => {
+  it("narrow header shows the main ones with an icon only", () => {
     expect(splitAcoesPorLargura(ATIVA, LARGURA_COM_ROTULO - 1)).toEqual({
       visiveis: ["chamado", "encerrar"],
       noMenu: ["link", "pausar", "alerta", "transferir"],
@@ -99,14 +99,14 @@ describe("splitAcoesPorLargura", () => {
     });
   });
 
-  it("assumir é principal: fica à vista na conversa da fila", () => {
+  it("take over is primary: stays visible in the queue conversation", () => {
     expect(splitAcoesPorLargura(["assumir", "link", "chamado", "transferir"], LARGURA_COM_ROTULO).visiveis).toEqual([
       "assumir",
       "chamado",
     ]);
   });
 
-  it("antes de medir (largura 0) já cabe, só com ícones", () => {
+  it("before measuring (width 0) it already fits, with icons only", () => {
     expect(splitAcoesPorLargura(["link"], 0)).toEqual({ visiveis: [], noMenu: ["link"], isOnlyIcone: true });
   });
 });

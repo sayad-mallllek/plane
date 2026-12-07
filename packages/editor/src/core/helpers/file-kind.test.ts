@@ -1,6 +1,6 @@
 /**
- * Que bloco cada arquivo vira no editor e como o anexo aparece.
- * Rodar com `bun test src/core/helpers` dentro de packages/editor.
+ * What block each file becomes in the editor and how the attachment appears.
+ * Run with `bun test src/core/helpers` inside packages/editor.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -15,37 +15,37 @@ import {
 const arquivo = (type: string) => ({ type });
 
 describe("resolveEditorFileKind", () => {
-  it("imagem aceita vira bloco de imagem", () => {
+  it("an accepted image becomes an image block", () => {
     expect(resolveEditorFileKind(arquivo("image/png"), { isImageEnabled: true })).toBe(EDITOR_FILE_KIND.IMAGE);
   });
 
-  it("vídeo vira anexo", () => {
+  it("a video becomes an attachment", () => {
     expect(resolveEditorFileKind(arquivo("video/mp4"), { isImageEnabled: true })).toBe(EDITOR_FILE_KIND.ATTACHMENT);
   });
 
-  it("qualquer outro arquivo vira anexo, até sem tipo conhecido", () => {
+  it("any other file becomes an attachment, even without a known type", () => {
     for (const tipo of ["application/pdf", "application/x-7z-compressed", "application/x-msdownload", ""]) {
       expect(resolveEditorFileKind(arquivo(tipo), { isImageEnabled: true })).toBe(EDITOR_FILE_KIND.ATTACHMENT);
     }
   });
 
-  it("imagem que o bloco de imagem não exibe vira anexo", () => {
+  it("an image the image block does not display becomes an attachment", () => {
     expect(resolveEditorFileKind(arquivo("image/svg+xml"), { isImageEnabled: true })).toBe(EDITOR_FILE_KIND.ATTACHMENT);
   });
 
-  it("sem o bloco de imagem, a imagem vira anexo", () => {
+  it("without the image block, the image becomes an attachment", () => {
     expect(resolveEditorFileKind(arquivo("image/png"), { isImageEnabled: false })).toBe(EDITOR_FILE_KIND.ATTACHMENT);
   });
 });
 
 describe("resolveAttachmentView", () => {
-  it("vídeo que o navegador toca abre no player", () => {
+  it("a video the browser can play opens in the player", () => {
     for (const tipo of ["video/mp4", "video/webm", "video/ogg", "video/quicktime"]) {
       expect(resolveAttachmentView(tipo)).toBe(ATTACHMENT_VIEW.VIDEO);
     }
   });
 
-  it("o resto é link para o arquivo", () => {
+  it("the rest is a link to the file", () => {
     for (const tipo of ["application/pdf", "video/x-msvideo", "", null]) {
       expect(resolveAttachmentView(tipo)).toBe(ATTACHMENT_VIEW.FILE);
     }
@@ -53,7 +53,7 @@ describe("resolveAttachmentView", () => {
 });
 
 describe("splitFilesByKind", () => {
-  it("separa o que o bloco recebe do que vira outro bloco, na ordem", () => {
+  it("separates what the block receives from what becomes another block, in order", () => {
     const foto = arquivo("image/png");
     const video = arquivo("video/mp4");
     const outraFoto = arquivo("image/jpeg");
@@ -67,16 +67,16 @@ describe("splitFilesByKind", () => {
 describe("getFileSizeLimit", () => {
   const MB = 1024 * 1024;
 
-  it("vídeo vai até 100 MB, mesmo com o limite da instância menor", () => {
+  it("video goes up to 100 MB, even with the instance limit lower", () => {
     expect(getFileSizeLimit({ type: "video/mp4" }, 5 * MB)).toBe(100 * MB);
     expect(getFileSizeLimit({ type: "video/x-matroska" }, 5 * MB)).toBe(100 * MB);
   });
 
-  it("limite da instância maior que 100 MB vale também para vídeo", () => {
+  it("an instance limit above 100 MB also applies to video", () => {
     expect(getFileSizeLimit({ type: "video/mp4" }, 200 * MB)).toBe(200 * MB);
   });
 
-  it("os demais arquivos seguem o limite da instância", () => {
+  it("the remaining files follow the instance limit", () => {
     expect(getFileSizeLimit({ type: "application/pdf" }, 5 * MB)).toBe(5 * MB);
     expect(getFileSizeLimit({ type: "" }, 5 * MB)).toBe(5 * MB);
   });

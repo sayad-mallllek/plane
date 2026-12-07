@@ -1,9 +1,9 @@
 /**
- * Contrato das rotas de ciclo.
+ * Cycle routes contract.
  *
- * O frontend tipa a resposta como `ICycle` (packages/types/src/cycle/cycle.ts):
- * snake_case, listagem em array puro (cycle.store.ts faz `response.forEach`) e
- * os `*_estimate_points` somando o valor numérico do ponto de estimativa.
+ * The frontend types the response as `ICycle` (packages/types/src/cycle/cycle.ts):
+ * snake_case, listing as a pure array (cycle.store.ts does `response.forEach`) and
+ * the `*_estimate_points` summing the numeric value of the estimate point.
  */
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -72,7 +72,7 @@ describe("TestCycleListCreateAPIEndpoint", () => {
     expect(res.status).toBe(400);
   });
 
-  // A listagem devolve ARRAY, não envelope paginado — ver list-endpoints.test.ts.
+  // The listing returns an ARRAY, not a paginated envelope — see list-endpoints.test.ts.
   it("list cycles should return an array", async () => {
     const res = await client.get(cyclesUrl());
     expect(res.status).toBe(200);
@@ -115,7 +115,7 @@ describe("TestCycleListCreateAPIEndpoint", () => {
   });
 });
 
-describe("Contrato ICycle (snake_case)", () => {
+describe("ICycle contract (snake_case)", () => {
   let client: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let workspaceId: string;
@@ -125,7 +125,7 @@ describe("Contrato ICycle (snake_case)", () => {
   let cicloRascunhoId: string;
   let cicloArquivadoId: string;
 
-  /** Campos que o `ICycle` exige e que o store lê sem checar existência. */
+  /** Fields that `ICycle` requires and that the store reads without checking existence. */
   const CAMPOS_OBRIGATORIOS = [
     "id",
     "name",
@@ -189,20 +189,20 @@ describe("Contrato ICycle (snake_case)", () => {
 
   const proj = (caminho: string) => `/workspaces/${wsSlug}/projects/${projectId}${caminho}`;
 
-  it("a listagem devolve array de ciclos em snake_case", async () => {
+  it("the listing returns an array of cycles in snake_case", async () => {
     const res = await client.get(proj("/cycles/"));
     expect(res.status).toBe(200);
     const ciclos = (await res.json()) as any[];
 
     expect(ciclos).toBeInstanceOf(Array);
     for (const campo of CAMPOS_OBRIGATORIOS) expect(ciclos[0]).toHaveProperty(campo);
-    // Nada de camelCase vazando do Prisma.
+    // No camelCase leaking from Prisma.
     expect(ciclos[0].startDate).toBeUndefined();
     expect(ciclos[0].ownedById).toBeUndefined();
     expect(ciclos[0].archivedAt).toBeUndefined();
   });
 
-  it("archivedAt: null — a listagem esconde os arquivados", async () => {
+  it("archivedAt: null — the listing hides archived ones", async () => {
     const ciclos = (await (await client.get(proj("/cycles/"))).json()) as any[];
     const ids = ciclos.map((c) => c.id);
     expect(ids).toContain(cicloAtualId);
@@ -210,7 +210,7 @@ describe("Contrato ICycle (snake_case)", () => {
     expect(ids).not.toContain(cicloArquivadoId);
   });
 
-  it("o status vem das datas: current, upcoming, completed e draft", async () => {
+  it("the status comes from the dates: current, upcoming, completed and draft", async () => {
     const agora = Date.now();
     const futuro = (
       await createCycle(projectId, workspaceId, userId, {
@@ -238,13 +238,13 @@ describe("Contrato ICycle (snake_case)", () => {
     await prisma.cycle.deleteMany({ where: { id: { in: [futuro, passado] } } });
   });
 
-  it("cycle_view=current traz só o ciclo em andamento", async () => {
+  it("cycle_view=current brings only the current cycle", async () => {
     const ciclos = (await (await client.get(proj("/cycles/?cycle_view=current")))
       .json()) as any[];
     expect(ciclos.map((c) => c.id)).toEqual([cicloAtualId]);
   });
 
-  it("o detalhe de um ciclo usa o mesmo contrato da listagem", async () => {
+  it("the detail of a cycle uses the same contract as the listing", async () => {
     const res = await client.get(proj(`/cycles/${cicloAtualId}/`));
     expect(res.status).toBe(200);
     const ciclo = (await res.json()) as any;
@@ -253,7 +253,7 @@ describe("Contrato ICycle (snake_case)", () => {
     expect(ciclo.startDate).toBeUndefined();
   });
 
-  it("criar, editar, arquivar e desarquivar também devolvem snake_case", async () => {
+  it("creating, editing, archiving and unarchiving also return snake_case", async () => {
     const criado = (await (await client.post(proj("/cycles/"), { name: "Ciclo novo" })).json()) as any;
     expect(criado).toHaveProperty("total_estimate_points");
     expect(criado.startDate).toBeUndefined();
@@ -274,7 +274,7 @@ describe("Contrato ICycle (snake_case)", () => {
     await prisma.cycle.deleteMany({ where: { id: criado.id } });
   });
 
-  it("a listagem de ciclos do workspace usa o mesmo contrato", async () => {
+  it("the workspace cycle listing uses the same contract", async () => {
     const res = await client.get(`/workspaces/${wsSlug}/cycles/`);
     expect(res.status).toBe(200);
     const ciclos = (await res.json()) as any[];
@@ -286,7 +286,7 @@ describe("Contrato ICycle (snake_case)", () => {
     expect(ciclo.startDate).toBeUndefined();
   });
 
-  it("ciclo sem datas devolve completion_chart vazio em vez de erro", async () => {
+  it("a cycle without dates returns an empty completion_chart instead of an error", async () => {
     const res = await client.get(proj(`/cycles/${cicloRascunhoId}/analytics/`));
     expect(res.status).toBe(200);
     const analytics = (await res.json()) as any;
@@ -294,7 +294,7 @@ describe("Contrato ICycle (snake_case)", () => {
   });
 });
 
-describe("Rotas de ciclo que o frontend chama", () => {
+describe("Cycle routes the frontend calls", () => {
   let client: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let workspaceId: string;
@@ -325,7 +325,7 @@ describe("Rotas de ciclo que o frontend chama", () => {
 
   const proj = (caminho: string) => `/workspaces/${wsSlug}/projects/${projectId}${caminho}`;
 
-  it("POST cycle-issues/ vincula o chamado ao ciclo", async () => {
+  it("POST cycle-issues/ links the issue to the cycle", async () => {
     const res = await client.post(proj(`/cycles/${cycleId}/cycle-issues/`), { issues: [issueId] });
     expect(res.status).toBe(201);
 
@@ -333,49 +333,49 @@ describe("Rotas de ciclo que o frontend chama", () => {
     expect(vinculos).toBe(1);
   });
 
-  it("POST cycle-issues/ sem chamados devolve 400", async () => {
+  it("POST cycle-issues/ without issues returns 400", async () => {
     const res = await client.post(proj(`/cycles/${cycleId}/cycle-issues/`), { issues: [] });
     expect(res.status).toBe(400);
   });
 
-  it("GET cycle-issues/ e GET issues/ devolvem o mesmo envelope de chamados", async () => {
+  it("GET cycle-issues/ and GET issues/ return the same issue envelope", async () => {
     const viaCycleIssues = (await (await client.get(proj(`/cycles/${cycleId}/cycle-issues/`))).json()) as any;
     const viaIssues = (await (await client.get(proj(`/cycles/${cycleId}/issues/`))).json()) as any;
 
     expect(viaCycleIssues.results).toBeInstanceOf(Array);
     expect(viaCycleIssues.results.map((i: any) => i.id)).toEqual([issueId]);
     expect(viaCycleIssues.total_count).toBe(1);
-    // Chamado em snake_case, com o ciclo preenchido.
+    // Issue in snake_case, with the cycle filled in.
     expect(viaCycleIssues.results[0].sequence_id).toBe(1);
     expect(viaCycleIssues.results[0].cycle_id).toBe(cycleId);
     expect(viaIssues.results.map((i: any) => i.id)).toEqual([issueId]);
   });
 
-  it("GET cycle-issues/?group_by=priority devolve resposta agrupada", async () => {
+  it("GET cycle-issues/?group_by=priority returns a grouped response", async () => {
     const agrupado = (await (await client.get(proj(`/cycles/${cycleId}/cycle-issues/?group_by=priority`))).json()) as any;
     expect(agrupado.total_count).toBe(1);
     expect(agrupado.results.none.results.map((i: any) => i.id)).toEqual([issueId]);
     expect(agrupado.results.urgent.results).toEqual([]);
   });
 
-  it("group_by desconhecido cai na resposta plana em vez de inventar grupos", async () => {
+  it("an unknown group_by falls back to the flat response instead of inventing groups", async () => {
     const plano = (await (await client.get(proj(`/cycles/${cycleId}/cycle-issues/?group_by=labels`))).json()) as any;
     expect(plano.results).toBeInstanceOf(Array);
     expect(plano.results.map((i: any) => i.id)).toEqual([issueId]);
   });
 
-  it("mover o chamado para outro ciclo desfaz o vínculo anterior", async () => {
+  it("moving the issue to another cycle undoes the previous link", async () => {
     const res = await client.post(proj(`/cycles/${outroCicloId}/cycle-issues/`), { issues: [issueId] });
     expect(res.status).toBe(201);
 
     expect(await prisma.cycleIssue.count({ where: { cycleId, issueId, deletedAt: null } })).toBe(0);
     expect(await prisma.cycleIssue.count({ where: { cycleId: outroCicloId, issueId, deletedAt: null } })).toBe(1);
 
-    // Devolve ao ciclo original para os testes seguintes.
+    // Return it to the original cycle for the following tests.
     await client.post(proj(`/cycles/${cycleId}/cycle-issues/`), { issues: [issueId] });
   });
 
-  it("DELETE cycle-issues/:issue_id/ remove o vínculo", async () => {
+  it("DELETE cycle-issues/:issue_id/ removes the link", async () => {
     const res = await client.delete(proj(`/cycles/${cycleId}/cycle-issues/${issueId}/`));
     expect(res.status).toBe(204);
     expect(await prisma.cycleIssue.count({ where: { cycleId, issueId, deletedAt: null } })).toBe(0);
@@ -383,7 +383,7 @@ describe("Rotas de ciclo que o frontend chama", () => {
     await client.post(proj(`/cycles/${cycleId}/cycle-issues/`), { issues: [issueId] });
   });
 
-  it("GET cycle-progress/ devolve o mesmo instantâneo de progress/", async () => {
+  it("GET cycle-progress/ returns the same snapshot as progress/", async () => {
     const pro = await client.get(proj(`/cycles/${cycleId}/cycle-progress/`));
     expect(pro.status).toBe(200);
     const progressoPro = (await pro.json()) as any;
@@ -394,12 +394,12 @@ describe("Rotas de ciclo que o frontend chama", () => {
     expect(progressoPro).toHaveProperty("total_estimate_points");
   });
 
-  it("cycle-progress/ de ciclo inexistente devolve 404", async () => {
+  it("cycle-progress/ of a nonexistent cycle returns 404", async () => {
     const res = await client.get(proj("/cycles/00000000-0000-0000-0000-000000000000/cycle-progress/"));
     expect(res.status).toBe(404);
   });
 
-  it("user-favorite-cycles/ favorita, lista e desfavorita", async () => {
+  it("user-favorite-cycles/ favorites, lists and unfavorites", async () => {
     const antes = (await (await client.get(proj(`/cycles/${cycleId}/`))).json()) as any;
     expect(antes.is_favorite).toBe(false);
 
@@ -414,7 +414,7 @@ describe("Rotas de ciclo que o frontend chama", () => {
     const depois = (await (await client.get(proj(`/cycles/${cycleId}/`))).json()) as any;
     expect(depois.is_favorite).toBe(true);
 
-    // Favoritar de novo não duplica a linha.
+    // Favoriting again does not duplicate the row.
     await client.post(proj("/user-favorite-cycles/"), { cycle: cycleId });
     expect(await prisma.userFavorite.count({ where: { entityType: "cycle", entityId: cycleId, deletedAt: null } })).toBe(1);
 
@@ -424,14 +424,14 @@ describe("Rotas de ciclo que o frontend chama", () => {
     expect(final.is_favorite).toBe(false);
   });
 
-  it("user-favorite-cycles/ recusa ciclo que não é do projeto", async () => {
+  it("user-favorite-cycles/ refuses a cycle that is not from the project", async () => {
     const res = await client.post(proj("/user-favorite-cycles/"), {
       cycle: "00000000-0000-0000-0000-000000000000",
     });
     expect(res.status).toBe(400);
   });
 
-  it("user-properties grava e devolve rich_filters", async () => {
+  it("user-properties stores and returns rich_filters", async () => {
     const inicial = (await (await client.get(proj(`/cycles/${cycleId}/user-properties/`))).json()) as any;
     expect(inicial.rich_filters).toEqual({});
 
@@ -448,7 +448,7 @@ describe("Rotas de ciclo que o frontend chama", () => {
     const relido = (await (await client.get(proj(`/cycles/${cycleId}/user-properties/`))).json()) as any;
     expect(relido.rich_filters).toEqual(richFilters);
 
-    // Atualizar só o display_filters preserva os rich_filters já gravados.
+    // Updating only display_filters preserves the already stored rich_filters.
     const parcial = (await (
       await client.patch(proj(`/cycles/${cycleId}/user-properties/`), { display_filters: { group_by: "priority" } })
     ).json()) as any;
@@ -456,7 +456,7 @@ describe("Rotas de ciclo que o frontend chama", () => {
   });
 });
 
-describe("Pontos de estimativa do ciclo", () => {
+describe("Cycle estimate points", () => {
   let client: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let workspaceId: string;
@@ -485,7 +485,7 @@ describe("Pontos de estimativa do ciclo", () => {
     const p2 = await ponto(1, "2");
     const p3 = await ponto(2, "3");
     const p5 = await ponto(3, "5");
-    // Escala de categorias: valor não numérico não pode entrar na soma.
+    // Category scale: a non-numeric value cannot enter the sum.
     const pAlto = await ponto(4, "Alto");
 
     const emAndamento = await createState(projectId, workspaceId, { name: "Em execução", group: "started" });
@@ -502,7 +502,7 @@ describe("Pontos de estimativa do ciclo", () => {
     await vincular("Started 3 pontos", 2, emAndamento.id, p3.id);
     await vincular("Completed 5 pontos", 3, concluido.id, p5.id);
     await vincular("Completed sem ponto", 4, concluido.id, null);
-    // Sem etapa cai em backlog; ponto não numérico soma zero.
+    // Without a stage it falls into backlog; a non-numeric point sums zero.
     await vincular("Backlog ponto textual", 5, null, pAlto.id);
   });
 
@@ -512,7 +512,7 @@ describe("Pontos de estimativa do ciclo", () => {
 
   const proj = (caminho: string) => `/workspaces/${wsSlug}/projects/${projectId}${caminho}`;
 
-  it("progress/ soma o valor numérico do EstimatePoint por grupo de etapa", async () => {
+  it("progress/ sums the numeric value of the EstimatePoint per stage group", async () => {
     const progresso = (await (await client.get(proj(`/cycles/${cycleId}/progress/`))).json()) as any;
 
     expect(progresso.total_issues).toBe(5);
@@ -521,14 +521,14 @@ describe("Pontos de estimativa do ciclo", () => {
     expect(progresso.backlog_issues).toBe(1);
 
     expect(progresso.started_estimate_points).toBe(5); // 2 + 3
-    expect(progresso.completed_estimate_points).toBe(5); // 5 + (sem ponto = 0)
-    expect(progresso.backlog_estimate_points).toBe(0); // "Alto" não é número
+    expect(progresso.completed_estimate_points).toBe(5); // 5 + (no point = 0)
+    expect(progresso.backlog_estimate_points).toBe(0); // "Alto" is not a number
     expect(progresso.unstarted_estimate_points).toBe(0);
     expect(progresso.cancelled_estimate_points).toBe(0);
     expect(progresso.total_estimate_points).toBe(10);
   });
 
-  it("a listagem de ciclos carrega os mesmos pontos", async () => {
+  it("the cycle listing carries the same points", async () => {
     const ciclos = (await (await client.get(proj("/cycles/"))).json()) as any[];
     const ciclo = ciclos.find((c) => c.id === cycleId);
 
@@ -538,7 +538,7 @@ describe("Pontos de estimativa do ciclo", () => {
     expect(ciclo.total_issues).toBe(5);
   });
 
-  it("analytics?type=points pesa a distribuição pelos pontos", async () => {
+  it("analytics?type=points weighs the distribution by points", async () => {
     const porChamado = (await (await client.get(proj(`/cycles/${cycleId}/analytics/`))).json()) as any;
     const porPontos = (await (await client.get(proj(`/cycles/${cycleId}/analytics/?type=points`))).json()) as any;
 

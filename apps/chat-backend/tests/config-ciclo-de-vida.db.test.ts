@@ -1,7 +1,7 @@
 /**
- * Configuração do ciclo de vida no painel do chat (catálogo de motivos, fim do
- * dia, pergunta de inatividade, token do webhook) e a trilha de auditoria da
- * troca de visibilidade do atendente. No próprio processo, contra o banco.
+ * Lifecycle settings in the chat panel (reason catalog, end of
+ * day, inactivity question, webhook token) and the audit trail of the
+ * attendant visibility change. In the process itself, against the database.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -48,8 +48,8 @@ afterAll(async () => {
   await limparWorkspacePlane(slug);
 });
 
-describe("configuração do ciclo de vida", () => {
-  it("grava catálogo de motivos (limpo), fim do dia e pergunta de inatividade", async () => {
+describe("lifecycle configuration", () => {
+  it("saves the reason catalog (cleaned), end of day and inactivity question", async () => {
     const r = await call("PATCH", `/workspaces/${slug}/config/bot/`, {
       closeReasons: [{ label: " Acesso " }, { label: "" }, { key: "treino", label: "Treinamento" }],
       endOfDayEnabled: true,
@@ -66,11 +66,11 @@ describe("configuração do ciclo de vida", () => {
     expect(cfg).toMatchObject({ endOfDayEnabled: true, endOfDayTime: "18:00", endOfDayMessage: "Até amanhã." });
   });
 
-  it("horário do fim do dia inválido é recusado", async () => {
+  it("an invalid end-of-day time is rejected", async () => {
     expect((await call("PATCH", `/workspaces/${slug}/config/bot/`, { endOfDayTime: "25h" })).status).toBe(422);
   });
 
-  it("token do webhook é gravado e nunca devolvido", async () => {
+  it("the webhook token is saved and never returned", async () => {
     await call("PATCH", `/workspaces/${slug}/config/provider/`, { webhook_token: "segredo-novo" });
     expect((await prisma.providerConfig.findUniqueOrThrow({ where: { workspaceId: slug } })).webhookToken).toBe(
       "segredo-novo"
@@ -80,14 +80,14 @@ describe("configuração do ciclo de vida", () => {
     expect(JSON.stringify(r.body)).not.toContain("segredo-novo");
   });
 
-  it("token do webhook vazio desliga a exigência", async () => {
+  it("an empty webhook token disables the requirement", async () => {
     await call("PATCH", `/workspaces/${slug}/config/provider/`, { webhook_token: "" });
     expect((await prisma.providerConfig.findUniqueOrThrow({ where: { workspaceId: slug } })).webhookToken).toBeNull();
   });
 });
 
-describe("auditoria da visibilidade do atendente", () => {
-  it("registra quem deixou quem invisível", async () => {
+describe("attendant visibility audit", () => {
+  it("records who made whom invisible", async () => {
     const alvo = crypto.randomUUID();
     const r = await call("PATCH", `/workspaces/${slug}/config/attendants/${alvo}/visibility/`, { is_invisible: true });
     expect(r.status).toBe(200);

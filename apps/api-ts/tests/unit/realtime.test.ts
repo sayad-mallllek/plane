@@ -1,6 +1,6 @@
 /**
- * Barramento SSE em memória — publishRealtime avisa os navegadores conectados
- * àquele workspace. Um listener quebrado nunca pode derrubar quem publica.
+ * In-memory SSE bus — publishRealtime notifies the browsers connected
+ * to that workspace. A broken listener must never bring down the publisher.
  */
 import {describe, expect, it} from "bun:test";
 import {publishRealtime, subscribeRealtime, type RealtimeEvent} from "@utils/realtime";
@@ -8,7 +8,7 @@ import {publishRealtime, subscribeRealtime, type RealtimeEvent} from "@utils/rea
 const ws = () => `ws-${Math.random().toString(36).slice(2)}`;
 
 describe("subscribeRealtime / publishRealtime", () => {
-  it("entrega o evento a todos os inscritos do workspace", () => {
+  it("delivers the event to all subscribers of the workspace", () => {
     const id = ws();
     const a: RealtimeEvent[] = [];
     const b: RealtimeEvent[] = [];
@@ -25,7 +25,7 @@ describe("subscribeRealtime / publishRealtime", () => {
     offB();
   });
 
-  it("não vaza eventos entre workspaces", () => {
+  it("does not leak events between workspaces", () => {
     const one = ws();
     const two = ws();
     const received: RealtimeEvent[] = [];
@@ -35,7 +35,7 @@ describe("subscribeRealtime / publishRealtime", () => {
     off();
   });
 
-  it("para de entregar após o unsubscribe", () => {
+  it("stops delivering after unsubscribe", () => {
     const id = ws();
     const received: RealtimeEvent[] = [];
     const off = subscribeRealtime(id, (e) => received.push(e));
@@ -45,24 +45,24 @@ describe("subscribeRealtime / publishRealtime", () => {
     expect(received).toHaveLength(1);
   });
 
-  it("unsubscribe é idempotente e tolera canal já removido", () => {
+  it("unsubscribe is idempotent and tolerates an already removed channel", () => {
     const id = ws();
     const off = subscribeRealtime(id, () => {});
     off();
     expect(() => off()).not.toThrow();
   });
 
-  it("ignora workspaceId nulo ou vazio", () => {
+  it("ignores a null or empty workspaceId", () => {
     expect(() => publishRealtime(null, {entity: "issue", action: "create"})).not.toThrow();
     expect(() => publishRealtime(undefined, {entity: "issue", action: "create"})).not.toThrow();
     expect(() => publishRealtime("", {entity: "issue", action: "create"})).not.toThrow();
   });
 
-  it("publicar sem inscritos é um no-op", () => {
+  it("publishing with no subscribers is a no-op", () => {
     expect(() => publishRealtime(ws(), {entity: "state", action: "update"})).not.toThrow();
   });
 
-  it("um listener que lança não impede a entrega aos demais", () => {
+  it("a listener that throws does not prevent delivery to the others", () => {
     const id = ws();
     const received: RealtimeEvent[] = [];
     const offBad = subscribeRealtime(id, () => {

@@ -1,8 +1,8 @@
 /**
- * Quem edita o conteúdo de uma solicitação da triagem: quem tria
- * (`intake.review`) edita qualquer uma; quem abriu a solicitação edita a sua,
- * desde que ainda abra pedidos (`intake.create`), o mesmo corte do PATCH da
- * solicitação no api-ts.
+ * Who edits the content of a triage request: whoever triages
+ * (`intake.review`) edits any of them; whoever opened the request edits their own,
+ * as long as they still open requests (`intake.create`), the same cut as the PATCH of the
+ * request in api-ts.
  */
 import { describe, expect, it } from "bun:test";
 import { isIntakeEditAllowed } from "./edicao-de-solicitacao";
@@ -10,19 +10,19 @@ import { isIntakeEditAllowed } from "./edicao-de-solicitacao";
 const can = (permitidas: string[]) => (acao: string) => permitidas.includes(acao);
 
 describe("isIntakeEditAllowed", () => {
-  it("permite a quem tria, mesmo sem ter aberto a solicitação", () => {
+  it("allows whoever triages, even without having opened the request", () => {
     expect(isIntakeEditAllowed({ can: can(["intake.review"]), isOwner: false })).toBe(true);
   });
 
-  it("permite a quem abriu e abre pedidos", () => {
+  it("allows whoever opened it and opens requests", () => {
     expect(isIntakeEditAllowed({ can: can(["intake.create"]), isOwner: true })).toBe(true);
   });
 
-  it("nega a quem abre pedidos mas não abriu esta", () => {
+  it("denies whoever opens requests but did not open this one", () => {
     expect(isIntakeEditAllowed({ can: can(["intake.create"]), isOwner: false })).toBe(false);
   });
 
-  it("nega a quem abriu mas perdeu as ações de triagem", () => {
+  it("denies whoever opened it but lost the triage actions", () => {
     expect(isIntakeEditAllowed({ can: can(["issue.view"]), isOwner: true })).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 /**
- * MuralService: orquestração da publicação (validação, anexo do espaço, sino e
- * tempo real) e da leitura. DAO, sino e barramento mockados; sem banco.
+ * MuralService: orchestration of publishing (validation, workspace attachment,
+ * bell, and real time) and of reading. Mocked DAO, bell, and event bus; no database.
  */
 import { describe, expect, it, mock } from "bun:test";
 import { createMuralService, type MuralDeps } from "@modules/mural/mural.service";
@@ -55,7 +55,7 @@ const pessoa = (id: string) => ({ id, displayName: id, firstName: "", lastName: 
 const ctx = { workspaceId: WS, slug: "ws", userId: "autor", canPublish: true };
 
 describe("create", () => {
-  it("grava, avisa o sino e publica no tempo real", async () => {
+  it("stores, notifies the bell, and publishes in real time", async () => {
     const { service, dao, notify, publish } = makeService();
     const dto = await service.create(ctx, { title: "Feriado", description_html: "<p>x</p>" });
 
@@ -70,7 +70,7 @@ describe("create", () => {
     expect(dto.title).toBe("Feriado");
   });
 
-  it("corpo inválido lança erro com os campos e não grava", async () => {
+  it("invalid body throws an error with the fields and does not store", async () => {
     const { service, dao, notify } = makeService();
     const erro = await service.create(ctx, { title: "" }).catch((e) => e);
     expect(erro).toBeInstanceOf(MuralValidationError);
@@ -80,39 +80,39 @@ describe("create", () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it("anexo que não é do espaço é recusado no campo", async () => {
+  it("an attachment not from the workspace is rejected on the field", async () => {
     const { service, dao } = makeService({ findAnexos: mock(async () => []) } as any);
     const erro = await service
       .create(ctx, { title: "A", description_html: "<p>x</p>", attachment_id: ANEXO })
       .catch((e) => e);
     expect(erro).toBeInstanceOf(MuralValidationError);
-    expect(erro.errors).toEqual([{ path: "attachment_id", message: "Anexo não encontrado." }]);
+    expect(erro.errors).toEqual([{ path: "attachment_id", message: "Attachment not found." }]);
     expect(dao.createRecado).not.toHaveBeenCalled();
   });
 });
 
 describe("update", () => {
-  it("publica a alteração no tempo real e não avisa o sino de novo", async () => {
+  it("publishes the change in real time and does not notify the bell again", async () => {
     const { service, notify, publish } = makeService();
     await service.update(ctx, "r1", { is_pinned: true });
     expect(publish).toHaveBeenCalledWith(WS, { entity: "mural", action: "update", id: "r1", actor: "autor" });
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it("recado de outro espaço não existe", async () => {
+  it("a message from another workspace does not exist", async () => {
     const { service } = makeService({ findRecado: mock(async () => null) } as any);
     await expect(service.update(ctx, "r1", { is_pinned: true })).rejects.toBeInstanceOf(MuralNotFoundError);
   });
 });
 
 describe("markRead", () => {
-  it("grava a leitura de quem abriu", async () => {
+  it("stores the read by whoever opened it", async () => {
     const { service, dao } = makeService();
     await service.markRead({ ...ctx, userId: "leitor", canPublish: false }, "r1");
     expect(dao.saveLeitura).toHaveBeenCalledWith("r1", "leitor");
   });
 
-  it("recado inativo não é encontrado por quem só lê", async () => {
+  it("an inactive message is not found by a read-only user", async () => {
     const { service, dao } = makeService({ findRecado: mock(async () => recadoDoBanco({ isActive: false })) } as any);
     await expect(service.markRead({ ...ctx, canPublish: false }, "r1")).rejects.toBeInstanceOf(MuralNotFoundError);
     expect(dao.saveLeitura).not.toHaveBeenCalled();
@@ -120,7 +120,7 @@ describe("markRead", () => {
 });
 
 describe("readers", () => {
-  it("separa quem leu de quem não leu entre os membros ativos", async () => {
+  it("separates who read from who did not among active members", async () => {
     const { service } = makeService({
       findMembrosAtivos: mock(async () => [pessoa("a"), pessoa("b"), pessoa("c")]),
       findLeiturasDoRecado: mock(async () => [{ userId: "b", readAt: AGORA }]),

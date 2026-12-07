@@ -1,10 +1,10 @@
 /**
- * Gestor de Projeto (nível 18) participa de todo sistema, como o admin: vê a
- * lista inteira, `members/me` responde com o nível dele e a triagem aceita o
- * pedido mesmo sem vínculo gravado em `project_members`.
+ * Project Manager (level 18) belongs to every project, like the admin: sees the
+ * whole list, `members/me` responds with their level, and triage accepts the
+ * request even without a membership recorded in `project_members`.
  *
- * Antes só o admin tinha essa regra: quem virava gestor sem vínculo com os
- * sistemas não conseguia aceitar nem recusar chamado em nenhum.
+ * Before, only the admin had this rule: whoever became manager without a
+ * membership in the projects could not accept or refuse an issue in any of them.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -60,8 +60,8 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("gestor de projeto sem vínculo com o sistema", () => {
-  it("vê o sistema na lista e em /details/, com o próprio nível", async () => {
+describe("project manager without a project membership", () => {
+  it("sees the project in the list and in /details/, with their own level", async () => {
     const lista = await gestor.get(`/workspaces/${wsSlug}/projects/`);
     expect(lista.status).toBe(200);
     const projeto = (await lista.json()).find((p: any) => p.id === projetoId);
@@ -70,7 +70,7 @@ describe("gestor de projeto sem vínculo com o sistema", () => {
     expect((await detalhes.json()).some((p: any) => p.id === projetoId)).toBe(true);
   });
 
-  it("members/me responde com o nível do espaço nas duas rotas", async () => {
+  it("members/me responds with the workspace level on both routes", async () => {
     for (const rota of ["members/me", "project-members/me"]) {
       const res = await gestor.get(`/workspaces/${wsSlug}/projects/${projetoId}/${rota}/`);
       expect(res.status).toBe(200);
@@ -78,7 +78,7 @@ describe("gestor de projeto sem vínculo com o sistema", () => {
     }
   });
 
-  it("aceita um pedido da triagem", async () => {
+  it("accepts a triage request", async () => {
     const { issue } = await createIntakeIssue(projetoId, wsId);
     const res = await gestor.patch(`/workspaces/${wsSlug}/projects/${projetoId}/inbox-issues/${issue.id}/`, {
       status: 1,
@@ -86,7 +86,7 @@ describe("gestor de projeto sem vínculo com o sistema", () => {
     expect(res.status).toBe(200);
   });
 
-  it("as funções por sistema e a lista global de solicitações cobrem todo sistema", async () => {
+  it("the per-project roles and the global request list cover every project", async () => {
     const funcoes = await gestor.get(`/users/me/workspaces/${wsSlug}/project-roles/`);
     expect(funcoes.status).toBe(200);
     expect((await funcoes.json())[projetoId]).toBe(18);
@@ -99,7 +99,7 @@ describe("gestor de projeto sem vínculo com o sistema", () => {
     expect(issue.id).toBeTruthy();
   });
 
-  it("membro comum sem vínculo continua de fora do sistema", async () => {
+  it("a regular member without membership stays out of the project", async () => {
     const lista = await membro.get(`/workspaces/${wsSlug}/projects/`);
     expect((await lista.json()).some((p: any) => p.id === projetoId)).toBe(false);
     const me = await membro.get(`/workspaces/${wsSlug}/projects/${projetoId}/members/me/`);

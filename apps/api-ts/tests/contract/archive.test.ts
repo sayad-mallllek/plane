@@ -1,10 +1,11 @@
 /**
- * Arquivar e restaurar chamados.
+ * Archiving and restoring tickets.
  *
- * A interface já oferecia "Arquivar" e a tela de arquivados desde sempre, mas
- * NÃO existia backend: a tela quebrava com NOT_FOUND e o botão não fazia efeito
- * nenhum. Estes testes fixam o contrato dos quatro endpoints e — o ponto que
- * torna a funcionalidade real — que arquivar TIRA o chamado da listagem normal.
+ * The interface had always offered "Arquivar" and the archived screen, but
+ * there was NO backend: the screen broke with NOT_FOUND and the button did
+ * nothing. These tests fix the contract of the four endpoints and — the point
+ * that makes the feature real — that archiving TAKES the ticket out of the
+ * normal listing.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -32,7 +33,7 @@ describe("TestArchive", () => {
     const projeto = await createProject(ws.id, owner.id);
     projectId = projeto.id;
 
-    // Visualizador (nível 5): lê tudo, não edita nada — portanto não arquiva.
+    // Viewer (level 5): reads everything, edits nothing — so cannot archive.
     const visualizador = await createUser({ email: "arquivo-leitor@plane.test" });
     await prisma.workspaceMember.create({
       data: { workspaceId: ws.id, memberId: visualizador.id, role: 5, isActive: true },
@@ -48,7 +49,7 @@ describe("TestArchive", () => {
   const issues = () => `/workspaces/${wsSlug}/projects/${projectId}/issues/`;
   const arquivados = () => `/workspaces/${wsSlug}/projects/${projectId}/archived-issues/`;
 
-  it("a lista de arquivados começa vazia e responde 200 (antes era NOT_FOUND)", async () => {
+  it("the archived list starts empty and answers 200 (it used to be NOT_FOUND)", async () => {
     const res = await client.get(arquivados());
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
@@ -56,7 +57,7 @@ describe("TestArchive", () => {
     expect(data.results).toEqual([]);
   });
 
-  it("arquivar devolve a data e tira o chamado da listagem normal", async () => {
+  it("archiving returns the date and takes the ticket out of the normal listing", async () => {
     const chamado = await criarChamado("Some da listagem ao arquivar", 101);
 
     const antes = (await (await client.get(issues())).json()) as any;
@@ -73,7 +74,7 @@ describe("TestArchive", () => {
     expect(lista.results.some((i: any) => i.id === chamado.id)).toBe(true);
   });
 
-  it("restaurar devolve o chamado para a listagem normal", async () => {
+  it("restoring puts the ticket back in the normal listing", async () => {
     const chamado = await criarChamado("Volta ao restaurar", 102);
     await client.post(`${issues()}${chamado.id}/archive/`, {});
 
@@ -86,7 +87,7 @@ describe("TestArchive", () => {
     expect(lista.results.some((i: any) => i.id === chamado.id)).toBe(false);
   });
 
-  it("consulta um chamado arquivado pelo id", async () => {
+  it("reads an archived ticket by id", async () => {
     const chamado = await criarChamado("Consulta direta", 103);
     await client.post(`${issues()}${chamado.id}/archive/`, {});
 
@@ -95,18 +96,18 @@ describe("TestArchive", () => {
     expect(((await res.json()) as any).id).toBe(chamado.id);
   });
 
-  it("consultar como arquivado um chamado que NÃO está arquivado devolve 404", async () => {
+  it("reading as archived a ticket that is NOT archived returns 404", async () => {
     const chamado = await criarChamado("Nunca arquivado", 104);
     const res = await client.get(`${issues()}${chamado.id}/archive/`);
     expect(res.status).toBe(404);
   });
 
-  it("arquivar chamado inexistente devolve 404, não 500", async () => {
+  it("archiving a nonexistent ticket returns 404, not 500", async () => {
     const res = await client.post(`${issues()}00000000-0000-0000-0000-000000000000/archive/`, {});
     expect(res.status).toBe(404);
   });
 
-  it("Visualizador não arquiva nem restaura", async () => {
+  it("Viewer neither archives nor restores", async () => {
     const chamado = await criarChamado("Protegido do visualizador", 105);
     expect((await leitor.post(`${issues()}${chamado.id}/archive/`, {})).status).toBe(403);
 
@@ -114,7 +115,7 @@ describe("TestArchive", () => {
     expect((await leitor.delete(`${issues()}${chamado.id}/archive/`)).status).toBe(403);
   });
 
-  it("a listagem de arquivados aceita os mesmos filtros da normal", async () => {
+  it("the archived listing accepts the same filters as the normal one", async () => {
     const urgente = await criarChamado("Arquivado urgente", 106);
     await prisma.issue.update({ where: { id: urgente.id }, data: { priority: "urgent" } });
     await client.post(`${issues()}${urgente.id}/archive/`, {});

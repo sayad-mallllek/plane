@@ -1,8 +1,8 @@
 /**
- * Mural de recados pela API de verdade: publicação pela matriz (`mural.publish`),
- * leitura por qualquer membro, home, aviso obrigatório, confirmação de leitura,
- * histórico por período, anexo e o aviso no sino.
- * Precisa de uma API rodando contra o banco de teste (API_BASE_URL).
+ * Message board through the real API: publishing through the matrix
+ * (`mural.publish`), reading by any member, home, mandatory notice, read
+ * confirmation, history by period, attachment and the bell notification.
+ * Requires an API running against the test database (API_BASE_URL).
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -12,7 +12,7 @@ import { apiClient, createApiToken, createMemberWithToken, createUser, createWor
 
 type Client = ReturnType<typeof apiClient>;
 
-describe("mural de recados", () => {
+describe("message board", () => {
   let slug: string;
   let wsId: string;
   let admin: Client;
@@ -56,7 +56,7 @@ describe("mural de recados", () => {
 
   afterAll(() => cleanDb());
 
-  it("Gestor publica e o recado volta no contrato da tela", async () => {
+  it("the Project Manager publishes and the post comes back in the screen contract", async () => {
     const { res, body } = await publish(gestor, { title: "Feriado", is_pinned: true });
     expect(res.status).toBe(201);
     expect(body).toMatchObject({
@@ -74,14 +74,14 @@ describe("mural de recados", () => {
     expect(typeof body.published_at).toBe("string");
   });
 
-  it("TI não publica, não edita e não vê quem leu", async () => {
+  it("TI does not publish, does not edit and does not see who read it", async () => {
     const { body: recado } = await publish(gestor);
     expect((await publish(ti)).res.status).toBe(403);
     expect((await ti.patch(`${base()}/${recado.id}/`, { is_active: false })).status).toBe(403);
     expect((await ti.get(`${base()}/${recado.id}/readers/`)).status).toBe(403);
   });
 
-  it("concessão por pessoa libera a publicação para o TI", async () => {
+  it("a per-person grant unlocks publishing for TI", async () => {
     const put = await admin.put(`/workspaces/${slug}/roles/members/${tiId}/`, {
       granted: ["mural.publish"],
       revoked: [],
@@ -91,13 +91,13 @@ describe("mural de recados", () => {
     await admin.put(`/workspaces/${slug}/roles/members/${tiId}/`, { granted: [], revoked: [] });
   });
 
-  it("recado sem título volta 400 com o campo", async () => {
+  it("a post without a title returns 400 with the field", async () => {
     const { res, body } = await publish(gestor, { title: "" });
     expect(res.status).toBe(400);
-    expect(body.errors).toEqual([{ path: "title", message: "Informe o título do recado." }]);
+    expect(body.errors).toEqual([{ path: "title", message: "Enter the message title." }]);
   });
 
-  it("texto do editor rico é aceito e o resumo sai sem as marcações", async () => {
+  it("rich editor text is accepted and the summary comes out without the markup", async () => {
     const html = '<p class="editor-paragraph-block" data-id="2f4c">Reunião geral na sexta.</p>';
     const { res, body } = await publish(gestor, { title: "Reunião", description_html: html });
     expect(res.status).toBe(201);
@@ -105,18 +105,18 @@ describe("mural de recados", () => {
     expect(body.description_stripped).toBe("Reunião geral na sexta.");
   });
 
-  it("parágrafo em branco do editor volta 400 no campo do recado, na criação e na edição", async () => {
+  it("a blank editor paragraph returns 400 in the post field, on creation and on edit", async () => {
     const vazio = await publish(gestor, { description_html: "<p></p>" });
     expect(vazio.res.status).toBe(400);
-    expect(vazio.body.errors).toEqual([{ path: "description_html", message: "Escreva o recado." }]);
+    expect(vazio.body.errors).toEqual([{ path: "description_html", message: "Write the message." }]);
 
     const { body: recado } = await publish(gestor, { title: "Para editar" });
     const res = await gestor.patch(`${base()}/${recado.id}/`, { description_html: "<p></p>" });
     expect(res.status).toBe(400);
-    expect(((await res.json()) as any).errors).toEqual([{ path: "description_html", message: "Escreva o recado." }]);
+    expect(((await res.json()) as any).errors).toEqual([{ path: "description_html", message: "Write the message." }]);
   });
 
-  it("editar troca o texto e mantém o resto do recado", async () => {
+  it("editing swaps the text and keeps the rest of the post", async () => {
     const { body: recado } = await publish(gestor, { title: "Antes", is_pinned: true });
     const html = '<p class="editor-paragraph-block">Texto novo do recado.</p>';
     const res = await gestor.patch(`${base()}/${recado.id}/`, { description_html: html });
@@ -126,11 +126,11 @@ describe("mural de recados", () => {
     expect(salvo.description_stripped).toBe("Texto novo do recado.");
   });
 
-  it("quem não é do espaço não lê o mural", async () => {
+  it("someone outside the workspace cannot read the board", async () => {
     expect((await estranho.get(`${base()}/`)).status).toBe(403);
   });
 
-  it("todo membro lê: a home traz os não lidos primeiro e abrir grava a leitura", async () => {
+  it("every member reads: the home brings unread first and opening records the read", async () => {
     const { body: velho } = await publish(gestor, { title: "Velho" });
     const { body: novo } = await publish(gestor, { title: "Novo" });
 
@@ -138,7 +138,7 @@ describe("mural de recados", () => {
     expect(antes.every((r) => r.is_read === false)).toBe(true);
 
     expect((await guest.post(`${base()}/${velho.id}/read/`, {})).status).toBe(204);
-    // ler duas vezes não quebra nem duplica
+    // reading twice neither breaks nor duplicates
     expect((await guest.post(`${base()}/${velho.id}/read/`, {})).status).toBe(204);
 
     const depois = (await (await guest.get(`${base()}/home/`)).json()) as any[];
@@ -147,7 +147,7 @@ describe("mural de recados", () => {
     expect(depois.find((r) => r.id === velho.id).is_read).toBe(true);
   });
 
-  it("quem publica vê quem leu e quem não leu", async () => {
+  it("whoever publishes sees who read and who did not", async () => {
     const { body: recado } = await publish(gestor, { title: "Confirmação" });
     await guest.post(`${base()}/${recado.id}/read/`, {});
 
@@ -160,7 +160,7 @@ describe("mural de recados", () => {
     expect(leitores.unread.map((p: any) => p.id)).not.toContain(guestId);
   });
 
-  it("recado obrigatório fica pendente até a leitura ser confirmada", async () => {
+  it("a required post stays pending until the read is confirmed", async () => {
     const { body: recado } = await publish(gestor, { title: "Leia", is_required: true });
     const pendentes = (await (await guest.get(`${base()}/pending-required/`)).json()) as any[];
     expect(pendentes.map((r) => r.id)).toContain(recado.id);
@@ -170,7 +170,7 @@ describe("mural de recados", () => {
     expect(depois.map((r) => r.id)).not.toContain(recado.id);
   });
 
-  it("inativado some da home e do histórico de quem lê; quem publica ainda o vê", async () => {
+  it("deactivated it disappears from the home and from the reader's history; whoever publishes still sees it", async () => {
     const { body: recado } = await publish(gestor, { title: "Inativar", is_required: true });
     const patch = await gestor.patch(`${base()}/${recado.id}/`, { is_active: false });
     expect(patch.status).toBe(200);
@@ -188,7 +188,7 @@ describe("mural de recados", () => {
     expect(doGestor.results.map((r: any) => r.id)).toContain(recado.id);
   });
 
-  it("vencido sai da home mas fica no histórico marcado", async () => {
+  it("expired leaves the home but stays in history marked", async () => {
     const { body: recado } = await publish(gestor, { title: "Vencido" });
     await prisma.muralRecado.update({ where: { id: recado.id }, data: { expiresAt: new Date(Date.now() - 60_000) } });
 
@@ -198,7 +198,7 @@ describe("mural de recados", () => {
     expect(historico.results.find((r: any) => r.id === recado.id).is_expired).toBe(true);
   });
 
-  it("histórico filtra por período e pagina", async () => {
+  it("history filters by period and paginates", async () => {
     const { body: recado } = await publish(gestor, { title: "Janeiro" });
     await prisma.muralRecado.update({
       where: { id: recado.id },
@@ -214,7 +214,7 @@ describe("mural de recados", () => {
     expect(primeira.next_page_results).toBe(true);
   });
 
-  it("anexo do próprio espaço aparece com nome; de outro espaço é recusado", async () => {
+  it("an attachment from the own workspace appears with a name; from another workspace it is rejected", async () => {
     const anexo = await prisma.fileAsset.create({
       data: {
         workspaceId: wsId,
@@ -235,11 +235,11 @@ describe("mural de recados", () => {
     expect(recusado.body.errors[0].path).toBe("attachment_id");
   });
 
-  it("recado novo avisa no sino os membros, menos quem publicou", async () => {
+  it("a new post notifies the members in the bell, except whoever published", async () => {
     const { body: recado } = await publish(gestor, { title: "Sino" });
     const doGuest = await prisma.notification.findMany({ where: { receiverId: guestId, entityId: recado.id } });
     expect(doGuest).toHaveLength(1);
-    expect(doGuest[0]).toMatchObject({ entity: "mural", title: "Novo recado no mural", message: "Sino" });
+    expect(doGuest[0]).toMatchObject({ entity: "mural", title: "New message board post", message: "Sino" });
     const doAutor = await prisma.notification.count({ where: { receiverId: gestorId, entityId: recado.id } });
     expect(doAutor).toBe(0);
 
@@ -247,7 +247,7 @@ describe("mural de recados", () => {
     expect(lista.results.find((n: any) => n.entity_identifier === recado.id).entity_name).toBe("mural");
   });
 
-  it("recado de outro espaço não é encontrado", async () => {
+  it("a post from another workspace is not found", async () => {
     const { body: recado } = await publish(gestor);
     const outroSlug = (await prisma.workspace.findFirst({ where: { id: { not: wsId } } }))!.slug;
     expect((await estranho.get(`/workspaces/${outroSlug}/mural/${recado.id}/`)).status).toBe(404);

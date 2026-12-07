@@ -1,7 +1,7 @@
 /**
- * Ouvidoria: validação do que o robô manda, filtros da tela, e o service
- * (CNPJ que identifica a entidade, marcar como lida guardando quem e quando,
- * contador de não lidas). DAO mockado; sem banco.
+ * Ombudsman: validation of what the bot sends, screen filters, and the service
+ * (CNPJ that identifies the entity, marking as read recording who and when,
+ * unread counter). DAO mocked; no database.
  */
 import { describe, expect, it, mock } from "bun:test";
 import { buildOuvidoriaWhere, validateOuvidoriaInput } from "@modules/ouvidoria/ouvidoria.rules";
@@ -20,7 +20,7 @@ const valido = {
 };
 
 describe("validateOuvidoriaInput", () => {
-  it("aceita o registro do robô e deixa o CNPJ só com dígitos", () => {
+  it("accepts the bot's record and leaves the CNPJ with digits only", () => {
     const { data, errors } = validateOuvidoriaInput(valido);
     expect(errors).toEqual([]);
     expect(data).toMatchObject({
@@ -31,24 +31,24 @@ describe("validateOuvidoriaInput", () => {
     });
   });
 
-  it("recusa tipo fora do catálogo, CNPJ sem 14 dígitos, nome e mensagem vazios", () => {
+  it("rejects a type outside the catalog, a CNPJ without 14 digits, empty name and message", () => {
     const { errors } = validateOuvidoriaInput({ kind: "elogio", cnpj: "123", name: " ", message: "" });
     expect(errors.map((e) => e.path).sort()).toEqual(["cnpj", "kind", "message", "name"]);
-    expect(errors.find((e) => e.path === "cnpj")?.message).toBe("Informe o CNPJ com 14 números.");
+    expect(errors.find((e) => e.path === "cnpj")?.message).toBe("Enter the CNPJ with 14 digits.");
   });
 
-  it("nenhuma mensagem leva travessão", () => {
+  it("no message carries a dash", () => {
     const { errors } = validateOuvidoriaInput({});
     for (const e of errors) expect(e.message).not.toContain("—");
   });
 });
 
 describe("buildOuvidoriaWhere", () => {
-  it("sem filtro: todo o espaço", () => {
+  it("no filter: the whole workspace", () => {
     expect(buildOuvidoriaWhere(WS, {})).toEqual({ workspaceId: WS });
   });
 
-  it("filtra por tipo e por lida", () => {
+  it("filters by type and by read", () => {
     expect(buildOuvidoriaWhere(WS, { kind: "sugestao", read: "false" })).toEqual({
       workspaceId: WS,
       kind: "sugestao",
@@ -57,7 +57,7 @@ describe("buildOuvidoriaWhere", () => {
     expect(buildOuvidoriaWhere(WS, { read: "true" })).toEqual({ workspaceId: WS, readAt: { not: null } });
   });
 
-  it("ignora tipo desconhecido", () => {
+  it("ignores an unknown type", () => {
     expect(buildOuvidoriaWhere(WS, { kind: "x" })).toEqual({ workspaceId: WS });
   });
 });
@@ -99,7 +99,7 @@ const makeService = (over: Record<string, unknown> = {}) => {
 };
 
 describe("OuvidoriaService.create", () => {
-  it("resolve a entidade pelo CNPJ, grava e avisa a tela", async () => {
+  it("resolves the entity by CNPJ, stores it and notifies the screen", async () => {
     const { service, dao, publish } = makeService();
     const dto = await service.create(WS, valido);
     expect((dao.create as any).mock.calls[0][0]).toMatchObject({
@@ -109,45 +109,45 @@ describe("OuvidoriaService.create", () => {
     });
     expect(dto).toMatchObject({
       kind: "reclamacao",
-      kind_label: "Reclamação",
+      kind_label: "Complaint",
       entity: { id: "e1", name: "Prefeitura" },
     });
     expect(publish).toHaveBeenCalledTimes(1);
   });
 
-  it("CNPJ que não é de entidade do espaço volta no campo cnpj", async () => {
+  it("a CNPJ that is not of a workspace entity comes back in the cnpj field", async () => {
     const { service, dao } = makeService({ findEntidadePorCnpj: mock(async () => null) });
     const erro = await service.create(WS, valido).catch((e) => e);
     expect(erro).toBeInstanceOf(FieldValidationError);
     expect(erro.errors).toEqual([
-      { path: "cnpj", message: "CNPJ não encontrado. Confira os números e envie de novo." },
+      { path: "cnpj", message: "CNPJ not found. Check the numbers and send again." },
     ]);
     expect(dao.create).not.toHaveBeenCalled();
   });
 });
 
 describe("OuvidoriaService.markRead", () => {
-  it("grava quem leu e quando", async () => {
+  it("records who read it and when", async () => {
     const { service, dao } = makeService();
     const dto = await service.markRead({ workspaceId: WS, userId: "u1" }, "o1");
     expect((dao.markRead as any).mock.calls[0]).toEqual(["o1", { readAt: AGORA, readById: "u1" }]);
     expect(dto.read_by).toEqual({ id: "u1", display_name: "Ana" });
   });
 
-  it("já lida: mantém o primeiro leitor", async () => {
+  it("already read: keeps the first reader", async () => {
     const { service, dao } = makeService({ findOne: mock(async () => linha({ readAt: AGORA, readById: "u9" })) });
     await service.markRead({ workspaceId: WS, userId: "u1" }, "o1");
     expect(dao.markRead).not.toHaveBeenCalled();
   });
 
-  it("de outro espaço: não encontrada", async () => {
+  it("from another workspace: not found", async () => {
     const { service } = makeService({ findOne: mock(async () => null) });
     expect(service.markRead({ workspaceId: WS, userId: "u1" }, "o1")).rejects.toBeInstanceOf(NotFoundError);
   });
 });
 
 describe("OuvidoriaService.countUnread", () => {
-  it("conta só as não lidas do espaço", async () => {
+  it("counts only the unread ones of the workspace", async () => {
     const { service, dao } = makeService({ count: mock(async () => 3) });
     expect(await service.countUnread(WS)).toEqual({ count: 3 });
     expect((dao.count as any).mock.calls[0][0]).toEqual({ workspaceId: WS, readAt: null });

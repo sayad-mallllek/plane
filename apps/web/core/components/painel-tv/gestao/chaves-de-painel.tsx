@@ -203,7 +203,7 @@ export function ChavesDePainel({ workspaceSlug, chaves, recarregar }: Props) {
                   <td className="px-4 py-2 text-secondary">{chave.scopes.map(rotuloDoEscopo).join(", ")}</td>
                   <td className="font-mono px-4 py-2 text-secondary">…{chave.last_four}</td>
                   <td className="px-4 py-2 text-secondary">
-                    {chave.last_used_at ? new Date(chave.last_used_at).toLocaleString("pt-BR") : "nunca"}
+                    {chave.last_used_at ? new Date(chave.last_used_at).toLocaleString("en-US") : "never"}
                   </td>
                   <td className="px-4 py-2">
                     <span className={chave.is_active ? "text-success" : "text-danger"}>

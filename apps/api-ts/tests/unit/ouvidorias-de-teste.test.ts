@@ -1,6 +1,6 @@
 /**
- * Ouvidorias de teste para homologação: uma por modelo, rodando entre as
- * entidades com CNPJ, marcadas pelo protocolo para o seed não duplicar.
+ * Test ombudsman entries for acceptance: one per template, rotating among the
+ * entities with a CNPJ, marked by protocol so the seed does not duplicate.
  */
 import { describe, expect, it } from "bun:test";
 import { PROTOCOLO_DE_TESTE, buildOuvidoriasDeTeste } from "@scripts/ouvidorias-de-teste";
@@ -14,19 +14,19 @@ const entidades = [
 describe("buildOuvidoriasDeTeste", () => {
   const linhas = buildOuvidoriasDeTeste({ workspaceId: "ws", entidades, leitorId: "u1", agora: AGORA });
 
-  it("traz sugestões e reclamações, cada uma com protocolo de teste único", () => {
+  it("brings suggestions and complaints, each with a unique test protocol", () => {
     expect(linhas.length).toBeGreaterThanOrEqual(8);
     expect(new Set(linhas.map((l) => l.kind))).toEqual(new Set(["sugestao", "reclamacao"]));
     expect(new Set(linhas.map((l) => l.protocol)).size).toBe(linhas.length);
     expect(linhas.every((l) => l.protocol?.startsWith(PROTOCOLO_DE_TESTE))).toBe(true);
   });
 
-  it("reveza as entidades e grava o CNPJ só com os números", () => {
+  it("rotates the entities and stores the CNPJ with digits only", () => {
     expect(linhas[0]).toMatchObject({ workspaceId: "ws", entityId: "e1", cnpj: "03501509000106" });
     expect(linhas[1]).toMatchObject({ entityId: "e2", cnpj: "15461510000133" });
   });
 
-  it("deixa a maioria sem leitura e algumas já lidas, depois de recebidas", () => {
+  it("leaves most unread and some already read, after being received", () => {
     const lidas = linhas.filter((l) => l.readAt);
     expect(lidas.length).toBeGreaterThan(0);
     expect(lidas.length).toBeLessThan(linhas.length / 2);
@@ -34,18 +34,18 @@ describe("buildOuvidoriasDeTeste", () => {
     expect(linhas.filter((l) => !l.readAt).every((l) => l.readById === null)).toBe(true);
   });
 
-  it("espalha a chegada no passado, da mais recente para a mais antiga", () => {
+  it("spreads the arrival in the past, from newest to oldest", () => {
     const datas = linhas.map((l) => (l.createdAt as Date).getTime());
     expect(datas.every((d) => d < AGORA.getTime())).toBe(true);
     expect(datas.toSorted((a, b) => b - a)).toEqual(datas);
   });
 
-  it("sem leitor, nenhuma sai lida", () => {
+  it("with no reader, none comes out read", () => {
     const semLeitor = buildOuvidoriasDeTeste({ workspaceId: "ws", entidades, leitorId: null, agora: AGORA });
     expect(semLeitor.every((l) => l.readAt === null && l.readById === null)).toBe(true);
   });
 
-  it("sem entidade com CNPJ não há o que criar", () => {
+  it("with no entity with a CNPJ there is nothing to create", () => {
     expect(buildOuvidoriasDeTeste({ workspaceId: "ws", entidades: [], leitorId: "u1", agora: AGORA })).toEqual([]);
   });
 });

@@ -1,12 +1,12 @@
 /**
- * Ouvidoria, denúncia interna, currículos e lista de e-mails pela API de
- * verdade: permissões pela matriz (403 sem, 2xx com, concessão por pessoa),
- * rotas internas do robô com autenticação de serviço e o ANONIMATO da
- * denúncia (nada no registro, na auditoria, no log de API nem no "último uso"
- * da chave liga a denúncia a quem a fez).
+ * Ouvidoria, internal report, resumes and e-mail list through the real API:
+ * permissions by matrix (403 without, 2xx with, grant per person),
+ * bot internal routes with service authentication and the ANONYMITY of the
+ * report (nothing in the record, in the audit, in the API log nor in the "last use"
+ * of the key links the report to whoever made it).
  *
- * Precisa de uma API rodando contra o banco de teste (API_BASE_URL) com
- * CHAT_SERVICE_TOKEN igual ao deste arquivo.
+ * Requires an API running against the test database (API_BASE_URL) with
+ * CHAT_SERVICE_TOKEN equal to this file's.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -39,7 +39,7 @@ const interno = (slug: string, caminho: string, init: RequestInit = {}, token: s
 const internoJson = (slug: string, caminho: string, body: unknown, token?: string | null) =>
   interno(slug, caminho, { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }, token);
 
-/** Espera a contagem parar de mudar: a trilha é gravada sem bloquear a resposta. */
+/** Waits for the count to stop changing: the trail is written without blocking the response. */
 const aguardarContagemEstavel = async (contar: () => Promise<number>, quieto = 400, teto = 3000) => {
   const prazo = Date.now() + teto;
   let anterior = await contar();
@@ -61,7 +61,7 @@ const enviarCurriculo = (slug: string, campos: Record<string, string>, arquivo: 
   return interno(slug, "/curriculos/", { body: form });
 };
 
-describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
+describe("ouvidoria, report, resumes and e-mail list", () => {
   let slug: string;
   let wsId: string;
   let admin: Client;
@@ -103,13 +103,13 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
 
   afterAll(() => cleanDb());
 
-  describe("rotas internas do robô", () => {
-    it("sem o token de serviço, ou com token errado: 401", async () => {
+  describe("bot internal routes", () => {
+    it("without the service token, or with a wrong token: 401", async () => {
       expect((await internoJson(slug, "/ouvidoria/", {}, null)).status).toBe(401);
       expect((await internoJson(slug, "/ouvidoria/", {}, "errado")).status).toBe(401);
     });
 
-    it("o crachá de um usuário não serve para a rota interna", async () => {
+    it("a user's badge does not work for the internal route", async () => {
       const res = await fetch(`${TEST_API_BASE_URL}/api/internal/chat/workspaces/${slug}/ouvidoria/`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Api-Key": membroToken },
@@ -120,7 +120,7 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
   });
 
   describe("ouvidoria", () => {
-    it("o robô registra; o CNPJ identifica a entidade", async () => {
+    it("the bot registers it; the CNPJ identifies the entity", async () => {
       const res = await internoJson(slug, "/ouvidoria/", {
         kind: "reclamacao",
         cnpj: CNPJ,
@@ -132,7 +132,7 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
       expect(await res.json()).toMatchObject({ kind: "reclamacao", entity: { id: entidadeId }, is_read: false });
     });
 
-    it("CNPJ desconhecido volta no campo", async () => {
+    it("unknown CNPJ comes back on the field", async () => {
       const res = await internoJson(slug, "/ouvidoria/", {
         kind: "sugestao",
         cnpj: "99999999000199",
@@ -145,7 +145,7 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
       ]);
     });
 
-    it("Membro não lê; Gestor lê, filtra, conta e marca como lida (quem e quando)", async () => {
+    it("Membro does not read; Gestor reads, filters, counts and marks it as read (who and when)", async () => {
       expect((await membro.get(`/workspaces/${slug}/ouvidoria/`)).status).toBe(403);
       expect((await membro.get(`/workspaces/${slug}/ouvidoria/unread-count/`)).status).toBe(403);
       expect((await estranho.get(`/workspaces/${slug}/ouvidoria/`)).status).toBe(403);
@@ -167,7 +167,7 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
       expect(await (await gestor.get(`/workspaces/${slug}/ouvidoria/unread-count/`)).json()).toEqual({ count: 0 });
     });
 
-    it("concessão por pessoa libera o Membro", async () => {
+    it("grant per person unlocks it for the Membro", async () => {
       await prisma.workspaceMember.updateMany({
         where: { workspaceId: wsId, memberId: membroId },
         data: { grantedActions: ["ouvidoria.read"] },
@@ -180,8 +180,8 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
     });
   });
 
-  describe("denúncia interna", () => {
-    it("qualquer membro denuncia; campos obrigatórios voltam no campo", async () => {
+  describe("internal report", () => {
+    it("any member reports; required fields come back on the field", async () => {
       const res = await membro.post(`/workspaces/${slug}/denuncias/`, { title: "", description: "" });
       expect(res.status).toBe(400);
       expect(((await res.json()) as any).errors.map((e: any) => e.path)).toEqual(["title", "description"]);
@@ -190,17 +190,17 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
       );
     });
 
-    it("ANÔNIMA: nada liga a denúncia ao autor", async () => {
+    it("ANONYMOUS: nothing links the report to the author", async () => {
       await setPassword(membroId);
       const email = (await prisma.user.findUniqueOrThrow({ where: { id: membroId } })).email;
       const jwt = await signIn(email);
       const token = await prisma.apiToken.findFirstOrThrow({ where: { userId: membroId } });
-      // O login grava a própria auditoria sem esperar: deixa assentar antes de contar.
+      // Login writes its own audit without waiting: let it settle before counting.
       await Bun.sleep(300);
       const auditoriaAntes = await prisma.auditLog.count();
       const logDeApiAntes = await prisma.apiActivityLog.count();
 
-      // Pelo navegador (sessão) e pela chave de API.
+      // Through the browser (session) and through the API key.
       const pelaSessao = await withBearer(jwt, `/api/v1/workspaces/${slug}/denuncias/`, {
         method: "POST",
         body: JSON.stringify({ title: "Anônima 1", description: "Relato", is_anonymous: true }),
@@ -218,7 +218,7 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
         SELECT * FROM denuncias WHERE title LIKE 'Anônima%'`;
       expect(gravadas).toHaveLength(2);
       for (const linha of gravadas) {
-        // Nenhuma coluna guarda o autor, nem hora; o id é v4 (aleatório, sem instante embutido).
+        // No column stores the author, nor time; the id is v4 (random, with no embedded instant).
         expect(Object.values(linha).map(String).join("|")).not.toContain(membroId);
         expect(linha.author_id).toBeNull();
         expect(Object.keys(linha).toSorted()).toEqual(
@@ -234,7 +234,7 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
       expect(tokenDepois.lastUsed?.getTime() ?? null).toBe(token.lastUsed?.getTime() ?? null);
     });
 
-    it("identificada: mostra o autor na lista", async () => {
+    it("identified: shows the author in the list", async () => {
       expect(
         (await membro.post(`/workspaces/${slug}/denuncias/`, { title: "Com nome", description: "Relato" })).status
       ).toBe(201);
@@ -244,7 +244,7 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
       for (const d of lista.results.filter((x: any) => x.is_anonymous)) expect(d.author).toBeNull();
     });
 
-    it("a lista é paginada e só para quem tem denuncia.read", async () => {
+    it("the list is paginated and only for whoever has denuncia.read", async () => {
       expect((await membro.get(`/workspaces/${slug}/denuncias/`)).status).toBe(403);
       const pagina = (await (await admin.get(`/workspaces/${slug}/denuncias/?per_page=2`)).json()) as any;
       expect(pagina.results).toHaveLength(2);
@@ -253,10 +253,10 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
     });
   });
 
-  describe("currículos", () => {
+  describe("resumes", () => {
     let curriculoId: string;
 
-    it("o robô envia o PDF; arquivo que não é PDF volta no campo", async () => {
+    it("the bot sends the PDF; a file that is not a PDF comes back on the field", async () => {
       const recusado = await enviarCurriculo(slug, { name: "Ana", position: "Programador" }, pdf("MZ nao e pdf"));
       expect(recusado.status).toBe(400);
       expect(((await recusado.json()) as any).errors[0].path).toBe("file");
@@ -268,7 +268,7 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
       curriculoId = criado.id;
     });
 
-    it("Membro não vê; Gestor filtra por vaga, marca lido e entrevistado", async () => {
+    it("Membro does not see it; Gestor filters by position, marks read and interviewed", async () => {
       expect((await membro.get(`/workspaces/${slug}/curriculos/`)).status).toBe(403);
       const lista = (await (await gestor.get(`/workspaces/${slug}/curriculos/?position=progr`)).json()) as any;
       expect(lista.results.map((c: any) => c.id)).toEqual([curriculoId]);
@@ -281,7 +281,7 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
       expect(marcado.read_by).not.toBeNull();
     });
 
-    it("download devolve o PDF, sem cache, e fica na auditoria", async () => {
+    it("download returns the PDF, without cache, and goes into the audit", async () => {
       const res = await gestor.get(`/workspaces/${slug}/curriculos/${curriculoId}/download/`);
       expect(res.status).toBe(200);
       expect(res.headers.get("Content-Type")).toBe("application/pdf");
@@ -293,7 +293,7 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
       ).toBe(1);
     });
 
-    it("prazo de guarda configurável", async () => {
+    it("configurable retention period", async () => {
       expect(await (await gestor.get(`/workspaces/${slug}/curriculos/config/`)).json()).toEqual({
         retention_days: 365,
         site_enabled: false,
@@ -309,15 +309,15 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
       });
     });
 
-    it("exclusão definitiva: some o registro e o arquivo", async () => {
+    it("permanent deletion: the record and the file disappear", async () => {
       expect((await gestor.delete(`/workspaces/${slug}/curriculos/${curriculoId}/`)).status).toBe(204);
       expect(await prisma.curriculo.count({ where: { id: curriculoId } })).toBe(0);
       expect((await gestor.get(`/workspaces/${slug}/curriculos/${curriculoId}/download/`)).status).toBe(404);
     });
   });
 
-  describe("e-mail do responsável pelo robô", () => {
-    it("troca o e-mail e deixa o de/para na auditoria", async () => {
+  describe("bot responsible e-mail", () => {
+    it("changes the e-mail and leaves the from/to in the audit", async () => {
       const contato = await prisma.entityContact.create({
         data: { workspaceId: wsId, entityId: entidadeId, name: "Joana", email: "velho@pref.gov.br" },
       });
@@ -334,7 +334,7 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
     });
   });
 
-  describe("lista de e-mails dos responsáveis", () => {
+  describe("list of responsible e-mails", () => {
     beforeAll(async () => {
       const [a, b] = await Promise.all([
         prisma.entityContact.create({
@@ -354,12 +354,12 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
       await prisma.entityContactProject.create({ data: { contactId: b.id, projectId: projetoId, workspaceId: wsId } });
     });
 
-    it("exige contato.export", async () => {
+    it("requires contato.export", async () => {
       expect((await membro.get(`/workspaces/${slug}/contact-emails/`)).status).toBe(403);
       expect((await membro.get(`/workspaces/${slug}/contact-emails/export/`)).status).toBe(403);
     });
 
-    it("filtra por sistema, respeita o opt-in e inclui internos quando pedido", async () => {
+    it("filters by system, respects the opt-in and includes internal ones when requested", async () => {
       const porSistema = (await (
         await gestor.get(`/workspaces/${slug}/contact-emails/?project_ids=${projetoId}`)
       ).json()) as any;
@@ -375,19 +375,19 @@ describe("ouvidoria, denúncia, currículos e lista de e-mails", () => {
       expect(porTipo.total).toBe(0);
     });
 
-    it("exporta CSV e audita a exportação", async () => {
-      // A trilha é gravada sem bloquear a resposta: espera com prazo, e conta
-      // só este espaço (outros arquivos da suíte também exportam contatos).
+    it("exports CSV and audits the export", async () => {
+      // The trail is written without blocking the response: wait with a timeout, and count
+      // only this workspace (other files in the suite also export contacts).
       const doEspaco = { workspaceId: wsId, entity: "entity_contact", action: "export" };
       const countExportacoes = () => prisma.auditLog.count({ where: doEspaco });
-      // A trilha do teste ANTERIOR (a lista, que também audita) pode chegar
-      // depois: espera a contagem parar de mudar antes de tirar o retrato.
+      // The trail from the PREVIOUS test (the list, which also audits) may arrive
+      // later: wait for the count to stop changing before taking the snapshot.
       const antes = await aguardarContagemEstavel(countExportacoes);
       const res = await gestor.get(`/workspaces/${slug}/contact-emails/export/?entity_id=${entidadeId}`);
       expect(res.status).toBe(200);
       expect(res.headers.get("Content-Type")).toContain("text/csv");
       const csv = await res.text();
-      expect(csv).toContain("aceita@pref.gov.br;Aceita;Prefeitura de Teste;Responsável");
+      expect(csv).toContain("aceita@pref.gov.br;Aceita;Prefeitura de Teste;Contact");
       expect(csv).not.toContain("recusa@pref.gov.br");
       const prazo = Date.now() + 3000;
       while ((await countExportacoes()) <= antes && Date.now() < prazo) await Bun.sleep(50);

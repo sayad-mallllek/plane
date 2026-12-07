@@ -1,7 +1,7 @@
 /**
- * Regras da tela "Chamados por usuário": a API manda só uma amostra por pessoa,
- * então a tela precisa saber quando sobrou chamado de fora e como paginar o resto.
- * Puro. Rodar com `bun test core/components/reports`.
+ * Rules for the "Tickets per user" screen: the API sends only a sample per
+ * person, so the screen needs to know when tickets were left out and how to
+ * paginate the rest. Pure. Run with `bun test core/components/reports`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -25,39 +25,39 @@ const usuario = (total: number, naAmostra: number, abertos?: number, encerrados?
 });
 
 describe("readTotalDoUsuario", () => {
-  it("usa o total do filtro, não o tamanho da amostra", () => {
+  it("uses the filter total, not the sample size", () => {
     expect(readTotalDoUsuario(usuario(4000, 25))).toBe(4000);
   });
 
-  it("sem chamados_total, cai no total e depois na amostra", () => {
+  it("without chamados_total, falls back to total and then to the sample", () => {
     expect(readTotalDoUsuario({ total: 7, chamados: [] })).toBe(7);
     expect(readTotalDoUsuario({ chamados: [{ id: "a" }, { id: "b" }] })).toBe(2);
   });
 });
 
 describe("isAmostraParcial", () => {
-  it("só avisa quando ficou chamado de fora da amostra", () => {
+  it("only warns when tickets were left outside the sample", () => {
     expect(isAmostraParcial(usuario(4000, 25))).toBe(true);
     expect(isAmostraParcial(usuario(25, 25))).toBe(false);
     expect(isAmostraParcial(usuario(0, 0))).toBe(false);
   });
 });
 
-describe("rótulos", () => {
-  it("o botão diz quantos chamados vai abrir", () => {
-    expect(buildRotuloVerTodos(usuario(4000, 25))).toBe("Ver todos os 4000 chamados");
+describe("labels", () => {
+  it("the button says how many tickets it will open", () => {
+    expect(buildRotuloVerTodos(usuario(4000, 25))).toBe("View all 4000 tickets");
   });
 
-  it("a amostra diz o que está sendo mostrado", () => {
-    expect(buildRotuloDaAmostra(usuario(4000, 25))).toBe("Mostrando os 25 chamados mais recentes de 4000.");
+  it("the sample says what is being shown", () => {
+    expect(buildRotuloDaAmostra(usuario(4000, 25))).toBe("Showing the 25 most recent tickets of 4000.");
   });
 
-  it("o resumo soma abertos e encerrados quando a API mandou", () => {
-    expect(buildResumoDoUsuario(usuario(30, 25, 18, 12))).toBe("30 chamado(s) · 18 em aberto · 12 encerrado(s)");
-    expect(buildResumoDoUsuario(usuario(30, 25))).toBe("30 chamado(s)");
+  it("the summary adds open and closed when the API sent them", () => {
+    expect(buildResumoDoUsuario(usuario(30, 25, 18, 12))).toBe("30 ticket(s) · 18 open · 12 closed");
+    expect(buildResumoDoUsuario(usuario(30, 25))).toBe("30 ticket(s)");
   });
 
-  it("nenhum texto da tela usa travessão", () => {
+  it("no text on the screen uses an em dash", () => {
     const textos = [
       buildRotuloVerTodos(usuario(4000, 25)),
       buildRotuloDaAmostra(usuario(4000, 25)),
@@ -69,24 +69,24 @@ describe("rótulos", () => {
 });
 
 describe("buildPaginacao", () => {
-  it("pagina de 50 em 50 por padrão", () => {
+  it("paginates 50 at a time by default", () => {
     expect(TAMANHO_DA_PAGINA).toBe(50);
     expect(buildPaginacao(120, 1)).toEqual({
       pagina: 1,
       totalPaginas: 3,
       temAnterior: false,
       temProxima: true,
-      rotulo: "Página 1 de 3",
+      rotulo: "Page 1 of 3",
     });
     expect(buildPaginacao(120, 3)).toMatchObject({ temAnterior: true, temProxima: false });
   });
 
-  it("uma página só quando não há nada ou cabe tudo", () => {
+  it("a single page when there is nothing or everything fits", () => {
     expect(buildPaginacao(0, 1)).toMatchObject({ totalPaginas: 1, temAnterior: false, temProxima: false });
     expect(buildPaginacao(50, 1)).toMatchObject({ totalPaginas: 1, temProxima: false });
   });
 
-  it("respeita outro tamanho de página", () => {
+  it("respects a different page size", () => {
     expect(buildPaginacao(25, 2, 10)).toMatchObject({ totalPaginas: 3, temAnterior: true, temProxima: true });
   });
 });

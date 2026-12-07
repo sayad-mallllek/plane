@@ -1,6 +1,6 @@
 /**
- * Regras puras da visita técnica: número N-AAAA, trava de encerramento, quem pode
- * mexer em quê (matriz + técnico dono), vencida e filtros da lista. Sem banco.
+ * Pure technical visit rules: N-YYYY number, closing lock, who
+ * can change what (matrix + owning technician), overdue and list filters. No database.
  */
 import { describe, expect, it } from "bun:test";
 import { inicioDeHoje } from "@utils/prazo";
@@ -15,22 +15,22 @@ import {
 import { findReportDenial, findVisitDenial } from "@modules/technical-visit/visit-access";
 import { buildVisitListWhere, isVisitOverdue } from "@modules/technical-visit/visit-filters";
 
-describe("número da visita", () => {
-  it("formata como N-AAAA", () => {
+describe("visit number", () => {
+  it("formats as N-YYYY", () => {
     expect(formatVisitNumber(3, 2026)).toBe("3-2026");
   });
 
-  it("conta o ano no fuso do escritório, não em UTC", () => {
-    // 02:00 UTC de 1º de janeiro ainda é 31 de dezembro em Campo Grande.
+  it("counts the year in the office time zone, not in UTC", () => {
+    // 02:00 UTC on January 1st is still December 31st in Campo Grande.
     expect(getAnoDaVisita(new Date("2027-01-01T02:00:00Z"))).toBe(2026);
     expect(getAnoDaVisita(new Date("2027-01-01T05:00:00Z"))).toBe(2027);
   });
 
-  it("acha o maior sequencial do ano, ignorando outros anos e lixo do SAC", () => {
+  it("finds the highest sequential of the year, ignoring other years and SAC junk", () => {
     expect(findMaiorSequencial(["12-2026", "3-2026", "40-2025", "abc", null, " 7-2026 "], 2026)).toBe(12);
   });
 
-  it("sem número no ano o maior é zero", () => {
+  it("with no number in the year the highest is zero", () => {
     expect(findMaiorSequencial(["9-2025"], 2026)).toBe(0);
   });
 });
@@ -48,12 +48,12 @@ const RELATORIO_COMPLETO = {
   motOther: false,
 };
 
-describe("trava ao encerrar", () => {
-  it("relatório completo e sem chamado aberto passa", () => {
+describe("closing lock", () => {
+  it("a complete report with no open ticket passes", () => {
     expect(findClosingErrors(RELATORIO_COMPLETO, [{ codigo: "ESIC-1", isOpen: false }])).toEqual([]);
   });
 
-  it("aponta cada campo que falta, no caminho que a tela usa", () => {
+  it("points out each missing field, on the path the screen uses", () => {
     const erros = findClosingErrors(
       {
         ...RELATORIO_COMPLETO,
@@ -69,12 +69,12 @@ describe("trava ao encerrar", () => {
     expect(erros.every((e) => !e.message.includes("—"))).toBe(true);
   });
 
-  it("fim antes do início é recusado", () => {
+  it("an end before the start is rejected", () => {
     const erros = findClosingErrors({ ...RELATORIO_COMPLETO, finishedAt: new Date("2026-05-04T10:00:00Z") }, []);
     expect(erros.map((e) => e.path)).toEqual(["finished_at"]);
   });
 
-  it("chamado vinculado aberto trava e é citado pelo código", () => {
+  it("an open linked ticket blocks and is cited by its code", () => {
     const erros = findClosingErrors(RELATORIO_COMPLETO, [
       { codigo: "ESIC-1", isOpen: true },
       { codigo: "ESIC-2", isOpen: false },
@@ -87,14 +87,14 @@ describe("trava ao encerrar", () => {
     expect(erros[0].message).not.toContain("ESIC-2");
   });
 
-  it("texto do editor sem conteúdo conta como vazio", () => {
+  it("editor text with no content counts as empty", () => {
     expect(isTextoVazio("<p></p>")).toBe(true);
     expect(isTextoVazio("<p>&nbsp; </p><p><br></p>")).toBe(true);
     expect(isTextoVazio(null)).toBe(true);
     expect(isTextoVazio("<p>ok</p>")).toBe(false);
   });
 
-  it("chamado concluído ou cancelado não está aberto; sem etapa está", () => {
+  it("a completed or canceled ticket is not open; without a stage it is", () => {
     expect(isChamadoAberto("completed")).toBe(false);
     expect(isChamadoAberto("cancelled")).toBe(false);
     expect(isChamadoAberto("started")).toBe(true);
@@ -102,7 +102,7 @@ describe("trava ao encerrar", () => {
     expect(isChamadoAberto(null)).toBe(true);
   });
 
-  it("confere ao concluir e ao mandar para assinatura", () => {
+  it("checks on completion and when sending for signature", () => {
     expect(requiresClosingCheck(VISIT_STATUS.CONCLUIDA)).toBe(true);
     expect(requiresClosingCheck(VISIT_STATUS.AGUARDANDO_ASSINATURA)).toBe(true);
     expect(requiresClosingCheck(VISIT_STATUS.RELATORIO)).toBe(false);
@@ -121,35 +121,35 @@ const tecnico = { userId: DONO, canManageAll: false };
 const colega = { userId: OUTRO, canManageAll: false };
 const gestor = { userId: OUTRO, canManageAll: true };
 
-describe("quem mexe em quê", () => {
-  it("o técnico dono preenche o relatório", () => {
+describe("who can change what", () => {
+  it("the owning technician fills in the report", () => {
     expect(findVisitDenial({ summary: "<p>x</p>", mot_training: true }, VISITA, tecnico)).toBeNull();
   });
 
-  it("outro técnico não preenche o relatório de quem não é dele", () => {
+  it("another technician does not fill in a report that is not theirs", () => {
     expect(findVisitDenial({ summary: "<p>x</p>" }, VISITA, colega)?.status).toBe(403);
     expect(findReportDenial(VISITA, colega)?.status).toBe(403);
     expect(findReportDenial(VISITA, tecnico)).toBeNull();
   });
 
-  it("o dono não troca técnico, data nem cancela", () => {
+  it("the owner does not change the technician, date or cancel", () => {
     expect(findVisitDenial({ technician_id: OUTRO }, VISITA, tecnico)?.status).toBe(403);
     expect(findVisitDenial({ scheduled_date: "2026-06-01T12:00:00Z" }, VISITA, tecnico)?.status).toBe(403);
     expect(findVisitDenial({ status: VISIT_STATUS.CANCELADA }, VISITA, tecnico)?.status).toBe(403);
   });
 
-  it("reenviar o técnico e a data que já estão gravados não é troca", () => {
+  it("resending the technician and date already stored is not a change", () => {
     const corpo = { technician_id: DONO, scheduled_date: "2026-05-04T12:00:00.000Z", summary: "<p>x</p>" };
     expect(findVisitDenial(corpo, VISITA, tecnico)).toBeNull();
   });
 
-  it("quem gerencia troca técnico e data, cancela e edita qualquer relatório", () => {
+  it("whoever manages changes technician and date, cancels and edits any report", () => {
     expect(findVisitDenial({ technician_id: DONO, scheduled_date: null }, VISITA, gestor)).toBeNull();
     expect(findVisitDenial({ status: VISIT_STATUS.CANCELADA }, VISITA, gestor)).toBeNull();
     expect(findVisitDenial({ summary: "<p>x</p>" }, VISITA, gestor)).toBeNull();
   });
 
-  it("visita encerrada só muda por quem gerencia", () => {
+  it("a closed visit is changed only by whoever manages", () => {
     const encerrada = { ...VISITA, status: VISIT_STATUS.CONCLUIDA };
     expect(findVisitDenial({ summary: "<p>x</p>" }, encerrada, tecnico)?.status).toBe(409);
     expect(findReportDenial(encerrada, tecnico)?.status).toBe(409);
@@ -157,10 +157,10 @@ describe("quem mexe em quê", () => {
   });
 });
 
-describe("vencida e filtros da lista", () => {
+describe("overdue and list filters", () => {
   const agora = new Date("2026-05-10T15:00:00Z");
 
-  it("vencida é a que ficou para um dia anterior e não foi encerrada", () => {
+  it("overdue means it was left for a previous day and was not closed", () => {
     const ontem = new Date("2026-05-09T15:00:00Z");
     const hojeCedo = new Date("2026-05-10T11:00:00Z");
     expect(isVisitOverdue({ scheduledDate: ontem, status: VISIT_STATUS.AGENDADA }, agora)).toBe(true);
@@ -171,7 +171,7 @@ describe("vencida e filtros da lista", () => {
     expect(isVisitOverdue({ scheduledDate: null, status: VISIT_STATUS.AGENDADA }, agora)).toBe(false);
   });
 
-  it("monta o filtro por técnico, entidade, período e situação", () => {
+  it("builds the filter by technician, entity, period and status", () => {
     const where = buildVisitListWhere(
       "ws",
       { technician_id: DONO, entity_id: OUTRO, date_from: "2026-05-01", date_to: "2026-05-31", status: "0" },
@@ -182,14 +182,14 @@ describe("vencida e filtros da lista", () => {
     expect(where.scheduledDate.lte.toISOString()).toBe("2026-06-01T03:59:59.999Z");
   });
 
-  it("vencidas somam a borda de hoje ao período e cortam as encerradas", () => {
+  it("overdue adds today's edge to the period and excludes closed ones", () => {
     const where = buildVisitListWhere("ws", { overdue: "true", date_from: "2026-01-01" }, agora);
     expect(where.scheduledDate.lt).toEqual(inicioDeHoje(0, agora));
     expect(where.scheduledDate.gte).toBeInstanceOf(Date);
     expect(where.status).toEqual({ notIn: [VISIT_STATUS.CONCLUIDA, VISIT_STATUS.CANCELADA] });
   });
 
-  it("situação que não é número é ignorada em vez de virar erro", () => {
+  it("a status that is not a number is ignored instead of becoming an error", () => {
     expect(buildVisitListWhere("ws", { status: "abc" }, agora).status).toBeUndefined();
   });
 });

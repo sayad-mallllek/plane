@@ -1,12 +1,13 @@
 /**
- * `chat.ver_avaliacao` nasce com quem já via a nota do cliente.
+ * `chat.ver_avaliacao` is created for whoever already saw the customer rating.
  *
- * Desde as ações finas do chat (W38), a nota e o comentário da pesquisa de
- * satisfação saíam para quem tinha `chat.configurar`. A ação nova separa as duas
- * coisas; a migração `20261009140000_ver_avaliacao_do_chat` dá a ação nova a
- * toda função e a toda concessão por pessoa que tinha `chat.configurar`, e nega
- * a quem tinha `chat.configurar` negado. Assim ninguém ganha nem perde a nota
- * no deploy: o admin decide depois, na tela de Funções.
+ * Since the chat fine-grained actions (W38), the rating and comment of the
+ * satisfaction survey went out to whoever had `chat.configurar`. The new action
+ * separates the two; migration `20261009140000_ver_avaliacao_do_chat` gives the
+ * new action to every role and every per-person grant that had
+ * `chat.configurar`, and denies it to whoever had `chat.configurar` denied. That
+ * way nobody gains or loses the rating on deploy: the admin decides later, on
+ * the Roles screen.
  */
 import { beforeAll, describe, expect, it } from "bun:test";
 import { readFileSync } from "fs";
@@ -22,7 +23,7 @@ const MIGRACAO = path.resolve(
 );
 const VER_AVALIACAO = "chat.ver_avaliacao";
 
-/** Os comandos do arquivo, um por vez (o driver não aceita vários de uma vez). */
+/** The file's statements, one at a time (the driver does not accept several at once). */
 const runMigracao = async () => {
   const comandos = readFileSync(MIGRACAO, "utf8")
     .split("\n")
@@ -34,7 +35,7 @@ const runMigracao = async () => {
   for (const comando of comandos) await prisma.$executeRawUnsafe(comando);
 };
 
-describe("migração da ação de ver a avaliação do chat", () => {
+describe("migration of the action to view the chat rating", () => {
   let slug: string;
   let wsId: string;
   let admin: ReturnType<typeof apiClient>;
@@ -101,15 +102,15 @@ describe("migração da ação de ver a avaliação do chat", () => {
     await runMigracao();
   });
 
-  it("a função que configurava o chat passa a ver a avaliação", async () => {
+  it("the role that configured the chat now sees the rating", async () => {
     expect((await readFuncoes())["configura"]).toContain(VER_AVALIACAO);
   });
 
-  it("a função que só atende e vê relatórios continua sem a avaliação", async () => {
+  it("the role that only serves and sees reports still has no rating", async () => {
     expect((await readFuncoes())["so-atende"]).not.toContain(VER_AVALIACAO);
   });
 
-  it("exceções por pessoa acompanham as de chat.configurar", async () => {
+  it("per-person exceptions follow those of chat.configurar", async () => {
     expect((await readOverrides("concedida")).grantedActions as string[]).toContain(VER_AVALIACAO);
     expect((await readOverrides("negada")).revokedActions as string[]).toContain(VER_AVALIACAO);
     const comum = await readOverrides("comum");
@@ -117,13 +118,13 @@ describe("migração da ação de ver a avaliação do chat", () => {
     expect(comum.revokedActions as string[]).not.toContain(VER_AVALIACAO);
   });
 
-  it("a ação efetiva é a mesma de quem via a nota antes", async () => {
+  it("the effective action is the same as for whoever saw the rating before", async () => {
     expect(await readMinhasAcoes("concedida")).toContain(VER_AVALIACAO);
     expect(await readMinhasAcoes("negada")).not.toContain(VER_AVALIACAO);
     expect(await readMinhasAcoes("comum")).not.toContain(VER_AVALIACAO);
   });
 
-  it("rodar de novo não muda nada", async () => {
+  it("running it again changes nothing", async () => {
     const antes = await readFuncoes();
     const overridesAntes = await readOverrides("concedida");
     await runMigracao();

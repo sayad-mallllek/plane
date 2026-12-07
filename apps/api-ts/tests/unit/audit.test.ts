@@ -1,38 +1,38 @@
 /**
- * Funções puras da trilha de auditoria (LGPD).
- * Elas decidem o que vai parar no registro — errar aqui significa gravar dado
- * pessoal demais (violação) ou de menos (trilha inútil).
+ * Pure audit trail (LGPD) functions.
+ * They decide what ends up in the record — an error here means writing too much
+ * personal data (a violation) or too little (a useless trail).
  */
 
 import { describe, expect, test } from "bun:test";
 import { AUDIT_ACTIONS, AUDIT_ENTITIES, auditDiff, clientIp, serializeAuditLog } from "@utils/audit";
 
 describe("clientIp", () => {
-  test("usa o primeiro endereço de x-forwarded-for (atrás do proxy)", () => {
+  test("uses the first address of x-forwarded-for (behind the proxy)", () => {
     expect(clientIp({ "x-forwarded-for": "203.0.113.7, 10.0.0.1, 10.0.0.2" })).toBe("203.0.113.7");
   });
 
-  test("cai para x-real-ip quando não há forwarded-for", () => {
+  test("falls back to x-real-ip when there is no forwarded-for", () => {
     expect(clientIp({ "x-real-ip": "198.51.100.4" })).toBe("198.51.100.4");
   });
 
-  test("devolve null quando não há cabeçalho de origem", () => {
+  test("returns null when there is no origin header", () => {
     expect(clientIp({})).toBeNull();
     expect(clientIp(undefined)).toBeNull();
   });
 
-  test("aceita um objeto Headers do padrão web", () => {
+  test("accepts a standard web Headers object", () => {
     const headers = new Headers({ "x-forwarded-for": "192.0.2.10" });
     expect(clientIp(headers)).toBe("192.0.2.10");
   });
 
-  test("ignora forwarded-for vazio em vez de devolver string vazia", () => {
+  test("ignores an empty forwarded-for instead of returning an empty string", () => {
     expect(clientIp({ "x-forwarded-for": "  " })).toBeNull();
   });
 });
 
 describe("auditDiff", () => {
-  test("registra apenas os campos que mudaram, com de/para", () => {
+  test("records only the fields that changed, with from/to", () => {
     const diff = auditDiff(
       { state: "Triagem", name: "Erro no relatório", priority: "low" },
       { state: "Em Desenvolvimento", name: "Erro no relatório", priority: "high" },
@@ -43,26 +43,26 @@ describe("auditDiff", () => {
     expect(diff.name).toBeUndefined();
   });
 
-  test("datas iguais não contam como mudança", () => {
+  test("equal dates do not count as a change", () => {
     const at = new Date("2026-01-10T12:00:00Z");
     const diff = auditDiff({ targetDate: at }, { targetDate: new Date(at.getTime()) }, ["targetDate"]);
     expect(diff).toEqual({});
   });
 
-  test("trunca valores longos para não copiar conteúdo inteiro para a trilha", () => {
+  test("truncates long values so the whole content is not copied into the trail", () => {
     const longo = "x".repeat(900);
     const diff = auditDiff({ name: "curto" }, { name: longo }, ["name"]) as any;
     expect(String(diff.name.para).length).toBeLessThanOrEqual(501);
     expect(String(diff.name.para).endsWith("…")).toBe(true);
   });
 
-  test("campo que não existe em nenhum dos lados é ignorado", () => {
+  test("a field that exists on neither side is ignored", () => {
     expect(auditDiff({}, {}, ["inexistente"])).toEqual({});
   });
 });
 
 describe("serializeAuditLog", () => {
-  test("expõe o registro em snake_case, como o resto da API", () => {
+  test("exposes the record in snake_case, like the rest of the API", () => {
     const out = serializeAuditLog({
       id: "log-1",
       workspaceId: "ws-1",
@@ -84,7 +84,7 @@ describe("serializeAuditLog", () => {
     expect(out.metadata).toEqual({ origem: "web" });
   });
 
-  test("campos ausentes viram null/objeto vazio em vez de undefined", () => {
+  test("missing fields become null/empty object instead of undefined", () => {
     const out = serializeAuditLog({ id: "x", workspaceId: "w", entity: "issue", entityId: "i", action: "view" });
     expect(out.actor_id).toBeNull();
     expect(out.actor_ip).toBeNull();
@@ -93,20 +93,20 @@ describe("serializeAuditLog", () => {
   });
 });
 
-describe("vocabulário", () => {
-  test("as ações exigidas pela LGPD estão previstas", () => {
+describe("vocabulary", () => {
+  test("the actions required by LGPD are provided for", () => {
     for (const acao of ["view", "create", "update", "delete", "print", "export", "close", "login", "logout"]) {
       expect(Object.values(AUDIT_ACTIONS)).toContain(acao);
     }
   });
 
-  test("as entidades que carregam dado pessoal estão previstas", () => {
+  test("the entities that carry personal data are provided for", () => {
     for (const entidade of ["issue", "intake", "comment", "member", "user", "chat_session"]) {
       expect(Object.values(AUDIT_ENTITIES)).toContain(entidade);
     }
   });
 
-  test("o disparo em massa do chat registra quem enviou o quê (mesmo vocabulário do chat-backend)", () => {
+  test("the chat mass send records who sent what (same vocabulary as chat-backend)", () => {
     expect(AUDIT_ENTITIES.CHAT_DISPARO).toBe("chat_disparo");
     expect(AUDIT_ACTIONS.SEND).toBe("send");
   });

@@ -1,7 +1,7 @@
 /**
- * Abstração de storage de anexos. Sem S3 configurado (Instance.configurations.s3)
- * tudo vai para o disco local; com S3 inválido as leituras precisam CAIR DE VOLTA
- * para o disco, senão anexos enviados antes de ligar o S3 somem da interface.
+ * Attachment storage abstraction. Without S3 configured (Instance.configurations.s3)
+ * everything goes to local disk; with invalid S3 reads must FALL BACK
+ * to disk, otherwise attachments uploaded before S3 was turned on vanish from the UI.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { existsSync } from "fs";
@@ -11,13 +11,13 @@ import prisma from "@db";
 import { cleanDb } from "@tests/helpers/setup";
 import { copyAsset, deleteAsset, invalidateStorageCache, saveAsset, serveAsset } from "@utils/storage";
 
-// A raiz é fixada pelo preload (tests/helpers/setup.ts), antes de qualquer
-// import de @utils/storage, para não depender da ordem dos arquivos de teste.
+// The root is set by the preload (tests/helpers/setup.ts), before any
+// import of @utils/storage, so it does not depend on the order of the test files.
 const MEDIA_ROOT = process.env.MEDIA_ROOT!;
 const SCOPE = `__storage-test-${process.pid}`;
 const key = (name: string) => `${SCOPE}/${Math.random().toString(36).slice(2)}/${name}`;
 
-describe("storage em disco local", () => {
+describe("local disk storage", () => {
   beforeAll(async () => {
     await cleanDb();
     invalidateStorageCache();
@@ -29,7 +29,7 @@ describe("storage em disco local", () => {
     await cleanDb();
   });
 
-  it("apaga de vez (exclusão definitiva da LGPD) e não reclama do que já não existe", async () => {
+  it("deletes for good (permanent LGPD deletion) and does not complain about what no longer exists", async () => {
     const k = key("curriculo.pdf");
     await saveAsset(k, new Blob(["%PDF-1.7"], { type: "application/pdf" }));
     await deleteAsset(k);
@@ -38,13 +38,13 @@ describe("storage em disco local", () => {
     await deleteAsset(k);
   });
 
-  it("grava criando os diretórios intermediários", async () => {
+  it("writes creating the intermediate directories", async () => {
     const k = key("nota.txt");
-    await saveAsset(k, new Blob(["conteúdo"], { type: "text/plain" }));
+    await saveAsset(k, new Blob(["content"], { type: "text/plain" }));
     expect(existsSync(path.join(MEDIA_ROOT, k))).toBe(true);
   });
 
-  it("serve o arquivo com o mime informado e cache longo", async () => {
+  it("serves the file with the given mime and long cache", async () => {
     const k = key("relatorio.pdf");
     await saveAsset(k, new Blob(["%PDF-1.4"], { type: "application/pdf" }));
     const res = await serveAsset(k, "application/pdf");
@@ -54,14 +54,14 @@ describe("storage em disco local", () => {
     expect(await res!.text()).toBe("%PDF-1.4");
   });
 
-  it("usa octet-stream quando o mime não é informado", async () => {
+  it("uses octet-stream when the mime is not given", async () => {
     const k = key("bin");
     await saveAsset(k, new Blob(["\x00\x01"]));
     const res = await serveAsset(k);
     expect(res!.headers.get("Content-Type")).toBe("application/octet-stream");
   });
 
-  it("entrega só o pedaço pedido do vídeo (206), para o player poder avançar", async () => {
+  it("delivers only the requested part of the video (206), so the player can seek", async () => {
     const k = key("gravacao.mp4");
     await saveAsset(k, new Blob(["0123456789"], { type: "video/mp4" }));
     const res = await serveAsset(k, "video/mp4", "bytes=2-5");
@@ -70,11 +70,11 @@ describe("storage em disco local", () => {
     expect(await res!.text()).toBe("2345");
   });
 
-  it("devolve null para chave inexistente", async () => {
+  it("returns null for a nonexistent key", async () => {
     expect(await serveAsset(key("nao-existe.png"), "image/png")).toBeNull();
   });
 
-  it("copia um objeto para outra chave", async () => {
+  it("copies an object to another key", async () => {
     const src = key("origem.txt");
     const dest = key("destino.txt");
     await saveAsset(src, new Blob(["copiar"]));
@@ -82,14 +82,14 @@ describe("storage em disco local", () => {
     expect(await (await serveAsset(dest))!.text()).toBe("copiar");
   });
 
-  it("copiar origem inexistente é um no-op silencioso", async () => {
+  it("copying a nonexistent source is a silent no-op", async () => {
     const dest = key("nada.txt");
     await copyAsset(key("fantasma.txt"), dest);
     expect(await serveAsset(dest)).toBeNull();
   });
 });
 
-describe("storage com S3 configurado mas inalcançável", () => {
+describe("storage with S3 configured but unreachable", () => {
   beforeAll(async () => {
     await cleanDb();
     await prisma.instance.create({
@@ -116,9 +116,9 @@ describe("storage com S3 configurado mas inalcançável", () => {
     await cleanDb();
   });
 
-  it("leitura cai de volta para o disco quando o S3 falha", async () => {
+  it("read falls back to disk when S3 fails", async () => {
     const k = key("legado.txt");
-    // grava direto no disco, simulando anexo anterior à ativação do S3
+    // writes straight to disk, simulating an attachment from before S3 was activated
     invalidateStorageCache();
     await prisma.instance.deleteMany();
     await saveAsset(k, new Blob(["antigo"]));
@@ -139,7 +139,7 @@ describe("storage com S3 configurado mas inalcançável", () => {
     expect(await res!.text()).toBe("antigo");
   });
 
-  it("copiar cai de volta para o disco quando o S3 falha", async () => {
+  it("copy falls back to disk when S3 fails", async () => {
     const src = key("src-fallback.txt");
     const dest = key("dest-fallback.txt");
     await prisma.instance.deleteMany();
@@ -157,21 +157,21 @@ describe("storage com S3 configurado mas inalcançável", () => {
     });
     invalidateStorageCache();
 
-    // O write no S3 falha; o importante é que a chamada não deixa o processo
-    // em estado inconsistente (a origem em disco continua legível).
+    // The write to S3 fails; what matters is that the call does not leave the process
+    // in an inconsistent state (the source on disk is still readable).
     await copyAsset(src, dest).catch(() => {});
     await prisma.instance.deleteMany();
     invalidateStorageCache();
     expect(await (await serveAsset(src))!.text()).toBe("fallback");
   });
 
-  it("configuração S3 incompleta é ignorada (segue no disco)", async () => {
+  it("incomplete S3 configuration is ignored (stays on disk)", async () => {
     await prisma.instance.deleteMany();
     await prisma.instance.create({
       data: {
         instanceName: "Storage parcial",
         instanceId: `storage4-${Date.now()}`,
-        configurations: { s3: { endpoint: "http://127.0.0.1:9", bucket: "b" } }, // sem chaves
+        configurations: { s3: { endpoint: "http://127.0.0.1:9", bucket: "b" } }, // without keys
       },
     });
     invalidateStorageCache();

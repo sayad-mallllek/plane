@@ -1,7 +1,7 @@
 /**
- * Regras puras da inscrição pública de currículo (`/trabalhe-conosco`):
- * campos obrigatórios, e-mail, aceite da LGPD, origem gravada e o campo
- * isca contra robô. Sem banco e sem storage.
+ * Pure rules of the public resume application (`/trabalhe-conosco`):
+ * required fields, email, LGPD consent, stored source and the
+ * honeypot field against bots. No database and no storage.
  */
 import { describe, expect, it } from "bun:test";
 import { CURRICULO_ORIGEM, isRoboNaIsca, validateInscricaoDoSite } from "@modules/curriculo/curriculo.rules";
@@ -21,7 +21,7 @@ const completo = {
 const campos = (body: Record<string, unknown>) => validateInscricaoDoSite(body, AGORA);
 
 describe("validateInscricaoDoSite", () => {
-  it("aceita a inscrição completa, limpa os espaços e guarda a origem site", () => {
+  it("accepts the complete application, trims spaces and stores the site source", () => {
     const { data, errors } = campos(completo);
     expect(errors).toEqual([]);
     expect(data).toMatchObject({
@@ -37,48 +37,48 @@ describe("validateInscricaoDoSite", () => {
     expect(data.consentAt).toEqual(AGORA);
   });
 
-  it("a mensagem é opcional", () => {
+  it("the message is optional", () => {
     const { data, errors } = campos({ ...completo, message: "  " });
     expect(errors).toEqual([]);
     expect(data.message).toBeNull();
   });
 
-  it("cobra cada campo obrigatório no próprio campo", () => {
+  it("requires each required field on the field itself", () => {
     const { errors } = campos({ aceite_lgpd: "true" });
     expect(errors.map((e) => e.path)).toEqual(["name", "email", "phone", "position", "city"]);
-    expect(errors[0]).toEqual({ path: "name", message: "Informe seu nome." });
+    expect(errors[0]).toEqual({ path: "name", message: "Enter your name." });
   });
 
-  it("recusa e-mail sem formato de e-mail", () => {
+  it("rejects an email without an email format", () => {
     expect(campos({ ...completo, email: "ana.exemplo.com" }).errors).toEqual([
-      { path: "email", message: "Informe um e-mail válido." },
+      { path: "email", message: "Enter a valid email." },
     ]);
   });
 
-  it("recusa telefone com menos de 10 dígitos", () => {
+  it("rejects a phone with fewer than 10 digits", () => {
     expect(campos({ ...completo, phone: "3321-0000" }).errors).toEqual([
-      { path: "phone", message: "Informe o telefone com DDD." },
+      { path: "phone", message: "Enter the phone number with area code." },
     ]);
   });
 
-  it("sem o aceite da LGPD não grava nada", () => {
+  it("without the LGPD consent nothing is stored", () => {
     expect(campos({ ...completo, aceite_lgpd: "false" }).errors).toEqual([
-      { path: "aceite_lgpd", message: "É preciso aceitar a guarda dos seus dados." },
+      { path: "aceite_lgpd", message: "You must consent to the storage of your data." },
     ]);
   });
 
-  it("o aceite vale marcado no formulário ou como verdadeiro", () => {
+  it("consent counts as checked in the form or as true", () => {
     expect(campos({ ...completo, aceite_lgpd: "on" }).errors).toEqual([]);
     expect(campos({ ...completo, aceite_lgpd: true }).errors).toEqual([]);
   });
 });
 
 describe("isRoboNaIsca", () => {
-  it("campo isca preenchido é robô", () => {
+  it("a filled honeypot field is a bot", () => {
     expect(isRoboNaIsca({ sobrenome: "http://spam" })).toBe(true);
   });
 
-  it("gente deixa a isca em branco", () => {
+  it("people leave the honeypot blank", () => {
     expect(isRoboNaIsca({ sobrenome: "  " })).toBe(false);
     expect(isRoboNaIsca({})).toBe(false);
   });

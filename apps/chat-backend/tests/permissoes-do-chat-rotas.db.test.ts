@@ -1,11 +1,11 @@
 /**
- * Cada rota do chat obedece à SUA ação da matriz: sem ela, 403 com `detail` em
- * português; com ela (e só ela), passa da guarda. A mesma pessoa troca de
- * ações entre um caso e outro (`setAcoesDaFuncao`), no próprio processo
- * (`module.handle`), contra o banco.
+ * Each chat route obeys ITS matrix action: without it, 403 with `detail` in
+ * Portuguese; with it (and only it), it passes the guard. The same person switches
+ * actions between one case and another (`setAcoesDaFuncao`), in the process itself
+ * (`module.handle`), against the database.
  *
- * As rotas que moram no `src/index.ts` (transferir, lista de atendimentos,
- * encerrar pelo WS) estão em `permissoes-do-chat.e2e.test.ts`.
+ * The routes that live in `src/index.ts` (transfer, service list,
+ * close via WS) are in `permissoes-do-chat.e2e.test.ts`.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -38,14 +38,14 @@ const { ATENDER, PAUSAR, ENCERRAR, ABRIR_CHAMADO, VER_TODAS, RELATORIOS, DISPARO
   CHAT_ACTION;
 
 const CASOS: Caso[] = [
-  // Ciclo de vida da conversa
+  // Conversation lifecycle
   { modulo: cicloDeVidaModule, metodo: "POST", caminho: `/sessions/${ID}/close/`, acao: ENCERRAR },
   { modulo: cicloDeVidaModule, metodo: "GET", caminho: "/close-reasons/", acao: ATENDER },
   { modulo: cicloDeVidaModule, metodo: "POST", caminho: `/sessions/${ID}/pause/`, acao: PAUSAR },
   { modulo: cicloDeVidaModule, metodo: "POST", caminho: `/sessions/${ID}/resume/`, acao: PAUSAR },
   { modulo: cicloDeVidaModule, metodo: "POST", caminho: `/sessions/${ID}/chamado/`, acao: ABRIR_CHAMADO },
   { modulo: cicloDeVidaModule, metodo: "POST", caminho: `/messages/${ID}/resend/`, acao: ATENDER },
-  // Ferramentas do atendente e gestão
+  // Attendant tools and management
   { modulo: atendenteModule, metodo: "POST", caminho: `/sessions/${ID}/sla-alert/pause/`, acao: PAUSAR },
   { modulo: atendenteModule, metodo: "POST", caminho: `/sessions/${ID}/sla-alert/resume/`, acao: PAUSAR },
   { modulo: atendenteModule, metodo: "GET", caminho: "/config/frases/", acao: FRASES_DO_ESPACO },
@@ -53,18 +53,18 @@ const CASOS: Caso[] = [
   { modulo: atendenteModule, metodo: "PUT", caminho: "/config/feriados/", acao: CONFIGURAR, corpo: {} },
   { modulo: atendenteModule, metodo: "GET", caminho: "/gerenciador/", acao: VER_TODAS },
   { modulo: atendenteModule, metodo: "GET", caminho: "/monitor/", acao: RELATORIOS },
-  // Relatórios
+  // Reports
   { modulo: relatoriosModule, metodo: "GET", caminho: "/reports/atendimentos/", acao: RELATORIOS },
   { modulo: relatoriosModule, metodo: "GET", caminho: "/registros/", acao: RELATORIOS },
   { modulo: relatoriosModule, metodo: "GET", caminho: "/reports/ratings/", acao: RELATORIOS },
   { modulo: relatoriosModule, metodo: "GET", caminho: "/reports/sla/", acao: RELATORIOS },
   { modulo: relatoriosModule, metodo: "GET", caminho: "/dashboard/", acao: RELATORIOS },
   { modulo: ligacoesModule, metodo: "GET", caminho: "/reports/ligacoes/", acao: RELATORIOS },
-  // Configuração
+  // Configuration
   { modulo: configModule, metodo: "PATCH", caminho: "/config/bot/", acao: CONFIGURAR, corpo: {} },
   { modulo: destinosModule, metodo: "GET", caminho: "/config/bot/destinos/", acao: CONFIGURAR },
   { modulo: ligacoesModule, metodo: "GET", caminho: "/config/telefonia/", acao: CONFIGURAR },
-  // Disparo
+  // Mass send
   { modulo: disparoModule, metodo: "GET", caminho: "/disparo/mensagens/", acao: DISPARO },
 ];
 
@@ -89,11 +89,11 @@ afterAll(async () => {
   await prisma.$executeRaw`DELETE FROM users WHERE email LIKE ${`%-${slug}@teste.local`}`;
 });
 
-describe("cada rota exige a sua ação", () => {
+describe("each route requires its action", () => {
   for (const caso of CASOS) {
     const nome = `${caso.metodo} ${caso.caminho.replace(ID, ":id")}`;
 
-    it(`${nome}: sem ${caso.acao}, 403 em português`, async () => {
+    it(`${nome}: without ${caso.acao}, 403 in Portuguese`, async () => {
       await setAcoesDaFuncao(
         pessoa.funcaoId,
         TODAS.filter((a) => a !== caso.acao)
@@ -103,7 +103,7 @@ describe("cada rota exige a sua ação", () => {
       expect(res.body?.detail).toMatch(/permissão|permite/);
     });
 
-    it(`${nome}: só com ${caso.acao}, passa da guarda`, async () => {
+    it(`${nome}: only with ${caso.acao}, passes the guard`, async () => {
       await setAcoesDaFuncao(pessoa.funcaoId, [caso.acao]);
       const res = await call(caso);
       expect([401, 403]).not.toContain(res.status);

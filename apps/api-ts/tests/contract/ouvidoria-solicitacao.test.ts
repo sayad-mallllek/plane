@@ -1,9 +1,9 @@
 /**
- * Solicitação a partir da ouvidoria (testes da nova intranet 3, 19/11/2026):
- * quem tem `ouvidoria.criar_solicitacao` (por padrão, quem lê a ouvidoria) cria
- * a solicitação e atribui alguém do Atendimento. Ela nasce No atendimento e
- * pode virar chamado (encaminhar) ou morrer ali (encerrar); a ouvidoria mostra
- * o processo todo.
+ * Request from the ombudsman (new intranet 3 tests, 19/11/2026): whoever has
+ * `ouvidoria.criar_solicitacao` (by default, whoever reads the ombudsman)
+ * creates the request and assigns someone from Service. It is born In service
+ * and can become a ticket (forward) or die there (close); the ombudsman shows
+ * the whole process.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -80,14 +80,14 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("Solicitação a partir da ouvidoria", () => {
-  it("quem não tem a ação não cria", async () => {
+describe("Request from the ombudsman", () => {
+  it("whoever lacks the action cannot create", async () => {
     const ouvidoria = await createOuvidoria();
     const res = await criar(atendente.api, ouvidoria.id, { project_id: projetoId, atendente_id: atendente.user.id });
     expect(res.status).toBe(403);
   });
 
-  it("cria No atendimento, com o atendente responsável e avisado, e liga à ouvidoria", async () => {
+  it("creates In service, with the assignee responsible and notified, and links it to the ombudsman", async () => {
     const ouvidoria = await createOuvidoria();
     const res = await criar(gestor, ouvidoria.id, { project_id: projetoId, atendente_id: atendente.user.id });
     expect(res.status).toBe(201);
@@ -101,20 +101,20 @@ describe("Solicitação a partir da ouvidoria", () => {
     const responsaveis = await prisma.issueAssignee.findMany({ where: { issueId: issue_id, deletedAt: null } });
     expect(responsaveis.map((r) => r.assigneeId)).toEqual([atendente.user.id]);
     const aviso = await prisma.notification.findFirst({ where: { issueId: issue_id, receiverId: atendente.user.id } });
-    expect(aviso?.title).toBe("Nova solicitação no atendimento");
+    expect(aviso?.title).toBe("New request in service");
 
     const lida = await readOuvidoria(ouvidoria.id);
-    expect(lida.solicitacao).toMatchObject({ issue_id, situacao: "No atendimento", atendente: atendente.user.id });
+    expect(lida.solicitacao).toMatchObject({ issue_id, situacao: "In service", atendente: atendente.user.id });
   });
 
-  it("atendente sem intake.create não pode ser atribuído: o erro volta para o campo", async () => {
+  it("a service agent without intake.create cannot be assigned: the error comes back in the field", async () => {
     const ouvidoria = await createOuvidoria();
     const res = await criar(gestor, ouvidoria.id, { project_id: projetoId, atendente_id: ti.user.id });
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).errors.map((e: any) => e.path)).toEqual(["atendente_id"]);
   });
 
-  it("a lista de atendentes traz quem abre solicitação, e não quem não abre", async () => {
+  it("the service agent list brings those who can open a request, not those who cannot", async () => {
     const res = await gestor.get(`/workspaces/${slug}/atendentes/`);
     expect(res.status).toBe(200);
     const ids = ((await res.json()) as { id: string; display_name: string }[]).map((p) => p.id);
@@ -122,7 +122,7 @@ describe("Solicitação a partir da ouvidoria", () => {
     expect(ids).not.toContain(ti.user.id);
   });
 
-  it("uma ouvidoria tem uma solicitação só", async () => {
+  it("an ombudsman entry has only one request", async () => {
     const ouvidoria = await createOuvidoria();
     expect((await criar(gestor, ouvidoria.id, { project_id: projetoId, atendente_id: atendente.user.id })).status).toBe(
       201
@@ -132,17 +132,17 @@ describe("Solicitação a partir da ouvidoria", () => {
     );
   });
 
-  it("o processo aparece na ouvidoria: encaminhada vira pendente na triagem", async () => {
+  it("the process appears in the ombudsman: forwarded becomes pending in triage", async () => {
     const ouvidoria = await createOuvidoria();
     const { issue_id } = (await (
       await criar(gestor, ouvidoria.id, { project_id: projetoId, atendente_id: atendente.user.id })
     ).json()) as { issue_id: string };
     await atendente.api.post(`/workspaces/${slug}/projects/${projetoId}/inbox-issues/${issue_id}/encaminhar/`, {});
     const lida = await readOuvidoria(ouvidoria.id);
-    expect(lida.solicitacao.situacao).toBe("Pendente");
+    expect(lida.solicitacao.situacao).toBe("Pending");
     expect(lida.solicitacao.processo.map((p: any) => p.evento)).toEqual([
-      "Solicitação criada",
-      "Encaminhada para a triagem",
+      "Request created",
+      "Forwarded to triage",
     ]);
   });
 });

@@ -1,9 +1,9 @@
 /**
- * Sugestões da wiki da Quality ao abrir solicitação: como o texto livre do
- * problema vira consulta para a IA da Quality, como cada resultado vira
- * sugestão (endereço na wiki, sistema, trecho), a prioridade das páginas do
- * sistema escolhido, a pergunta para a IA e o corte da resposta.
- * Puro, sem banco e sem rede.
+ * Quality wiki suggestions when opening a request: how the free-text problem
+ * becomes a query for the Quality AI, how each result becomes a suggestion
+ * (wiki address, system, excerpt), the priority of the chosen system's pages,
+ * the question for the AI and the cutting of the response.
+ * Pure, no database and no network.
  */
 import { describe, expect, it } from "bun:test";
 import { readConfigDaIaDaQuality } from "@modules/wiki-sugestoes/clientes/ia-da-quality";
@@ -42,35 +42,35 @@ const pagina = (extra: Partial<PaginaDaIaDaQuality> = {}): PaginaDaIaDaQuality =
 });
 
 describe("buildConsultaDaWiki", () => {
-  it("tira as palavras vazias e junta os termos com OU", () => {
+  it("removes empty words and joins the terms with OR", () => {
     expect(buildConsultaDaWiki("O cliente não consegue emitir a nota fiscal")).toBe("emitir or nota or fiscal");
   });
 
-  it("mantém o acento: a busca da wiki da Quality distingue emissão de emissao", () => {
+  it("keeps the accent: the Quality wiki search distinguishes emissão from emissao", () => {
     expect(buildConsultaDaWiki("Emissão da Guia de recolhimento")).toBe("emissão or guia or recolhimento");
   });
 
-  it("texto vazio, só espaço ou só palavras vazias não vira consulta", () => {
+  it("empty text, whitespace only or only empty words does not become a query", () => {
     expect(buildConsultaDaWiki("")).toBe("");
     expect(buildConsultaDaWiki("   ")).toBe("");
     expect(buildConsultaDaWiki("o de a que para com não está")).toBe("");
   });
 
-  it("não repete termo, sem diferença de caixa nem de acento, e fica com a primeira grafia", () => {
+  it("does not repeat a term, ignoring case and accents, and keeps the first spelling", () => {
     expect(buildConsultaDaWiki("Nota nota NOTA guia Guía")).toBe("nota or guia");
   });
 
-  it("pontuação e operadores digitados não entram na consulta", () => {
+  it("punctuation and typed operators do not enter the query", () => {
     expect(buildConsultaDaWiki('"boleto" -vencido OR (remessa) and; <p>banco</p>')).toBe(
       "boleto or vencido or remessa or banco"
     );
   });
 
-  it("mantém números com três dígitos ou mais, como código de erro", () => {
+  it("keeps numbers with three digits or more, such as an error code", () => {
     expect(buildConsultaDaWiki("erro 500 ao gerar a guia 12")).toBe("erro or 500 or gerar or guia");
   });
 
-  it("limita a quantidade de termos, na ordem em que foram escritos", () => {
+  it("limits the number of terms, in the order they were written", () => {
     const texto = "alfa bravo charlie delta echo foxtrot golf hotel india juliett kilo";
     const termos = buildConsultaDaWiki(texto).split(" or ");
     expect(termos).toHaveLength(LIMITE_DE_TERMOS_DA_WIKI);
@@ -79,7 +79,7 @@ describe("buildConsultaDaWiki", () => {
 });
 
 describe("readPaginasDaBusca", () => {
-  it("lê os resultados de /api/wiki/search, com id em texto", () => {
+  it("reads the /api/wiki/search results, with id as text", () => {
     const corpo = {
       success: true,
       results: [
@@ -94,13 +94,13 @@ describe("readPaginasDaBusca", () => {
     ]);
   });
 
-  it("resposta fora da forma vira lista vazia", () => {
+  it("a malformed response becomes an empty list", () => {
     expect(readPaginasDaBusca(null)).toEqual([]);
     expect(readPaginasDaBusca({ success: false, error: "x" })).toEqual([]);
     expect(readPaginasDaBusca({ results: "x" })).toEqual([]);
   });
 
-  it("descarta o resultado sem id, título ou caminho", () => {
+  it("discards a result without id, title or path", () => {
     expect(readPaginasDaBusca({ results: [{ id: 1, title: "", path: "a" }, { title: "b", path: "b" }, 3] })).toEqual(
       []
     );
@@ -108,23 +108,23 @@ describe("readPaginasDaBusca", () => {
 });
 
 describe("buildUrlDaWiki", () => {
-  it("é o endereço público da wiki seguido do caminho", () => {
+  it("is the wiki's public address followed by the path", () => {
     expect(buildUrlDaWiki(WIKI, "siart/ConfigParametros")).toBe(`${WIKI}/siart/ConfigParametros`);
   });
 
-  it("codifica cada pedaço do caminho, mantendo as barras", () => {
+  it("encodes each path segment, keeping the slashes", () => {
     expect(buildUrlDaWiki(WIKI, "Planejar/Orçamento modalidade")).toBe(`${WIKI}/Planejar/Or%C3%A7amento%20modalidade`);
   });
 });
 
 describe("buildUrlDoInforme", () => {
-  it("abre o documento pelo id no informe, não pelo caminho na wiki", () => {
+  it("opens the document by id in the informe, not by the path in the wiki", () => {
     expect(buildUrlDoInforme(INFORME, "349")).toBe(`${INFORME}/document/349`);
   });
 });
 
 describe("readIdsPorCaminho", () => {
-  it("lê o id de cada caminho da lista de documentos, sem barras nas pontas", () => {
+  it("reads the id of each path from the document list, without leading or trailing slashes", () => {
     const corpo = { documents: [{ id: 349, path: "/web/Sancoes/" }, { id: "12", path: "siart/guia" }, { path: "x" }] };
     expect(readIdsPorCaminho(corpo)).toEqual(
       new Map([
@@ -134,7 +134,7 @@ describe("readIdsPorCaminho", () => {
     );
   });
 
-  it("corpo fora da forma vira mapa vazio", () => {
+  it("a malformed body becomes an empty map", () => {
     expect(readIdsPorCaminho(null).size).toBe(0);
     expect(readIdsPorCaminho({ documents: "x" }).size).toBe(0);
   });
@@ -143,17 +143,17 @@ describe("readIdsPorCaminho", () => {
 describe("buildReadUrlDaPagina", () => {
   const readUrl = buildReadUrlDaPagina({ urlDoInforme: INFORME, urlDaWiki: WIKI }, new Map([["siart/guia", "12"]]));
 
-  it("caminho com id conhecido abre no informe", () => {
+  it("a path with a known id opens in the informe", () => {
     expect(readUrl("/siart/guia")).toBe(`${INFORME}/document/12`);
   });
 
-  it("caminho sem id conhecido abre na wiki, para o link não quebrar", () => {
+  it("a path without a known id opens in the wiki, so the link does not break", () => {
     expect(readUrl("web/boleto")).toBe(`${WIKI}/web/boleto`);
   });
 });
 
 describe("readSistemaDoPath", () => {
-  it("é o primeiro pedaço do caminho", () => {
+  it("is the first path segment", () => {
     expect(readSistemaDoPath("siart/ConfigParametros")).toBe("siart");
     expect(readSistemaDoPath("Planejar")).toBe("Planejar");
     expect(readSistemaDoPath("/web/SIART")).toBe("web");
@@ -163,27 +163,27 @@ describe("readSistemaDoPath", () => {
 describe("isPaginaDoSistema", () => {
   const siart = { identifier: "SIART", name: "Sistema de Arrecadação" };
 
-  it("um pedaço do caminho é o identificador, sem diferença de caixa", () => {
+  it("a path segment is the identifier, ignoring case", () => {
     expect(isPaginaDoSistema("siart/ConfigParametrosIrregularidadeSimplesNacional", [], siart)).toBe(true);
     expect(isPaginaDoSistema("web/SIART/Emissao_de_guias", [], siart)).toBe(true);
   });
 
-  it("um pedaço do caminho é o nome, sem diferença de acento nem de sublinhado", () => {
+  it("a path segment is the name, ignoring accents and underscores", () => {
     expect(isPaginaDoSistema("Sistema_de_Arrecadacao/x", [], siart)).toBe(true);
     expect(isPaginaDoSistema("web/sistema_de_arrecadação/x", [], siart)).toBe(true);
   });
 
-  it("uma das tags é o identificador ou o nome", () => {
+  it("one of the tags is the identifier or the name", () => {
     expect(isPaginaDoSistema("web/x", ["nota", "Siart"], siart)).toBe(true);
     expect(isPaginaDoSistema("web/x", ["sistema de arrecadação"], siart)).toBe(true);
   });
 
-  it("o sistema dentro de uma palavra não conta", () => {
+  it("the system inside a word does not count", () => {
     expect(isPaginaDoSistema("web/SIARTweb/x", ["siartweb"], siart)).toBe(false);
     expect(isPaginaDoSistema("Planejar/Emissao_de_guias_siart", [], siart)).toBe(false);
   });
 
-  it("sistema sem identificador nem nome não casa com nada", () => {
+  it("a system with neither identifier nor name matches nothing", () => {
     expect(isPaginaDoSistema("x/y", [""], { identifier: "", name: "" })).toBe(false);
   });
 });
@@ -196,36 +196,36 @@ describe("prioritizePaginasDoSistema", () => {
     pagina({ id: "4", path: "web/d", tags: ["siart"] }),
   ];
 
-  it("as páginas do sistema vêm primeiro, cada grupo na ordem da busca", () => {
+  it("the system's pages come first, each group in search order", () => {
     const ordem = prioritizePaginasDoSistema(paginas, { identifier: "SIART", name: "SIART" }).map((p) => p.id);
     expect(ordem).toEqual(["2", "4", "1", "3"]);
   });
 
-  it("sem sistema escolhido, a ordem da busca fica", () => {
+  it("without a chosen system, the search order stays", () => {
     expect(prioritizePaginasDoSistema(paginas, null).map((p) => p.id)).toEqual(["1", "2", "3", "4"]);
   });
 });
 
 describe("buildTrechoDoConteudo", () => {
-  it("tira o título repetido, as marcas e as entidades", () => {
+  it("removes the repeated title, the markup and the entities", () => {
     const html = "<h1>Número da nota</h1>\n<p>Ajustado o <strong>número</strong>&nbsp;da DPS &amp; da nota.</p>";
     expect(buildTrechoDoConteudo(html)).toBe("Ajustado o número da DPS & da nota.");
   });
 
-  it("conteúdo longo é cortado no fim de uma palavra, com reticências", () => {
+  it("long content is cut at the end of a word, with an ellipsis", () => {
     const trecho = buildTrechoDoConteudo(`<p>${"palavra ".repeat(100)}</p>`);
     expect(trecho.length).toBeLessThanOrEqual(LIMITE_DO_TRECHO);
     expect(trecho.endsWith("palavra…")).toBe(true);
   });
 
-  it("conteúdo vazio vira texto vazio", () => {
+  it("empty content becomes empty text", () => {
     expect(buildTrechoDoConteudo("")).toBe("");
     expect(buildTrechoDoConteudo("<figure><img src='x.png'></figure>")).toBe("");
   });
 });
 
 describe("mapSugestaoDaWiki", () => {
-  it("devolve id, título, trecho do resumo, endereço no informe e o sistema", () => {
+  it("returns id, title, summary excerpt, informe address and the system", () => {
     const resultado = mapSugestaoDaWiki(
       pagina({ id: "348", title: "Simples Nacional", path: "siart/Config", tags: ["siart"], summary: "Resumo" }),
       INFORME
@@ -239,21 +239,21 @@ describe("mapSugestaoDaWiki", () => {
     });
   });
 
-  it("sem resumo, o trecho sai do conteúdo da página", () => {
+  it("without a summary, the excerpt comes from the page content", () => {
     expect(mapSugestaoDaWiki(pagina({ tags: ["a"] }), INFORME, "<p>Abra Tributos.</p>").trecho).toBe("Abra Tributos.");
   });
 
-  it("sem resumo nem conteúdo, o trecho são as tags", () => {
+  it("without a summary or content, the excerpt is the tags", () => {
     expect(mapSugestaoDaWiki(pagina({ tags: ["nota", "fiscal"] }), INFORME).trecho).toBe("nota, fiscal");
   });
 });
 
 describe("limitSugestao", () => {
-  it("texto curto volta sem espaços nas pontas", () => {
+  it("short text comes back without leading or trailing spaces", () => {
     expect(limitSugestao("  Reemita a guia pelo menu Tributos.  ")).toBe("Reemita a guia pelo menu Tributos.");
   });
 
-  it("texto longo é cortado no fim de uma palavra, com reticências", () => {
+  it("long text is cut at the end of a word, with an ellipsis", () => {
     const cortado = limitSugestao("palavra ".repeat(200));
     expect(cortado.length).toBeLessThanOrEqual(LIMITE_DA_SUGESTAO);
     expect(cortado.endsWith("palavra…")).toBe(true);
@@ -261,7 +261,7 @@ describe("limitSugestao", () => {
 });
 
 describe("readPedidoDeResolucao", () => {
-  it("lê o texto e os ids das páginas, sem repetir, sem o que não é id e sem passar do limite", () => {
+  it("reads the text and the page ids, without duplicates, without non-ids and without exceeding the limit", () => {
     const pedido = readPedidoDeResolucao({
       texto: "  Guia não emite  ",
       paginas: ["1", 2, "1", "", "../admin", "abc", "3", "4", "5", "6"],
@@ -269,21 +269,21 @@ describe("readPedidoDeResolucao", () => {
     expect(pedido).toEqual({ texto: "Guia não emite", paginaIds: ["1", "2", "3", "4", "5"] });
   });
 
-  it("corpo ausente ou fora da forma vira pedido vazio", () => {
+  it("a missing or malformed body becomes an empty request", () => {
     expect(readPedidoDeResolucao(undefined)).toEqual({ texto: "", paginaIds: [] });
     expect(readPedidoDeResolucao({ texto: 10, paginas: "a" })).toEqual({ texto: "", paginaIds: [] });
   });
 });
 
 describe("buildPerguntaDeResolucao", () => {
-  it("pede o que fazer para resolver o problema, em português, com o relato", () => {
+  it("asks what to do to solve the problem, in Portuguese, with the report", () => {
     const pergunta = buildPerguntaDeResolucao("A guia não emite", []);
     expect(pergunta).toContain("A guia não emite");
-    expect(pergunta).toContain("resolver");
-    expect(pergunta).not.toContain("Páginas da wiki");
+    expect(pergunta).toContain("resolve");
+    expect(pergunta).not.toContain("Wiki pages");
   });
 
-  it("cita os títulos das páginas quando vierem", () => {
+  it("mentions the page titles when they come", () => {
     const pergunta = buildPerguntaDeResolucao("A guia não emite", ["Emissão de guia", "Boleto"]);
     expect(pergunta).toContain("Emissão de guia; Boleto");
   });
@@ -306,7 +306,7 @@ const resposta = (extra: Record<string, unknown> = {}) => ({
 describe("readRespostaDaIa", () => {
   const URL = buildReadUrlDaPagina({ urlDoInforme: INFORME, urlDaWiki: WIKI }, new Map([["siart/guia", "12"]]));
 
-  it("devolve a sugestão e as páginas consultadas, sem repetir, com o endereço de cada uma", () => {
+  it("returns the suggestion and the consulted pages, without duplicates, with each one's address", () => {
     expect(readRespostaDaIa(resposta(), URL)).toEqual({
       sugestao: "Reemita a guia pelo menu Tributos.",
       paginas_consultadas: [
@@ -316,25 +316,25 @@ describe("readRespostaDaIa", () => {
     });
   });
 
-  it("resposta longa chega cortada no tamanho do aviso", () => {
+  it("a long response arrives cut to the notice length", () => {
     const lida = readRespostaDaIa(resposta({ response: "Faça assim. ".repeat(120) }), URL);
     expect(lida?.sugestao.length).toBeLessThanOrEqual(LIMITE_DA_SUGESTAO);
     expect(lida?.sugestao.endsWith("…")).toBe(true);
   });
 
-  it("sem páginas consultadas, a lista vem vazia", () => {
+  it("without consulted pages, the list comes back empty", () => {
     expect(readRespostaDaIa({ response: "Faça assim." }, URL)).toEqual({
       sugestao: "Faça assim.",
       paginas_consultadas: [],
     });
   });
 
-  it("o erro que a IA devolve com status 200 não vira sugestão", () => {
+  it("the error the AI returns with status 200 does not become a suggestion", () => {
     const erro = { response: "Desculpe, ocorreu um erro ao processar", source_info: { source: "Error" } };
     expect(readRespostaDaIa(erro, URL)).toBeNull();
   });
 
-  it("resposta vazia ou fora da forma não vira sugestão", () => {
+  it("an empty or malformed response does not become a suggestion", () => {
     expect(readRespostaDaIa(null, URL)).toBeNull();
     expect(readRespostaDaIa({ response: "   " }, URL)).toBeNull();
     expect(readRespostaDaIa({ error: "Erro na consulta à IA" }, URL)).toBeNull();
@@ -342,7 +342,7 @@ describe("readRespostaDaIa", () => {
 });
 
 describe("readConfigDaIaDaQuality", () => {
-  it("sem variável, aponta para a IA, a wiki e o informe da Quality em produção", () => {
+  it("without an environment variable, points to the Quality AI, wiki and informe in production", () => {
     expect(readConfigDaIaDaQuality({})).toMatchObject({
       urlDaIa: "https://ia.qualitysistemas.inf.br",
       urlDaWiki: "https://wiki.qualitysistemas.inf.br",
@@ -351,7 +351,7 @@ describe("readConfigDaIaDaQuality", () => {
     });
   });
 
-  it("lê os endereços do ambiente, sem a barra final", () => {
+  it("reads the addresses from the environment, without the trailing slash", () => {
     const config = readConfigDaIaDaQuality({
       IA_DA_QUALITY_URL: "http://localhost:9999/",
       WIKI_DA_QUALITY_URL: " http://wiki.local// ",

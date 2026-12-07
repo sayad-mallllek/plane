@@ -1,18 +1,18 @@
 /**
- * Resposta do backend de um plugin devolvida pelo proxy do gateway.
+ * Response from a plugin's backend returned by the gateway proxy.
  *
- * O proxy repassava SEMPRE o corpo como fluxo (`resp.body`). Com o nginx do Plane
- * falando HTTP/1.0 com o api-ts, o fluxo volta sem tamanho e o navegador recebe um
- * "Content-Length: 0" grudado no fim do JSON — a aba "Situação por entidade" quebrava
- * com `Unexpected non-whitespace character after JSON` na resposta de 169 KB.
- * Agora só o que é fluxo contínuo de verdade (SSE) segue em streaming; o resto vai com
- * tamanho conhecido.
+ * The proxy ALWAYS passed the body along as a stream (`resp.body`). With Plane's nginx
+ * speaking HTTP/1.0 with api-ts, the stream comes back without a length and the browser receives a
+ * "Content-Length: 0" stuck at the end of the JSON — the "Situação por entidade" tab broke
+ * with `Unexpected non-whitespace character after JSON` on the 169 KB response.
+ * Now only what is truly a continuous stream (SSE) keeps streaming; the rest goes with a
+ * known length.
  */
 import { describe, expect, it } from "bun:test";
 import { buildProxyResponseHeaders, isRespostaEmFluxo } from "@utils/proxy-response";
 
 describe("isRespostaEmFluxo", () => {
-  it("só SSE continua em streaming", () => {
+  it("only SSE keeps streaming", () => {
     expect(isRespostaEmFluxo("text/event-stream")).toBe(true);
     expect(isRespostaEmFluxo("text/event-stream; charset=utf-8")).toBe(true);
     expect(isRespostaEmFluxo("application/json;charset=utf-8")).toBe(false);
@@ -21,7 +21,7 @@ describe("isRespostaEmFluxo", () => {
 });
 
 describe("buildProxyResponseHeaders", () => {
-  it("descarta os cabeçalhos de transporte e carimba o correlation id", () => {
+  it("discards the transport headers and stamps the correlation id", () => {
     const headers = new Headers({
       "content-type": "application/json",
       "content-length": "10",

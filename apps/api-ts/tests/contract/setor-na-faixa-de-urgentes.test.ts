@@ -1,7 +1,7 @@
 /**
- * A faixa de URGENTES mostra todos os urgentes em aberto do espaço e, em cada
- * um, o setor em que ele está (pedido dos testes da nova intranet, 16/11/2026):
- * o atendimento via chamados de outros setores sem saber com quem estavam.
+ * The URGENT band shows every open urgent of the workspace and, for each one,
+ * the sector it sits in (request from the new intranet tests, 16/11/2026):
+ * support saw tickets from other sectors without knowing who held them.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -74,20 +74,20 @@ const readFaixa = async () => {
   return (await res.json()) as Urgente[];
 };
 
-describe("setor na faixa de urgentes", () => {
-  it("todo urgente em aberto aparece, mesmo de sistema em que a pessoa não tem vínculo gravado", async () => {
+describe("sector in the urgent band", () => {
+  it("every open urgent appears, even from a system where the person has no recorded link", async () => {
     expect((await readFaixa()).map((u) => u.id).toSorted()).toEqual(Object.values(ids).toSorted());
   });
 
-  it("na triagem, o setor é quem tria, não o atendente que abriu", async () => {
-    expect((await readFaixa()).find((u) => u.id === ids.naTriagem)?.setor).toBe("Qualidade");
+  it("in triage, the sector is the triager, not the support agent who opened it", async () => {
+    expect((await readFaixa()).find((u) => u.id === ids.naTriagem)?.setor).toBe("Quality");
   });
 
-  it("com o responsável dono da etapa, o setor é o dele", async () => {
+  it("when the assignee owns the stage, the sector is theirs", async () => {
     expect((await readFaixa()).find((u) => u.id === ids.comODev)?.setor).toBe("TI");
   });
 
-  it("sem responsável dono da etapa, são os donos da etapa pela matriz", async () => {
+  it("without an assignee owning the stage, it is the stage owners from the matrix", async () => {
     const setor = (await readFaixa()).find((u) => u.id === ids.semDono)?.setor;
     expect(setor).toBeTruthy();
     expect(setor).not.toContain("Atendimento");

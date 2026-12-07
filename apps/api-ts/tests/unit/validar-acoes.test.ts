@@ -1,7 +1,7 @@
 /**
- * Validação das listas de ações que chegam à API de funções (permissões de uma
- * função e exceções por pessoa). Cada erro volta com o `path` do campo, para a
- * tela marcar a linha certa. Função pura, sem banco.
+ * Validation of the action lists that reach the roles API (permissions of a
+ * role and per-person exceptions). Each error comes back with the field `path`, so the
+ * screen can mark the right row. Pure function, no database.
  */
 import { describe, expect, it } from "bun:test";
 import { findActionErrors } from "@modules/roles/validar-acoes";
@@ -9,33 +9,33 @@ import { findActionErrors } from "@modules/roles/validar-acoes";
 const TODAS = ["issue.view", "issue.priority", "role.manage"];
 
 describe("findActionErrors", () => {
-  it("lista válida não gera erro", () => {
+  it("a valid list generates no error", () => {
     expect(findActionErrors({ granted: ["issue.view"] }, TODAS)).toEqual([]);
   });
 
-  it("campo que não é lista vira erro no próprio campo", () => {
+  it("a field that is not a list becomes an error on the field itself", () => {
     expect(findActionErrors({ granted: "issue.view" }, TODAS)).toEqual([
-      { path: "granted", message: "Informe uma lista de permissões." },
+      { path: "granted", message: "Provide a list of permissions." },
     ]);
   });
 
-  it("ação fora do catálogo aponta a posição", () => {
+  it("an action outside the catalog points to the position", () => {
     expect(findActionErrors({ granted: ["issue.view", "nao.existe"] }, TODAS)).toEqual([
-      { path: "granted[1]", message: "Permissão desconhecida." },
+      { path: "granted[1]", message: "Unknown permission." },
     ]);
   });
 
-  it("não concede o que quem pede não tem", () => {
+  it("does not grant what the requester does not have", () => {
     expect(findActionErrors({ granted: ["role.manage"] }, ["issue.view"])).toEqual([
-      { path: "granted[0]", message: "Você não pode conceder uma permissão que não tem." },
+      { path: "granted[0]", message: "You cannot grant a permission you do not have." },
     ]);
   });
 
-  it("negar não exige ter a permissão", () => {
+  it("denying does not require having the permission", () => {
     expect(findActionErrors({ revoked: ["role.manage"] }, ["issue.view"], { grantFields: ["granted"] })).toEqual([]);
   });
 
-  it("campo ausente é ignorado", () => {
+  it("a missing field is ignored", () => {
     expect(findActionErrors({}, TODAS)).toEqual([]);
   });
 });

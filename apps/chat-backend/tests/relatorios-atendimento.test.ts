@@ -1,8 +1,8 @@
 /**
- * Relatórios de atendimento (legado `relatorio/chatSemanal*`,
+ * Service reports (legacy `relatorio/chatSemanal*`,
  * `relatorioMotivoEncerramento`, `relatorioChatAbandSiste`,
- * `relatorioChatAtendimento`): a agregação é pura e roda sem banco; o filtro dos
- * registros vira o `where` do Prisma.
+ * `relatorioChatAtendimento`): the aggregation is pure and runs without a database; the record filter
+ * becomes the Prisma `where`.
  */
 import { describe, expect, it } from "bun:test";
 import { aggregateAtendimentos, buildFiltroDosRegistros, readPeriodo } from "@/relatorios/atendimentos";
@@ -40,31 +40,31 @@ describe("aggregateAtendimentos", () => {
   ];
   const r = aggregateAtendimentos(sessoes as any, { fuso: "America/Campo_Grande", nomes });
 
-  it("finalizados x abandonados (abandono do SAC sem tipo conta como abandono)", () => {
+  it("finished vs abandoned (SAC abandonment without a type counts as abandonment)", () => {
     expect(r.finalizacao).toEqual({ total: 5, finalizados: 2, abandonados: 3 });
   });
 
-  it("por atendente, com duração média em minutos dos finalizados", () => {
+  it("by attendant, with average duration in minutes of the finished ones", () => {
     expect(r.por_atendente).toEqual([
       { user_id: "ana", name: "Ana", total: 2, finalizados: 2, abandonados: 0, duracao_media_min: 20 },
       { user_id: "bia", name: "Bia", total: 2, finalizados: 0, abandonados: 2, duracao_media_min: null },
-      { user_id: null, name: "Sem atendente", total: 1, finalizados: 0, abandonados: 1, duracao_media_min: null },
+      { user_id: null, name: "No agent", total: 1, finalizados: 0, abandonados: 1, duracao_media_min: null },
     ]);
   });
 
-  it("por tipo de abandono, com rótulo", () => {
+  it("by abandonment type, with label", () => {
     expect(r.por_tipo_abandono).toEqual([
-      { tipo: 3, rotulo: "Na fila de espera", total: 1 },
-      { tipo: 5, rotulo: "Inatividade", total: 1 },
-      { tipo: null, rotulo: "Não informado", total: 1 },
+      { tipo: 3, rotulo: "In the waiting queue", total: 1 },
+      { tipo: 5, rotulo: "Inactivity", total: 1 },
+      { tipo: null, rotulo: "Not reported", total: 1 },
     ]);
   });
 
-  it("por sistema e por motivo", () => {
+  it("by system and by reason", () => {
     expect(r.por_sistema).toEqual([
       { sistema: "SIART", total: 3, finalizados: 2, abandonados: 1 },
       { sistema: "ALMOXA", total: 1, finalizados: 0, abandonados: 1 },
-      { sistema: "Sem sistema", total: 1, finalizados: 0, abandonados: 1 },
+      { sistema: "No system", total: 1, finalizados: 0, abandonados: 1 },
     ]);
     expect(r.por_motivo).toEqual([
       { motivo: "Acesso", total: 1 },
@@ -72,30 +72,30 @@ describe("aggregateAtendimentos", () => {
     ]);
   });
 
-  it("por dia da semana no fuso da empresa (sete linhas, domingo primeiro)", () => {
+  it("by weekday in the company timezone (seven rows, Sunday first)", () => {
     expect(r.por_dia_da_semana).toHaveLength(7);
-    // 21/09/2026 é segunda; 22/09 terça.
-    expect(r.por_dia_da_semana[1]).toEqual({ dia: 1, rotulo: "Segunda-feira", total: 4 });
-    expect(r.por_dia_da_semana[2]).toEqual({ dia: 2, rotulo: "Terça-feira", total: 1 });
-    expect(r.por_dia_da_semana[0]).toEqual({ dia: 0, rotulo: "Domingo", total: 0 });
+    // 2026-09-21 is Monday; 2026-09-22 Tuesday.
+    expect(r.por_dia_da_semana[1]).toEqual({ dia: 1, rotulo: "Monday", total: 4 });
+    expect(r.por_dia_da_semana[2]).toEqual({ dia: 2, rotulo: "Tuesday", total: 1 });
+    expect(r.por_dia_da_semana[0]).toEqual({ dia: 0, rotulo: "Sunday", total: 0 });
   });
 });
 
 describe("readPeriodo", () => {
-  it("padrão: últimos 7 dias até agora", () => {
+  it("default: last 7 days until now", () => {
     const agora = h("2026-09-22T12:00:00Z");
     const p = readPeriodo({}, agora);
     expect(p.ate.toISOString()).toBe(agora.toISOString());
     expect(p.de.toISOString()).toBe("2026-09-15T12:00:00.000Z");
   });
 
-  it("aceita datas AAAA-MM-DD e fecha o dia final inteiro", () => {
+  it("accepts YYYY-MM-DD dates and closes the whole final day", () => {
     const p = readPeriodo({ from: "2026-09-01", to: "2026-09-10" }, new Date());
     expect(p.de.toISOString()).toBe("2026-09-01T00:00:00.000Z");
     expect(p.ate.toISOString()).toBe("2026-09-11T00:00:00.000Z");
   });
 
-  it("data inválida cai no padrão", () => {
+  it("invalid date falls back to the default", () => {
     const agora = h("2026-09-22T12:00:00Z");
     expect(readPeriodo({ from: "ontem" }, agora).de.toISOString()).toBe("2026-09-15T12:00:00.000Z");
   });
@@ -104,7 +104,7 @@ describe("readPeriodo", () => {
 describe("buildFiltroDosRegistros", () => {
   const periodo = { de: h("2026-09-01T00:00:00Z"), ate: h("2026-09-11T00:00:00Z") };
 
-  it("só encerrados do espaço, no período", () => {
+  it("only closed ones from the workspace, in the period", () => {
     expect(buildFiltroDosRegistros("quality", {}, periodo)).toEqual({
       workspaceId: "quality",
       status: "closed",
@@ -112,7 +112,7 @@ describe("buildFiltroDosRegistros", () => {
     });
   });
 
-  it("filtra por entidade, sistema, motivo e atendente; ignora id que não é uuid", () => {
+  it("filters by entity, system, reason and attendant; ignores an id that is not a uuid", () => {
     const uuid = "019ffadb-aa94-7138-888a-d4ceabd3c2c1";
     expect(
       buildFiltroDosRegistros(

@@ -1,7 +1,7 @@
 /**
- * Chamado aberto a partir do chat: a transcrição que vai na descrição (texto do
- * cliente escapado, nunca HTML cru) e de onde vem cada arquivo da conversa. Puro,
- * sem banco e sem rede.
+ * Ticket opened from the chat: the transcript that goes in the description (client
+ * text escaped, never raw HTML) and where each conversation file comes from. Pure,
+ * no database and no network.
  */
 import { describe, expect, it } from "bun:test";
 import { buildTranscricaoHtml } from "@modules/chat-chamado/transcricao";
@@ -40,46 +40,46 @@ describe("buildTranscricaoHtml", () => {
     "https://plane.local/quality/chat-view/20260922-0001"
   );
 
-  it("cabeçalho com protocolo, cliente e link da conversa", () => {
+  it("header with protocol, client and conversation link", () => {
     expect(html).toContain("20260922-0001");
     expect(html).toContain("Maria &lt;b&gt;");
     expect(html).toContain('href="https://plane.local/quality/chat-view/20260922-0001"');
   });
 
-  it("escapa o texto de quem escreveu", () => {
+  it("escapes the text of whoever wrote", () => {
     expect(html).not.toContain("<script>");
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt; não emite");
   });
 
-  it("identifica quem falou e marca arquivo e mensagem apagada", () => {
+  it("identifies who spoke and marks file and deleted message", () => {
     expect(html).toContain("Ana");
-    expect(html).toContain("Arquivo: tela.png");
-    expect(html).toContain("(mensagem apagada)");
-    expect(html).not.toContain(">apagada<");
+    expect(html).toContain("File: tela.png");
+    expect(html).toContain("(message deleted)");
+    expect(html).not.toContain(">deleted<");
   });
 });
 
 describe("buildUrlDoAnexo", () => {
   const chat = "http://chat-backend:8002";
 
-  it("arquivo guardado pelo chat vem da rota /media do chat", () => {
+  it("a file stored by the chat comes from the chat's /media route", () => {
     expect(buildUrlDoAnexo("sessao/abc", chat)).toBe("http://chat-backend:8002/media/sessao/abc");
   });
 
-  it("arquivo do WhatsApp só por https (a URL veio de fora)", () => {
+  it("a WhatsApp file only over https (the URL came from outside)", () => {
     expect(buildUrlDoAnexo("ext:https://z-api.io/f.jpg", chat)).toBe("https://z-api.io/f.jpg");
     expect(buildUrlDoAnexo("ext:http://10.0.0.1/segredo", chat)).toBeNull();
     expect(buildUrlDoAnexo("ext:file:///etc/passwd", chat)).toBeNull();
   });
 
-  it("sem chave ou sem endereço do chat, nada a buscar", () => {
+  it("without a key or chat address, nothing to fetch", () => {
     expect(buildUrlDoAnexo(null, chat)).toBeNull();
     expect(buildUrlDoAnexo("sessao/abc", "")).toBeNull();
   });
 });
 
 describe("buildNomeDoAnexo", () => {
-  it("usa o nome original ou monta um pelo tipo", () => {
+  it("uses the original name or builds one from the type", () => {
     expect(buildNomeDoAnexo({ media_name: "oficio.pdf", type: "file", media_mime: "application/pdf" }, 0)).toBe(
       "oficio.pdf"
     );

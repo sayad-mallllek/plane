@@ -1,8 +1,8 @@
 /**
- * Abas das Solicitações globais. A tela abre em "Pendente" para toda função.
- * "Concluído" é a solicitação atendida; a aceita
- * de chamado concluído fica em "Pendente", com a etiqueta Concluído, até o
- * atendimento confirmar (23/11/2026). "Todos" lista tudo junto.
+ * Tabs of the global Requests. The screen opens on "Pending" for every role.
+ * "Completed" is the handled request; the accepted one
+ * of a completed ticket stays in "Pending", with the Completed tag, until
+ * service confirms (11/23/2026). "All" lists everything together.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -12,52 +12,52 @@ import {
   readMensagemDaListaVazia,
 } from "@/components/inbox/global/abas-da-triagem-global";
 
-describe("abas da triagem global", () => {
-  // Pedido do dono (23/11/2026): toda função entra em Pendente. Antes o
-  // Atendimento entrava em Concluído.
-  it("toda função entra em Pendente", () => {
+describe("global triage tabs", () => {
+  // Owner request (11/23/2026): every role lands on Pending. Before, Service
+  // landed on Completed.
+  it("every role lands on Pending", () => {
     expect(readAbaPadraoDaTriagemGlobal()).toBe("-2");
   });
 
-  it("começa por Todos e No atendimento (portal e ouvidoria), depois as da triagem e Concluído", () => {
+  it("starts with All and In service (portal and ombudsman), then the triage ones and Completed", () => {
     expect(ABAS_DA_TRIAGEM_GLOBAL.map((aba) => aba.rotulo)).toEqual([
-      "Todos",
-      "No atendimento",
-      "Pendente",
-      "Recusado",
-      "Adiado",
-      "Aceito",
-      "Concluído",
-      "Duplicado",
+      "All",
+      "In service",
+      "Pending",
+      "Refused",
+      "Postponed",
+      "Accepted",
+      "Completed",
+      "Duplicate",
     ]);
   });
 
-  it("a aba padrão existe na lista", () => {
+  it("the default tab exists in the list", () => {
     expect(ABAS_DA_TRIAGEM_GLOBAL.map((aba) => aba.chave)).toContain(readAbaPadraoDaTriagemGlobal());
   });
 });
 
 describe("readAbaDaSolicitacao", () => {
-  it("usa a situação que a API devolve", () => {
-    expect(readAbaDaSolicitacao({ situacao: "concluido", status: 1 })?.rotulo).toBe("Concluído");
-    expect(readAbaDaSolicitacao({ situacao: "1", status: 1 })?.rotulo).toBe("Aceito");
+  it("uses the situation the API returns", () => {
+    expect(readAbaDaSolicitacao({ situacao: "concluido", status: 1 })?.rotulo).toBe("Completed");
+    expect(readAbaDaSolicitacao({ situacao: "1", status: 1 })?.rotulo).toBe("Accepted");
   });
 
-  it("sem situação, cai no status", () => {
-    expect(readAbaDaSolicitacao({ status: -2 })?.rotulo).toBe("Pendente");
+  it("without a situation, falls back to the status", () => {
+    expect(readAbaDaSolicitacao({ status: -2 })?.rotulo).toBe("Pending");
   });
 
-  it("situação desconhecida não tem aba", () => {
+  it("unknown situation has no tab", () => {
     expect(readAbaDaSolicitacao({ status: 9 })).toBeUndefined();
   });
 });
 
 describe("readMensagemDaListaVazia", () => {
-  it("cita a aba escolhida", () => {
-    expect(readMensagemDaListaVazia("-2")).toBe('Nenhuma solicitação com status "Pendente".');
+  it("names the chosen tab", () => {
+    expect(readMensagemDaListaVazia("-2")).toBe('No requests with status "Pending".');
   });
 
-  it("em Todos não há status a citar", () => {
-    expect(readMensagemDaListaVazia("todos")).toBe("Nenhuma solicitação.");
+  it("in All there is no status to name", () => {
+    expect(readMensagemDaListaVazia("todos")).toBe("No requests.");
   });
 });

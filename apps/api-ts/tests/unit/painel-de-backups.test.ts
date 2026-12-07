@@ -1,7 +1,7 @@
 /**
- * Painel de TV dos backups (o `relatorio_backup.php` do legado): quem está sem
- * backup, os envios do período com os sinalizadores, o recorte por sistema e o
- * filtro de UF. Puro — sem MySQL.
+ * Backup TV panel (the legacy `relatorio_backup.php`): who is without
+ * backup, the uploads in the period with their flags, the cut by system and the
+ * UF filter. Pure — no MySQL.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -36,8 +36,8 @@ const envio = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-describe("painel de backups", () => {
-  it("mostra só os quatro sistemas do relatório legado", () => {
+describe("backups panel", () => {
+  it("shows only the four systems of the legacy report", () => {
     expect([...SISTEMAS_DO_PAINEL]).toEqual([1, 3, 4, 8]);
     const painel = buildPainelDeBackups({
       entidades: [entidade()],
@@ -49,7 +49,7 @@ describe("painel de backups", () => {
     expect(painel.enviados[0]!.backups.map((b) => b.sistema)).toEqual([4]);
   });
 
-  it("separa quem enviou de quem não enviou, com o último backup de quem faltou", () => {
+  it("separates who sent from who did not, with the last backup of those missing", () => {
     const painel = buildPainelDeBackups({
       entidades: [entidade(), entidade({ id: "e2", codigo: 11, nome: "Câmara de Bataguassu", cidade: "Bataguassu" })],
       envios: [envio()],
@@ -74,7 +74,7 @@ describe("painel de backups", () => {
     ]);
   });
 
-  it("ordena os sem backup pelo atraso; quem nunca enviou não faz backup e fica de fora, só contado", () => {
+  it("sorts those without backup by delay; whoever never sent does not back up and is left out, only counted", () => {
     const painel = buildPainelDeBackups({
       entidades: [
         entidade({ id: "a", codigo: 1, nome: "A" }),
@@ -93,7 +93,7 @@ describe("painel de backups", () => {
     expect(painel.contadores.nao_fazem_backup).toBe(1);
   });
 
-  it("conta o que o topo da TV mostra", () => {
+  it("counts what the top of the TV shows", () => {
     const painel = buildPainelDeBackups({
       entidades: [entidade(), entidade({ id: "e2", codigo: 11, nome: "B" })],
       envios: [envio(), envio({ sistema: 8, sistemaNome: "Integração" })],
@@ -111,7 +111,7 @@ describe("painel de backups", () => {
     });
   });
 
-  it("conta como problema o banco corrompido, o FTP não enviado e o erro de backup ou restore", () => {
+  it("counts a corrupted database, FTP not sent and backup or restore error as problems", () => {
     const painel = buildPainelDeBackups({
       entidades: [entidade()],
       envios: [
@@ -128,7 +128,7 @@ describe("painel de backups", () => {
     expect(painel.enviados[0]!.backups.map((b) => b.ok)).toEqual([false, false, false, true]);
   });
 
-  it("filtra por UF e diz quais existem", () => {
+  it("filters by state and says which exist", () => {
     const painel = buildPainelDeBackups({
       entidades: [entidade(), entidade({ id: "e2", codigo: 11, nome: "B", uf: "MT", cidade: "Colniza" })],
       envios: [envio(), envio({ entityId: "e2" })],
@@ -142,7 +142,7 @@ describe("painel de backups", () => {
     expect(painel.enviados.map((e) => e.nome)).toEqual(["B"]);
   });
 
-  it("entidade sem código no legado fica de fora: o backup é do SAC", () => {
+  it("an entity with no legacy code stays out: the backup is from the SAC", () => {
     const painel = buildPainelDeBackups({
       entidades: [entidade({ id: "x", codigo: null, nome: "Entidade nova" })],
       envios: [],
@@ -154,7 +154,7 @@ describe("painel de backups", () => {
     expect(painel.enviados).toEqual([]);
   });
 
-  it("tamanho do arquivo no formato do relatório", () => {
+  it("file size in the report format", () => {
     expect(formatTamanho(512)).toBe("512 B");
     expect(formatTamanho(2048)).toBe("2 KB");
     expect(formatTamanho(5_242_880)).toBe("5 MB");

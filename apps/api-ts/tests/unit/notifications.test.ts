@@ -1,7 +1,7 @@
 /**
- * notifyQualityOfIntake (D3) — quem abre o intake nunca é notificado do próprio
- * intake; o time de Qualidade é identificado pelo papel (workflowRole "qualidade",
- * level 8 ou o Int legado 8).
+ * notifyQualityOfIntake (D3) — whoever opens the intake is never notified of their
+ * own intake; the Qualidade team is identified by the role (workflowRole "qualidade",
+ * level 8, or the legacy Int 8).
  */
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
 import prisma from "@db";
@@ -34,7 +34,7 @@ describe("notifyQualityOfIntake", () => {
     tiId = ti.id;
     await addMember(workspaceId, ti.id, 12, projectId, 12);
 
-    // Um membro da Qualidade que também é quem abre o intake — não pode receber.
+    // A Qualidade member who is also the one opening the intake — must not receive.
     const autor = await createUser();
     qualidadeAutorId = autor.id;
     await addMember(workspaceId, autor.id, 8, projectId, 8);
@@ -44,7 +44,7 @@ describe("notifyQualityOfIntake", () => {
 
   afterAll(() => cleanDb());
 
-  it("notifica somente a Qualidade, nunca o autor nem os demais papéis", async () => {
+  it("notifies only Qualidade, never the author or the other roles", async () => {
     const issue = await createIssue(projectId, workspaceId, {name: "Chamado do intake"});
     await notifyQualityOfIntake({
       workspaceId,
@@ -61,11 +61,11 @@ describe("notifyQualityOfIntake", () => {
     expect(receivers).not.toContain(actorId);
   });
 
-  it("preenche o payload lido pelo sino de notificações", async () => {
+  it("fills the payload read by the notifications bell", async () => {
     const issue = await createIssue(projectId, workspaceId, {name: "Impressora parada"});
     await notifyQualityOfIntake({workspaceId, projectId, issueId: issue.id, actorId, issueName: issue.name});
     const n = await prisma.notification.findFirstOrThrow({where: {issueId: issue.id}});
-    expect(n.title).toBe("Nova solicitação");
+    expect(n.title).toBe("New request");
     expect(n.message).toBe("Impressora parada");
     expect(n.entity).toBe("intake");
     expect(n.entityId).toBe(issue.id);
@@ -74,15 +74,15 @@ describe("notifyQualityOfIntake", () => {
     expect(n.isRead).toBe(false);
   });
 
-  it("cliente parado chega com o título que chama atenção", async () => {
+  it("a down customer arrives with an attention-grabbing title", async () => {
     const issue = await createIssue(projectId, workspaceId, {name: "Folha não fecha", priority: "urgent"});
     await notifyQualityOfIntake({workspaceId, projectId, issueId: issue.id, actorId, issueName: issue.name, priority: "urgent"});
     const n = await prisma.notification.findFirstOrThrow({where: {issueId: issue.id}});
-    expect(n.title).toBe("Cliente parado: nova solicitação");
+    expect(n.title).toBe("Customer down: new request");
     expect(n.data).toEqual({type: "intake_opened", urgente: true});
   });
 
-  it("não cria nada quando o projeto não tem ninguém da Qualidade", async () => {
+  it("creates nothing when the project has no one from Qualidade", async () => {
     const owner = await createUser();
     const ws = await createWorkspace(owner.id);
     const project = await createProject(ws.id, owner.id);
@@ -97,7 +97,7 @@ describe("notifyQualityOfIntake", () => {
     expect(await prisma.notification.count({where: {issueId: issue.id}})).toBe(0);
   });
 
-  it("reconhece a Qualidade pelo workflowRole mesmo com role Int diferente", async () => {
+  it("recognizes Qualidade by the workflowRole even with a different Int role", async () => {
     const qualidadeRole = await prisma.workflowRole.findFirstOrThrow({where: {workspaceId, key: "qualidade"}});
     const disfarcado = await createUser();
     await prisma.projectMember.create({

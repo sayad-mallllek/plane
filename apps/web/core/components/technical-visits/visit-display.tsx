@@ -72,4 +72,4 @@ export function fromDateTimeLocal(value: string) {
 }
 
 export const formatDateTime = (value?: string | null) =>
-  value ? new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
+  value ? new Date(value).toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" }) : "";

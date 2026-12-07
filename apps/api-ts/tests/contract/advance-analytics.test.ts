@@ -1,10 +1,10 @@
 /**
- * Analytics avançada.
+ * Advanced analytics.
  *
- * A tela de Análises sempre chamou `advance-analytics`, `-charts` e `-stats`;
- * como o backend não tinha essas rotas, ela abria com TODOS os contadores em
- * zero e os gráficos vazios — sem erro visível, porque o serviço engole a falha.
- * Estes testes fixam os três contratos.
+ * The Analytics screen always called `advance-analytics`, `-charts` and
+ * `-stats`; since the backend had none of those routes, it opened with ALL the
+ * counters at zero and empty charts — with no visible error, because the
+ * service swallows the failure. These tests fix the three contracts.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -53,7 +53,7 @@ describe("TestAdvanceAnalytics", () => {
       etapa.set(e.name, state.id);
     }
 
-    // 4 chamados no projeto principal: um por etapa, prioridades distintas.
+    // 4 tickets in the main project: one per stage, different priorities.
     const prioridades = ["urgent", "high", "low", "low"];
     for (const [i, e] of ETAPAS.entries()) {
       await prisma.issue.create({
@@ -68,7 +68,7 @@ describe("TestAdvanceAnalytics", () => {
         },
       });
     }
-    // 1 chamado no outro projeto, para provar que o filtro por projeto recorta.
+    // 1 ticket in the other project, to prove the per-project filter cuts.
     await prisma.issue.create({
       data: { projectId: outroProjetoId, workspaceId: ws.id, name: "De outro projeto", sequenceId: 1 },
     });
@@ -79,28 +79,28 @@ describe("TestAdvanceAnalytics", () => {
   const url = (caminho: string) => `/workspaces/${wsSlug}/${caminho}`;
 
   describe("GET /advance-analytics", () => {
-    it("a visão geral conta o que existe no espaço de trabalho", async () => {
+    it("the overview counts what exists in the workspace", async () => {
       const res = await client.get(url("advance-analytics?tab=overview"));
       expect(res.status).toBe(200);
       const data = (await res.json()) as any;
-      // Os cartões leem `campo.count`, não um número solto.
+      // The cards read `field.count`, not a loose number.
       expect(data.total_work_items).toEqual({ count: 5, filter_count: 5 });
       expect(data.total_projects.count).toBe(2);
       expect(data.total_users.count).toBeGreaterThanOrEqual(1);
-      // Todo mundo cai em exatamente um balde de papel.
+      // Everyone falls into exactly one role bucket.
       expect(data.total_admins.count + data.total_members.count + data.total_guests.count).toBe(data.total_users.count);
     });
 
-    it("a aba de chamados separa por grupo de etapa", async () => {
+    it("the tickets tab splits by stage group", async () => {
       const data = (await (await client.get(url("advance-analytics?tab=work-items"))).json()) as any;
       expect(data.total_work_items.count).toBe(5);
       expect(data.started_work_items.count).toBe(1);
       expect(data.completed_work_items.count).toBe(1);
       expect(data.un_started_work_items.count).toBe(1);
-      expect(data.backlog_work_items.count).toBe(1); // Triagem entra em "backlog"
+      expect(data.backlog_work_items.count).toBe(1); // Triagem falls into "backlog"
     });
 
-    it("project_ids recorta os contadores", async () => {
+    it("project_ids cuts the counters", async () => {
       const data = (await (
         await client.get(url(`advance-analytics?tab=overview&project_ids=${outroProjetoId}`))
       ).json()) as any;
@@ -109,19 +109,19 @@ describe("TestAdvanceAnalytics", () => {
   });
 
   describe("GET /advance-analytics-charts", () => {
-    it("type=projects devolve um ponto por projeto", async () => {
+    it("type=projects returns one point per project", async () => {
       const data = (await (await client.get(url("advance-analytics-charts?type=projects"))).json()) as any[];
       expect(Array.isArray(data)).toBe(true);
       const porNome = new Map(data.map((d) => [d.name, d.count]));
       expect(porNome.get("Outro")).toBe(1);
       expect([...porNome.values()].reduce((a, b) => a + b, 0)).toBe(5);
-      // O radar só aguenta uma dezena de eixos.
+      // The radar only handles about a dozen axes.
       expect(data.length).toBeLessThanOrEqual(10);
-      // O radar espera exatamente estas três chaves.
+      // The radar expects exactly these three keys.
       expect(Object.keys(data[0]).sort()).toEqual(["count", "key", "name"]);
     });
 
-    it("type=work-items devolve a série de criados x resolvidos", async () => {
+    it("type=work-items returns the created vs resolved series", async () => {
       const data = (await (await client.get(url("advance-analytics-charts?type=work-items"))).json()) as any;
       expect(Object.keys(data.schema).sort()).toEqual(["completed_issues", "created_issues"]);
       expect(data.data.length).toBeGreaterThan(0);
@@ -129,17 +129,17 @@ describe("TestAdvanceAnalytics", () => {
       expect(criados).toBe(5);
     });
 
-    it("custom-work-items agrupa por prioridade, em português e do maior para o menor", async () => {
+    it("custom-work-items groups by priority, largest to smallest", async () => {
       const data = (await (
         await client.get(url("advance-analytics-charts?type=custom-work-items&x_axis=PRIORITY&y_axis=WORK_ITEM_COUNT"))
       ).json()) as any;
       expect(data.schema).toEqual({ count: "Quantidade" });
-      expect(data.data[0]).toEqual({ key: "low", name: "Baixa", count: 2 });
+      expect(data.data[0]).toEqual({ key: "low", name: "Low", count: 2 });
       const contagens = data.data.map((d: any) => d.count);
       expect([...contagens].sort((a: number, b: number) => b - a)).toEqual(contagens);
     });
 
-    it("o eixo Y recorta o conjunto contado", async () => {
+    it("the Y axis cuts the counted set", async () => {
       const data = (await (
         await client.get(
           url("advance-analytics-charts?type=custom-work-items&x_axis=PRIORITY&y_axis=COMPLETED_WORK_ITEM_COUNT"),
@@ -148,14 +148,14 @@ describe("TestAdvanceAnalytics", () => {
       expect(data.data.reduce((s: number, d: any) => s + d.count, 0)).toBe(1);
     });
 
-    it("um eixo X desconhecido cai na prioridade em vez de estourar", async () => {
+    it("an unknown X axis falls back to priority instead of blowing up", async () => {
       const res = await client.get(url("advance-analytics-charts?type=custom-work-items&x_axis=INVENTADO"));
       expect(res.status).toBe(200);
       const data = (await res.json()) as any;
       expect(data.data.length).toBeGreaterThan(0);
     });
 
-    it("agrupa por grupo de etapa", async () => {
+    it("groups by stage group", async () => {
       const data = (await (
         await client.get(url("advance-analytics-charts?type=custom-work-items&x_axis=STATE_GROUPS"))
       ).json()) as any;
@@ -166,7 +166,7 @@ describe("TestAdvanceAnalytics", () => {
   });
 
   describe("GET /advance-analytics-stats", () => {
-    it("uma linha por projeto, com as colunas que a tabela consome", async () => {
+    it("one row per project, with the columns the table consumes", async () => {
       const linhas = (await (await client.get(url("advance-analytics-stats?type=work-items"))).json()) as any[];
       expect(linhas.length).toBe(2);
       const principal = linhas.find((l) => l.project_id === projectId)!;
@@ -176,14 +176,14 @@ describe("TestAdvanceAnalytics", () => {
       expect(principal.project__name).toBeDefined();
     });
 
-    it("dentro de um projeto, agrupa por responsável", async () => {
+    it("within a project, groups by assignee", async () => {
       const res = await client.get(`/workspaces/${wsSlug}/projects/${projectId}/advance-analytics-stats?type=work-items`);
       expect(res.status).toBe(200);
       expect(await res.json()).toBeInstanceOf(Array);
     });
   });
 
-  it("exige autenticação", async () => {
+  it("requires authentication", async () => {
     const res = await fetch(`${process.env.API_BASE_URL ?? "http://localhost:8011"}/api/v1${url("advance-analytics")}`);
     expect(res.status).toBe(401);
   });

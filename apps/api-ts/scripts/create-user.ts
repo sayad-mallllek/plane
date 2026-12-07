@@ -59,7 +59,7 @@ async function main() {
     isEmailVerified: true,
     displayName: NAME,
     firstName: NAME,
-    language: "pt-BR",
+    language: "en",
   };
 
   const existing = await prisma.user.findUnique({where: {email: EMAIL}});

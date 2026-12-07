@@ -1,12 +1,12 @@
 /**
- * Portal do cliente: entrar, abrir solicitação e acompanhar o que abriu.
+ * Client portal: sign in, open a request and follow up on what was opened.
  *
- * Três garantias que o portal precisa dar, e que este arquivo cobra:
+ * Three guarantees the portal must give, and that this file enforces:
  *
- *  1. A conta do portal NÃO é usuário do Plane — o crachá dela não abre rota
- *     autenticada do produto.
- *  2. Solicitação nasce na TRIAGEM do projeto, como qualquer entrada externa.
- *  3. Cada conta lê só o que ela mesma abriu.
+ *  1. The portal account is NOT a Plane user — its badge does not open the
+ *     product's authenticated routes.
+ *  2. A request is born in the project's TRIAGE, like any external entry.
+ *  3. Each account reads only what it opened itself.
  */
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -21,7 +21,7 @@ import {
 
 const SENHA = "portal-secreto-123";
 
-/** Cliente HTTP do portal: token próprio no Authorization, nada de X-Api-Key. */
+/** Portal HTTP client: its own token in Authorization, no X-Api-Key. */
 function portalClient(token = "") {
   const base = `${TEST_API_BASE_URL}/portal/api`;
   const cabecalhos = () => ({
@@ -35,7 +35,7 @@ function portalClient(token = "") {
   };
 }
 
-describe("Portal do cliente", () => {
+describe("Client portal", () => {
   let admin: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let projetoId: string;
@@ -64,17 +64,17 @@ describe("Portal do cliente", () => {
 
   afterAll(() => cleanDb());
 
-  it("recusa e-mail ou senha errados sem dizer qual dos dois", async () => {
+  it("refuses a wrong e-mail or password without saying which of the two", async () => {
     const res = await portalClient().post("/entrar", {
       workspace: wsSlug,
       email: "cliente@prefeitura.test",
       senha: "errada",
     });
     expect(res.status).toBe(403);
-    expect(((await res.json()) as any).detail).toBe("E-mail ou senha inválidos.");
+    expect(((await res.json()) as any).detail).toBe("Invalid email or password.");
   });
 
-  it("entra com e-mail e senha e devolve o crachá do portal", async () => {
+  it("signs in with e-mail and password and returns the portal badge", async () => {
     const res = await portalClient().post("/entrar", {
       workspace: wsSlug,
       email: "cliente@prefeitura.test",
@@ -87,20 +87,20 @@ describe("Portal do cliente", () => {
     token = dados.token;
   });
 
-  it("o crachá do portal não abre rota autenticada do Plane", async () => {
+  it("the portal badge does not open an authenticated Plane route", async () => {
     const res = await fetch(`${TEST_API_BASE_URL}/api/v1/workspaces/${wsSlug}/projects/`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(res.status).toBe(401);
   });
 
-  it("lista só os sistemas liberados para a conta", async () => {
+  it("lists only the systems released to the account", async () => {
     const res = await portalClient(token).get("/sistemas");
     const dados = (await res.json()) as any;
     expect(dados.results.map((s: any) => s.id)).toEqual([projetoId]);
   });
 
-  it("recusa abrir solicitação em sistema não liberado", async () => {
+  it("refuses to open a request in a system not released", async () => {
     const res = await portalClient(token).post("/solicitacoes", {
       sistema_id: outroProjetoId,
       titulo: "Não deveria entrar",
@@ -108,13 +108,13 @@ describe("Portal do cliente", () => {
     expect(res.status).toBe(403);
   });
 
-  it("exige o resumo em uma linha", async () => {
+  it("requires the summary on one line", async () => {
     const res = await portalClient(token).post("/solicitacoes", { sistema_id: projetoId, titulo: "   " });
     expect(res.status).toBe(400);
   });
 
-  // Desde 19/11/2026 o pedido do portal nasce com o Atendimento, antes da triagem.
-  it("abre a solicitação no atendimento e devolve o código do chamado", async () => {
+  // Since 19/11/2026 the portal request is born in Atendimento, before triage.
+  it("opens the request in support and returns the ticket code", async () => {
     const res = await portalClient(token).post("/solicitacoes", {
       sistema_id: projetoId,
       titulo: "Não consigo emitir a segunda via",
@@ -122,19 +122,19 @@ describe("Portal do cliente", () => {
     });
     expect(res.status).toBe(201);
     const solicitacao = (await res.json()) as any;
-    expect(solicitacao.situacao).toBe("Em atendimento");
+    expect(solicitacao.situacao).toBe("In service");
     expect(solicitacao.codigo).toStartWith("SIART-");
     expect(solicitacao.codigo).not.toBe("SIART-0");
   });
 
-  it("a solicitação aparece na caixa de triagem do projeto para a equipe", async () => {
+  it("the request shows up in the project's triage inbox for the team", async () => {
     const res = await admin.get(`/workspaces/${wsSlug}/projects/${projetoId}/inbox-issues/`);
     const dados = (await res.json()) as any;
     expect(dados.results.length).toBe(1);
     expect(dados.results[0].source).toBe("portal");
   });
 
-  it("cada conta lê apenas o que ela mesma abriu", async () => {
+  it("each account reads only what it opened itself", async () => {
     const outra = await admin.post(`/workspaces/${wsSlug}/portal-accounts/`, {
       name: "Câmara de Teste",
       email: "camara@teste.test",
@@ -156,14 +156,15 @@ describe("Portal do cliente", () => {
   });
 
   /**
-   * O portal é rota pública: o que chega no corpo e na URL vem do navegador de
-   * quem quiser. Id que não é UUID chegava cru no Prisma e virava 500 com stack
-   * do driver no log — vazando o formato do banco e transformando erro de
-   * digitação em erro do servidor. A resposta certa é a mesma de um id que não
-   * existe, para não diferenciar "malformado" de "não é seu".
+   * The portal is a public route: whatever arrives in the body and the URL comes
+   * from anyone's browser. An id that is not a UUID reached Prisma raw and
+   * became a 500 with the driver stack in the log — leaking the database shape
+   * and turning a typing mistake into a server error. The right answer is the
+   * same as for an id that does not exist, so as not to tell "malformed" apart
+   * from "not yours".
    */
-  describe("id malformado não vira erro do servidor", () => {
-    it("sistema_id que não é UUID é recusado como sistema indisponível", async () => {
+  describe("a malformed id does not become a server error", () => {
+    it("a sistema_id that is not a UUID is refused as an unavailable system", async () => {
       const res = await portalClient(token).post("/solicitacoes", {
         titulo: "Chute no identificador",
         sistema_id: "ALMOXA",
@@ -171,12 +172,12 @@ describe("Portal do cliente", () => {
       expect(res.status).toBe(403);
     });
 
-    it("solicitação sem sistema_id nenhum também", async () => {
+    it("a request without any sistema_id too", async () => {
       const res = await portalClient(token).post("/solicitacoes", { titulo: "Sem sistema" });
       expect(res.status).toBe(403);
     });
 
-    it("anexar em solicitação de id malformado responde 404, não 500", async () => {
+    it("attaching to a request with a malformed id answers 404, not 500", async () => {
       const corpo = new FormData();
       corpo.append("arquivo", new Blob(["oi"], { type: "text/plain" }), "nota.txt");
       const res = await fetch(`${TEST_API_BASE_URL}/portal/api/solicitacoes/nao-e-uuid/anexos`, {
@@ -187,19 +188,19 @@ describe("Portal do cliente", () => {
       expect(res.status).toBe(404);
     });
 
-    it("ler solicitação de id malformado responde 404, não 500", async () => {
+    it("reading a request with a malformed id answers 404, not 500", async () => {
       const res = await portalClient(token).get("/solicitacoes/nao-e-uuid");
       expect(res.status).toBe(404);
     });
   });
 
-  it("conta desativada deixa de entrar na hora", async () => {
+  it("a deactivated account stops signing in immediately", async () => {
     await admin.patch(`/workspaces/${wsSlug}/portal-accounts/${contaId}`, { is_active: false });
     const res = await portalClient(token).get("/solicitacoes");
     expect(res.status).toBe(401);
   });
 
-  it("só administrador do espaço administra as contas do portal", async () => {
+  it("only a workspace administrator manages the portal accounts", async () => {
     const outro = await createUser();
     const tokenDele = await createApiToken(outro.id);
     const res = await apiClient(tokenDele.token).get(`/workspaces/${wsSlug}/portal-accounts/`);

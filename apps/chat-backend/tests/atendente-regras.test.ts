@@ -1,8 +1,8 @@
 /**
- * Regras puras do W05 (ferramentas do atendente e da gestão do chat): frases
- * prontas, chave de acesso, envio sem nome, pausa do alerta de cliente sem
- * resposta, dados técnicos do cliente, feriados, foto do responsável, filtros e
- * paginação do gerenciador e os tempos do monitor. Sem banco e sem servidor.
+ * Pure rules of W05 (agent and chat management tools): canned
+ * phrases, access key, sending without a name, pause of the unanswered-customer alert,
+ * customer technical data, holidays, contact photo, manager filters and
+ * pagination, and monitor times. No database and no server.
  */
 import { describe, expect, it } from "bun:test";
 import { PAUSA_DO_ALERTA_MS, readAlertaPausadoAte, shouldAlertSla } from "@/atendente/alerta";
@@ -31,55 +31,55 @@ const MIN = 60_000;
 const agora = new Date("2026-09-22T15:00:00.000Z");
 const antes = (ms: number) => new Date(agora.getTime() - ms);
 
-describe("quem escreve na conversa", () => {
-  it("a conversa de outro atendente é só leitura, mesmo para quem vê todas", () => {
+describe("who writes in the conversation", () => {
+  it("another agent's conversation is read-only, even for whoever sees all", () => {
     expect(isConversaDeOutroAtendente({ assignedAttendantId: "marcio" }, "mateus")).toBe(true);
   });
 
-  it("a própria conversa e a que ainda não tem dono aceitam resposta", () => {
+  it("your own conversation and one with no owner yet accept replies", () => {
     expect(isConversaDeOutroAtendente({ assignedAttendantId: "mateus" }, "mateus")).toBe(false);
     expect(isConversaDeOutroAtendente({ assignedAttendantId: null }, "mateus")).toBe(false);
   });
 });
 
-describe("frases prontas", () => {
-  it("aceita o texto aparado e a ordem", () => {
-    expect(parseFrase({ texto: "  Aguarde um momento, por favor. ", ordem: 3 })).toEqual({
+describe("canned phrases", () => {
+  it("accepts the trimmed text and the order", () => {
+    expect(parseFrase({ texto: "  Please wait a moment. ", ordem: 3 })).toEqual({
       ok: true,
-      data: { texto: "Aguarde um momento, por favor.", ordem: 3 },
+      data: { texto: "Please wait a moment.", ordem: 3 },
     });
   });
 
-  it("texto vazio volta no campo", () => {
+  it("empty text comes back on the field", () => {
     expect(parseFrase({ texto: "  " })).toEqual({
       ok: false,
-      errors: [{ path: "texto", message: "Informe o texto da frase." }],
+      errors: [{ path: "texto", message: "Enter the phrase text." }],
     });
   });
 
-  it("texto longo demais é recusado", () => {
+  it("text that is too long is rejected", () => {
     const r = parseFrase({ texto: "a".repeat(1001) });
     expect(r.ok).toBe(false);
   });
 
-  it("as frases padrão vêm do SAC, sem as perguntas da pesquisa antiga", () => {
-    expect(FRASES_PADRAO).toContain("Aguarde um momento, por favor.");
+  it("default phrases come from the service desk, without the old survey questions", () => {
+    expect(FRASES_PADRAO).toContain("Please wait a moment.");
     expect(FRASES_PADRAO.some((f) => f.includes("R: 1 - Regular"))).toBe(false);
   });
 });
 
-describe("dono da frase", () => {
-  it("frase do espaço não tem dono; a pessoal é de quem cadastrou", () => {
+describe("phrase owner", () => {
+  it("a space phrase has no owner; a personal one belongs to whoever created it", () => {
     expect(buildDonoDaFrase(ESCOPO_DA_FRASE.ESPACO, "u1")).toBeNull();
     expect(buildDonoDaFrase(ESCOPO_DA_FRASE.PESSOAL, "u1")).toBe("u1");
   });
 
-  it("o escopo sai do dono gravado", () => {
+  it("the scope comes from the stored owner", () => {
     expect(readEscopoDaFrase({ ownerUserId: null })).toBe(ESCOPO_DA_FRASE.ESPACO);
     expect(readEscopoDaFrase({ ownerUserId: "u1" })).toBe(ESCOPO_DA_FRASE.PESSOAL);
   });
 
-  it("quem atende vê as do espaço e as próprias, nunca as de outro atendente", () => {
+  it("whoever serves sees the space ones and their own, never another agent's", () => {
     expect(buildFiltroDasFrasesVisiveis("ws", "u1")).toEqual({
       workspaceId: "ws",
       OR: [{ ownerUserId: null }, { ownerUserId: "u1" }],
@@ -87,40 +87,40 @@ describe("dono da frase", () => {
   });
 });
 
-describe("chave de acesso remoto", () => {
+describe("remote access key", () => {
   it("apara e aceita", () => {
     expect(parseChave({ chave: " 123 456 789 " })).toEqual({ ok: true, data: "123 456 789" });
   });
 
-  it("sem chave, erro no campo", () => {
-    expect(parseChave({})).toEqual({ ok: false, errors: [{ path: "chave", message: "Informe a chave de acesso." }] });
+  it("without a key, error on the field", () => {
+    expect(parseChave({})).toEqual({ ok: false, errors: [{ path: "chave", message: "Enter the access key." }] });
   });
 });
 
-describe("texto que vai ao WhatsApp", () => {
-  it("mensagem do atendente leva o nome em negrito", () => {
+describe("text sent to WhatsApp", () => {
+  it("the agent message carries the name in bold", () => {
     expect(formatTextoDoWhatsapp({ type: "text", text: "Oi", nome: "Ana" })).toBe("*Ana*:\nOi");
   });
 
-  it("sem o nome, vai só o texto", () => {
+  it("without the name, only the text goes", () => {
     expect(formatTextoDoWhatsapp({ type: "text", text: "Oi", nome: null })).toBe("Oi");
   });
 
-  it("a chave vai em negrito, com o rótulo", () => {
+  it("the key goes in bold, with the label", () => {
     expect(formatTextoDoWhatsapp({ type: "chave", text: "123 456", nome: null })).toBe(
-      "Chave de acesso remoto: *123 456*"
+      "Remote access key: *123 456*"
     );
     expect(formatTextoDoWhatsapp({ type: "chave", text: "123", nome: "Ana" })).toBe(
-      "*Ana*:\nChave de acesso remoto: *123*"
+      "*Ana*:\nRemote access key: *123*"
     );
   });
 
-  it("sem texto, nada", () => {
+  it("without text, nothing", () => {
     expect(formatTextoDoWhatsapp({ type: "text", text: null, nome: "Ana" })).toBeNull();
   });
 });
 
-describe("mensagem sem o nome do atendente", () => {
+describe("message without the agent name", () => {
   const base = {
     id: "m1",
     sessionId: "s1",
@@ -132,26 +132,26 @@ describe("mensagem sem o nome do atendente", () => {
     createdAt: agora,
   };
 
-  it("o cliente não recebe o nome; a equipe continua vendo quem mandou", () => {
+  it("the customer does not get the name; the team still sees who sent it", () => {
     const m = { ...base, withoutSenderName: true };
     expect(serializeMessage(m).sender_name).toBeNull();
     expect(serializeMessage(m, { full: true }).sender_name).toBe("Ana");
     expect(serializeMessage(m, { full: true }).without_sender_name).toBe(true);
   });
 
-  it("padrão: o nome vai", () => {
+  it("default: the name goes", () => {
     expect(serializeMessage(base).sender_name).toBe("Ana");
   });
 });
 
-describe("alerta de cliente sem resposta", () => {
+describe("unanswered customer alert", () => {
   const esperando = { lastClientMessageAt: antes(15 * MIN), lastAttendantMessageAt: antes(20 * MIN) };
 
-  it("cliente esperando há mais de 10 minutos: alerta", () => {
+  it("customer waiting more than 10 minutes: alert", () => {
     expect(shouldAlertSla({ ...esperando, slaAlertPausedAt: null }, agora)).toBe(true);
   });
 
-  it("atendente respondeu por último: sem alerta", () => {
+  it("agent replied last: no alert", () => {
     expect(
       shouldAlertSla(
         { lastClientMessageAt: antes(15 * MIN), lastAttendantMessageAt: antes(14 * MIN), slaAlertPausedAt: null },
@@ -160,7 +160,7 @@ describe("alerta de cliente sem resposta", () => {
     ).toBe(false);
   });
 
-  it("menos de 10 minutos: sem alerta", () => {
+  it("less than 10 minutes: no alert", () => {
     expect(
       shouldAlertSla(
         { lastClientMessageAt: antes(5 * MIN), lastAttendantMessageAt: null, slaAlertPausedAt: null },
@@ -169,16 +169,16 @@ describe("alerta de cliente sem resposta", () => {
     ).toBe(false);
   });
 
-  it("pausado há pouco: sem alerta", () => {
+  it("paused recently: no alert", () => {
     expect(shouldAlertSla({ ...esperando, slaAlertPausedAt: antes(5 * MIN) }, agora)).toBe(false);
   });
 
-  it("a pausa vence sozinha depois de 40 minutos", () => {
+  it("the pause expires by itself after 40 minutes", () => {
     expect(PAUSA_DO_ALERTA_MS).toBe(40 * MIN);
     expect(shouldAlertSla({ ...esperando, slaAlertPausedAt: antes(41 * MIN) }, agora)).toBe(true);
   });
 
-  it("até quando está pausado", () => {
+  it("until when it is paused", () => {
     expect(readAlertaPausadoAte(antes(10 * MIN), agora)?.toISOString()).toBe(
       new Date(agora.getTime() + 30 * MIN).toISOString()
     );
@@ -187,8 +187,8 @@ describe("alerta de cliente sem resposta", () => {
   });
 });
 
-describe("dados técnicos do cliente", () => {
-  it("aceita os nomes em português e em inglês e descarta o resto", () => {
+describe("customer technical data", () => {
+  it("accepts the names in Portuguese and English and discards the rest", () => {
     expect(
       parseClientInfo({
         versao: "3.2.1",
@@ -209,30 +209,30 @@ describe("dados técnicos do cliente", () => {
     });
   });
 
-  it("aceita JSON em texto (query string)", () => {
+  it("accepts JSON as text (query string)", () => {
     expect(parseClientInfo('{"versao":"1.0","so":"Linux"}')).toEqual({ versao: "1.0", so: "Linux" });
   });
 
-  it("lixo vira objeto vazio; valor longo é cortado", () => {
-    expect(parseClientInfo("não é json")).toEqual({});
+  it("garbage becomes an empty object; a long value is truncated", () => {
+    expect(parseClientInfo("not json")).toEqual({});
     expect(parseClientInfo(null)).toEqual({});
     expect(parseClientInfo([1, 2])).toEqual({});
     expect(parseClientInfo({ motivo: "x".repeat(900) }).motivo).toHaveLength(500);
   });
 
-  it("valores vazios não entram", () => {
+  it("empty values are not included", () => {
     expect(parseClientInfo({ versao: "  ", so: 11 })).toEqual({ so: "11" });
   });
 
-  it("na conversa retomada, o novo completa o que já havia", () => {
+  it("in a resumed conversation, the new data completes what was there", () => {
     expect(mergeClientInfo({ versao: "1", so: "Linux" }, { versao: "2" })).toEqual({ versao: "2", so: "Linux" });
     expect(mergeClientInfo(null, {})).toEqual({});
   });
 });
 
-describe("cadastro durante o atendimento", () => {
+describe("registration during the conversation", () => {
   const ENT = "11111111-1111-4111-8111-111111111111";
-  it("só o que veio muda; vazio limpa", () => {
+  it("only what came changes; empty clears", () => {
     expect(parseCadastro({ entity_id: ENT })).toEqual({ ok: true, data: { entityId: ENT } });
     expect(parseCadastro({ project_id: "", entity_contact_id: null })).toEqual({
       ok: true,
@@ -240,16 +240,16 @@ describe("cadastro durante o atendimento", () => {
     });
   });
 
-  it("id inválido volta no campo", () => {
+  it("invalid id comes back on the field", () => {
     expect(parseCadastro({ entity_id: "abc" })).toEqual({
       ok: false,
-      errors: [{ path: "entity_id", message: "Entidade inválida." }],
+      errors: [{ path: "entity_id", message: "Invalid entity." }],
     });
   });
 });
 
 describe("feriados", () => {
-  it("valida data e descrição e ordena", () => {
+  it("validates date and description and sorts", () => {
     expect(
       parseFeriados({
         feriados: [
@@ -266,27 +266,27 @@ describe("feriados", () => {
     });
   });
 
-  it("data inválida e descrição vazia voltam no campo da linha", () => {
+  it("invalid date and empty description come back on the row field", () => {
     expect(parseFeriados({ feriados: [{ date: "2026-02-30", label: "" }] })).toEqual({
       ok: false,
       errors: [
-        { path: "feriados[0].date", message: "Informe uma data válida." },
-        { path: "feriados[0].label", message: "Informe a descrição do feriado." },
+        { path: "feriados[0].date", message: "Enter a valid date." },
+        { path: "feriados[0].label", message: "Enter the holiday description." },
       ],
     });
   });
 
-  it("data repetida é recusada", () => {
+  it("a repeated date is rejected", () => {
     const r = parseFeriados({
       feriados: [
         { date: "2026-04-21", label: "Tiradentes" },
         { date: "2026-04-21", label: "De novo" },
       ],
     });
-    expect(r).toEqual({ ok: false, errors: [{ path: "feriados[1].date", message: "Esta data já está na lista." }] });
+    expect(r).toEqual({ ok: false, errors: [{ path: "feriados[1].date", message: "This date is already in the list." }] });
   });
 
-  it("feriado do dia e recorrente (mesmo dia e mês em qualquer ano)", () => {
+  it("a holiday for the day, recurring (same day and month in any year)", () => {
     const lista = [
       { date: "2026-11-20", label: "Consciência Negra", recorrente: false },
       { date: "2020-12-25", label: "Natal", recorrente: true },
@@ -297,21 +297,21 @@ describe("feriados", () => {
     expect(isFeriado(lista, "2026-12-24")).toBe(false);
   });
 
-  it("o dia é o do fuso da empresa, não o do servidor", () => {
-    // 01:30 UTC do dia 21 ainda é dia 20 em Campo Grande (UTC-4).
+  it("the day is the company time zone one, not the server one", () => {
+    // 01:30 UTC on the 21st is still the 20th in Campo Grande (UTC-4).
     expect(readDataLocal(new Date("2026-11-21T01:30:00Z"), "America/Campo_Grande")).toBe("2026-11-20");
     expect(readInicioDoDia("2026-11-20", "America/Campo_Grande").toISOString()).toBe("2026-11-20T04:00:00.000Z");
     expect(readInicioDoDia("2026-11-20", "UTC").toISOString()).toBe("2026-11-20T00:00:00.000Z");
   });
 });
 
-describe("foto do responsável", () => {
-  it("sem foto ou foto de fora do chat: buscar", () => {
+describe("contact photo", () => {
+  it("no photo or a photo from outside the chat: fetch", () => {
     expect(isFotoVencida(null, agora)).toBe(true);
     expect(isFotoVencida("2023/05/foto_12.jpg", agora)).toBe(true);
   });
 
-  it("foto do chat com menos de 30 dias: manter; mais velha: atualizar", () => {
+  it("chat photo under 30 days old: keep; older: refresh", () => {
     const recente = buildUrlDaFoto("https://chat.exemplo", "abc", antes(2 * 24 * 60 * MIN));
     const velha = buildUrlDaFoto("https://chat.exemplo", "abc", antes(31 * 24 * 60 * MIN));
     expect(recente.startsWith("https://chat.exemplo/media/responsaveis/abc.jpg?")).toBe(true);
@@ -319,7 +319,7 @@ describe("foto do responsável", () => {
     expect(isFotoVencida(velha, agora)).toBe(true);
   });
 
-  it("a Z-API manda a foto de perfil na mensagem", () => {
+  it("Z-API sends the profile photo in the message", () => {
     const provider = new ZapiProvider({});
     const inbound = provider.parseWebhook({
       phone: "5567999990000",
@@ -331,18 +331,18 @@ describe("foto do responsável", () => {
   });
 });
 
-describe("gerenciador de conversas", () => {
-  it("paginação com padrão e teto", () => {
+describe("conversation manager", () => {
+  it("pagination with default and cap", () => {
     expect(readPaginacao({})).toEqual({ page: 1, perPage: 50, skip: 0 });
     expect(readPaginacao({ page: "3", per_page: "20" })).toEqual({ page: 3, perPage: 20, skip: 40 });
     expect(readPaginacao({ page: "-1", per_page: "9999" })).toEqual({ page: 1, perPage: 500, skip: 0 });
   });
 
-  it("sem filtro: o histórico inteiro do espaço", () => {
+  it("no filter: the whole history of the space", () => {
     expect(buildFiltroDoGerenciador("quality", {}, "UTC")).toEqual({ AND: [{ workspaceId: "quality" }] });
   });
 
-  it("cada filtro vira um pedaço do where", () => {
+  it("each filter becomes a piece of the where", () => {
     const ENT = "11111111-1111-4111-8111-111111111111";
     const PRJ = "22222222-2222-4222-8222-222222222222";
     const filtro = buildFiltroDoGerenciador(
@@ -376,7 +376,7 @@ describe("gerenciador de conversas", () => {
     });
   });
 
-  it("o período é o dia no fuso da empresa", () => {
+  it("the period is the day in the company time zone", () => {
     const filtro = buildFiltroDoGerenciador(
       "quality",
       { from: "2026-09-01", to: "2026-09-01" },
@@ -387,22 +387,22 @@ describe("gerenciador de conversas", () => {
     });
   });
 
-  it("filtro inválido é ignorado", () => {
+  it("invalid filter is ignored", () => {
     expect(buildFiltroDoGerenciador("quality", { entity_id: "x", channel: "fax", from: "ontem" }, "UTC")).toEqual({
       AND: [{ workspaceId: "quality" }],
     });
   });
 });
 
-describe("monitor: tempos de fila, atendimento e resposta", () => {
+describe("monitor: queue, service and response times", () => {
   const t = (min: number) => new Date(agora.getTime() + min * MIN);
 
-  it("resumo de uma lista em segundos", () => {
+  it("summary of a list in seconds", () => {
     expect(summarize([60, 120, 180])).toEqual({ min: 60, media: 120, max: 180, amostras: 3 });
     expect(summarize([])).toEqual({ min: null, media: null, max: null, amostras: 0 });
   });
 
-  it("fila até a primeira resposta, atendimento até o fim e cada resposta", () => {
+  it("queue until the first reply, service until the end, and each reply", () => {
     const sessoes = [
       { id: "a", createdAt: t(0), closedAt: t(30), abandonada: false },
       { id: "b", createdAt: t(0), closedAt: t(5), abandonada: true },

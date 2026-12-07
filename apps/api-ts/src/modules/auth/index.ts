@@ -297,7 +297,7 @@ async function signUp(b: any, set: any) {
       displayName: b.display_name ?? email.split("@")[0],
       username: `user_${Date.now()}`,
       isEmailVerified: true,
-      language: "pt-BR",
+      language: "en",
     },
   });
   const token = await signSessionToken(user);

@@ -1,9 +1,9 @@
 /**
- * Perfil do usuário, revogação de sessão, "esqueci minha senha" por e-mail,
- * configuração SMTP e congelamento de usuário.
+ * User profile, session revocation, "forgot my password" by email,
+ * SMTP configuration and user freezing.
  *
- * O servidor sob teste precisa subir com EMAIL_TRANSPORT=fake e o mesmo
- * EMAIL_OUTBOX_DIR deste processo: é ali que o link de redefinição aparece.
+ * The server under test must start with EMAIL_TRANSPORT=fake and this
+ * process's EMAIL_OUTBOX_DIR: that is where the reset link shows up.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -29,7 +29,7 @@ async function findResetLinkInOutbox(to: string) {
   return { uidb64: url.searchParams.get("uidb64")!, token: url.searchParams.get("token")! };
 }
 
-describe("perfil do usuário", () => {
+describe("user profile", () => {
   let client: ReturnType<typeof apiClient>;
 
   beforeAll(async () => {
@@ -38,7 +38,7 @@ describe("perfil do usuário", () => {
     client = apiClient((await createApiToken(user.id)).token);
   });
 
-  it("grava e devolve telefone, celular, aniversário e apelido", async () => {
+  it("stores and returns phone, mobile, birthday and nickname", async () => {
     const res = await client.patch("/users/me/", {
       phone: "(67) 3333-4444",
       mobile_phone: "(67) 99999-0000",
@@ -56,21 +56,21 @@ describe("perfil do usuário", () => {
     });
   });
 
-  it("data de aniversário inválida volta para o campo", async () => {
+  it("an invalid birthday comes back on the field", async () => {
     const res = await client.patch("/users/me/", { birth_date: "31/02/1990" });
     expect(res.status).toBe(400);
     const body = (await res.json()) as any;
     expect(body.errors).toEqual([{ path: "birth_date", message: expect.any(String) }]);
   });
 
-  it("limpar o campo grava nulo", async () => {
+  it("clearing the field stores null", async () => {
     await client.patch("/users/me/", { nickname: "" });
     const me = (await (await client.get("/users/me/")).json()) as any;
     expect(me.nickname).toBeNull();
   });
 });
 
-describe("revogação de sessão", () => {
+describe("session revocation", () => {
   let email: string;
   let userId: string;
 
@@ -83,7 +83,7 @@ describe("revogação de sessão", () => {
     await setPassword(user.id);
   });
 
-  it("trocar a senha derruba as outras sessões e mantém a atual", async () => {
+  it("changing the password drops the other sessions and keeps the current one", async () => {
     const outraSessao = await signIn(email);
     const atual = await signIn(email);
     const res = await withBearer(atual, "/auth/change-password/", {
@@ -99,7 +99,7 @@ describe("revogação de sessão", () => {
     await setPassword(userId);
   });
 
-  it("sair de todos os lugares revoga a sessão atual também", async () => {
+  it("signing out everywhere also revokes the current session", async () => {
     const token = await signIn(email);
     const res = await withBearer(token, "/auth/sign-out-everywhere/", { method: "POST" });
     expect(res.status).toBe(204);
@@ -107,7 +107,7 @@ describe("revogação de sessão", () => {
   });
 });
 
-describe("esqueci minha senha", () => {
+describe("forgot my password", () => {
   let email: string;
   let userId: string;
 
@@ -134,7 +134,7 @@ describe("esqueci minha senha", () => {
       body: JSON.stringify({ email: alvo }),
     });
 
-  it("envia o link e o link troca a senha uma única vez", async () => {
+  it("sends the link and the link changes the password only once", async () => {
     const sessaoAntiga = await signIn(email);
     expect((await askReset(email.toUpperCase())).status).toBe(200);
 
@@ -153,13 +153,13 @@ describe("esqueci minha senha", () => {
     expect(denovo.headers.get("location")).toContain("error_code=5125");
   });
 
-  it("e-mail desconhecido responde igual e não envia nada", async () => {
+  it("an unknown email responds the same and sends nothing", async () => {
     const res = await askReset("ninguem@plane.test");
     expect(res.status).toBe(200);
     expect(await readFakeOutbox()).toHaveLength(0);
   });
 
-  it("token vencido é recusado com o código de expiração", async () => {
+  it("an expired token is refused with the expiration code", async () => {
     await askReset(email);
     const { uidb64, token } = await findResetLinkInOutbox(email);
     await prisma().passwordResetToken.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
@@ -167,19 +167,19 @@ describe("esqueci minha senha", () => {
     expect(res.headers.get("location")).toContain("error_code=5130");
   });
 
-  it("senha curta volta para a tela com o código de senha fraca", async () => {
+  it("a short password comes back to the screen with the weak-password code", async () => {
     await askReset(email);
     const { uidb64, token } = await findResetLinkInOutbox(email);
     const res = await postForm(`/auth/reset-password/${uidb64}/${token}/`, { password: "123" });
     const location = res.headers.get("location") ?? "";
     expect(location).toContain("error_code=5021");
     expect(location).toContain(`uidb64=${uidb64}`);
-    // O token continua valendo: a pessoa só precisa escolher uma senha melhor.
+    // The token remains valid: the person just needs to pick a better password.
     const ok = await postForm(`/auth/reset-password/${uidb64}/${token}/`, { password: "Nova-Senha-2026!" });
     expect(ok.headers.get("location")).toBe("/?success=true");
   });
 
-  it("token de outro usuário não serve", async () => {
+  it("another user's token does not work", async () => {
     await askReset(email);
     const { token } = await findResetLinkInOutbox(email);
     const outro = await createUser();
@@ -189,7 +189,7 @@ describe("esqueci minha senha", () => {
   });
 });
 
-describe("configuração de e-mail", () => {
+describe("email configuration", () => {
   let admin: ReturnType<typeof apiClient>;
   let membro: ReturnType<typeof apiClient>;
   let slug: string;
@@ -206,8 +206,8 @@ describe("configuração de e-mail", () => {
     await addMember(ws.id, comum.id, 15);
     membro = apiClient((await createApiToken(comum.id)).token);
     await clearFakeOutbox();
-    // A configuração SMTP mora no registro da instância. Quando o banco de teste
-    // não tem uma, o teste cria e apaga no fim (outros testes contam com a ausência).
+    // The SMTP configuration lives in the instance record. When the test database
+    // has none, the test creates one and deletes it at the end (other tests rely on its absence).
     const existing = await prisma().instance.findFirst();
     createdInstanceId = existing
       ? null
@@ -228,12 +228,12 @@ describe("configuração de e-mail", () => {
     await prisma().instance.update({ where: { id: instance.id }, data: { configurations: resto } });
   });
 
-  it("só administrador vê e altera", async () => {
+  it("only an administrator sees and changes it", async () => {
     expect((await membro.get(`/workspaces/${slug}/email-config/`)).status).toBe(403);
     expect((await membro.patch(`/workspaces/${slug}/email-config/`, { host: "x" })).status).toBe(403);
   });
 
-  it("grava sem devolver a senha e mantém a senha quando ela vem vazia", async () => {
+  it("stores without returning the password and keeps the password when it comes empty", async () => {
     const res = await admin.patch(`/workspaces/${slug}/email-config/`, {
       host: "smtp.teste.local",
       port: 2525,
@@ -256,13 +256,13 @@ describe("configuração de e-mail", () => {
     expect(cfg.password).toBeUndefined();
   });
 
-  it("remetente inválido volta para o campo", async () => {
+  it("an invalid sender comes back on the field", async () => {
     const res = await admin.patch(`/workspaces/${slug}/email-config/`, { host: "h", from_address: "nao-e-email" });
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).errors[0].path).toBe("from_address");
   });
 
-  it("o teste manda um e-mail para quem pediu", async () => {
+  it("the test sends an email to whoever asked", async () => {
     const res = await admin.post(`/workspaces/${slug}/email-config/test/`, {});
     expect(res.status).toBe(200);
     const caixa = await readFakeOutbox();

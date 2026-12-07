@@ -1,8 +1,8 @@
 /**
- * Relatórios de chamados sobre os marcos por etapa: analítico por usuário,
- * devolvidos, sintético semanal, balanço, visão por sistema × tipo, tendência com
- * período livre, visitas por UF e sistema, log consolidado, horas analíticas e o
- * Todos exigem `report.view`. API de verdade + banco de teste.
+ * Ticket reports over the milestones by stage: analytical by user, returned,
+ * weekly summary, balance, system × type view, trend with free period, visits
+ * by state and system, consolidated log, analytical hours and the rest.
+ * All require `report.view`. Real API + test database.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import {
@@ -27,7 +27,7 @@ import { STATE } from "@utils/permissions";
 const dia = (d: number, h = 12) => new Date(Date.UTC(2026, 8, d, h));
 const PERIODO_SET = "date_from=2026-09-01T03:00:00.000Z&date_to=2026-10-01T02:59:59.999Z";
 
-describe("relatórios de chamados (marcos por etapa)", () => {
+describe("ticket reports (milestones by stage)", () => {
   let admin: ReturnType<typeof apiClient>;
   let ti: ReturnType<typeof apiClient>;
   let slug: string;
@@ -93,7 +93,7 @@ describe("relatórios de chamados (marcos por etapa)", () => {
       await db.issueAssignee.update({ where: { id: a.id }, data: { createdAt: em } });
     };
 
-    // A: correção que foi devolvida uma vez e homologada.
+    // A: fix that was returned once and approved.
     chamado.a = await criar("Erro no cálculo do IPTU", STATE.CONCLUIDO, dia(1));
     await addLabelToIssue(chamado.a, correcao.id, p1, ws.id);
     await atribuir(chamado.a, devId, dia(2));
@@ -103,16 +103,16 @@ describe("relatórios de chamados (marcos por etapa)", () => {
     await transicao(chamado.a, STATE.EM_DESENVOLVIMENTO, STATE.EM_TESTE, dia(8), devId);
     await transicao(chamado.a, STATE.EM_TESTE, STATE.CONCLUIDO, dia(10), qldId);
 
-    // B: melhoria urgente parada em A Fazer.
+    // B: urgent improvement stuck in A Fazer.
     chamado.b = await criar("Nova guia de recolhimento", STATE.A_FAZER, dia(9), { priority: "urgent" });
     await addLabelToIssue(chamado.b, melhoria.id, p1, ws.id);
 
-    // C: sem tipo, em desenvolvimento com o dev.
+    // C: no type, in development with the dev.
     chamado.c = await criar("Ajuste de layout", STATE.EM_DESENVOLVIMENTO, dia(9));
     await atribuir(chamado.c, devId, dia(9));
     await transicao(chamado.c, STATE.A_FAZER, STATE.EM_DESENVOLVIMENTO, dia(9, 15), devId);
 
-    // D: outro sistema, aberto em 2024 (fora da janela fixa antiga de 12 meses).
+    // D: another system, opened in 2024 (outside the old fixed 12-month window).
     const d = await createIssue(p2, ws.id, { name: "Antigo", stateId: aFazerP2.id });
     await db.issue.update({ where: { id: d.id }, data: { createdAt: new Date(Date.UTC(2024, 2, 15, 12)) } });
 
@@ -184,13 +184,13 @@ describe("relatórios de chamados (marcos por etapa)", () => {
     return { status: res.status, body: (await res.json()) as any };
   };
 
-  it("sem report.view a função recebe 403", async () => {
+  it("without report.view the role receives 403", async () => {
     const rotas = ["milestones-by-user/", "returned/", "weekly-summary/", "balance/", "ticket-log/"];
     const respostas = await Promise.all(rotas.map((rota) => getJson(rota, ti)));
     expect(respostas.map((r) => r.status)).toEqual(rotas.map(() => 403));
   });
 
-  it("analítico por usuário traz os marcos e o número anual", async () => {
+  it("analytical by user brings the milestones and the annual number", async () => {
     const { status, body } = await getJson(`milestones-by-user/?user_id=${devId}&${PERIODO_SET}`);
     expect(status).toBe(200);
     const dev = body.usuarios.find((u: any) => u.user_id === devId);
@@ -211,19 +211,19 @@ describe("relatórios de chamados (marcos por etapa)", () => {
     expect(new Set(dev.chamados.map((c: any) => c.id))).toEqual(new Set([chamado.a, chamado.c]));
   });
 
-  it("analítico por quem homologou (visão da Qualidade)", async () => {
+  it("analytical by whoever approved (Quality view)", async () => {
     const { body } = await getJson(`milestones-by-user/?perfil=homologacao&${PERIODO_SET}`);
     expect(body.usuarios.map((u: any) => [u.user_id, u.chamados.map((c: any) => c.id)])).toEqual([
       [qldId, [chamado.a]],
     ]);
   });
 
-  it("situação abertos esconde o encerrado", async () => {
+  it("the open status hides the closed one", async () => {
     const { body } = await getJson(`milestones-by-user/?user_id=${devId}&situacao=abertos`);
     expect(body.usuarios[0].chamados.map((c: any) => c.id)).toEqual([chamado.c]);
   });
 
-  it("devolvidos no período, com quem devolveu", async () => {
+  it("returned in the period, with who returned it", async () => {
     const { status, body } = await getJson(`returned/?${PERIODO_SET}`);
     expect(status).toBe(200);
     expect(body.kpis).toEqual({ chamados: 1, devolucoes: 1 });
@@ -231,7 +231,7 @@ describe("relatórios de chamados (marcos por etapa)", () => {
     expect(body.rows[0].devolucoes[0]).toMatchObject({ em: dia(6).toISOString(), por: "Quitéria Qualidade" });
   });
 
-  it("sintético semanal: responsável × sistema × tipo", async () => {
+  it("weekly summary: assignee × system × type", async () => {
     const { status, body } = await getJson(
       "weekly-summary/?date_from=2026-09-07T03:00:00.000Z&date_to=2026-09-14T02:59:59.999Z"
     );
@@ -242,10 +242,10 @@ describe("relatórios de chamados (marcos por etapa)", () => {
     expect(trib.concluidos).toMatchObject({ correcao: 1, total: 1 });
     expect(trib.pendentes).toMatchObject({ outros: 1, total: 1 });
     expect(trib.interacoes).toBe(2);
-    expect(body.tipos.map((t: any) => t.label)).toEqual(["Correção", "Melhoria", "Projeto", "Outros"]);
+    expect(body.tipos.map((t: any) => t.label)).toEqual(["Fix", "Improvement", "Project", "Other"]);
   });
 
-  it("balanço mensal do sistema, com saldo", async () => {
+  it("monthly system balance, with balance", async () => {
     const { status, body } = await getJson(`balance/?granularidade=mes&project_ids=${p1}&${PERIODO_SET}`);
     expect(status).toBe(200);
     expect(body.linhas).toHaveLength(1);
@@ -258,7 +258,7 @@ describe("relatórios de chamados (marcos por etapa)", () => {
     });
   });
 
-  it("balanço aceita vários sistemas no filtro", async () => {
+  it("balance accepts several systems in the filter", async () => {
     const { body } = await getJson(
       `balance/?granularidade=ano&project_ids=${p1},${p2}&date_from=2024-01-01T03:00:00.000Z&date_to=2026-12-31T12:00:00.000Z`
     );
@@ -269,11 +269,11 @@ describe("relatórios de chamados (marcos por etapa)", () => {
     ]);
   });
 
-  it("balanço recusa granularidade desconhecida", async () => {
+  it("balance rejects unknown granularity", async () => {
     expect((await getJson("balance/?granularidade=semana")).status).toBe(400);
   });
 
-  it("por sistema: pendente, em andamento, a homologar e concluído, cruzado com tipo", async () => {
+  it("by system: pending, in progress, to approve and completed, crossed with type", async () => {
     const { body } = await getJson("by-system/");
     const trib = body.rows.find((r: any) => r.project_id === p1);
     expect(trib.situacoes).toMatchObject({ pendente: 1, em_andamento: 1, a_homologar: 0, concluido: 1 });
@@ -281,32 +281,32 @@ describe("relatórios de chamados (marcos por etapa)", () => {
     expect(trib.por_tipo.melhoria).toMatchObject({ total: 1, pendente: 1 });
   });
 
-  it("por tipo traz a matriz sistema × tipo", async () => {
+  it("by type brings the system × type matrix", async () => {
     const { body } = await getJson("by-type/");
     const trib = body.by_system.find((r: any) => r.project_id === p1);
     expect(trib).toMatchObject({ name: "Tributos", correcao: 1, melhoria: 1, projeto: 0, outros: 1, total: 3 });
   });
 
-  it("tendência respeita o período pedido", async () => {
+  it("trend respects the requested period", async () => {
     const { body } = await getJson("trends/?date_from=2024-03-01T03:00:00.000Z&date_to=2024-04-01T02:59:59.999Z");
     expect(body.series).toEqual([{ month: "2024-03", created: 1, completed: 0, net: 1 }]);
   });
 
-  it("visitas: filtro por UF e contagem por sistema", async () => {
+  it("visits: filter by state and count by system", async () => {
     const { body } = await getJson("visits-overview/?uf=MS");
     expect(body.kpis.total).toBe(1);
     expect(body.by_system).toEqual([{ project_id: p1, name: "Tributos", count: 1 }]);
     expect((await getJson("visits-overview/?city=cuiaba")).body.kpis.total).toBe(1);
   });
 
-  it("log consolidado filtra por função e etapa", async () => {
+  it("consolidated log filters by role and stage", async () => {
     const { status, body } = await getJson(`ticket-log/?funcao=qualidade&project_ids=${p1}&${PERIODO_SET}`);
     expect(status).toBe(200);
     expect(body.rows.map((r: any) => [r.usuario.name, r.funcao?.nome, r.acao, r.para])).toEqual([
-      ["Quitéria Qualidade", "Qualidade", "Mudou a etapa", STATE.CONCLUIDO],
-      ["Quitéria Qualidade", "Qualidade", "Mudou a etapa", STATE.EM_DESENVOLVIMENTO],
+      ["Quitéria Qualidade", "Quality", "Changed the stage", STATE.CONCLUIDO],
+      ["Quitéria Qualidade", "Quality", "Changed the stage", STATE.EM_DESENVOLVIMENTO],
     ]);
-    // Opções dos filtros de etapa e função vêm junto, para a tela não repetir a lista.
+    // Options for the stage and role filters come along, so the screen does not repeat the list.
     expect(body.etapas).toContain(STATE.EM_TESTE);
     expect(body.funcoes.map((f: any) => f.key)).toContain("qualidade");
     const etapa = await getJson(`ticket-log/?etapa=${encodeURIComponent(STATE.EM_DESENVOLVIMENTO)}`);
@@ -314,7 +314,7 @@ describe("relatórios de chamados (marcos por etapa)", () => {
     expect(etapa.body.rows.some((r: any) => r.tipo === "comentario")).toBe(true);
   });
 
-  it("horas analíticas por analista, com os lançamentos", async () => {
+  it("analytical hours by analyst, with the entries", async () => {
     const { body } = await getJson(`time-tracking/?${PERIODO_SET}`);
     const dev = body.by_analyst.find((a: any) => a.user_id === devId);
     expect(dev).toMatchObject({ name: "Davi Dev", minutes: 90, hours: 1.5 });
@@ -325,7 +325,7 @@ describe("relatórios de chamados (marcos por etapa)", () => {
     expect(dev.entries[0].issue.ticket_number).toMatch(/^\d+-\d{4}$/);
   });
 
-  it("tempo em cada etapa continua lendo o histórico", async () => {
+  it("time in each stage still reads the history", async () => {
     const { body } = await getJson(`time-in-state/?project_ids=${p1}`);
     expect(body.by_state.map((s: any) => s.state_name)).toContain(STATE.EM_TESTE);
   });

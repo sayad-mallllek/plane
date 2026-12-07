@@ -1,6 +1,6 @@
 /**
- * Visitas técnicas vistas pelo cliente no portal: o filtro por situação e o que
- * do relatório interno chega até ele. Puro, sem banco.
+ * Technical visits seen by the client in the portal: the filter by status and what
+ * of the internal report reaches them. Pure, no database.
  */
 import { describe, expect, it } from "bun:test";
 import { VISIT_STATUS } from "@modules/technical-visit/visit-status";
@@ -15,7 +15,7 @@ const AGORA = new Date("2026-09-22T15:00:00Z");
 const ENTIDADE = "0192f4b8-0000-7000-8000-000000000001";
 
 describe("readSituacaoDeVisita", () => {
-  it("aceita as três situações do suporte antigo e cai em abertas no resto", () => {
+  it("accepts the three statuses of the old support and falls back to open for the rest", () => {
     expect(SITUACOES_DE_VISITA).toEqual(["abertas", "efetivadas", "vencidas"]);
     expect(readSituacaoDeVisita("efetivadas")).toBe("efetivadas");
     expect(readSituacaoDeVisita("vencidas")).toBe("vencidas");
@@ -25,7 +25,7 @@ describe("readSituacaoDeVisita", () => {
 });
 
 describe("buildWhereDasVisitasDoCliente", () => {
-  it("sempre recorta pela entidade da conta e nunca mostra cancelada", () => {
+  it("always scopes by the account entity and never shows cancelled", () => {
     for (const situacao of SITUACOES_DE_VISITA) {
       const where = buildWhereDasVisitasDoCliente("ws", ENTIDADE, situacao, AGORA) as any;
       expect(where.workspaceId).toBe("ws");
@@ -37,18 +37,18 @@ describe("buildWhereDasVisitasDoCliente", () => {
     }
   });
 
-  it("efetivadas são as concluídas", () => {
+  it("completed ones are the done ones", () => {
     const where = buildWhereDasVisitasDoCliente("ws", ENTIDADE, "efetivadas", AGORA) as any;
     expect(where.status).toBe(VISIT_STATUS.CONCLUIDA);
   });
 
-  it("vencidas: não encerradas e marcadas para antes de hoje", () => {
+  it("overdue: not closed and scheduled before today", () => {
     const where = buildWhereDasVisitasDoCliente("ws", ENTIDADE, "vencidas", AGORA) as any;
     expect(where.status).toEqual({ notIn: [VISIT_STATUS.CONCLUIDA, VISIT_STATUS.CANCELADA] });
     expect(where.scheduledDate.lt).toBeInstanceOf(Date);
   });
 
-  it("abertas: não encerradas, sem data ou de hoje em diante", () => {
+  it("open: not closed, with no date or from today onward", () => {
     const where = buildWhereDasVisitasDoCliente("ws", ENTIDADE, "abertas", AGORA) as any;
     expect(where.status).toEqual({ notIn: [VISIT_STATUS.CONCLUIDA, VISIT_STATUS.CANCELADA] });
     expect(where.OR).toHaveLength(2);
@@ -59,7 +59,7 @@ const visitaSerializada = (status: number) => ({
   id: "v1",
   visit_number: "7-2026",
   status,
-  status_label: "Concluída",
+  status_label: "Completed",
   is_overdue: false,
   scheduled_date: "2026-09-10T12:00:00.000Z",
   started_at: "2026-09-10T12:00:00.000Z",
@@ -88,15 +88,15 @@ const visitaSerializada = (status: number) => ({
 });
 
 describe("buildVisitaDoCliente", () => {
-  it("leva o relatório quando a visita já foi fechada", () => {
+  it("carries the report once the visit is closed", () => {
     const dto = buildVisitaDoCliente(visitaSerializada(VISIT_STATUS.CONCLUIDA));
     expect(dto).toMatchObject({
       id: "v1",
       numero: "7-2026",
-      situacao: "Concluída",
+      situacao: "Completed",
       cidade: "Campo Grande",
       tecnicos: ["Ana Souza"],
-      motivos: ["Atualização", "Acompanhamento ou treinamento", "Outros: Reunião"],
+      motivos: ["Update", "Follow-up or training", "Other: Reunião"],
       sistemas: ["SIART"],
       funcionalidades: ["IPTU"],
       resumo_html: "<p>Resumo</p>",
@@ -105,13 +105,13 @@ describe("buildVisitaDoCliente", () => {
     });
   });
 
-  it("relatório em elaboração não sai para o cliente", () => {
+  it("a report in progress does not go out to the client", () => {
     const dto = buildVisitaDoCliente(visitaSerializada(VISIT_STATUS.RELATORIO));
     expect(dto.resumo_html).toBeNull();
     expect(dto.conclusao_html).toBeNull();
   });
 
-  it("nada interno vaza: anexos, anotação de contato, ids de usuário", () => {
+  it("nothing internal leaks: attachments, contact notes, user ids", () => {
     const texto = JSON.stringify(buildVisitaDoCliente(visitaSerializada(VISIT_STATUS.CONCLUIDA)));
     expect(texto).not.toContain("interno.pdf");
     expect(texto).not.toContain("anotação interna");

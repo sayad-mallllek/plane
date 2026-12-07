@@ -1,7 +1,7 @@
 /**
- * Histórico de uma entidade × sistema no painel de backups: leitura dos
- * parâmetros da rota e a montagem da lista que a gaveta lateral mostra. Puro,
- * sem MySQL.
+ * History of an entity × system in the backups panel: reading the
+ * route parameters and building the list the side drawer shows. Pure,
+ * no MySQL.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -30,8 +30,8 @@ const linha = (over: Partial<LinhaDoHistorico> & { id?: string | number } = {}):
   erro_restore: over.erro_restore ?? "N",
 });
 
-describe("parâmetros da rota", () => {
-  it("a janela do histórico vai de 1 a 180 dias e cai em 30 por padrão", () => {
+describe("route parameters", () => {
+  it("the history window runs from 1 to 180 days and defaults to 30", () => {
     expect(readDiasDoHistorico(undefined)).toBe(30);
     expect(readDiasDoHistorico("7")).toBe(7);
     expect(readDiasDoHistorico("0")).toBe(30);
@@ -39,7 +39,7 @@ describe("parâmetros da rota", () => {
     expect(readDiasDoHistorico("abc")).toBe(30);
   });
 
-  it("o sistema é um dos quatro do painel, ou nenhum", () => {
+  it("the system is one of the panel's four, or none", () => {
     expect(readSistemaDoHistorico(undefined)).toBeNull();
     expect(readSistemaDoHistorico("")).toBeNull();
     expect(readSistemaDoHistorico("3")).toBe(3);
@@ -49,7 +49,7 @@ describe("parâmetros da rota", () => {
   });
 });
 
-describe("histórico do legado", () => {
+describe("legacy history", () => {
   const nomes = new Map([
     ["1", "Contabilidade"],
     ["3", "ARH"],
@@ -58,7 +58,7 @@ describe("histórico do legado", () => {
   const build = (linhas: LinhaDoHistorico[], sistema: number | null = null): EnvioDetalhado[] =>
     buildHistoricoDoLegado({ linhas, nomes, sistema, tz: TZ });
 
-  it("traz o arquivo, a origem e a versão, com a data no fuso do legado", () => {
+  it("brings the file, the origin and the version, with the date in the legacy time zone", () => {
     const [envio] = build([linha()]);
     expect(envio).toMatchObject({
       id: "1",
@@ -74,28 +74,28 @@ describe("histórico do legado", () => {
     });
   });
 
-  it("o `0` que o legado grava como vazio não vira texto na tela", () => {
+  it("the `0` the legacy system stores as empty does not become text on the screen", () => {
     const [envio] = build([linha({ nome_arquivo: "0", host: "0", versao_backup: "0", ip_externo: "0" })]);
     expect(envio).toMatchObject({ arquivo: null, origem: null, ipExterno: null, versao: null });
   });
 
-  it("o grupo do banco de integração conta como o sistema 8", () => {
+  it("the integration database group counts as system 8", () => {
     const [envio] = build([linha({ id_sistema: "21" })]);
     expect(envio).toMatchObject({ sistema: 8, sistemaNome: "Integração" });
   });
 
-  it("sem sistema escolhido, só os quatro do painel: o resto não está na grade", () => {
+  it("with no system chosen, only the panel's four: the rest is not in the grid", () => {
     const linhas = [linha({ id: "1", id_sistema: "19" }), linha({ id: "2", id_sistema: "4" })];
     expect(build(linhas).map((e) => e.id)).toEqual(["2"]);
   });
 
-  it("o filtro de sistema respeita o grupo da integração", () => {
+  it("the system filter respects the integration group", () => {
     const linhas = [linha({ id: "1", id_sistema: "21" }), linha({ id: "2", id_sistema: "3" })];
     expect(build(linhas, 8).map((e) => e.id)).toEqual(["1"]);
     expect(build(linhas, 3).map((e) => e.id)).toEqual(["2"]);
   });
 
-  it("do mais recente para o mais antigo", () => {
+  it("from newest to oldest", () => {
     const envios = build([
       linha({ id: "1", datahora_envio: "2022-11-28 08:00:00" }),
       linha({ id: "2", datahora_envio: "2022-12-01 08:00:00" }),
@@ -104,7 +104,7 @@ describe("histórico do legado", () => {
     expect(envios.map((e) => e.id)).toEqual(["2", "3", "1"]);
   });
 
-  it("envio quebrado entra na lista, marcado: é o que a infra quer ver", () => {
+  it("a broken upload enters the list, marked: that is what infra wants to see", () => {
     const envios = build([
       linha({ id: "1", tamanho_banco: 22, envio_ftp: 0 }),
       linha({ id: "2", corrompido: 1 }),
@@ -115,7 +115,7 @@ describe("histórico do legado", () => {
     expect(envios.find((e) => e.id === "3")!.erroRestore).toBe(true);
   });
 
-  it("linha sem data legível fica de fora", () => {
+  it("a row with no readable date stays out", () => {
     expect(build([linha({ datahora_envio: "0000-00-00 00:00:00" })])).toEqual([]);
   });
 });

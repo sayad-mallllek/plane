@@ -1,7 +1,7 @@
 /**
- * Painel do mapa: onde cada entidade cai (coordenada gravada, senão o município
- * pelo nome da cidade), o agrupamento por cidade, os totais e a lista "Sem
- * localização". Puro — sem banco.
+ * Map panel: where each entity lands (stored coordinate, otherwise the municipality
+ * by city name), grouping by city, the totals and the "Sem localização" list.
+ * Pure — no database.
  */
 import { describe, expect, it } from "bun:test";
 import { buildMapa, normalizeCidade, resolveLocalDaEntidade, type EntidadeDoMapa } from "@modules/painel-tv/mapa/mapa";
@@ -30,8 +30,8 @@ const entidade = (over: Partial<EntidadeDoMapa> = {}): EntidadeDoMapa => ({
 
 const dados = { municipios: MUNICIPIOS, coordenadas: COORDENADAS };
 
-describe("nome da cidade", () => {
-  it("ignora acento, caixa, espaço repetido e o sufixo do estado", () => {
+describe("city name", () => {
+  it("ignores accent, case, repeated spaces and the state suffix", () => {
     expect(normalizeCidade("  SÃO   Gabriel do Oeste/MS ")).toBe("sao gabriel do oeste");
     expect(normalizeCidade("Selvíria - MS")).toBe("selviria");
     expect(normalizeCidade("Figueirão")).toBe("figueirao");
@@ -39,31 +39,31 @@ describe("nome da cidade", () => {
   });
 });
 
-describe("onde a entidade cai", () => {
-  it("a coordenada gravada da entidade legada vem primeiro", () => {
+describe("where the entity lands", () => {
+  it("the stored coordinate of the legacy entity comes first", () => {
     const local = resolveLocalDaEntidade(entidade({ legacyId: 42, cidade: "Campo Grande" }), dados);
     expect(local).toMatchObject({ lat: -20.37, lon: -51.42, ibge: 5007950, fonte: "entidade" });
   });
 
-  it("entidade legada sem endereço gravado cai no município da cidade", () => {
+  it("a legacy entity without a stored address falls back to the city's municipality", () => {
     const local = resolveLocalDaEntidade(entidade({ legacyId: 7, cidade: "Dourados" }), dados);
     expect(local).toMatchObject({ ibge: 5003702, fonte: "municipio" });
   });
 
-  it("sem coordenada gravada, casa a cidade com o município", () => {
+  it("without a stored coordinate, matches the city to the municipality", () => {
     const local = resolveLocalDaEntidade(entidade({ cidade: "DOURADOS", uf: "ms" }), dados);
     expect(local).toMatchObject({ ibge: 5003702, lat: -22.2231, fonte: "municipio" });
   });
 
-  it("cidade de outro estado ou desconhecida fica sem localização", () => {
+  it("a city in another state or unknown stays without a location", () => {
     expect(resolveLocalDaEntidade(entidade({ cidade: "Curitiba", uf: "PR" }), dados)).toBeNull();
     expect(resolveLocalDaEntidade(entidade({ cidade: "Cidade Nova", uf: "MS" }), dados)).toBeNull();
     expect(resolveLocalDaEntidade(entidade({ cidade: null, uf: null }), dados)).toBeNull();
   });
 });
 
-describe("mapa", () => {
-  it("soma as entidades da mesma cidade num ponto só, com o contador total", () => {
+describe("map", () => {
+  it("sums the entities of the same city into a single point, with the total counter", () => {
     const mapa = buildMapa({
       entidades: [
         entidade({ id: "a", nome: "Prefeitura de Campo Grande", abertos: 3, urgentes: 1 }),
@@ -81,7 +81,7 @@ describe("mapa", () => {
     expect(mapa.total_urgentes).toBe(1);
   });
 
-  it("ordena os pontos e as top entidades pelo volume de chamados abertos", () => {
+  it("orders the points and the top entities by the volume of open issues", () => {
     const mapa = buildMapa({
       entidades: [
         entidade({ id: "a", nome: "Campo Grande", abertos: 1 }),
@@ -94,7 +94,7 @@ describe("mapa", () => {
     expect(mapa.top_entidades[0]).toMatchObject({ nome: "Dourados", abertos: 7 });
   });
 
-  it("entidade sem cidade conhecida vai para a lista lateral, com os chamados dela", () => {
+  it("an entity with no known city goes to the sidebar list, with its issues", () => {
     const mapa = buildMapa({
       entidades: [entidade({ id: "z", nome: "Consórcio", cidade: "Cuiabá", uf: "MT", abertos: 4 })],
       backups: [],
@@ -106,7 +106,7 @@ describe("mapa", () => {
     ]);
   });
 
-  it("marca no ponto e na entidade quem está com backup atrasado", () => {
+  it("marks on the point and on the entity whoever has an overdue backup", () => {
     const mapa = buildMapa({
       entidades: [
         entidade({ id: "a", nome: "Campo Grande", abertos: 1 }),
@@ -130,7 +130,7 @@ describe("mapa", () => {
     expect(mapa.pontos.find((p) => p.cidade === "Dourados")!.backups_atrasados).toBe(0);
   });
 
-  it("marca a entidade com servidor offline e conta no ponto; sem informação fica neutra", () => {
+  it("marks the entity with an offline server and counts it on the point; without information it stays neutral", () => {
     const mapa = buildMapa({
       entidades: [
         entidade({ id: "a", nome: "Campo Grande", abertos: 1 }),

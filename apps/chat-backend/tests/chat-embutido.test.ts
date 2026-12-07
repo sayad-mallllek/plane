@@ -1,14 +1,14 @@
 /**
- * A página do chat embutido (`/client`).
+ * The embedded chat page (`/client`).
  *
- * Duas decisões que moram no HTML servido:
+ * Two decisions that live in the served HTML:
  *
- *  - O cliente NÃO escolhe atendente. Escolher trazia conversa parada na caixa
- *    de quem estava ocupado (ou fora do horário) enquanto o resto da equipe
- *    estava livre. Toda conversa entra na fila e a distribuição por peso decide.
- *  - A pesquisa de satisfação só aparece quando o SERVIDOR a pede
- *    (`rating.request`). A página mostrava o formulário em todo encerramento,
- *    inclusive no de quem nunca foi atendido.
+ *  - The customer does NOT pick an agent. Picking left conversations stuck in the inbox
+ *    of someone who was busy (or off hours) while the rest of the team
+ *    was free. Every conversation goes into the queue and the weighted distribution decides.
+ *  - The satisfaction survey only appears when the SERVER asks for it
+ *    (`rating.request`). The page showed the form on every closing,
+ *    even for someone who was never served.
  */
 import { describe, expect, it } from "bun:test";
 import { clientPage } from "@/client-page";
@@ -16,33 +16,33 @@ import { clientPage } from "@/client-page";
 const html = clientPage();
 const contem = (trecho: string) => html.includes(trecho);
 
-describe("pré-chat", () => {
-  it("não tem seletor de atendente", () => {
+describe("pre-chat", () => {
+  it("has no agent selector", () => {
     expect(contem("pc-att-list")).toBe(false);
-    expect(contem("Qualquer atendente disponível")).toBe(false);
+    expect(contem("Any available agent")).toBe(false);
   });
 
-  it("não consulta a lista pública de atendentes", () => {
+  it("does not query the public list of agents", () => {
     expect(contem("public/attendants")).toBe(false);
   });
 
-  it("não manda atendente escolhido ao abrir a conversa", () => {
-    expect(contem("attendant_id:")).toBe(false); // o campo do corpo do POST
+  it("does not send a chosen agent when opening the conversation", () => {
+    expect(contem("attendant_id:")).toBe(false); // the POST body field
     expect(contem("pcAttendant")).toBe(false);
   });
 
-  it("continua perguntando nome e sistema", () => {
+  it("still asks for name and system", () => {
     expect(contem('id="pc-name"')).toBe(true);
     expect(contem('id="pc-project"')).toBe(true);
   });
 });
 
-describe("encerramento", () => {
-  it("abre a pesquisa quando o servidor a pede", () => {
+describe("closing", () => {
+  it("opens the survey when the server asks for it", () => {
     expect(contem("rating.request")).toBe(true);
   });
 
-  it("não abre a pesquisa por conta própria ao encerrar", () => {
+  it("does not open the survey on its own when closing", () => {
     expect(contem("showEnded()")).toBe(false);
   });
 });

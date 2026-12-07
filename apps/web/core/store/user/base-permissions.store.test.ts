@@ -1,9 +1,9 @@
 /**
- * O que a tela mostra sai da matriz de ações (`GET /workspaces/:slug/roles/me/`:
- * função + exceções por pessoa), a mesma que o api-ts confere. O store guarda a
- * resposta por espaço e responde `canDo` para componentes e para outros stores
- * (páginas), sem lista fixa de nível de papel.
- * Rodar com `bun test core/store/user`.
+ * What the screen shows comes from the action matrix (`GET /workspaces/:slug/roles/me/`:
+ * role + per-person exceptions), the same one api-ts checks. The store keeps the
+ * response per workspace and answers `canDo` for components and for other stores
+ * (pages), without a fixed role-level list.
+ * Run with `bun test core/store/user`.
  */
 import { describe, expect, it } from "bun:test";
 import { UserPermissionStore } from "@/plane-web/store/user/permission.store";
@@ -20,24 +20,24 @@ const buildStore = (permissions: string[]) => {
 };
 
 describe("BaseUserPermissionStore.canDo", () => {
-  it("nega enquanto a matriz não chegou", () => {
+  it("denies while the matrix has not arrived", () => {
     expect(buildStore(["issue.create"]).canDo("issue.create", SLUG)).toBe(false);
   });
 
-  it("responde pela matriz depois de carregada", async () => {
+  it("answers from the matrix once loaded", async () => {
     const store = buildStore(["issue.create", "intake.review"]);
     await store.fetchMyWorkspaceActions(SLUG);
     expect(store.canDo("intake.review", SLUG)).toBe(true);
     expect(store.canDo("project.create", SLUG)).toBe(false);
   });
 
-  it("aceita lista (qualquer uma libera) e usa o espaço da rota quando não recebe", async () => {
+  it("accepts a list (any one allows it) and uses the route workspace when none is given", async () => {
     const store = buildStore(["posatendimento.verify"]);
     await store.fetchMyWorkspaceActions(SLUG);
     expect(store.canDo(["posatendimento.record", "posatendimento.verify"])).toBe(true);
   });
 
-  it("no sistema, exige participar dele além da ação", async () => {
+  it("in the system, requires participating in it beyond the action", async () => {
     const store = buildStore(["issue.create"]);
     await store.fetchMyWorkspaceActions(SLUG);
     expect(store.canDoInProject("issue.create", SLUG, SISTEMA)).toBe(false);
@@ -47,8 +47,8 @@ describe("BaseUserPermissionStore.canDo", () => {
   });
 });
 
-describe("aridade das chamadas", () => {
-  it("canDo e canDoInProject aceitam, no mesmo store, chamadas com e sem slug ou sistema", async () => {
+describe("call arity", () => {
+  it("canDo and canDoInProject accept, on the same store, calls with and without slug or system", async () => {
     const store = buildStore(["issue.create"]);
     await store.fetchMyWorkspaceActions(SLUG);
     store.workspaceProjectsPermissions = { [SLUG]: { [SISTEMA]: 15 } } as any;

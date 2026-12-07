@@ -1,6 +1,6 @@
 /**
- * Denúncia interna: validação, dia sem hora e o ponto crítico, a anônima não
- * leva nada que ligue ao autor (nem id, nem hora, nem evento). DAO mockado; sem banco.
+ * Internal report: validation, day without time, and the critical point, the
+ * anonymous one carries nothing linking to the author (no id, no time, no event). Mocked DAO; no database.
  */
 import { describe, expect, it, mock } from "bun:test";
 import { formatDiaLocal, validateDenunciaInput } from "@modules/denuncia/denuncia.rules";
@@ -9,30 +9,30 @@ import { createDenunciaService, type DenunciaDeps } from "@modules/denuncia/denu
 const WS = "11111111-1111-4111-8111-111111111111";
 
 describe("formatDiaLocal", () => {
-  it("guarda só o dia, no fuso da empresa", () => {
-    // 01:30 UTC do dia 23 ainda é dia 22 em Campo Grande (UTC-4).
+  it("stores only the day, in the company time zone", () => {
+    // 01:30 UTC on the 23rd is still the 22nd in Campo Grande (UTC-4).
     expect(formatDiaLocal(new Date("2026-09-23T01:30:00.000Z"), "America/Campo_Grande")).toBe("2026-09-22");
     expect(formatDiaLocal(new Date("2026-09-23T13:59:59.999Z"), "America/Campo_Grande")).toBe("2026-09-23");
   });
 });
 
 describe("validateDenunciaInput", () => {
-  it("aceita título, descrição e a opção anônima", () => {
+  it("accepts title, description, and the anonymous option", () => {
     const { data, errors } = validateDenunciaInput({ title: " Assédio ", description: "Relato", is_anonymous: true });
     expect(errors).toEqual([]);
     expect(data).toEqual({ title: "Assédio", description: "Relato", isAnonymous: true });
   });
 
-  it("título e descrição são obrigatórios; título até 200", () => {
+  it("title and description are required; title up to 200", () => {
     const { errors } = validateDenunciaInput({ title: "x".repeat(201), description: " " });
     expect(errors).toEqual([
-      { path: "title", message: "O título pode ter até 200 caracteres." },
-      { path: "description", message: "Descreva o que aconteceu." },
+      { path: "title", message: "The title can be at most 200 characters." },
+      { path: "description", message: "Describe what happened." },
     ]);
     expect(validateDenunciaInput({}).errors.map((e) => e.path)).toEqual(["title", "description"]);
   });
 
-  it("sem a opção marcada, não é anônima", () => {
+  it("without the option checked, it is not anonymous", () => {
     expect(validateDenunciaInput({ title: "a", description: "b" }).data.isAnonymous).toBe(false);
   });
 });
@@ -54,7 +54,7 @@ const makeService = (over: Record<string, unknown> = {}) => {
 };
 
 describe("DenunciaService.create", () => {
-  it("anônima: grava SEM autor e só com o dia", async () => {
+  it("anonymous: stores WITHOUT an author and only with the day", async () => {
     const { service, dao } = makeService();
     const dto = await service.create(
       { workspaceId: WS, userId: "autor" },
@@ -77,7 +77,7 @@ describe("DenunciaService.create", () => {
     expect(dto).toEqual({ id: "d1", title: "t", is_anonymous: true, reported_on: "2026-09-22" });
   });
 
-  it("identificada: grava o autor, também só com o dia", async () => {
+  it("identified: stores the author, also only with the day", async () => {
     const { service, dao } = makeService();
     await service.create({ workspaceId: WS, userId: "autor" }, { title: "t", description: "d" });
     expect((dao.create as any).mock.calls[0][0]).toMatchObject({ authorId: "autor", isAnonymous: false });
@@ -85,7 +85,7 @@ describe("DenunciaService.create", () => {
 });
 
 describe("DenunciaService.list", () => {
-  it("mostra o autor só da identificada; a anônima vem sem autor", async () => {
+  it("shows the author only for the identified one; the anonymous comes without an author", async () => {
     const dia = new Date("2026-09-22T00:00:00.000Z");
     const { service } = makeService({
       findMany: mock(async () => [

@@ -138,4 +138,4 @@ const ENCERRADOS = new Set(["completed", "cancelled"]);
 export const isConcluirComPosVisivel = ({ stateGroup, canRecord }: { stateGroup?: string; canRecord: boolean }) =>
   canRecord && !!stateGroup && !ENCERRADOS.has(stateGroup);
 
-export const formatData = (valor?: string | null) => (valor ? new Date(valor).toLocaleDateString("pt-BR") : "");
+export const formatData = (valor?: string | null) => (valor ? new Date(valor).toLocaleDateString("en-US") : "");

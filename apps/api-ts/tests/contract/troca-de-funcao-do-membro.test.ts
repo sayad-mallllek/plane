@@ -1,14 +1,14 @@
 /**
- * Trocar a função de alguém em Configurações > Membros precisa gravar NESSA pessoa.
+ * Changing someone's role in Settings > Members must save on THAT person.
  *
- * A tela mandava o id da associação (workspace_members.id) e a rota procura pelo
- * id do usuário. O `updateMany` não casava ninguém, a resposta era 200 e, ao
- * recarregar, cada linha voltava para a função antiga. Com duas pessoas de nome
- * igual na busca, parecia que as funções tinham trocado de linha.
+ * The screen sent the membership id (workspace_members.id) and the route looks
+ * up by the user id. The `updateMany` matched nobody, the response was 200 and,
+ * on reload, each row went back to the old role. With two people of the same
+ * name in the search, it looked like the roles had swapped rows.
  *
- * Contrato: `/workspaces/:slug/members/:pk/` recebe o id do USUÁRIO (o mesmo de
- * reset-password, freeze e da listagem em `member.id`). Id que não é de um
- * membro do espaço responde 404, nunca 200 sem gravar.
+ * Contract: `/workspaces/:slug/members/:pk/` receives the USER id (the same as
+ * reset-password, freeze and the listing in `member.id`). An id that is not from
+ * a workspace member responds 404, never 200 without saving.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -24,7 +24,7 @@ type MembroDaListagem = { id: string; role: number; member: { id: string; email:
 
 const findLinha = (linhas: MembroDaListagem[], userId: string) => linhas.find((l) => l.member.id === userId);
 
-describe("troca de função do membro", () => {
+describe("member role change", () => {
   let slug: string;
   let wsId: string;
   let admin: ReturnType<typeof apiClient>;
@@ -59,7 +59,7 @@ describe("troca de função do membro", () => {
 
   afterAll(() => cleanDb());
 
-  it("o id da associação (o que a tela mandava) responde 404 e não grava em ninguém", async () => {
+  it("the membership id (what the screen sent) responds 404 and saves on nobody", async () => {
     const linha = findLinha(await readListagem(), fabianeQualidade.id)!;
     expect(linha.id).not.toBe(fabianeQualidade.id);
 
@@ -70,7 +70,7 @@ describe("troca de função do membro", () => {
     expect((await readVinculo(fabiane.id))?.role).toBe(MEMBRO);
   });
 
-  it("trocar pela pessoa grava o nível e a função dela e devolve o membro em snake_case", async () => {
+  it("changing by the person saves their level and role and returns the member in snake_case", async () => {
     const res = await admin.patch(`/workspaces/${slug}/members/${fabianeQualidade.id}/`, { role: GESTOR_DE_PROJETO });
     expect(res.status).toBe(200);
     const corpo = (await res.json()) as any;
@@ -84,7 +84,7 @@ describe("troca de função do membro", () => {
     expect(vinculo?.workflowRole?.level).toBe(GESTOR_DE_PROJETO);
   });
 
-  it("a homônima não muda: cada linha da listagem mostra a função da própria pessoa", async () => {
+  it("the namesake does not change: each listing row shows that person's own role", async () => {
     await admin.patch(`/workspaces/${slug}/members/${fabiane.id}/`, { role: QUALIDADE });
 
     const linhas = await readListagem();
@@ -93,7 +93,7 @@ describe("troca de função do membro", () => {
     expect((await readVinculo(fabiane.id))?.workflowRole?.level).toBe(QUALIDADE);
   });
 
-  it("o detalhe do membro lê a função nova", async () => {
+  it("the member detail reads the new role", async () => {
     const res = await admin.get(`/workspaces/${slug}/members/${fabianeQualidade.id}/`);
     expect(res.status).toBe(200);
     const corpo = (await res.json()) as any;
@@ -102,7 +102,7 @@ describe("troca de função do membro", () => {
     expect(corpo.workflow_role.name).toBe(defaultRoleForLevel(GESTOR_DE_PROJETO).name);
   });
 
-  it("o /me da própria pessoa já vem com a função nova, sem sair e entrar", async () => {
+  it("the person's own /me already comes with the new role, without logging out and in", async () => {
     const me = (await (await fabianeQualidade.client.get(`/workspaces/${slug}/workspace-members/me/`)).json()) as any;
     expect(me.role).toBe(GESTOR_DE_PROJETO);
     const membersMe = (await (await fabianeQualidade.client.get(`/workspaces/${slug}/members/me/`)).json()) as any;
@@ -111,7 +111,7 @@ describe("troca de função do membro", () => {
     expect(acoes.role.level).toBe(GESTOR_DE_PROJETO);
   });
 
-  it("remover com o id da associação responde 404 e a pessoa continua no espaço", async () => {
+  it("removing with the membership id responds 404 and the person remains in the workspace", async () => {
     const linha = findLinha(await readListagem(), fabiane.id)!;
     expect((await admin.delete(`/workspaces/${slug}/members/${linha.id}/`)).status).toBe(404);
     expect((await readVinculo(fabiane.id))?.deletedAt).toBeNull();

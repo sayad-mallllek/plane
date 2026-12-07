@@ -1,7 +1,7 @@
 /**
- * Comentário obrigatório antes de mudar a etapa do chamado: a regra pura e o
- * service que a aplica. A obrigação é a ação `issue.require_comment_to_move`
- * da função efetiva (marcada = precisa comentar). DAO dublado, sem banco.
+ * Mandatory comment before changing the issue stage: the pure rule and the
+ * service that applies it. The obligation is the `issue.require_comment_to_move`
+ * action of the effective role (flagged = must comment). Mocked DAO, no database.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -28,48 +28,48 @@ const marcos = (parcial: Partial<MarcosDaMovimentacao>): MarcosDaMovimentacao =>
 });
 
 describe("isMovimentacaoLiberada", () => {
-  it("sem comentário nenhum, não move", () => {
+  it("with no comment at all, does not move", () => {
     expect(isMovimentacaoLiberada(marcos({}))).toBe(false);
   });
 
-  it("nunca mudou de etapa: vale o comentário feito depois da criação", () => {
+  it("never changed stage: a comment made after creation counts", () => {
     expect(isMovimentacaoLiberada(marcos({ ultimoComentarioDoUsuarioEm: new Date("2026-10-01T11:00:00Z") }))).toBe(
       true
     );
   });
 
-  it("comentário anterior à criação não conta", () => {
+  it("a comment before creation does not count", () => {
     expect(isMovimentacaoLiberada(marcos({ ultimoComentarioDoUsuarioEm: new Date("2026-10-01T09:00:00Z") }))).toBe(
       false
     );
   });
 
-  it("comentário depois da última mudança de etapa libera", () => {
+  it("a comment after the last stage change allows", () => {
     const m = marcos({ ultimaMudancaDeEtapaEm: MOVIDO, ultimoComentarioDoUsuarioEm: new Date("2026-10-02T10:00:01Z") });
     expect(isMovimentacaoLiberada(m)).toBe(true);
   });
 
-  it("comentário de antes da última mudança de etapa não libera a próxima", () => {
+  it("a comment from before the last stage change does not allow the next one", () => {
     const m = marcos({ ultimaMudancaDeEtapaEm: MOVIDO, ultimoComentarioDoUsuarioEm: new Date("2026-10-01T12:00:00Z") });
     expect(isMovimentacaoLiberada(m)).toBe(false);
   });
 
-  it("comentário no mesmo instante da mudança não libera a próxima", () => {
+  it("a comment at the same instant as the change does not allow the next one", () => {
     const m = marcos({ ultimaMudancaDeEtapaEm: MOVIDO, ultimoComentarioDoUsuarioEm: MOVIDO });
     expect(isMovimentacaoLiberada(m)).toBe(false);
   });
 });
 
 describe("isComentarioExigido", () => {
-  it("vale para a pessoa logada cuja função tem a obrigação marcada", () => {
+  it("applies to the logged-in person whose role has the obligation flagged", () => {
     expect(isComentarioExigido({ credencial: "sessao", role: OBRIGADA })).toBe(true);
   });
 
-  it("não vale quando a função não tem a obrigação", () => {
+  it("does not apply when the role lacks the obligation", () => {
     expect(isComentarioExigido({ credencial: "sessao", role: DISPENSADA })).toBe(false);
   });
 
-  it("não vale para script ou integração com chave de API, mesmo com a obrigação", () => {
+  it("does not apply to a script or integration with an API key, even with the obligation", () => {
     expect(isComentarioExigido({ credencial: "chave-de-api", role: OBRIGADA })).toBe(false);
   });
 });
@@ -89,7 +89,7 @@ describe("requireComentarioAntesDeMover", () => {
   const comentado = marcos({ ultimoComentarioDoUsuarioEm: new Date("2026-10-01T11:00:00Z") });
   const semComentario = marcos({});
 
-  it("recusa com o erro no campo da etapa", async () => {
+  it("rejects with the error on the stage field", async () => {
     const { service } = makeService({ c1: semComentario });
     const erro = await service
       .requireComentarioAntesDeMover({ issueIds: ["c1"], userId: "u1", credencial: "sessao", role: OBRIGADA })
@@ -97,7 +97,7 @@ describe("requireComentarioAntesDeMover", () => {
     expect(erro).toMatchObject({ status: 400, path: "state_id", message: MENSAGEM_COMENTE_ANTES_DE_MOVER });
   });
 
-  it("libera quem comentou", async () => {
+  it("allows whoever commented", async () => {
     const { service } = makeService({ c1: comentado });
     await service.requireComentarioAntesDeMover({
       issueIds: ["c1"],
@@ -107,7 +107,7 @@ describe("requireComentarioAntesDeMover", () => {
     });
   });
 
-  it("em lote, um chamado sem comentário recusa o lote inteiro", async () => {
+  it("in a batch, one issue without a comment rejects the whole batch", async () => {
     const { service } = makeService({ c1: comentado, c2: semComentario });
     const erro = await service
       .requireComentarioAntesDeMover({ issueIds: ["c1", "c2"], userId: "u1", credencial: "sessao", role: OBRIGADA })
@@ -115,7 +115,7 @@ describe("requireComentarioAntesDeMover", () => {
     expect(erro).toMatchObject({ status: 400, path: "state_id" });
   });
 
-  it("chave de API nem consulta o banco", async () => {
+  it("an API key does not even query the database", async () => {
     const { service, consultados } = makeService({ c1: semComentario });
     await service.requireComentarioAntesDeMover({
       issueIds: ["c1"],
@@ -126,7 +126,7 @@ describe("requireComentarioAntesDeMover", () => {
     expect(consultados).toEqual([]);
   });
 
-  it("função sem a obrigação move sem comentário e nem consulta o banco", async () => {
+  it("a role without the obligation moves without a comment and does not even query the database", async () => {
     const { service, consultados } = makeService({ c1: semComentario });
     await service.requireComentarioAntesDeMover({
       issueIds: ["c1"],
@@ -137,7 +137,7 @@ describe("requireComentarioAntesDeMover", () => {
     expect(consultados).toEqual([]);
   });
 
-  it("sem chamado para mover, não consulta nada", async () => {
+  it("with no issue to move, queries nothing", async () => {
     const { service, consultados } = makeService({});
     await service.requireComentarioAntesDeMover({ issueIds: [], userId: "u1", credencial: "sessao", role: OBRIGADA });
     expect(consultados).toEqual([]);

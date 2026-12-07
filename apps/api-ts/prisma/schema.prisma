@@ -47,7 +47,7 @@ model User {
   isInstanceAdmin          Boolean                      @default(false) @map("is_instance_admin")
   isBotUser                Boolean                      @default(false) @map("is_bot_user")
   userTimezone             String                       @default("UTC") @map("user_timezone")
-  language                 String                       @default("pt-BR") @db.VarChar(20)
+  language                 String                       @default("en") @db.VarChar(20)
   weekStartDay             Int                          @default(0) @map("week_start_day")
   metadata                 Json                         @default("{}")
   lastLoginMedium          String                       @default("email") @map("last_login_medium")

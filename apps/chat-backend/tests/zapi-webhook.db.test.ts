@@ -1,8 +1,8 @@
 /**
- * Rota do webhook da Z-API no próprio processo (`module.handle`), contra o
- * banco: token do webhook, descarte de mensagem velha, reação, chamada perdida,
- * resposta à pergunta de inatividade, retomada da conversa pausada e a resposta
- * à pesquisa de satisfação.
+ * Z-API webhook route in the process itself (`module.handle`), against the
+ * database: webhook token, discard of old messages, reaction, missed call,
+ * answer to the inactivity question, resuming the paused conversation and the answer
+ * to the satisfaction survey.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -71,32 +71,32 @@ afterAll(async () => {
   await cleanWorkspace(slug);
 });
 
-describe("token do webhook", () => {
-  it("sem o token configurado no espaço: 401 e nada gravado", async () => {
+describe("webhook token", () => {
+  it("without the token configured in the workspace: 401 and nothing saved", async () => {
     const fone = phone();
     const res = await post(texto(fone, "oi"), {});
     expect(res.status).toBe(401);
     expect(await prisma.chatSession.count({ where: { workspaceId: slug, clientPhone: fone } })).toBe(0);
   });
 
-  it("token errado: 401", async () => {
+  it("wrong token: 401", async () => {
     expect((await post(texto(phone(), "oi"), { "Client-Token": "outro" })).status).toBe(401);
   });
 
-  it("token no cabeçalho ou na URL: aceita", async () => {
+  it("token in the header or in the URL: accepts", async () => {
     expect((await post(texto(phone(), "oi"))).status).toBe(200);
     expect((await post(texto(phone(), "oi"), {}, `?token=${TOKEN}`)).status).toBe(200);
   });
 });
 
-describe("mensagens", () => {
-  it("mensagem com mais de 2 dias é descartada", async () => {
+describe("messages", () => {
+  it("a message older than 2 days is discarded", async () => {
     const fone = phone();
     await post(texto(fone, "bom dia", { momment: Date.now() - 3 * 24 * 60 * 60 * 1000 }));
     expect(await prisma.chatSession.count({ where: { workspaceId: slug, clientPhone: fone } })).toBe(0);
   });
 
-  it("reação entra na conversa aberta apontando para a mensagem reagida", async () => {
+  it("reaction enters the open conversation pointing to the reacted message", async () => {
     const fone = phone();
     const s = await createAtiva(fone);
     const reagida = await prisma.chatMessage.create({
@@ -113,7 +113,7 @@ describe("mensagens", () => {
     expect(ultima.text).toContain("👍");
   });
 
-  it("chamada perdida vira aviso na conversa aberta", async () => {
+  it("a missed call becomes a notice in the open conversation", async () => {
     const fone = phone();
     const s = await createAtiva(fone);
     await post({ phone: fone, fromMe: false, notification: "CALL_MISSED_VOICE" });
@@ -122,7 +122,7 @@ describe("mensagens", () => {
     expect(ultima.text).toContain("ligar");
   });
 
-  it("reação e chamada perdida sem conversa aberta não abrem conversa nova", async () => {
+  it("a reaction and a missed call without an open conversation do not open a new conversation", async () => {
     const fone = phone();
     await post({ phone: fone, fromMe: false, notification: "CALL_MISSED_VIDEO" });
     await post({
@@ -134,7 +134,7 @@ describe("mensagens", () => {
     expect(await prisma.chatSession.count({ where: { workspaceId: slug, clientPhone: fone } })).toBe(0);
   });
 
-  it("99 à pergunta de inatividade encerra pelo cliente", async () => {
+  it("99 to the inactivity question closes by the client", async () => {
     const fone = phone();
     const s = await createAtiva(fone, { idlePromptedAt: new Date() });
     await post(texto(fone, "99"));
@@ -144,7 +144,7 @@ describe("mensagens", () => {
     });
   });
 
-  it("cliente que escreve na conversa pausada a retoma", async () => {
+  it("a client who writes in the paused conversation resumes it", async () => {
     const fone = phone();
     const s = await createAtiva(fone, { status: "paused", pausedAt: new Date() });
     await post(texto(fone, "voltei"));
@@ -155,17 +155,17 @@ describe("mensagens", () => {
   });
 });
 
-describe("resposta à pesquisa de satisfação", () => {
-  // A nota e o comentário só saem para quem tem `chat.ver_avaliacao`. Gravados
-  // como mensagem do cliente, apareciam no histórico, no `message.new` e no
-  // aviso ao atendente que acabou de ser avaliado.
+describe("answer to the satisfaction survey", () => {
+  // The score and the comment only go out to whoever has `chat.ver_avaliacao`. Saved
+  // as a client message, they appeared in the history, in `message.new` and in the
+  // notice to the attendant who was just rated.
   const createEncerrada = (fone: string, ratingState: string, dados: Record<string, unknown> = {}) =>
     createAtiva(fone, { status: "closed", closedAt: new Date(), ratingState, ...dados });
 
   const textosDoCliente = async (sessionId: string) =>
     (await mensagens(sessionId)).filter((m) => m.sender === "client").map((m) => m.text);
 
-  it("a nota vai para a avaliação e não vira mensagem da conversa", async () => {
+  it("the score goes to the rating and does not become a conversation message", async () => {
     const fone = phone();
     const s = await createEncerrada(fone, "awaiting_score");
     await post(texto(fone, "5, adorei"));
@@ -176,7 +176,7 @@ describe("resposta à pesquisa de satisfação", () => {
     expect(await textosDoCliente(s.id)).toEqual([]);
   });
 
-  it("o comentário vai para a avaliação e não vira mensagem da conversa", async () => {
+  it("the comment goes to the rating and does not become a conversation message", async () => {
     const fone = phone();
     const s = await createEncerrada(fone, "awaiting_comment", { ratingScore: 2 });
     await post(texto(fone, "Demorou demais"));
@@ -187,7 +187,7 @@ describe("resposta à pesquisa de satisfação", () => {
     expect(await textosDoCliente(s.id)).toEqual([]);
   });
 
-  it("o que não é nota continua na conversa, e a pesquisa pede a nota de novo", async () => {
+  it("what is not a score stays in the conversation, and the survey asks for the score again", async () => {
     const fone = phone();
     const s = await createEncerrada(fone, "awaiting_score");
     await post(texto(fone, "obrigado"));

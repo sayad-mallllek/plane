@@ -1,9 +1,9 @@
 /**
- * Passo "ação" do robô de ponta a ponta no processo do teste, contra o banco:
- * menu → fluxo com a ação → perguntas → rota interna do api-ts (um servidor
- * falso que confere o token de serviço) → mensagem de sucesso → encerramento.
- * Cobre ouvidoria (com CNPJ recusado e perguntado de novo), currículo em PDF e
- * o catálogo de destinos da tela de fluxos. Nada sai para o WhatsApp.
+ * The bot "action" step end to end in the test process, against the database:
+ * menu → flow with the action → questions → api-ts internal route (a fake
+ * server that checks the service token) → success message → closing.
+ * Covers ombudsman (with CNPJ rejected and asked again), résumé as PDF and
+ * the destinations catalog of the flows screen. Nothing goes out to WhatsApp.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -43,7 +43,7 @@ const apiFalsa = Bun.serve({
   },
 });
 
-// O cliente do api-ts lê o endereço e o token na carga do módulo: definir ANTES do import.
+// The api-ts client reads the address and token at module load: set BEFORE the import.
 process.env.API_TS_INTERNAL_URL = `http://localhost:${apiFalsa.port}`;
 process.env.CHAT_SERVICE_TOKEN = TOKEN;
 const { handleInboundClient } = await import("@/bot/engine");
@@ -62,7 +62,7 @@ async function createFluxoNoMenu(tecla: string, steps: unknown[]) {
     data: { workspaceId: slug, name: `Fluxo ${tecla}`, steps: steps as any },
   });
   await prisma.botMenuOption.create({
-    data: { workspaceId: slug, key: tecla, label: `Opção ${tecla}`, action: "flow", flowId: flow.id },
+    data: { workspaceId: slug, key: tecla, label: `Option ${tecla}`, action: "flow", flowId: flow.id },
   });
 }
 
@@ -100,10 +100,10 @@ beforeAll(async () => {
   token = await signPlaneToken(user.id, user.email);
   await createFluxoNoMenu("2", [
     { type: "action", destino: "ouvidoria", params: { tipo: "reclamacao" } },
-    { type: "close", text: "Até logo." },
+    { type: "close", text: "Goodbye." },
   ]);
   await createFluxoNoMenu("5", [
-    { type: "action", destino: "curriculo", prompts: { vaga: "Para qual vaga?" } },
+    { type: "action", destino: "curriculo", prompts: { vaga: "Which position?" } },
     { type: "close" },
   ]);
 });
@@ -115,22 +115,22 @@ afterAll(async () => {
   await limparWorkspacePlane(slug);
 });
 
-describe("ouvidoria pelo robô", () => {
-  it("coleta CNPJ e mensagem, registra no api-ts com o token de serviço e encerra", async () => {
+describe("ombudsman via the bot", () => {
+  it("collects CNPJ and message, registers in api-ts with the service token and closes", async () => {
     recebidos.length = 0;
     const s = await createSessaoNoMenu();
     await sendCliente(s.id, "2");
-    expect((await textos(s.id)).at(-1)).toBe("Digite o CNPJ da entidade, só os números.");
+    expect((await textos(s.id)).at(-1)).toBe("Enter the entity's CNPJ, numbers only.");
 
     await sendCliente(s.id, "123");
     expect((await textos(s.id)).slice(-2)).toEqual([
-      "Informe o CNPJ com 14 números.",
-      "Digite o CNPJ da entidade, só os números.",
+      "Enter the CNPJ with 14 digits.",
+      "Enter the entity's CNPJ, numbers only.",
     ]);
 
     await sendCliente(s.id, "12.345.678/0001-90");
-    // O nome veio da conversa: vai direto para a mensagem.
-    expect((await textos(s.id)).at(-1)).toBe("Escreva a sua mensagem em uma única mensagem.");
+    // The name came from the conversation: it goes straight into the message.
+    expect((await textos(s.id)).at(-1)).toBe("Write your message in a single message.");
 
     await sendCliente(s.id, "O sistema caiu.");
     expect(recebidos).toHaveLength(1);
@@ -146,17 +146,17 @@ describe("ouvidoria pelo robô", () => {
       },
     });
     const bot = await textos(s.id);
-    expect(bot).toContain("Sua reclamação foi registrada. Obrigado pelo contato.");
-    expect(bot).toContain("Até logo.");
+    expect(bot).toContain("Your complaint has been registered. Thank you for contacting us.");
+    expect(bot).toContain("Goodbye.");
     expect((await prisma.chatSession.findUniqueOrThrow({ where: { id: s.id } })).status).toBe("closed");
   });
 
-  it("CNPJ que o api-ts não conhece: pergunta o CNPJ de novo e não encerra", async () => {
+  it("CNPJ unknown to api-ts: asks for the CNPJ again and does not close", async () => {
     respostaDaOuvidoria = () =>
       Response.json(
         {
           detail: "x",
-          errors: [{ path: "cnpj", message: "CNPJ não encontrado. Confira os números e envie de novo." }],
+          errors: [{ path: "cnpj", message: "CNPJ not found. Check the numbers and send again." }],
         },
         { status: 400 }
       );
@@ -165,8 +165,8 @@ describe("ouvidoria pelo robô", () => {
     await sendCliente(s.id, "99999999000199");
     await sendCliente(s.id, "Texto");
     expect((await textos(s.id)).slice(-2)).toEqual([
-      "CNPJ não encontrado. Confira os números e envie de novo.",
-      "Digite o CNPJ da entidade, só os números.",
+      "CNPJ not found. Check the numbers and send again.",
+      "Enter the entity's CNPJ, numbers only.",
     ]);
     const sessao = await prisma.chatSession.findUniqueOrThrow({ where: { id: s.id } });
     expect(sessao.status).toBe("bot");
@@ -175,19 +175,19 @@ describe("ouvidoria pelo robô", () => {
   });
 });
 
-describe("currículo pelo robô", () => {
-  it("recusa o que não é PDF e envia o PDF com nome e vaga", async () => {
+describe("résumé via the bot", () => {
+  it("rejects what is not a PDF and sends the PDF with name and position", async () => {
     recebidos.length = 0;
     const s = await createSessaoNoMenu();
     await sendCliente(s.id, "5");
-    expect((await textos(s.id)).at(-1)).toBe("Para qual vaga?");
+    expect((await textos(s.id)).at(-1)).toBe("Which position?");
     await sendCliente(s.id, "Programador");
-    expect((await textos(s.id)).at(-1)).toBe("Envie o seu currículo em PDF, em uma única mensagem.");
+    expect((await textos(s.id)).at(-1)).toBe("Send your résumé as a PDF, in a single message.");
 
     await sendCliente(s.id, "segue");
     expect((await textos(s.id)).slice(-2)).toEqual([
-      "O arquivo enviado não é um PDF. Envie o currículo em PDF.",
-      "Envie o seu currículo em PDF, em uma única mensagem.",
+      "The file sent is not a PDF. Please send the résumé as a PDF.",
+      "Send your résumé as a PDF, in a single message.",
     ]);
 
     const key = `testes/${slug}/cv.pdf`;
@@ -202,13 +202,13 @@ describe("currículo pelo robô", () => {
     const arquivo = form.get("file") as File;
     expect(arquivo.name).toBe("cv maria.pdf");
     expect(await arquivo.text()).toBe("%PDF-1.7 curriculo");
-    expect((await textos(s.id)).join("\n")).toContain("Currículo recebido.");
+    expect((await textos(s.id)).join("\n")).toContain("Résumé received.");
     expect((await prisma.chatSession.findUniqueOrThrow({ where: { id: s.id } })).status).toBe("closed");
   });
 });
 
-describe("catálogo de destinos para a tela", () => {
-  it("lista os destinos com parâmetros e campos; exige login", async () => {
+describe("destinations catalog for the screen", () => {
+  it("lists the destinations with params and fields; requires login", async () => {
     const semLogin = await destinosModule.handle(
       new Request(`http://chat.local/workspaces/${slug}/config/bot/destinos/`)
     );

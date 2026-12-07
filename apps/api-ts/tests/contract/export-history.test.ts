@@ -1,10 +1,10 @@
 /**
- * Histórico de exportações — GET /workspaces/{slug}/export-issues/.
+ * Export history — GET /workspaces/{slug}/export-issues/.
  *
- * A tela "Exportações anteriores" existia e chamava esta rota, mas só havia o
- * POST: a listagem devolvia NOT_FOUND e a tabela nunca saía do carregando.
- * Estes testes fixam o envelope paginado, a forma de cada linha (quem exportou,
- * quais projetos, formato, status) e o isolamento entre espaços de trabalho.
+ * The "Exportações anteriores" screen existed and called this route, but there was only the
+ * POST: the listing returned NOT_FOUND and the table never left loading.
+ * These tests lock the paginated envelope, the shape of each row (who exported,
+ * which projects, format, status) and the isolation between workspaces.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -25,7 +25,7 @@ describe("TestExportHistory", () => {
   let projetoA: string;
   let projetoB: string;
   let ownerDisplayName: string;
-  // segundo espaço de trabalho, para provar isolamento
+  // second workspace, to prove isolation
   let outroSlug: string;
   let outroClient: ReturnType<typeof apiClient>;
 
@@ -51,12 +51,12 @@ describe("TestExportHistory", () => {
 
   const exportar = async (payload: Record<string, unknown>, c = client) => c.post(url(), payload);
 
-  it("registra a exportação com o formato e os projetos escolhidos", async () => {
+  it("records the export with the chosen format and projects", async () => {
     const res = await exportar({ provider: "csv", project: [projetoA, projetoB], multiple: true });
     expect(res.status).toBe(201);
   });
 
-  it("a listagem devolve envelope paginado (antes era NOT_FOUND)", async () => {
+  it("the listing returns a paginated envelope (before it was NOT_FOUND)", async () => {
     const res = await client.get(url("?per_page=10&cursor=10:0:0"));
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
@@ -66,13 +66,13 @@ describe("TestExportHistory", () => {
     expect(typeof data.prev_cursor).toBe("string");
     expect(typeof data.next_page_results).toBe("boolean");
     expect(typeof data.prev_page_results).toBe("boolean");
-    // Campos que o tipo IExportServiceResponse declara e a tela lê.
+    // Fields that the IExportServiceResponse type declares and the screen reads.
     expect(typeof data.count).toBe("number");
     expect(typeof data.total_pages).toBe("number");
     expect(data.extra_stats).toBeNull();
   });
 
-  it("cada linha traz quem exportou, os projetos, o formato e o status", async () => {
+  it("each row brings who exported it, the projects, the format and the status", async () => {
     const data = (await (await client.get(url())).json()) as any;
     const linha = data.results[0];
 
@@ -86,13 +86,13 @@ describe("TestExportHistory", () => {
     expect(linha.initiated_by_detail.email).toBe("export-owner@plane.test");
   });
 
-  it("responde também sem a barra final — é assim que o frontend chama", async () => {
+  it("also responds without the trailing slash — that is how the frontend calls it", async () => {
     const res = await client.get(`/workspaces/${wsSlug}/export-issues?per_page=10&cursor=10:0:0`);
     expect(res.status).toBe(200);
     expect(((await res.json()) as any).results).toBeInstanceOf(Array);
   });
 
-  it("as mais recentes vêm primeiro e o cursor pagina", async () => {
+  it("the most recent come first and the cursor paginates", async () => {
     await exportar({ provider: "xlsx", project: [projetoA] });
     await exportar({ provider: "json", project: [projetoB] });
 
@@ -112,30 +112,30 @@ describe("TestExportHistory", () => {
     expect(segunda.total_count).toBe(primeira.total_count);
   });
 
-  it("formato não suportado é recusado com 400", async () => {
+  it("unsupported format is rejected with 400", async () => {
     const res = await exportar({ provider: "pdf", project: [projetoA] });
     expect(res.status).toBe(400);
   });
 
-  it("exportação sem projeto explícito não quebra a listagem", async () => {
+  it("an export without an explicit project does not break the listing", async () => {
     expect((await exportar({ provider: "csv" })).status).toBe(201);
     const data = (await (await client.get(url())).json()) as any;
     expect(data.results[0].project).toEqual([]);
   });
 
-  it("o histórico de outro espaço de trabalho não vaza", async () => {
+  it("the history of another workspace does not leak", async () => {
     const outro = (await (await outroClient.get(`/workspaces/${outroSlug}/export-issues/`)).json()) as any;
     expect(outro.results).toEqual([]);
     expect(outro.total_count).toBe(0);
   });
 
-  it("quem não é do espaço de trabalho recebe 403", async () => {
+  it("whoever is not from the workspace receives 403", async () => {
     const estranho = await createUser({ email: "export-estranho@plane.test" });
     const estranhoClient = apiClient((await createApiToken(estranho.id)).token);
     expect((await estranhoClient.get(url())).status).toBe(403);
   });
 
-  it("membro comum enxerga o histórico do espaço de trabalho", async () => {
+  it("a regular member sees the history of the workspace", async () => {
     const { token } = await createMemberWithToken(wsId, 15);
     const membro = apiClient(token);
     const res = await membro.get(url());
@@ -143,16 +143,16 @@ describe("TestExportHistory", () => {
     expect(((await res.json()) as any).results.length).toBeGreaterThan(0);
   });
 
-  // W44: exportar virou a ação `issue.export` (padrão: Membro e admin), a mesma
-  // que a tela consulta. Antes só a tela barrava, por nível.
-  it("sem issue.export a exportação e o histórico respondem 403", async () => {
+  // W44: exporting became the `issue.export` action (default: Member and admin), the same
+  // one the screen queries. Before, only the screen blocked it, by level.
+  it("without issue.export the export and the history respond 403", async () => {
     const { token } = await createMemberWithToken(wsId, 8);
     const qualidade = apiClient(token);
     expect((await exportar({ provider: "csv", project: [projetoA] }, qualidade)).status).toBe(403);
     expect((await qualidade.get(url())).status).toBe(403);
   });
 
-  it("issue.export concedida por pessoa libera a exportação", async () => {
+  it("issue.export granted per person unlocks the export", async () => {
     const { user, token } = await createMemberWithToken(wsId, 8);
     await prisma.workspaceMember.updateMany({
       where: { workspaceId: wsId, memberId: user.id },

@@ -1,8 +1,8 @@
 /**
- * Abertura do Avião: a tela de carregamento só sai depois que a aplicação
- * ficou pronta E o avião completou um ciclo inteiro (decolar, voar, pousar).
- * Enquanto a aplicação não vem, o ciclo repete. Regras puras, sem DOM.
- * Rodar com `bun test core/components/abertura`.
+ * Avião opening: the loading screen only leaves after the application
+ * is ready AND the airplane has completed one whole cycle (take off, fly, land).
+ * While the application is not ready, the cycle repeats. Pure rules, no DOM.
+ * Run with `bun test core/components/abertura`.
  */
 import { describe, expect, it } from "bun:test";
 import { buildControleDaAbertura } from "./controle-da-abertura";
@@ -14,8 +14,8 @@ const controle = (exigirCicloCompleto = true) => {
   return { c, encerramentos: () => encerramentos };
 };
 
-describe("controle da abertura: o avião sempre pousa antes de a tela sair", () => {
-  it("fim de ciclo sem a app pronta não encerra: o avião decola de novo", () => {
+describe("opening control: the airplane always lands before the screen leaves", () => {
+  it("cycle end without the app ready does not finish: the airplane takes off again", () => {
     const { c, encerramentos } = controle();
     c.onFimDoCiclo();
     c.onFimDoCiclo();
@@ -23,7 +23,7 @@ describe("controle da abertura: o avião sempre pousa antes de a tela sair", () 
     expect(c.isEncerrada()).toBe(false);
   });
 
-  it("app pronta no meio do voo espera o pouso", () => {
+  it("app ready in mid-flight waits for the landing", () => {
     const { c, encerramentos } = controle();
     c.markPronta();
     expect(encerramentos()).toBe(0);
@@ -32,7 +32,7 @@ describe("controle da abertura: o avião sempre pousa antes de a tela sair", () 
     expect(c.isEncerrada()).toBe(true);
   });
 
-  it("ciclos vistos antes de a app ficar pronta não contam: espera o próximo pouso", () => {
+  it("cycles seen before the app was ready do not count: waits for the next landing", () => {
     const { c, encerramentos } = controle();
     c.onFimDoCiclo();
     c.markPronta();
@@ -41,7 +41,7 @@ describe("controle da abertura: o avião sempre pousa antes de a tela sair", () 
     expect(encerramentos()).toBe(1);
   });
 
-  it("encerra uma vez só, mesmo com mais pousos depois", () => {
+  it("finishes only once, even with more landings afterwards", () => {
     const { c, encerramentos } = controle();
     c.markPronta();
     c.onFimDoCiclo();
@@ -50,13 +50,13 @@ describe("controle da abertura: o avião sempre pousa antes de a tela sair", () 
     expect(encerramentos()).toBe(1);
   });
 
-  it("sem animação (movimento reduzido) encerra assim que a app fica pronta", () => {
+  it("without animation (reduced motion) finishes as soon as the app is ready", () => {
     const { c, encerramentos } = controle(false);
     c.markPronta();
     expect(encerramentos()).toBe(1);
   });
 
-  it("tempo esgotado é a rede de segurança: só encerra se a app já estiver pronta", () => {
+  it("timeout is the safety net: only finishes if the app is already ready", () => {
     const { c, encerramentos } = controle();
     c.onTempoEsgotado();
     expect(encerramentos()).toBe(0);
@@ -66,8 +66,8 @@ describe("controle da abertura: o avião sempre pousa antes de a tela sair", () 
   });
 });
 
-describe("prontidão da app: quem chega depois também fica sabendo", () => {
-  it("avisa quem assinou antes e quem assina depois de pronta", () => {
+describe("app readiness: whoever arrives later also gets told", () => {
+  it("notifies whoever subscribed before and whoever subscribes after it is ready", () => {
     const prontidao = buildProntidaoDaApp();
     const avisos: string[] = [];
     prontidao.onPronta(() => avisos.push("antes"));
@@ -79,7 +79,7 @@ describe("prontidão da app: quem chega depois também fica sabendo", () => {
     expect(avisos).toEqual(["antes", "depois"]);
   });
 
-  it("cancelar a assinatura para de avisar", () => {
+  it("cancelling the subscription stops notifying", () => {
     const prontidao = buildProntidaoDaApp();
     const avisos: string[] = [];
     const cancelar = prontidao.onPronta(() => avisos.push("nunca"));

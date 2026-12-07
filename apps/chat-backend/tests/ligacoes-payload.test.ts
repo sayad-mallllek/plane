@@ -1,6 +1,6 @@
 /**
- * Ligações do FreePBX: leitura do que o PBX manda, do que o atendente envia ao
- * concluir e ao vincular o chamado, e dos ramais da configuração. Puro, sem banco.
+ * FreePBX calls: reading what the PBX sends, what the attendant sends on
+ * completing and on linking the ticket, and the settings extensions. Pure, no database.
  */
 import { describe, expect, test } from "bun:test";
 import { parseChamado, parseConclusao, parseLigacaoRecebida, parseRamais } from "@/ligacoes/payload";
@@ -8,7 +8,7 @@ import { parseChamado, parseConclusao, parseLigacaoRecebida, parseRamais } from 
 const pathsOf = (r: { ok: boolean; errors?: { path: string }[] }) => (r.ok ? [] : r.errors!.map((e) => e.path));
 
 describe("parseLigacaoRecebida", () => {
-  test("lê o envio completo do PBX", () => {
+  test("reads the full PBX payload", () => {
     const r = parseLigacaoRecebida({
       call_id: "1695390000.123",
       caller: "(67) 98881-0001",
@@ -33,7 +33,7 @@ describe("parseLigacaoRecebida", () => {
     });
   });
 
-  test("só o call_id é obrigatório; sem status a ligação conta como atendida", () => {
+  test("only call_id is required; without status the call counts as answered", () => {
     const r = parseLigacaoRecebida({ call_id: "abc" });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -42,12 +42,12 @@ describe("parseLigacaoRecebida", () => {
     expect(r.data.startedAt).toBeNull();
   });
 
-  test("aceita data em segundos desde 1970 (formato do CDR)", () => {
+  test("accepts a date in seconds since 1970 (CDR format)", () => {
     const r = parseLigacaoRecebida({ call_id: "x", started_at: 1790000000 });
     expect(r.ok && r.data.startedAt?.getTime()).toBe(1790000000 * 1000);
   });
 
-  test("disposição do FreePBX vira atendida ou perdida", () => {
+  test("FreePBX disposition becomes answered or missed", () => {
     const status = (s: string) => {
       const r = parseLigacaoRecebida({ call_id: "x", status: s });
       return r.ok ? r.data.status : null;
@@ -59,7 +59,7 @@ describe("parseLigacaoRecebida", () => {
     expect(status("missed")).toBe("missed");
   });
 
-  test("devolve cada campo recusado com o caminho", () => {
+  test("returns each rejected field with its path", () => {
     const r = parseLigacaoRecebida({
       call_id: "  ",
       started_at: "ontem",
@@ -70,7 +70,7 @@ describe("parseLigacaoRecebida", () => {
     expect(pathsOf(r).toSorted()).toEqual(["call_id", "duration_sec", "recording_url", "started_at", "status"]);
   });
 
-  test("corpo que não é objeto recusa o call_id", () => {
+  test("a body that is not an object rejects call_id", () => {
     expect(pathsOf(parseLigacaoRecebida(null))).toEqual(["call_id"]);
   });
 });
@@ -78,19 +78,19 @@ describe("parseLigacaoRecebida", () => {
 describe("parseConclusao", () => {
   const projeto = "0198f7c2-0000-7000-8000-000000000001";
 
-  test("contato já detectado dispensa o cadastro", () => {
+  test("an already detected contact spares registration", () => {
     const r = parseConclusao({ project_id: projeto, descricao: "  Dúvida no boleto " }, { hasContato: true });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.data).toEqual({ projectId: projeto, descricao: "Dúvida no boleto", contact: null });
   });
 
-  test("sem contato detectado, exige escolher ou cadastrar", () => {
+  test("without a detected contact, requires choosing or registering", () => {
     const r = parseConclusao({ project_id: projeto, descricao: "x" }, { hasContato: false });
     expect(pathsOf(r)).toEqual(["contact"]);
   });
 
-  test("contato escolhido na busca ou digitado servem", () => {
+  test("a contact chosen in the search or typed in both work", () => {
     const escolhido = parseConclusao(
       { project_id: projeto, descricao: "x", contact: { contact_id: projeto } },
       { hasContato: false }
@@ -103,7 +103,7 @@ describe("parseConclusao", () => {
     expect(digitado.ok && digitado.data.contact).toEqual({ name: "Maria" });
   });
 
-  test("sistema e descrição são obrigatórios", () => {
+  test("system and description are required", () => {
     const r = parseConclusao({ project_id: "nao-e-uuid", descricao: " " }, { hasContato: true });
     expect(pathsOf(r).toSorted()).toEqual(["descricao", "project_id"]);
   });
@@ -112,12 +112,12 @@ describe("parseConclusao", () => {
 describe("parseChamado", () => {
   const id = "0198f7c2-0000-7000-8000-000000000002";
 
-  test("lê solicitação ou chamado", () => {
+  test("reads intake or ticket", () => {
     expect(parseChamado({ kind: "intake", issue_id: id })).toEqual({ ok: true, data: { kind: "intake", issueId: id } });
     expect(parseChamado({ kind: "issue", issue_id: id })).toEqual({ ok: true, data: { kind: "issue", issueId: id } });
   });
 
-  test("recusa tipo e id desconhecidos", () => {
+  test("rejects unknown type and id", () => {
     expect(pathsOf(parseChamado({ kind: "ticket", issue_id: "1" })).toSorted()).toEqual(["issue_id", "kind"]);
   });
 });
@@ -127,7 +127,7 @@ describe("parseRamais", () => {
   const bia = "0198f7c2-0000-7000-8000-00000000000b";
   const atendentes = new Set([ana, bia]);
 
-  test("lê a lista de ramal por pessoa", () => {
+  test("reads the extension list per person", () => {
     const r = parseRamais(
       {
         ramais: [
@@ -146,7 +146,7 @@ describe("parseRamais", () => {
     });
   });
 
-  test("ramal repetido, vazio ou de quem não atende é recusado no próprio campo", () => {
+  test("a repeated, empty or non-serving extension is rejected on its own field", () => {
     const r = parseRamais(
       {
         ramais: [
@@ -161,7 +161,7 @@ describe("parseRamais", () => {
     expect(pathsOf(r)).toEqual(["ramais[1].extension", "ramais[2].extension", "ramais[3].user_id"]);
   });
 
-  test("lista ausente é recusada", () => {
+  test("a missing list is rejected", () => {
     expect(pathsOf(parseRamais({}, atendentes))).toEqual(["ramais"]);
   });
 });

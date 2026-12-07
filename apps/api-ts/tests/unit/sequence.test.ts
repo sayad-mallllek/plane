@@ -1,6 +1,6 @@
 /**
- * nextSequenceId — o schema tem default 0 em sequenceId, então qualquer caminho
- * de criação que esqueça este helper produz PROJ-0 em todos os chamados.
+ * nextSequenceId — the schema defaults sequenceId to 0, so any creation
+ * path that forgets this helper produces PROJ-0 on every issue.
  */
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
 import prisma from "@db";
@@ -24,21 +24,21 @@ describe("nextSequenceId", () => {
 
   afterAll(() => cleanDb());
 
-  it("começa em 1 num projeto sem chamados", async () => {
+  it("starts at 1 in a project without issues", async () => {
     expect(await nextSequenceId(prisma, projectA)).toBe(1);
   });
 
-  it("devolve max(sequenceId) + 1", async () => {
+  it("returns max(sequenceId) + 1", async () => {
     await createIssue(projectA, workspaceId, {sequenceId: 1});
     await createIssue(projectA, workspaceId, {sequenceId: 7});
     expect(await nextSequenceId(prisma, projectA)).toBe(8);
   });
 
-  it("é escopado por projeto", async () => {
+  it("is scoped by project", async () => {
     expect(await nextSequenceId(prisma, projectB)).toBe(1);
   });
 
-  it("funciona dentro de uma transação", async () => {
+  it("works inside a transaction", async () => {
     const seq = await prisma.$transaction(async (tx) => {
       const n = await nextSequenceId(tx, projectA);
       await tx.issue.create({data: {projectId: projectA, workspaceId, name: "Dentro da tx", sequenceId: n}});

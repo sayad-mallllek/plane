@@ -1,9 +1,9 @@
 /**
- * Situação da visita técnica: a tabela de status do Plane e a tradução do SAC legado.
+ * Technical visit status: the Plane status table and the translation of the legacy SAC.
  *
- * O importador antigo gravava `visita_situacao === 1 ? 1 : 0` e trazia só as visitas
- * com `visita_status = 1`. No Plane o 1 é "Em Andamento": toda visita já concluída
- * no SAC aparecia como em andamento, e as canceladas nem chegavam. Funções puras, sem banco.
+ * The old importer wrote `visita_situacao === 1 ? 1 : 0` and brought only the visits
+ * with `visita_status = 1`. In Plane 1 is "In Progress": every visit already completed
+ * in the SAC showed up as in progress, and the cancelled ones did not even arrive. Pure functions, no database.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -15,7 +15,7 @@ import {
 import { getVisitStatusLabel, VISIT_STATUS } from "@modules/technical-visit/visit-status";
 
 describe("VISIT_STATUS", () => {
-  it("mantém os códigos gravados no banco", () => {
+  it("keeps the codes stored in the database", () => {
     expect(VISIT_STATUS).toEqual({
       AGENDADA: 0,
       EM_ANDAMENTO: 1,
@@ -26,44 +26,44 @@ describe("VISIT_STATUS", () => {
     });
   });
 
-  it("traduz o código para o rótulo da tela", () => {
-    expect(getVisitStatusLabel(VISIT_STATUS.CONCLUIDA)).toBe("Concluída");
-    expect(getVisitStatusLabel(VISIT_STATUS.CANCELADA)).toBe("Cancelada");
-    expect(getVisitStatusLabel(99)).toBe("Desconhecido");
+  it("translates the code to the screen label", () => {
+    expect(getVisitStatusLabel(VISIT_STATUS.CONCLUIDA)).toBe("Completed");
+    expect(getVisitStatusLabel(VISIT_STATUS.CANCELADA)).toBe("Cancelled");
+    expect(getVisitStatusLabel(99)).toBe("Unknown");
   });
 });
 
 describe("mapLegacyVisitStatus", () => {
-  it("situação 0 é visita agendada", () => {
+  it("status 0 is a scheduled visit", () => {
     expect(mapLegacyVisitStatus({ visita_situacao: 0, visita_status: 1 })).toBe(VISIT_STATUS.AGENDADA);
   });
 
-  it("situação 1 é visita concluída, não em andamento", () => {
+  it("status 1 is a completed visit, not in progress", () => {
     expect(mapLegacyVisitStatus({ visita_situacao: 1, visita_status: 1 })).toBe(VISIT_STATUS.CONCLUIDA);
   });
 
-  it("status 0 é visita cancelada, qualquer que seja a situação", () => {
+  it("status 0 is a cancelled visit, whatever the situation", () => {
     expect(mapLegacyVisitStatus({ visita_situacao: 0, visita_status: 0 })).toBe(VISIT_STATUS.CANCELADA);
     expect(mapLegacyVisitStatus({ visita_situacao: 1, visita_status: 0 })).toBe(VISIT_STATUS.CANCELADA);
   });
 
-  it("aceita o número em texto", () => {
+  it("accepts the number as text", () => {
     expect(mapLegacyVisitStatus({ visita_situacao: "1", visita_status: "1" })).toBe(VISIT_STATUS.CONCLUIDA);
     expect(mapLegacyVisitStatus({ visita_situacao: "0", visita_status: "0" })).toBe(VISIT_STATUS.CANCELADA);
   });
 
-  it("status nulo NÃO vira cancelada (Number(null) seria 0)", () => {
+  it("null status does NOT become cancelled (Number(null) would be 0)", () => {
     expect(mapLegacyVisitStatus({ visita_situacao: 1, visita_status: null })).toBe(VISIT_STATUS.CONCLUIDA);
   });
 
-  it("situação desconhecida cai em agendada", () => {
+  it("unknown situation falls back to scheduled", () => {
     expect(mapLegacyVisitStatus({ visita_situacao: 7, visita_status: 1 })).toBe(VISIT_STATUS.AGENDADA);
     expect(mapLegacyVisitStatus({ visita_situacao: null, visita_status: 1 })).toBe(VISIT_STATUS.AGENDADA);
   });
 });
 
 describe("getLegacyImportStatusV1", () => {
-  it("reproduz o que o importador antigo gravou", () => {
+  it("reproduces what the old importer wrote", () => {
     expect(getLegacyImportStatusV1({ visita_situacao: 1, visita_status: 1 })).toBe(1);
     expect(getLegacyImportStatusV1({ visita_situacao: 0, visita_status: 1 })).toBe(0);
     expect(getLegacyImportStatusV1({ visita_situacao: "1", visita_status: 0 })).toBe(1);
@@ -71,13 +71,13 @@ describe("getLegacyImportStatusV1", () => {
 });
 
 describe("LEGACY_VISITA_STATUS_SQL", () => {
-  it("traz as ativas e as canceladas", () => {
+  it("brings the active and the cancelled ones", () => {
     expect(LEGACY_VISITA_STATUS_SQL).toBe("v.visita_status IN (0, 1)");
   });
 });
 
 describe("planVisitStatusCorrections", () => {
-  it("agrupa por (de, para) e só lista o que muda", () => {
+  it("groups by (from, to) and only lists what changes", () => {
     const plano = planVisitStatusCorrections([
       { visita_id: 10, visita_situacao: 1, visita_status: 1 },
       { visita_id: 11, visita_situacao: 1, visita_status: 1 },
@@ -93,11 +93,11 @@ describe("planVisitStatusCorrections", () => {
     ]);
   });
 
-  it("visita agendada no legado não gera correção (já estava certa)", () => {
+  it("a scheduled visit in the legacy generates no correction (it was already right)", () => {
     expect(planVisitStatusCorrections([{ visita_id: 1, visita_situacao: 0, visita_status: 1 }])).toEqual([]);
   });
 
-  it("ignora linha sem id", () => {
+  it("ignores a row without id", () => {
     expect(planVisitStatusCorrections([{ visita_id: null, visita_situacao: 1, visita_status: 1 }])).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 /**
- * Regras de tela das contas do portal: formulário, payload, filtro da lista e
- * o texto do último acesso. Puro.
- * Rodar com `bun test core/components/portal`.
+ * Screen rules for portal accounts: form, payload, list filter and the last
+ * access text. Pure.
+ * Run with `bun test core/components/portal`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -26,7 +26,7 @@ const conta = (sobrescrever: Partial<TPortalConta> = {}): TPortalConta => ({
 });
 
 describe("buildContaForm", () => {
-  it("conta nova começa vazia e ativa", () => {
+  it("a new account starts empty and active", () => {
     expect(buildContaForm()).toEqual({
       name: "",
       email: "",
@@ -37,7 +37,7 @@ describe("buildContaForm", () => {
     });
   });
 
-  it("edição traz os dados, nunca a senha", () => {
+  it("editing brings the data, never the password", () => {
     expect(buildContaForm(conta())).toEqual({
       name: "Prefeitura de Exemplo",
       email: "contato@prefeitura.test",
@@ -50,12 +50,12 @@ describe("buildContaForm", () => {
 });
 
 describe("buildContaPayload", () => {
-  it("criando: manda a senha", () => {
+  it("creating: sends the password", () => {
     const payload = buildContaPayload({ ...buildContaForm(), name: " A ", email: "a@b.c", password: "12345678" }, true);
     expect(payload).toMatchObject({ name: "A", email: "a@b.c", password: "12345678", project_ids: [] });
   });
 
-  it("editando: senha em branco não vai", () => {
+  it("editing: a blank password is not sent", () => {
     const payload = buildContaPayload(buildContaForm(conta()), false);
     expect("password" in payload).toBe(false);
     expect(payload.entity_id).toBe("e1");
@@ -68,12 +68,12 @@ describe("filterContas", () => {
     conta({ id: "c2", name: "Câmara", email: "camara@teste.test", is_active: false, entity: null, entity_id: null }),
   ];
 
-  it("busca por nome, e-mail ou entidade, sem acento e sem caixa", () => {
+  it("searches by name, e-mail or entity, without accents and case-insensitively", () => {
     expect(filterContas(lista, "camara", "todas").map((c) => c.id)).toEqual(["c2"]);
     expect(filterContas(lista, "PREFEITURA", "todas").map((c) => c.id)).toEqual(["c1"]);
   });
 
-  it("filtra por situação", () => {
+  it("filters by status", () => {
     expect(filterContas(lista, "", "ativas").map((c) => c.id)).toEqual(["c1"]);
     expect(filterContas(lista, "", "inativas").map((c) => c.id)).toEqual(["c2"]);
     expect(filterContas(lista, "", "todas")).toHaveLength(2);
@@ -81,11 +81,11 @@ describe("filterContas", () => {
 });
 
 describe("readUltimoAcesso", () => {
-  it("nunca entrou", () => {
-    expect(readUltimoAcesso(null)).toBe("Nunca entrou");
+  it("never signed in", () => {
+    expect(readUltimoAcesso(null)).toBe("Never signed in");
   });
 
-  it("data do último acesso", () => {
+  it("last access date", () => {
     expect(readUltimoAcesso("2026-09-10T15:00:00.000Z")).toMatch(/2026/);
   });
 });

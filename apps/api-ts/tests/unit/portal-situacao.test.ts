@@ -1,9 +1,9 @@
 /**
- * O que o cliente lê na coluna "situação".
+ * What the client reads in the "status" column.
  *
- * Ele não conhece triagem, duplicidade nem grupo de estado — conhece "o que
- * aconteceu com o meu pedido". Recusada e duplicada não são estado do chamado:
- * são desfecho da triagem, e é por isso que vêm antes de olhar o estado.
+ * They know nothing of triage, duplicates or state groups: they know "what
+ * happened to my request". Refused and duplicate are not ticket states:
+ * they are triage outcomes, which is why they come before looking at the state.
  */
 import { describe, expect, it } from "bun:test";
 import { situacaoDaSolicitacao } from "@modules/portal/situacao";
@@ -12,28 +12,28 @@ const emAnalise = { name: "Em Análise", group: "started", color: "#f59e0b", isT
 const triagem = { name: "Triagem", group: "triage", color: "#94a3b8", isTriage: true };
 
 describe("situacaoDaSolicitacao", () => {
-  it("mostra o estado do chamado quando a triagem já aceitou", () => {
+  it("shows the ticket state once triage has accepted it", () => {
     const situacao = situacaoDaSolicitacao({ intakeStatus: 1, estado: emAnalise });
     expect(situacao.rotulo).toBe("Em Análise");
     expect(situacao.grupo).toBe("started");
   });
 
-  it("diz 'Em triagem' enquanto ninguém decidiu", () => {
-    expect(situacaoDaSolicitacao({ intakeStatus: -2, estado: triagem }).rotulo).toBe("Em triagem");
-    expect(situacaoDaSolicitacao({ intakeStatus: 0, estado: triagem }).rotulo).toBe("Em triagem");
+  it("says 'In triage' while nobody has decided", () => {
+    expect(situacaoDaSolicitacao({ intakeStatus: -2, estado: triagem }).rotulo).toBe("In triage");
+    expect(situacaoDaSolicitacao({ intakeStatus: 0, estado: triagem }).rotulo).toBe("In triage");
   });
 
-  it("diz 'Em triagem' também quando o chamado ainda não tem estado", () => {
-    expect(situacaoDaSolicitacao({ intakeStatus: -2, estado: null }).rotulo).toBe("Em triagem");
+  it("says 'In triage' also when the ticket has no state yet", () => {
+    expect(situacaoDaSolicitacao({ intakeStatus: -2, estado: null }).rotulo).toBe("In triage");
   });
 
-  it("chama de recusada o que a triagem recusou", () => {
+  it("calls refused what triage refused", () => {
     const situacao = situacaoDaSolicitacao({ intakeStatus: -1, estado: emAnalise });
-    expect(situacao.rotulo).toBe("Recusada");
+    expect(situacao.rotulo).toBe("Refused");
     expect(situacao.grupo).toBe("cancelled");
   });
 
-  it("chama de duplicada o que a triagem marcou como repetido", () => {
-    expect(situacaoDaSolicitacao({ intakeStatus: 2, estado: emAnalise }).rotulo).toBe("Duplicada");
+  it("calls duplicate what triage marked as repeated", () => {
+    expect(situacaoDaSolicitacao({ intakeStatus: 2, estado: emAnalise }).rotulo).toBe("Duplicate");
   });
 });

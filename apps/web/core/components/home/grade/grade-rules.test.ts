@@ -1,7 +1,7 @@
 /**
- * Grade de widgets da página inicial: regras puras da ordem, do tamanho, da
- * junção entre o catálogo (nativos + instalados) e o que a pessoa salvou, e da
- * migração do que veio do formato antigo. Rodar com `bun test core/components/home`.
+ * Home page widget grid: pure rules for order, size,
+ * merging the catalog (native + installed) with what the person saved, and
+ * migrating what came from the old format. Run with `bun test core/components/home`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -33,7 +33,7 @@ const CATALOGO: TEntradaDoCatalogo[] = [
 const chaves = (layout: TItemDaGrade[]) => layout.map((item) => item.chave);
 
 describe("buildLayoutPadrao", () => {
-  it("segue a ordem do catálogo, tudo ligado e no tamanho padrão de cada widget", () => {
+  it("follows the catalog order, all on and at each widget's default size", () => {
     expect(buildLayoutPadrao(CATALOGO)).toEqual([
       { chave: "mural", tamanho: "1/1", ligado: true },
       { chave: "meus_chamados", tamanho: "2/3", ligado: true },
@@ -43,11 +43,11 @@ describe("buildLayoutPadrao", () => {
 });
 
 describe("mergeLayout", () => {
-  it("sem nada salvo é o layout padrão", () => {
+  it("with nothing saved it is the default layout", () => {
     expect(mergeLayout(CATALOGO, [])).toEqual(buildLayoutPadrao(CATALOGO));
   });
 
-  it("respeita a ordem, o tamanho e o desligado que a pessoa salvou", () => {
+  it("respects the order, the size and the off state the person saved", () => {
     const layout = mergeLayout(CATALOGO, [
       { chave: "perfil", ordem: 0, tamanho: "1/2", ligado: true },
       { chave: "mural", ordem: 1, tamanho: "1/1", ligado: false },
@@ -60,7 +60,7 @@ describe("mergeLayout", () => {
     ]);
   });
 
-  it("widget novo no catálogo entra no fim, ligado e no tamanho padrão", () => {
+  it("new widget in the catalog goes at the end, on and at the default size", () => {
     const layout = mergeLayout(CATALOGO, [
       { chave: "perfil", ordem: 0, tamanho: "1/3", ligado: true },
       { chave: "mural", ordem: 1, tamanho: "1/1", ligado: true },
@@ -68,7 +68,7 @@ describe("mergeLayout", () => {
     expect(layout.at(-1)).toEqual({ chave: "meus_chamados", tamanho: "2/3", ligado: true });
   });
 
-  it("widget que deixou de existir sai da grade", () => {
+  it("widget that no longer exists leaves the grid", () => {
     const layout = mergeLayout(CATALOGO, [
       { chave: "widget:apagado", ordem: 0, tamanho: "1/2", ligado: true },
       { chave: "mural", ordem: 1, tamanho: "1/1", ligado: true },
@@ -76,7 +76,7 @@ describe("mergeLayout", () => {
     expect(chaves(layout)).toEqual(["mural", "meus_chamados", "perfil"]);
   });
 
-  it("tamanho inválido ou ausente volta ao padrão do widget", () => {
+  it("invalid or missing size goes back to the widget default", () => {
     const layout = mergeLayout(CATALOGO, [
       { chave: "mural", ordem: 0, tamanho: "3/4" as never, ligado: true },
       { chave: "perfil", ordem: 1, tamanho: null, ligado: true },
@@ -85,7 +85,7 @@ describe("mergeLayout", () => {
     expect(layout[1].tamanho).toBe("1/3");
   });
 
-  it("migração do formato antigo: as chaves de antes somem e a pessoa fica com o padrão", () => {
+  it("old format migration: the old keys disappear and the person gets the default", () => {
     const layout = mergeLayout(CATALOGO, [
       { chave: "my_work_items", ordem: 0, tamanho: null, ligado: true },
       { chave: "recents", ordem: 1, tamanho: null, ligado: false },
@@ -93,7 +93,7 @@ describe("mergeLayout", () => {
     expect(layout).toEqual(buildLayoutPadrao(CATALOGO));
   });
 
-  it("chave repetida conta uma vez, a primeira pela ordem", () => {
+  it("repeated key counts once, the first by order", () => {
     const layout = mergeLayout(CATALOGO, [
       { chave: "perfil", ordem: 3, tamanho: "1/1", ligado: true },
       { chave: "perfil", ordem: 0, tamanho: "1/3", ligado: false },
@@ -106,7 +106,7 @@ describe("mergeLayout", () => {
 });
 
 describe("normalizeTamanho", () => {
-  it("aceita as quatro frações e troca o resto pelo padrão", () => {
+  it("accepts the four fractions and replaces the rest with the default", () => {
     expect(normalizeTamanho("1/2", "1/3")).toBe("1/2");
     expect(normalizeTamanho("1/1", "1/3")).toBe("1/1");
     expect(normalizeTamanho("50%", "1/3")).toBe("1/3");
@@ -117,46 +117,46 @@ describe("normalizeTamanho", () => {
 describe("reordenar", () => {
   const layout = buildLayoutPadrao(CATALOGO);
 
-  it("moveWidget leva para a posição pedida, dentro dos limites", () => {
+  it("moveWidget takes it to the requested position, within the limits", () => {
     expect(chaves(moveWidget(layout, "perfil", 0))).toEqual(["perfil", "mural", "meus_chamados"]);
     expect(chaves(moveWidget(layout, "mural", 99))).toEqual(["meus_chamados", "perfil", "mural"]);
     expect(chaves(moveWidget(layout, "mural", -3))).toEqual(chaves(layout));
   });
 
-  it("moveWidgetBy anda uma casa para cada lado (setas e teclado)", () => {
+  it("moveWidgetBy moves one slot to each side (arrows and keyboard)", () => {
     expect(chaves(moveWidgetBy(layout, "meus_chamados", -1))).toEqual(["meus_chamados", "mural", "perfil"]);
     expect(chaves(moveWidgetBy(layout, "meus_chamados", 1))).toEqual(["mural", "perfil", "meus_chamados"]);
   });
 
-  it("moveWidgetAoLado solta antes ou depois do alvo (arrastar e soltar)", () => {
+  it("moveWidgetAoLado drops before or after the target (drag and drop)", () => {
     expect(chaves(moveWidgetAoLado(layout, "perfil", "mural", "antes"))).toEqual(["perfil", "mural", "meus_chamados"]);
     expect(chaves(moveWidgetAoLado(layout, "mural", "perfil", "depois"))).toEqual(["meus_chamados", "perfil", "mural"]);
     expect(chaves(moveWidgetAoLado(layout, "mural", "meus_chamados", "antes"))).toEqual(chaves(layout));
   });
 
-  it("chave desconhecida não mexe na grade", () => {
+  it("unknown key does not touch the grid", () => {
     expect(moveWidget(layout, "nada", 0)).toEqual(layout);
     expect(moveWidgetAoLado(layout, "mural", "nada", "antes")).toEqual(layout);
   });
 });
 
-describe("teclado e soltura entre os visíveis", () => {
+describe("keyboard and drop among the visible ones", () => {
   const visiveis = buildLayoutPadrao(CATALOGO);
 
-  it("anterior e próximo apontam o vizinho visível; nas pontas não há para onde ir", () => {
+  it("previous and next point to the visible neighbor; at the ends there is nowhere to go", () => {
     expect(resolveVizinhoDoPasso(visiveis, "meus_chamados", "anterior")).toEqual({ alvo: "mural", lado: "antes" });
     expect(resolveVizinhoDoPasso(visiveis, "meus_chamados", "proximo")).toEqual({ alvo: "perfil", lado: "depois" });
     expect(resolveVizinhoDoPasso(visiveis, "mural", "anterior")).toBeNull();
     expect(resolveVizinhoDoPasso(visiveis, "perfil", "proximo")).toBeNull();
   });
 
-  it("primeiro e último levam para as pontas", () => {
+  it("first and last go to the ends", () => {
     expect(resolveVizinhoDoPasso(visiveis, "perfil", "primeiro")).toEqual({ alvo: "mural", lado: "antes" });
     expect(resolveVizinhoDoPasso(visiveis, "mural", "ultimo")).toEqual({ alvo: "perfil", lado: "depois" });
     expect(resolveVizinhoDoPasso(visiveis, "mural", "primeiro")).toBeNull();
   });
 
-  it("borda de cima ou da esquerda é antes; de baixo ou da direita é depois", () => {
+  it("top or left edge is before; bottom or right is after", () => {
     expect(resolveLadoDaBorda("top")).toBe("antes");
     expect(resolveLadoDaBorda("left")).toBe("antes");
     expect(resolveLadoDaBorda("bottom")).toBe("depois");
@@ -168,12 +168,12 @@ describe("teclado e soltura entre os visíveis", () => {
 describe("tamanho e ligado", () => {
   const layout = buildLayoutPadrao(CATALOGO);
 
-  it("setTamanho troca só o widget pedido", () => {
+  it("setTamanho changes only the requested widget", () => {
     expect(setTamanho(layout, "perfil", "1/2")[2]).toEqual({ chave: "perfil", tamanho: "1/2", ligado: true });
     expect(setTamanho(layout, "perfil", "1/2")[0]).toBe(layout[0]);
   });
 
-  it("setLigado desliga sem tirar o widget do lugar", () => {
+  it("setLigado turns off without moving the widget", () => {
     const desligado = setLigado(layout, "mural", false);
     expect(desligado[0]).toEqual({ chave: "mural", tamanho: "1/1", ligado: false });
     expect(chaves(desligado)).toEqual(chaves(layout));
@@ -181,7 +181,7 @@ describe("tamanho e ligado", () => {
 });
 
 describe("toPreferencias", () => {
-  it("numera a ordem pela posição e guarda os que não estão no catálogo agora no fim", () => {
+  it("numbers the order by position and keeps those not in the catalog now at the end", () => {
     const layout = moveWidget(buildLayoutPadrao(CATALOGO), "perfil", 0);
     expect(toPreferencias(layout, [{ chave: "widget:fora-do-ar", ordem: 0, tamanho: "1/2", ligado: true }])).toEqual([
       { chave: "perfil", ordem: 0, tamanho: "1/3", ligado: true },
@@ -193,13 +193,13 @@ describe("toPreferencias", () => {
 });
 
 describe("widgets instalados", () => {
-  it("a chave de um instalado é widget:<id>, e o id volta dela", () => {
+  it("the key of an installed one is widget:<id>, and the id comes back from it", () => {
     expect(buildChaveDeInstalado("abc-123")).toBe("widget:abc-123");
     expect(readIdDeInstalado("widget:abc-123")).toBe("abc-123");
     expect(readIdDeInstalado("mural")).toBeNull();
   });
 
-  it("o manifesto dá título e tamanho padrão; sem eles, o nome e meia largura", () => {
+  it("the manifest gives title and default size; without them, the name and half width", () => {
     expect(readManifestoDaHome({ title: "Fila", defaultSize: "2/3" }, "Fila do suporte")).toEqual({
       titulo: "Fila",
       tamanhoPadrao: "2/3",
@@ -213,7 +213,7 @@ describe("widgets instalados", () => {
 });
 
 describe("buildAnuncioDaPosicao", () => {
-  it("diz para o leitor de tela onde o widget ficou", () => {
-    expect(buildAnuncioDaPosicao("Tarefas", 1, 7)).toBe("Tarefas movido para a posição 2 de 7.");
+  it("tells the screen reader where the widget ended up", () => {
+    expect(buildAnuncioDaPosicao("Tarefas", 1, 7)).toBe("Tarefas moved to position 2 of 7.");
   });
 });

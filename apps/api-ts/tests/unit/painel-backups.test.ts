@@ -1,7 +1,7 @@
 /**
- * Backups atrasados do painel do mapa: as regras do legado (sistema do banco de
- * integração, data no fuso do legado, corte da meia-noite) e a lista que a
- * lateral mostra. Puro — sem MySQL.
+ * Overdue backups of the map panel: the legacy rules (integration database
+ * system, date in the legacy timezone, midnight cutoff) and the list the
+ * sidebar shows. Pure — no MySQL.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -19,26 +19,26 @@ import { buildBackupsAtrasados } from "@modules/painel-tv/backups/atrasados";
 const AGORA = new Date("2026-09-22T15:00:00.000Z");
 const TZ = "-04:00";
 
-describe("regras do legado", () => {
-  it("todo sistema do banco de integração conta como o sistema 8", () => {
+describe("legacy rules", () => {
+  it("every integration database system counts as system 8", () => {
     for (const sistema of ["8", "9", "10", "11", "12", "13", "15", "18", "21", "22", "23"]) {
       expect(normalizeSistemaBackup(sistema)).toBe("8");
     }
     expect(normalizeSistemaBackup("3")).toBe("3");
   });
 
-  it("a data do MySQL é lida no fuso do legado", () => {
+  it("the MySQL date is read in the legacy timezone", () => {
     expect(parseDataHoraLegado("2022-12-01 09:31:54", TZ)).toBe("2022-12-01T13:31:54.000Z");
     expect(parseDataHoraLegado("0000-00-00 00:00:00", TZ)).toBeNull();
     expect(parseDataHoraLegado("sem data", TZ)).toBeNull();
   });
 
-  it("atrasado é o que não chegou desde a meia-noite local de ontem", () => {
+  it("overdue is whatever has not arrived since yesterday's local midnight", () => {
     expect(buildStaleSince(AGORA, 1, TZ).toISOString()).toBe("2026-09-21T04:00:00.000Z");
     expect(buildStaleSince(AGORA, 3, TZ).toISOString()).toBe("2026-09-19T04:00:00.000Z");
   });
 
-  it("guarda um envio por entidade e sistema: o mais recente", () => {
+  it("keeps one submission per entity and system: the most recent", () => {
     const ultimos = readUltimoEnvioPorPar([
       { id: "1", id_entidade: "7", id_sistema: "9", datahora_envio: "2022-11-30 08:00:00" },
       { id: "2", id_entidade: "7", id_sistema: "11", datahora_envio: "2022-12-01 09:00:00" },
@@ -49,7 +49,7 @@ describe("regras do legado", () => {
   });
 });
 
-describe("atrasados do MySQL legado", () => {
+describe("overdue from the legacy MySQL", () => {
   const entidades = [
     { id: "uuid-a", nome: "Prefeitura de Selvíria", legacyId: 42, sacCode: 204 },
     { id: "uuid-b", nome: "Câmara de Corguinho", legacyId: 7, sacCode: 12 },
@@ -71,7 +71,7 @@ describe("atrasados do MySQL legado", () => {
       tz: TZ,
     });
 
-  it("sem a intranet, o código é o sacCode gravado na entidade (não o id legado) e os nomes são os fixos", () => {
+  it("without the intranet, the code is the sacCode stored on the entity (not the legacy id) and the names are the fixed ones", () => {
     const identidade = buildCodigoPorSac(entidades);
     expect([...identidade.entries()]).toEqual([
       [42, "204"],
@@ -91,7 +91,7 @@ describe("atrasados do MySQL legado", () => {
     expect(lista.map((l) => [l.entityId, l.sistema])).toEqual([["uuid-a", "ARH"]]);
   });
 
-  it("liga o envio à entidade do Plane pelo código do SAC e nomeia o sistema", () => {
+  it("links the submission to the Plane entity by the SAC code and names the system", () => {
     const lista = atrasados([
       { id: "1", id_entidade: "204", id_sistema: "9", datahora_envio: "2022-12-01 09:31:54" },
       { id: "2", id_entidade: "12", id_sistema: "3", datahora_envio: "2022-10-01 09:31:54" },
@@ -107,18 +107,18 @@ describe("atrasados do MySQL legado", () => {
     ]);
   });
 
-  it("backup do dia não entra na lista", () => {
+  it("today's backup does not enter the list", () => {
     const hoje = atrasados([{ id: "1", id_entidade: "204", id_sistema: "3", datahora_envio: "2026-09-22 08:00:00" }]);
     expect(hoje).toEqual([]);
   });
 
-  it("envio de entidade que não existe no Plane é ignorado", () => {
+  it("a submission from an entity that does not exist in Plane is ignored", () => {
     expect(
       atrasados([{ id: "1", id_entidade: "999", id_sistema: "3", datahora_envio: "2020-01-01 08:00:00" }])
     ).toEqual([]);
   });
 
-  it("entidade da lista fixa do relatório legado (Quality, testes) fica fora do atraso", () => {
+  it("an entity from the legacy report's fixed list (Quality, tests) stays out of the overdue list", () => {
     expect(ENTIDADES_FORA_DO_BACKUP.has("79")).toBe(true);
     const fora = buildAtrasadosDoLegado({
       entidades: [{ id: "uuid-q", nome: "Quality Sistemas", legacyId: 1, sacCode: 79 }],
@@ -131,12 +131,12 @@ describe("atrasados do MySQL legado", () => {
     expect(fora).toEqual([]);
   });
 
-  it("sistema fora dos quatro do painel não conta como backup", () => {
+  it("a system outside the panel's four does not count as a backup", () => {
     const lista = atrasados([{ id: "1", id_entidade: "204", id_sistema: "77", datahora_envio: "2020-01-01 08:00:00" }]);
     expect(lista).toEqual([]);
   });
 
-  it("o atraso é da ENTIDADE: um sistema em dia basta, mesmo com outro parado há anos", () => {
+  it("the overdue status belongs to the ENTITY: one system up to date is enough, even with another stopped for years", () => {
     const lista = atrasados([
       { id: "1", id_entidade: "204", id_sistema: "3", datahora_envio: "2026-09-22 08:00:00" },
       { id: "2", id_entidade: "204", id_sistema: "4", datahora_envio: "2020-01-01 08:00:00" },
@@ -144,7 +144,7 @@ describe("atrasados do MySQL legado", () => {
     expect(lista).toEqual([]);
   });
 
-  it("com todos os sistemas parados, vale o envio mais recente da entidade e o sistema dele", () => {
+  it("with all systems stopped, the entity's most recent submission and its system count", () => {
     const lista = atrasados([
       { id: "1", id_entidade: "204", id_sistema: "4", datahora_envio: "2022-10-01 09:31:54" },
       { id: "2", id_entidade: "204", id_sistema: "3", datahora_envio: "2022-12-01 09:31:54" },
@@ -160,7 +160,7 @@ describe("atrasados do MySQL legado", () => {
   });
 });
 
-describe("lista da lateral", () => {
+describe("sidebar list", () => {
   const atraso = (dias: number, entidade: string) => ({
     entityId: entidade,
     entidade,
@@ -168,7 +168,7 @@ describe("lista da lateral", () => {
     ultimoEm: new Date(AGORA.getTime() - dias * 86_400_000).toISOString(),
   });
 
-  it("ordena do mais atrasado para o menos e corta no limite, mas conta o total", () => {
+  it("sorts from most to least overdue and cuts at the limit, but counts the total", () => {
     const lista = buildBackupsAtrasados([atraso(2, "A"), atraso(40, "B"), atraso(9, "C")], {
       agora: AGORA,
       limite: 2,
@@ -178,12 +178,12 @@ describe("lista da lateral", () => {
     expect(lista.itens[0]).toMatchObject({ dias: 40, gravidade: "critico", sistema: "Integração" });
   });
 
-  it("classifica a gravidade pelo tamanho do atraso", () => {
+  it("classifies severity by the size of the delay", () => {
     const lista = buildBackupsAtrasados([atraso(2, "A"), atraso(6, "B"), atraso(30, "C")], { agora: AGORA });
     expect(lista.itens.map((i) => i.gravidade)).toEqual(["critico", "alerta", "atencao"]);
   });
 
-  it("sem data de envio, o atraso é desconhecido e a entidade vem primeiro", () => {
+  it("without a submission date, the delay is unknown and the entity comes first", () => {
     const lista = buildBackupsAtrasados(
       [atraso(3, "A"), { entityId: "B", entidade: "B", sistema: "SIART", ultimoEm: null }],
       { agora: AGORA }
@@ -191,7 +191,7 @@ describe("lista da lateral", () => {
     expect(lista.itens[0]).toMatchObject({ entidade: "B", dias: null, gravidade: "critico", ultimo_em: null });
   });
 
-  it("lista vazia é lista vazia (a tela mostra 'Sem dados de backup')", () => {
+  it("an empty list is an empty list (the screen shows 'Sem dados de backup')", () => {
     expect(buildBackupsAtrasados([], { agora: AGORA })).toEqual({ total: 0, itens: [] });
   });
 });

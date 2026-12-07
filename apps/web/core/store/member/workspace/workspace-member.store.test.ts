@@ -1,9 +1,9 @@
 /**
- * Configurações > Membros: trocar a função e remover alguém precisam endereçar a
- * PESSOA (id do usuário), que é o `:pk` de `/workspaces/:slug/members/:pk/` no
- * api-ts. O store mandava o id da associação; a API não achava ninguém,
- * respondia 200 e, ao recarregar, a função antiga voltava.
- * Rodar com `bun test core/store/member`.
+ * Settings > Members: changing the role and removing someone need to address the
+ * PERSON (user id), which is the `:pk` of `/workspaces/:slug/members/:pk/` in
+ * api-ts. The store sent the membership id; the API found nobody, answered 200
+ * and, on reload, the old role came back.
+ * Run with `bun test core/store/member`.
  */
 import { describe, expect, it } from "bun:test";
 import { WorkspaceMemberStore } from "@/store/member/workspace/workspace-member.store";
@@ -31,14 +31,14 @@ const buildStore = () => {
 };
 
 describe("WorkspaceMemberStore", () => {
-  it("troca a função pelo id do usuário, não pelo da associação", async () => {
+  it("changes the role by the user id, not the membership id", async () => {
     const { store, chamadas } = buildStore();
     await store.updateMember(SLUG, USUARIO, { role: 18 as any });
     expect(chamadas).toEqual([{ metodo: "update", slug: SLUG, id: USUARIO, data: { role: 18 } }]);
     expect(store.workspaceMemberMap[SLUG][USUARIO].role).toBe(18 as any);
   });
 
-  it("devolve a função antiga na tela quando a API recusa", async () => {
+  it("restores the old role on screen when the API refuses", async () => {
     const { store } = buildStore();
     store.workspaceService = {
       updateWorkspaceMember: async () => {
@@ -49,7 +49,7 @@ describe("WorkspaceMemberStore", () => {
     expect(store.workspaceMemberMap[SLUG][USUARIO].role).toBe(8 as any);
   });
 
-  it("remove pelo id do usuário", async () => {
+  it("removes by the user id", async () => {
     const { store, chamadas } = buildStore();
     await store.removeMemberFromWorkspace(SLUG, USUARIO);
     expect(chamadas).toEqual([{ metodo: "delete", slug: SLUG, id: USUARIO }]);

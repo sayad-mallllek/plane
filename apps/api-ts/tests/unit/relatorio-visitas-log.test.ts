@@ -1,7 +1,7 @@
 /**
- * Filtros e contagem por sistema das visitas, horas analíticas por analista e
- * rótulo das linhas do log de chamados. Sem banco. (O painel de TV virou o
- * módulo `painel-tv`, testado em `painel-quadro.test.ts`.)
+ * Filters and per-system count of visits, analytic hours per analyst and
+ * label of the ticket log rows. No database. (The TV panel became the
+ * `painel-tv` module, tested in `painel-quadro.test.ts`.)
  */
 import { describe, expect, it } from "bun:test";
 import { groupLancamentosPorAnalista } from "@modules/reports/horas-analiticas/horas-analiticas";
@@ -16,22 +16,22 @@ describe("visitas", () => {
     { id: "3", city: "Cuiabá", entityCity: null, entityUf: "MT", projectIds: "lixo" },
   ];
 
-  it("lê os sistemas da visita mesmo quando o JSON veio torto", () => {
+  it("reads the visit systems even when the JSON came malformed", () => {
     expect(readProjetosDaVisita(["a", 1, "b"])).toEqual(["a", "b"]);
     expect(readProjetosDaVisita(null)).toEqual([]);
     expect(readProjetosDaVisita("x")).toEqual([]);
   });
 
-  it("filtra por UF e cidade sem ligar para caixa ou acento", () => {
+  it("filters by state and city ignoring case and accents", () => {
     expect(filterVisitas(visitas, { uf: "MS" }).map((v) => v.id)).toEqual(["1", "2"]);
     expect(filterVisitas(visitas, { cidade: "cuiaba" }).map((v) => v.id)).toEqual(["3"]);
-    // Sem cidade na visita, vale a cidade da entidade
+    // Without a city on the visit, the entity city applies
     expect(filterVisitas(visitas, { cidade: "DOURADOS" }).map((v) => v.id)).toEqual(["2"]);
     expect(filterVisitas(visitas, { projetoIds: ["p2"] }).map((v) => v.id)).toEqual(["1"]);
     expect(filterVisitas(visitas, {}).length).toBe(3);
   });
 
-  it("conta cada sistema atendido na visita", () => {
+  it("counts each system served in the visit", () => {
     expect([...countVisitasPorSistema(visitas).entries()]).toEqual([
       ["p1", 2],
       ["p2", 1],
@@ -41,8 +41,8 @@ describe("visitas", () => {
 
 const d = (dia: number) => new Date(Date.UTC(2026, 8, dia));
 
-describe("horas analíticas", () => {
-  it("agrupa os lançamentos por analista, do que mais lançou ao que menos", () => {
+describe("analytic hours", () => {
+  it("groups the entries by analyst, from the one with most entries to the least", () => {
     const grupos = groupLancamentosPorAnalista([
       { id: "l1", usuarioId: "a", minutos: 30, data: d(3) },
       { id: "l2", usuarioId: "b", minutos: 120, data: d(1) },
@@ -55,15 +55,15 @@ describe("horas analíticas", () => {
   });
 });
 
-describe("log de chamados", () => {
-  it("descreve a atividade em português", () => {
-    expect(describeAtividade({ verb: "created", field: "issue" })).toBe("Criou o chamado");
-    expect(describeAtividade({ verb: "updated", field: "state" })).toBe("Mudou a etapa");
-    expect(describeAtividade({ verb: "updated", field: "assignees" })).toBe("Mudou os responsáveis");
-    expect(describeAtividade({ verb: "updated", field: "campo_novo" })).toBe("Alterou campo_novo");
+describe("ticket log", () => {
+  it("describes the activity in English", () => {
+    expect(describeAtividade({ verb: "created", field: "issue" })).toBe("Created the ticket");
+    expect(describeAtividade({ verb: "updated", field: "state" })).toBe("Changed the stage");
+    expect(describeAtividade({ verb: "updated", field: "assignees" })).toBe("Changed the assignees");
+    expect(describeAtividade({ verb: "updated", field: "campo_novo" })).toBe("Changed campo_novo");
   });
 
-  it("junta atividades e comentários do mais recente para o mais antigo", () => {
+  it("merges activities and comments from newest to oldest", () => {
     const linhas = mergeLogDeChamados(
       [{ id: "a", em: new Date(Date.UTC(2026, 0, 2)) }],
       [{ id: "c", em: new Date(Date.UTC(2026, 0, 3)) }]

@@ -1,7 +1,7 @@
 /**
- * Preferências dos widgets da página inicial: leitura do que está gravado
- * (formato novo e migração do formato antigo), validação do que a tela envia e
- * a montagem do JSON gravado sem perder o resto das preferências. Sem banco.
+ * Home page widget preferences: reading what is saved
+ * (new format and migration of the old format), validation of what the screen sends and
+ * building the saved JSON without losing the rest of the preferences. No database.
  */
 import { describe, expect, it } from "bun:test";
 import { buildDisplayFilters, parsePreferencias, readPreferenciasSalvas } from "@modules/home/widgets.rules";
@@ -12,17 +12,17 @@ const capture = (run: () => unknown) => {
   } catch (erro) {
     return erro as { status: number; message: string; errors: { path: string; message: string }[] };
   }
-  throw new Error("era para recusar");
+  throw new Error("should have rejected");
 };
 
 describe("readPreferenciasSalvas", () => {
-  it("sem nada gravado devolve lista vazia (a tela usa o layout padrão)", () => {
+  it("with nothing saved returns an empty list (the screen uses the default layout)", () => {
     expect(readPreferenciasSalvas(undefined)).toEqual([]);
     expect(readPreferenciasSalvas({})).toEqual([]);
     expect(readPreferenciasSalvas({ quick_links: [] })).toEqual([]);
   });
 
-  it("formato novo volta na ordem gravada, renumerada a partir de zero", () => {
+  it("new format comes back in the stored order, renumbered from zero", () => {
     const lido = readPreferenciasSalvas({
       home_widgets: [
         { chave: "tarefas", ordem: 7, tamanho: "2/3", ligado: true },
@@ -35,7 +35,7 @@ describe("readPreferenciasSalvas", () => {
     ]);
   });
 
-  it("tamanho inválido vira null (o widget usa o padrão dele) e item sem chave some", () => {
+  it("invalid size becomes null (the widget uses its default) and an item without a key disappears", () => {
     const lido = readPreferenciasSalvas({
       home_widgets: [
         { chave: "perfil", ordem: 0, tamanho: "3/4", ligado: "sim" },
@@ -47,7 +47,7 @@ describe("readPreferenciasSalvas", () => {
     expect(lido).toEqual([{ chave: "perfil", ordem: 0, tamanho: null, ligado: true }]);
   });
 
-  it("migra o formato antigo: maior sort_order primeiro, ligado vem de is_enabled, tamanho fica no padrão", () => {
+  it("migrates the old format: highest sort_order first, ligado comes from is_enabled, size stays at the default", () => {
     const lido = readPreferenciasSalvas({
       widget_preferences: {
         recents: { is_enabled: false, sort_order: 3 },
@@ -62,7 +62,7 @@ describe("readPreferenciasSalvas", () => {
     ]);
   });
 
-  it("com os dois formatos gravados, vale o novo", () => {
+  it("with both formats stored, the new one wins", () => {
     const lido = readPreferenciasSalvas({
       widget_preferences: { recents: { is_enabled: true, sort_order: 1 } },
       home_widgets: [{ chave: "mural", ordem: 0, tamanho: "1/1", ligado: true }],
@@ -72,7 +72,7 @@ describe("readPreferenciasSalvas", () => {
 });
 
 describe("parsePreferencias", () => {
-  it("aceita a lista, ordena pela ordem enviada e renumera", () => {
+  it("accepts the list, sorts by the sent order, and renumbers", () => {
     const widgets = parsePreferencias({
       widgets: [
         { chave: "widget:0198c1d2-aaaa-7bbb-8ccc-123456789abc", ordem: 5, tamanho: "1/2", ligado: true },
@@ -85,13 +85,13 @@ describe("parsePreferencias", () => {
     ]);
   });
 
-  it("sem a lista recusa no campo widgets", () => {
+  it("without the list, rejects on the widgets field", () => {
     const erro = capture(() => parsePreferencias({}));
     expect(erro.status).toBe(400);
-    expect(erro.errors).toEqual([{ path: "widgets", message: "Envie a lista de widgets." }]);
+    expect(erro.errors).toEqual([{ path: "widgets", message: "Send the list of widgets." }]);
   });
 
-  it("cada campo inválido volta com o caminho do item", () => {
+  it("each invalid field comes back with the item path", () => {
     const erro = capture(() =>
       parsePreferencias({
         widgets: [
@@ -109,18 +109,18 @@ describe("parsePreferencias", () => {
       "widgets[1].ligado",
       "widgets[2].chave",
     ]);
-    expect(erro.errors[0].message).toBe("Escolha um tamanho: 1/3, 1/2, 2/3 ou inteiro.");
-    expect(erro.errors[4].message).toBe("Este widget já está na lista.");
+    expect(erro.errors[0].message).toBe("Choose a size: 1/3, 1/2, 2/3 or full.");
+    expect(erro.errors[4].message).toBe("This widget is already in the list.");
   });
 
-  it("recusa lista grande demais", () => {
+  it("rejects a list that is too large", () => {
     const widgets = Array.from({ length: 101 }, (_, i) => ({ chave: `w${i}`, ordem: i, tamanho: "1/3", ligado: true }));
     expect(capture(() => parsePreferencias({ widgets })).errors[0].path).toBe("widgets");
   });
 });
 
 describe("buildDisplayFilters", () => {
-  it("grava no formato novo, apaga o antigo e mantém o resto das preferências", () => {
+  it("saves in the new format, deletes the old one and keeps the rest of the preferences", () => {
     const widgets = [{ chave: "mural", ordem: 0, tamanho: "1/1" as const, ligado: true }];
     expect(buildDisplayFilters({ quick_links: [{ id: "1" }], widget_preferences: { recents: {} } }, widgets)).toEqual({
       quick_links: [{ id: "1" }],

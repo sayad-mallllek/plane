@@ -1,12 +1,12 @@
 /**
- * Edição e remoção de mensagens (atendente, cliente e WhatsApp).
+ * Editing and deleting messages (attendant, client and WhatsApp).
  *
- * Cobre as regras do servidor — que não podem depender da UI:
- *   - atendente só altera as PRÓPRIAS mensagens;
- *   - cliente só altera as próprias mensagens;
- *   - alterações são propagadas ao WhatsApp (edit-message / DELETE messages);
- *   - edições/remoções feitas pelo cliente no WhatsApp são aplicadas localmente;
- *   - o cliente recebe a versão redigida; o atendente recebe o histórico completo.
+ * Covers the server rules — which cannot depend on the UI:
+ *   - an attendant only changes THEIR OWN messages;
+ *   - a client only changes their own messages;
+ *   - changes are propagated to WhatsApp (edit-message / DELETE messages);
+ *   - edits/deletions made by the client on WhatsApp are applied locally;
+ *   - the client receives the redacted version; the attendant receives the full history.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -35,7 +35,7 @@ let attendant: AttendantSocket;
 let attendantId: string;
 let sessionId: string;
 
-/** Coloca a conversa em atendimento (atendente atribuído) para os testes. */
+/** Puts the conversation in service (attendant assigned) for the tests. */
 async function openActiveSession() {
   await sendWhatsAppText(workspace, phone, "oi");
   const session = await waitUntil(() =>
@@ -76,8 +76,8 @@ async function sendAttendantMessage(text: string) {
   return message!;
 }
 
-describe("atendente", () => {
-  test("mensagem enviada guarda o id do provedor (necessário para editar/apagar)", async () => {
+describe("attendant", () => {
+  test("sent message stores the provider id (needed to edit/delete)", async () => {
     const message = await sendAttendantMessage("mensagem original");
     const stored = await waitUntil(async () => {
       const m = await prisma.chatMessage.findUnique({ where: { id: message.id } });
@@ -86,7 +86,7 @@ describe("atendente", () => {
     expect(stored!.externalId).toBeTruthy();
   }, 20000);
 
-  test("editar mantém histórico e propaga para o WhatsApp", async () => {
+  test("editing keeps history and propagates to WhatsApp", async () => {
     const message = await sendAttendantMessage("texto a editar");
     await waitUntil(async () => (await prisma.chatMessage.findUnique({ where: { id: message.id } }))?.externalId);
 
@@ -106,7 +106,7 @@ describe("atendente", () => {
     expect(call.body.phone).toBe(phone);
   }, 20000);
 
-  test("apagar marca deleted_at e propaga o DELETE para o WhatsApp", async () => {
+  test("deleting marks deleted_at and propagates the DELETE to WhatsApp", async () => {
     const message = await sendAttendantMessage("texto a apagar");
     await waitUntil(async () => (await prisma.chatMessage.findUnique({ where: { id: message.id } }))?.externalId);
 
@@ -124,7 +124,7 @@ describe("atendente", () => {
     expect(call.query.owner).toBe("true");
   }, 20000);
 
-  test("não pode editar a mensagem do cliente", async () => {
+  test("cannot edit the client message", async () => {
     const clientMessage = await prisma.chatMessage.findFirst({ where: { sessionId, sender: "client" } });
     expect(clientMessage).not.toBeNull();
 
@@ -137,7 +137,7 @@ describe("atendente", () => {
     expect(untouched!.editedAt).toBeNull();
   }, 20000);
 
-  test("não pode apagar duas vezes", async () => {
+  test("cannot delete twice", async () => {
     const message = await sendAttendantMessage("apagar duas vezes");
     attendant.send({ type: "agent.delete", message_id: message.id });
     await waitUntil(async () => (await prisma.chatMessage.findUnique({ where: { id: message.id } }))?.deletedAt);
@@ -148,9 +148,9 @@ describe("atendente", () => {
   }, 20000);
 });
 
-describe("cliente (widget nativo)", () => {
-  test("edita e apaga apenas as próprias mensagens da sua sessão", async () => {
-    // Sessão nativa própria + token de cliente emitido pelo backend.
+describe("client (native widget)", () => {
+  test("edits and deletes only their own messages from their session", async () => {
+    // Own native session + client token issued by the backend.
     const res = await fetch(`${CHAT_URL}/sessions/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -171,7 +171,7 @@ describe("cliente (widget nativo)", () => {
       try {
         events.push(JSON.parse(String(ev.data)));
       } catch {
-        /* ignora frames não-JSON */
+        /* ignores non-JSON frames */
       }
     });
     await new Promise<void>((resolve, reject) => {
@@ -197,7 +197,7 @@ describe("cliente (widget nativo)", () => {
     });
     expect(edited).not.toBeNull();
 
-    // Mensagem de OUTRA sessão continua intocada.
+    // A message from ANOTHER session stays untouched.
     const foreign = await prisma.chatMessage.findFirst({ where: { sessionId, sender: "client" } });
     ws.send(JSON.stringify({ type: "client.delete", message_id: foreign!.id }));
     await Bun.sleep(600);
@@ -214,8 +214,8 @@ describe("cliente (widget nativo)", () => {
   }, 30000);
 });
 
-describe("WhatsApp → sistema", () => {
-  test("cliente edita a mensagem no WhatsApp e o texto é atualizado aqui", async () => {
+describe("WhatsApp → system", () => {
+  test("client edits the message on WhatsApp and the text is updated here", async () => {
     const externalId = `EDIT-${crypto.randomUUID().slice(0, 8)}`;
     await postWebhook(workspace, {
       phone,
@@ -242,7 +242,7 @@ describe("WhatsApp → sistema", () => {
     expect((edited!.editHistory as any[])[0].text).toBe("erro de digitacao");
   }, 20000);
 
-  test("cliente apaga a mensagem no WhatsApp e ela é marcada como apagada", async () => {
+  test("client deletes the message on WhatsApp and it is marked as deleted", async () => {
     const externalId = `DEL-${crypto.randomUUID().slice(0, 8)}`;
     await postWebhook(workspace, {
       phone,
@@ -260,7 +260,7 @@ describe("WhatsApp → sistema", () => {
       return m?.deletedAt ? m : null;
     });
     expect(deleted).not.toBeNull();
-    // O texto original permanece no banco (visível apenas ao time, não ao cliente).
+    // The original text stays in the database (visible only to the team, not to the client).
     expect(deleted!.text).toBe("mensagem que sera apagada");
   }, 20000);
 });

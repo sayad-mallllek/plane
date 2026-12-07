@@ -1,12 +1,12 @@
 /**
- * Banco anexado no texto (testes da nova intranet 3, 19/11/2026): quem VÊ o
- * chamado baixa o backup, a cada clique com um link novo, sem precisar da
- * permissão do plugin de backups. Para isso não virar "baixe qualquer backup
- * passando um número", o Plane só pede o link ao plugin quando aquele backup
- * está anexado num chamado ou comentário do sistema.
+ * Database attached in the text (tests for the new intranet 3, 19/11/2026): whoever SEES the
+ * request downloads the backup, each click with a new link, without needing the
+ * backup plugin permission. So that this does not become "download any backup
+ * by passing a number", Plane only asks the plugin for the link when that backup
+ * is attached to a request or system comment.
  *
- * A suíte roda sem PLUGIN_BRIDGE_SECRET (outro teste confere o 503): aqui o 503
- * prova que o pedido passou pelas conferências e chegou à chamada ao plugin.
+ * The suite runs without PLUGIN_BRIDGE_SECRET (another test checks the 503): here the 503
+ * proves that the request went through the checks and reached the plugin call.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -73,30 +73,30 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("Banco anexado no texto", () => {
-  it("número de backup inválido é recusado", async () => {
+describe("Database attached in the text", () => {
+  it("invalid backup number is rejected", async () => {
     expect((await preparar(membro, "abc")).status).toBe(400);
   });
 
-  it("backup que não está anexado a nenhum texto do sistema não é baixado", async () => {
+  it("a backup that is not attached to any system text is not downloaded", async () => {
     const res = await preparar(membro, "999");
     expect(res.status).toBe(404);
-    expect(((await res.json()) as { detail: string }).detail).toBe("Este banco não está anexado neste sistema.");
+    expect(((await res.json()) as { detail: string }).detail).toBe("This database is not attached to this system.");
   });
 
-  it("quem não vê o sistema não baixa", async () => {
+  it("whoever does not see the system cannot download it", async () => {
     expect([403, 404]).toContain((await preparar(estranho, "123")).status);
   });
 
-  it("anexado na descrição: passa das conferências e pede o link ao plugin", async () => {
+  it("attached to the description: passes the checks and asks the plugin for the link", async () => {
     expect((await preparar(membro, "123")).status).toBe(503);
   });
 
-  it("anexado num comentário também vale", async () => {
+  it("attached to a comment also counts", async () => {
     expect((await preparar(membro, "456")).status).toBe(503);
   });
 
-  it("a busca de backups para anexar passa pelo Plane, para membros do espaço", async () => {
+  it("the search for backups to attach goes through Plane, for workspace members", async () => {
     expect((await membro.get(`/workspaces/${wsSlug}/bancos/meses/`)).status).toBe(503);
     const mesAtual = new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/Campo_Grande",
@@ -104,7 +104,7 @@ describe("Banco anexado no texto", () => {
       month: "2-digit",
     }).format(new Date());
     expect((await membro.get(`/workspaces/${wsSlug}/bancos/arquivos/?mes=${mesAtual}`)).status).toBe(503);
-    // Mês antigo não chega ao plugin: só os bancos deste mês e do anterior.
+    // An old month does not reach the plugin: only this month's and last month's databases.
     expect((await membro.get(`/workspaces/${wsSlug}/bancos/arquivos/?mes=2020-01`)).status).toBe(400);
     expect([403, 404]).toContain((await estranho.get(`/workspaces/${wsSlug}/bancos/meses/`)).status);
     expect((await membro.get(`/workspaces/${wsSlug}/bancos/qualquer/`)).status).toBe(404);

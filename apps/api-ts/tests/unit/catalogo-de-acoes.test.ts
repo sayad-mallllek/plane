@@ -1,7 +1,7 @@
 /**
- * Catálogo de ações (fonte única da matriz de permissões) e as regras puras que
- * dependem dele: permissões padrão de cada função, concessão e negação por
- * pessoa e a entrada de ações novas nas funções de sistema já gravadas. Sem banco.
+ * Action catalog (single source of the permission matrix) and the pure rules that
+ * depend on it: each role's default permissions, per-person granting and denial,
+ * and the entry of new actions into already stored system roles. No database.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -21,11 +21,11 @@ const donosDe = (acao: string) =>
     .map((r) => r.key)
     .sort();
 
-// Retrato do que cada função tinha ANTES do catálogo virar fonte única, restrito
-// às 28 ações antigas. As únicas diferenças de propósito são `state.manage` e
-// `project.settings` para Membro (e `project.settings` para Gestor): o backend já
-// liberava etapas e configurações do sistema para papel >= 15, só que por
-// número, sem passar pela matriz.
+// Snapshot of what each role had BEFORE the catalog became the single source,
+// restricted to the 28 old actions. The only intentional differences are `state.manage` and
+// `project.settings` for Member (and `project.settings` for Manager): the backend already
+// released stages and system settings for roles >= 15, just by
+// number, without going through the matrix.
 const ANTES: Record<string, string[]> = {
   guest: ["issue.view", "comment.read", "attachment.view"],
   atendimento: [
@@ -135,7 +135,7 @@ const ANTES: Record<string, string[]> = {
 const ACOES_ANTIGAS = [...BASELINE_KNOWN_ACTIONS, "state.manage", "project.settings"];
 
 describe("ACTION_CATALOG", () => {
-  it("toda ação tem chave única, rótulo, grupo e escopo", () => {
+  it("every action has a unique key, label, group and scope", () => {
     const entradas = Object.values(ACTION_CATALOG);
     expect(new Set(entradas.map((a) => a.key)).size).toBe(entradas.length);
     for (const acao of entradas) {
@@ -145,65 +145,65 @@ describe("ACTION_CATALOG", () => {
     }
   });
 
-  it("nenhum rótulo leva travessão", () => {
+  it("no label carries an em dash", () => {
     for (const acao of Object.values(ACTION_CATALOG)) expect(acao.label).not.toContain("—");
   });
 
-  it("função padrão citada numa ação existe", () => {
+  it("default role cited in an action exists", () => {
     const chaves = DEFAULT_ROLES.map((r) => r.key);
     for (const acao of Object.values(ACTION_CATALOG)) {
       for (const papel of acao.roles) expect(chaves).toContain(papel);
     }
   });
 
-  it("EProjectAction e ALL_ACTIONS saem do catálogo", () => {
+  it("EProjectAction and ALL_ACTIONS come from the catalog", () => {
     expect(ALL_ACTIONS).toEqual(Object.values(ACTION_CATALOG).map((a) => a.key));
     expect(EProjectAction.ISSUE_PRIORITY).toBe("issue.priority");
     expect(EProjectAction.CHAT_ATENDER).toBe("chat.atender");
   });
 
-  it("isKnownAction reconhece só o que está no catálogo", () => {
+  it("isKnownAction recognizes only what is in the catalog", () => {
     expect(isKnownAction("issue.view")).toBe(true);
     expect(isKnownAction("qualquer.coisa")).toBe(false);
   });
 });
 
-describe("DEFAULT_ROLES a partir do catálogo", () => {
+describe("DEFAULT_ROLES from the catalog", () => {
   for (const key of Object.keys(ANTES)) {
-    it(`${key} mantém as ações antigas que já tinha`, () => {
+    it(`${key} keeps the old actions it already had`, () => {
       const antigas = permissoesDe(key).filter((a) => ACOES_ANTIGAS.includes(a));
       expect(antigas).toEqual([...ANTES[key]].sort());
     });
   }
 
-  it("admin recebe todas as ações, inclusive as que vierem depois", () => {
+  it("admin gets every action, including the ones that come later", () => {
     expect(DEFAULT_ROLES.find((r) => r.key === "admin")!.permissions).toEqual(ALL_ACTIONS);
   });
 
-  it("atende o chat quem atendia pelo papel (Atendimento para cima)", () => {
+  it("whoever served by role serves the chat (Support and above)", () => {
     expect(donosDe("chat.atender")).toEqual(["admin", "atendimento", "gestor_projeto", "member", "qualidade", "ti"]);
   });
 
-  it("disparar mensagens em massa é de Gestor e admin; os demais recebem por pessoa", () => {
+  it("sending bulk messages belongs to Manager and admin; everyone else gets it per person", () => {
     expect(donosDe("chat.disparo")).toEqual(["admin", "gestor_projeto"]);
-    expect(ACTION_CATALOG.CHAT_DISPARO).toMatchObject({ label: "Disparar mensagens em massa", scope: "workspace" });
+    expect(ACTION_CATALOG.CHAT_DISPARO).toMatchObject({ label: "Send bulk messages", scope: "workspace" });
   });
 
-  it("alterar prioridade é de Gestor e admin; os demais recebem por pessoa", () => {
+  it("changing priority belongs to Manager and admin; everyone else gets it per person", () => {
     expect(donosDe("issue.priority")).toEqual(["admin", "gestor_projeto"]);
   });
 
-  it("alterar o sistema do chamado é de quem exclui qualquer chamado, mais o TI", () => {
+  it("changing the ticket system belongs to whoever deletes any ticket, plus IT", () => {
     expect(donosDe("issue.change_system")).toEqual(["admin", "gestor_projeto", "ti"]);
     expect(ACTION_CATALOG.ISSUE_CHANGE_SYSTEM).toMatchObject({
-      label: "Alterar o sistema do chamado",
-      group: "Chamados",
+      label: "Change the ticket system",
+      group: "Tickets",
       scope: "project",
     });
     expect(ACTION_CATALOG.ISSUE_CHANGE_SYSTEM.description).not.toContain("—");
   });
 
-  it("configuração do espaço, membros, auditoria, plugins e portal ficam só com o admin", () => {
+  it("workspace settings, members, audit, plugins and portal stay with admin only", () => {
     for (const acao of [
       "workspace.settings",
       "workspace.members",
@@ -216,31 +216,31 @@ describe("DEFAULT_ROLES a partir do catálogo", () => {
     }
   });
 
-  it("o que era papel >= 15 no espaço vale para Membro, Gestor e admin", () => {
+  it("what was role >= 15 in the workspace applies to Member, Manager and admin", () => {
     for (const acao of ["report.view", "entity.manage", "integration.manage", "workspace.invite"]) {
       expect(donosDe(acao)).toEqual(["admin", "gestor_projeto", "member"]);
     }
   });
 
-  it("publicar no mural é de Gestor e admin; os demais recebem por pessoa", () => {
+  it("posting on the message board belongs to Manager and admin; everyone else gets it per person", () => {
     expect(donosDe("mural.publish")).toEqual(["admin", "gestor_projeto"]);
-    expect(ACTION_CATALOG.MURAL_PUBLISH).toMatchObject({ label: "Publicar recados no mural", scope: "workspace" });
+    expect(ACTION_CATALOG.MURAL_PUBLISH).toMatchObject({ label: "Post notes on the message board", scope: "workspace" });
   });
 
-  it("ouvidoria, denúncias, currículos e lista de e-mails são de Gestor e admin", () => {
+  it("the ombudsman, reports, résumés and the e-mail list belong to Manager and admin", () => {
     for (const acao of ["ouvidoria.read", "denuncia.read", "curriculo.read", "contato.export"]) {
       expect(donosDe(acao)).toEqual(["admin", "gestor_projeto"]);
     }
-    expect(ACTION_CATALOG.OUVIDORIA_READ).toMatchObject({ label: "Ler a ouvidoria", scope: "workspace" });
-    expect(ACTION_CATALOG.DENUNCIA_READ).toMatchObject({ label: "Ler as denúncias", scope: "workspace" });
-    expect(ACTION_CATALOG.CURRICULO_READ).toMatchObject({ label: "Ver e gerenciar currículos", scope: "workspace" });
+    expect(ACTION_CATALOG.OUVIDORIA_READ).toMatchObject({ label: "Read the ombudsman", scope: "workspace" });
+    expect(ACTION_CATALOG.DENUNCIA_READ).toMatchObject({ label: "Read anonymous reports", scope: "workspace" });
+    expect(ACTION_CATALOG.CURRICULO_READ).toMatchObject({ label: "View and manage résumés", scope: "workspace" });
     expect(ACTION_CATALOG.CONTATO_EXPORT).toMatchObject({
-      label: "Gerar e exportar a lista de e-mails dos responsáveis",
+      label: "Generate and export the assignee e-mail list",
       scope: "workspace",
     });
   });
 
-  it("a wiki é lida por todas as funções e escrita por quem escreve chamado", () => {
+  it("the wiki is read by every role and written by whoever writes tickets", () => {
     expect(donosDe("wiki.view")).toEqual([
       "admin",
       "atendimento",
@@ -255,18 +255,18 @@ describe("DEFAULT_ROLES a partir do catálogo", () => {
     expect(ACTION_CATALOG.WIKI_EDIT.scope).toBe("workspace");
   });
 
-  it("funções e SLA de etiqueta, que eram papel >= 18, ficam com Gestor e admin", () => {
+  it("roles and label SLA, which were role >= 18, stay with Manager and admin", () => {
     expect(donosDe("role.manage")).toEqual(["admin", "gestor_projeto"]);
     expect(donosDe("label.sla")).toEqual(["admin", "gestor_projeto"]);
   });
 
-  it("visita: quem opera registra; trocar técnico e data e cancelar é de Gestor e admin", () => {
+  it("visit: whoever operates records it; changing technician and date and canceling belong to Manager and admin", () => {
     expect(donosDe("visit.manage")).toEqual(["admin", "atendimento", "gestor_projeto", "member", "qualidade", "ti"]);
-    // No SAC só a gestão de projetos cancelava e trocava técnico ou data.
+    // In the SAC only project management canceled and changed the technician or date.
     expect(donosDe("visit.manage.all")).toEqual(["admin", "gestor_projeto"]);
   });
 
-  it("comentar antes de mudar a etapa vem marcado para todas as funções", () => {
+  it("commenting before changing the stage is checked for every role", () => {
     expect(donosDe("issue.require_comment_to_move")).toEqual([
       "admin",
       "atendimento",
@@ -277,16 +277,16 @@ describe("DEFAULT_ROLES a partir do catálogo", () => {
       "ti",
     ]);
     expect(ACTION_CATALOG.ISSUE_REQUIRE_COMMENT_TO_MOVE).toMatchObject({
-      label: "Precisa comentar antes de mudar a etapa",
-      group: "Chamados",
+      label: "Must comment before changing the stage",
+      group: "Tickets",
       scope: ACTION_CATALOG.STATE_MOVE_UNRESTRICTED.scope,
     });
     expect(ACTION_CATALOG.ISSUE_REQUIRE_COMMENT_TO_MOVE.description).not.toContain("—");
   });
 
-  // 23/11/2026: o clique na faixa de urgentes leva à solicitação com aceitar e
-  // recusar. O dono pediu a ação para todas as funções por ora; ele ajusta na tela.
-  it("aceitar ou recusar pedido urgente vem marcado para todas as funções", () => {
+  // 23/11/2026: clicking the urgent strip leads to the request with accept and
+  // decline. The owner asked for the action for all roles for now; he will adjust it on the screen.
+  it("accepting or declining an urgent request is checked for every role", () => {
     expect(donosDe("intake.review_urgent")).toEqual([
       "admin",
       "atendimento",
@@ -296,38 +296,38 @@ describe("DEFAULT_ROLES a partir do catálogo", () => {
       "qualidade",
       "ti",
     ]);
-    expect(ACTION_CATALOG.INTAKE_REVIEW_URGENT).toMatchObject({ group: "Solicitações", scope: "project" });
+    expect(ACTION_CATALOG.INTAKE_REVIEW_URGENT).toMatchObject({ group: "Requests", scope: "project" });
   });
 
-  it("pós-atendimento: Atendimento registra, Qualidade verifica; Gestor e admin fazem os dois", () => {
+  it("post-service: Support records, Quality verifies; Manager and admin do both", () => {
     expect(donosDe("posatendimento.record")).toEqual(["admin", "atendimento", "gestor_projeto", "qualidade"]);
     expect(donosDe("posatendimento.verify")).toEqual(["admin", "gestor_projeto", "qualidade"]);
     expect(ACTION_CATALOG.POSATENDIMENTO_RECORD).toMatchObject({ scope: "workspace" });
     expect(ACTION_CATALOG.POSATENDIMENTO_VERIFY).toMatchObject({ scope: "workspace" });
   });
 
-  // W44: a tela deixou de decidir por nível. Os dois cortes que não tinham ação
-  // viraram ação com o mesmo padrão de antes, para nada mudar no deploy.
-  it("exportar chamados fica com quem exportava pela tela (Membro e admin)", () => {
+  // W44: the screen stopped deciding by level. The two cuts that had no action
+  // became actions with the same default as before, so nothing changes on deploy.
+  it("exporting tickets stays with whoever exported from the screen (Member and admin)", () => {
     expect(donosDe("issue.export")).toEqual(["admin", "member"]);
     expect(ACTION_CATALOG.ISSUE_EXPORT).toMatchObject({ scope: "workspace" });
   });
 
-  it("enviar plugins e widgets fica com a TI e o admin", () => {
+  it("uploading plugins and widgets stays with IT and admin", () => {
     expect(donosDe("extension.upload")).toEqual(["admin", "ti"]);
     expect(ACTION_CATALOG.EXTENSION_UPLOAD).toMatchObject({ scope: "workspace" });
   });
 });
 
 describe("applyMemberOverrides", () => {
-  it("soma o que foi concedido à pessoa", () => {
+  it("adds what was granted to the person", () => {
     expect(applyMemberOverrides(["issue.view"], { granted: ["issue.priority"], revoked: [] })).toEqual([
       "issue.view",
       "issue.priority",
     ]);
   });
 
-  it("negação por pessoa vence a função e a concessão", () => {
+  it("per-person denial beats the role and the grant", () => {
     const efetivas = applyMemberOverrides(["issue.view", "chat.atender"], {
       granted: ["issue.priority"],
       revoked: ["chat.atender", "issue.priority"],
@@ -335,38 +335,38 @@ describe("applyMemberOverrides", () => {
     expect(efetivas).toEqual(["issue.view"]);
   });
 
-  it("ignora chave que não existe no catálogo", () => {
+  it("ignores a key that does not exist in the catalog", () => {
     expect(applyMemberOverrides([], { granted: ["qualquer.coisa"], revoked: [] })).toEqual([]);
   });
 
-  it("aceita o JSON cru do banco (nulo ou fora de formato)", () => {
+  it("accepts the raw JSON from the database (null or malformed)", () => {
     expect(applyMemberOverrides(["issue.view"], { granted: null, revoked: "x" })).toEqual(["issue.view"]);
   });
 });
 
 describe("mergeNewActions", () => {
-  it("função ainda sem registro de ações conhecidas recebe as ações novas do seu padrão", () => {
+  it("a role with no record of known actions yet receives the new actions from its default", () => {
     const r = mergeNewActions({ permissions: ["issue.view"], knownActions: null }, ["issue.view", "chat.atender"]);
     expect(r.permissions).toEqual(["issue.view", "chat.atender"]);
     expect(r.knownActions).toEqual(ALL_ACTIONS);
   });
 
-  it("não devolve ação antiga que o admin tirou da função", () => {
+  it("does not return an old action the admin removed from the role", () => {
     const r = mergeNewActions({ permissions: [], knownActions: null }, ["issue.view", "chat.atender"]);
     expect(r.permissions).toEqual(["chat.atender"]);
   });
 
-  it("ação já conhecida não volta depois de retirada", () => {
+  it("an already known action does not come back after removal", () => {
     const r = mergeNewActions({ permissions: [], knownActions: ALL_ACTIONS }, ["chat.atender"]);
     expect(r.permissions).toEqual([]);
   });
 
-  it("não duplica o que a função já tem", () => {
+  it("does not duplicate what the role already has", () => {
     const r = mergeNewActions({ permissions: ["chat.atender"], knownActions: null }, ["chat.atender"]);
     expect(r.permissions).toEqual(["chat.atender"]);
   });
 
-  it("etapas e configurações do sistema chegam ao Membro já gravado", () => {
+  it("system stages and settings reach the already stored Member", () => {
     const r = mergeNewActions({ permissions: ["issue.view"], knownActions: null }, permissoesDe("member"));
     expect(r.permissions).toContain("state.manage");
     expect(r.permissions).toContain("project.settings");

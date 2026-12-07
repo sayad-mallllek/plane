@@ -1,21 +1,21 @@
 /**
- * Os campos estruturados do chamado dentro do contexto mandado à IA.
+ * The request's structured fields inside the context sent to the AI.
  *
- * O checklist da Aula 18-3 é uma lista de papel e cobra do texto a entidade, a
- * prioridade e o prazo. Neste produto os três são **seletores da modal**: cobrar
- * na descrição o que já está preenchido no campo ao lado é pedir para digitar
- * duas vezes, e derruba a nota de um chamado correto. Por isso eles viajam no
- * `contexto` — `entidade`, `prioridade`, `prazo` e `tipo` —, e é o serviço de IA
- * que, vendo-os preenchidos, deixa de cobrar o item.
+ * The Aula 18-3 checklist is a paper list and demands the entity, the
+ * priority and the due date from the text. In this product the three are **modal selectors**: demanding
+ * in the description what is already filled in the field beside it is asking to type
+ * twice, and it lowers the grade of a correct request. That is why they travel in the
+ * `contexto` — `entidade`, `prioridade`, `prazo` and `tipo` —, and it is the AI service
+ * that, seeing them filled, stops demanding the item.
  *
- * As **três** rotas avaliam o mesmo chamado e por isso mandam os mesmos campos:
- * a sugestão (texto fantasma), a análise (ao salvar) e a melhoria ("Melhorar com
- * IA"). Cada teste confere o corpo que chegou ao serviço falso, não a resposta.
+ * The **three** routes evaluate the same request and therefore send the same fields:
+ * the suggestion (ghost text), the analysis (on save) and the improvement ("Melhorar com
+ * IA"). Each test checks the body that arrived at the fake service, not the response.
  *
- * A técnica é a do vizinho `ia-sugestao-de-requisito.test.ts`: um serviço de IA
- * falso local (`Bun.serve`, porta 0) guarda o que recebeu, e a API sobe em
- * processo próprio apontada para ele — a configuração do provedor vive no
- * processo do servidor.
+ * The technique is that of its neighbor `ia-sugestao-de-requisito.test.ts`: a local fake AI
+ * service (`Bun.serve`, port 0) stores what it received, and the API starts in its own
+ * process pointed at it — the provider configuration lives in the server
+ * process.
  */
 
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
@@ -35,7 +35,7 @@ import {cleanDb} from "@tests/helpers/setup";
 import {seedWorkflowRoles} from "@utils/permissions";
 import path from "path";
 
-// ── Serviço de IA falso ───────────────────────────────────────────────────────
+// ── Fake AI service ───────────────────────────────────────────────────────────
 
 type ChamadaIa = {caminho: string; corpo: any};
 
@@ -45,10 +45,10 @@ const MELHORADO = "<p>O sistema deve somar no rodapé apenas as linhas visíveis
 function iniciarIaFalsa() {
   const chamadas: ChamadaIa[] = [];
 
-  /** Uma resposta mínima por rota: aqui o que importa é o que CHEGOU. */
+  /** A minimal response per route: what matters here is what ARRIVED. */
   const RESPOSTA_POR_CAMINHO: Record<string, unknown> = {
     "/sugerir": {sugestao: SUGESTAO, faltando: [], confianca: 0.9},
-    "/analisar": {aceitacao: 70, blocos: [{bloco: "Identificação", percentual: 100, faltando: []}]},
+    "/analisar": {aceitacao: 70, blocos: [{bloco: "Identification", percentual: 100, faltando: []}]},
     "/melhorar": {texto: MELHORADO, mudou: true},
   };
 
@@ -65,7 +65,7 @@ function iniciarIaFalsa() {
 
   return {
     base: `http://localhost:${servidor.port}`,
-    /** O contexto que chegou naquela rota — o objeto sob julgamento. */
+    /** The context that arrived on that route — the object under judgment. */
     contextoDe: (caminho: string) => chamadas.find((c) => c.caminho === caminho)?.corpo?.contexto,
     limpar: () => {
       chamadas.length = 0;
@@ -74,13 +74,13 @@ function iniciarIaFalsa() {
   };
 }
 
-// ── A API, em processo próprio ────────────────────────────────────────────────
+// ── The API, in its own process ───────────────────────────────────────────────
 
 const RAIZ_API = path.resolve(import.meta.dir, "../..");
 
 async function portaLivre(): Promise<number> {
   const tampao = Bun.serve({port: 0, fetch: () => new Response("")});
-  // Servidor no ar tem porta; `port` só é opcional no tipo.
+  // A running server has a port; `port` is only optional in the type.
   const porta = tampao.port!;
   tampao.stop(true);
   return porta;
@@ -109,22 +109,22 @@ async function subirApi(configuracao: Record<string, string>) {
   return {base: `http://localhost:${porta}/api/v1`, parar: () => processo.kill()};
 }
 
-// ── Cenário ───────────────────────────────────────────────────────────────────
+// ── Scenario ──────────────────────────────────────────────────────────────────
 
-describe("Campos estruturados do chamado no contexto da IA", () => {
+describe("Request structured fields in the AI context", () => {
   const ia = iniciarIaFalsa();
   let api: {base: string; parar: () => void};
 
   let slug: string;
   let projetoId: string;
-  /** O chamado com os quatro campos preenchidos na modal. */
+  /** The request with the four fields filled in the modal. */
   let chamadoId: string;
-  /** O chamado sem entidade, sem prazo e sem classificação. */
+  /** The request without entity, without due date and without classification. */
   let chamadoCruId: string;
   let entidadeId: string;
   let token: string;
 
-  /** O prazo gravado no chamado — o que a modal escolheu no seletor de data. */
+  /** The due date stored on the request — what the modal chose in the date selector. */
   const PRAZO = new Date("2026-09-30T00:00:00.000Z");
   const PRAZO_ISO = PRAZO.toISOString();
 
@@ -172,8 +172,8 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
     const entidade = await createEntity(ws.id, {name: "Prefeitura de Içara"});
     entidadeId = entidade.id;
 
-    // O chamado completo: entidade, prioridade e prazo escolhidos na modal, e o
-    // tipo saindo da etiqueta, como no resto do fork.
+    // The complete request: entity, priority and due date chosen in the modal, and the
+    // type coming from the label, as in the rest of the fork.
     const chamado = await createIssue(projeto.id, ws.id, {
       name: "[Folha] Total do rodapé diverge do somatório das linhas",
       entityId: entidade.id,
@@ -186,7 +186,7 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
     const rotulo = await createLabel(projeto.id, ws.id, {name: "Correção"});
     await addLabelToIssue(chamado.id, rotulo.id, projeto.id, ws.id);
 
-    // O chamado cru: nenhum seletor tocado. `priority` nasce "none" no banco.
+    // The bare request: no selector touched. `priority` is born "none" in the database.
     const cru = await createIssue(projeto.id, ws.id, {
       name: "Não consigo emitir a folha",
       createdById: dono.id,
@@ -210,47 +210,47 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
 
   const cliente = () => apiClient(token, api.base);
 
-  // ── O chamado salvo tem os campos ───────────────────────────────────────────
+  // ── The saved request has the fields ──────────────────────────────────────
 
-  it("sugestão: o chamado salvo manda entidade, prioridade, prazo e tipo", async () => {
+  it("suggestion: the saved request sends entity, priority, due date and type", async () => {
     ia.limpar();
     const res = await cliente().post(caminhoSugestao(), pedidoDeSugestao());
     expect(res.status).toBe(200);
 
     const ctx = ia.contextoDe("/sugerir");
     expect(ctx.entidade).toBe("Prefeitura de Içara");
-    expect(ctx.prioridade).toBe("Urgente");
+    expect(ctx.prioridade).toBe("Urgent");
     expect(ctx.prazo).toBe(PRAZO_ISO);
     expect(ctx.tipo).toBe("correcao");
   });
 
-  it("análise: a mesma rota do salvar manda os mesmos quatro campos", async () => {
+  it("analysis: the same save route sends the same four fields", async () => {
     ia.limpar();
     const res = await cliente().post(caminhoAnalise(), pedidoDeAnalise());
     expect(res.status).toBe(200);
 
     const ctx = ia.contextoDe("/analisar");
     expect(ctx.entidade).toBe("Prefeitura de Içara");
-    expect(ctx.prioridade).toBe("Urgente");
+    expect(ctx.prioridade).toBe("Urgent");
     expect(ctx.prazo).toBe(PRAZO_ISO);
     expect(ctx.tipo).toBe("correcao");
   });
 
-  it("melhoria: o 'Melhorar com IA' manda os mesmos quatro campos", async () => {
+  it("improvement: 'Melhorar com IA' sends the same four fields", async () => {
     ia.limpar();
     const res = await cliente().post(caminhoMelhoria(), pedidoDeMelhoria());
     expect(res.status).toBe(200);
 
     const ctx = ia.contextoDe("/melhorar");
     expect(ctx.entidade).toBe("Prefeitura de Içara");
-    expect(ctx.prioridade).toBe("Urgente");
+    expect(ctx.prioridade).toBe("Urgent");
     expect(ctx.prazo).toBe(PRAZO_ISO);
     expect(ctx.tipo).toBe("correcao");
   });
 
-  // ── O chamado que não tem ───────────────────────────────────────────────────
+  // ── The request that does not have them ───────────────────────────────────
 
-  it("chamado sem entidade, sem prazo e sem etiqueta manda os campos nulos", async () => {
+  it("a request without entity, without due date and without label sends the fields as null", async () => {
     ia.limpar();
     const res = await cliente().post(caminhoSugestao(), pedidoDeSugestao({issue_id: chamadoCruId}));
     expect(res.status).toBe(200);
@@ -259,12 +259,12 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
     expect(ctx.entidade).toBeNull();
     expect(ctx.prazo).toBeNull();
     expect(ctx.tipo).toBeNull();
-    // Ausência de prioridade tem nome no seletor: o banco guarda "none" por
-    // padrão, e é isso que o campo mostra a quem abriu o chamado.
-    expect(ctx.prioridade).toBe("Nenhum");
+    // Absence of priority has a name in the selector: the database stores "none" by
+    // default, and that is what the field shows to whoever opened the request.
+    expect(ctx.prioridade).toBe("None");
   });
 
-  it("sem chamado e sem nada informado, os quatro campos vão nulos", async () => {
+  it("without a request and without anything informed, the four fields go null", async () => {
     ia.limpar();
     const res = await cliente().post(caminhoSugestao(), pedidoDeSugestao({issue_id: null}));
     expect(res.status).toBe(200);
@@ -274,11 +274,11 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
     expect(ctx.prioridade).toBeNull();
     expect(ctx.prazo).toBeNull();
     expect(ctx.tipo).toBeNull();
-    // Ausência é ausência: nada de campo sumido do corpo.
+    // Absence is absence: no field missing from the body.
     expect(Object.keys(ctx)).toEqual(expect.arrayContaining(["entidade", "prioridade", "prazo", "tipo"]));
   });
 
-  it("valor que não é prioridade não vira prioridade", async () => {
+  it("a value that is not a priority does not become a priority", async () => {
     ia.limpar();
     const res = await cliente().post(
       caminhoSugestao(),
@@ -291,9 +291,9 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
     expect(ctx.prazo).toBeNull();
   });
 
-  // ── Na criação, quem informa é a tela ───────────────────────────────────────
+  // ── On creation, the screen is the one that informs ──────────────────────
 
-  it("sugestão na criação: prioridade, prazo, entidade e tipo saem da modal", async () => {
+  it("suggestion on creation: priority, due date, entity and type come from the modal", async () => {
     ia.limpar();
     const res = await cliente().post(
       caminhoSugestao(),
@@ -309,12 +309,12 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
 
     const ctx = ia.contextoDe("/sugerir");
     expect(ctx.entidade).toBe("Prefeitura de Içara");
-    expect(ctx.prioridade).toBe("Alta");
+    expect(ctx.prioridade).toBe("High");
     expect(ctx.prazo).toBe("2026-10-15T00:00:00.000Z");
     expect(ctx.tipo).toBe("melhoria");
   });
 
-  it("análise na criação: o chamado ainda não existe e os campos vêm da tela", async () => {
+  it("analysis on creation: the request does not exist yet and the fields come from the screen", async () => {
     ia.limpar();
     const res = await cliente().post(
       caminhoAnalise(),
@@ -322,20 +322,20 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
         issue_id: null,
         tipo: "correcao",
         entity_id: entidadeId,
-        contexto: {prioridade: "Baixa", prazo: "2026-11-20"},
+        contexto: {prioridade: "Low", prazo: "2026-11-20"},
       }),
     );
     expect(res.status).toBe(200);
 
     const ctx = ia.contextoDe("/analisar");
     expect(ctx.entidade).toBe("Prefeitura de Içara");
-    // A tela pode mandar a chave do banco ou o rótulo que ela mesma mostra.
-    expect(ctx.prioridade).toBe("Baixa");
+    // The screen can send the database key or the label it shows itself.
+    expect(ctx.prioridade).toBe("Low");
     expect(ctx.prazo).toBe("2026-11-20T00:00:00.000Z");
     expect(ctx.tipo).toBe("correcao");
   });
 
-  it("melhoria sem chamado: o que a tela sabe vira prioridade e prazo", async () => {
+  it("improvement without a request: what the screen knows becomes priority and due date", async () => {
     ia.limpar();
     const res = await cliente().post(
       caminhoMelhoria(),
@@ -347,13 +347,13 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
     expect(res.status).toBe(200);
 
     const ctx = ia.contextoDe("/melhorar");
-    expect(ctx.prioridade).toBe("Média");
+    expect(ctx.prioridade).toBe("Medium");
     expect(ctx.prazo).toBe("2026-12-01T00:00:00.000Z");
   });
 
-  // ── Com chamado salvo, o banco vence ────────────────────────────────────────
+  // ── With a saved request, the database wins ───────────────────────────────
 
-  it("sugestão: o chamado salvo vence o que a tela informou", async () => {
+  it("suggestion: the saved request wins over what the screen informed", async () => {
     ia.limpar();
     const res = await cliente().post(
       caminhoSugestao(),
@@ -365,25 +365,25 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
     expect(res.status).toBe(200);
 
     const ctx = ia.contextoDe("/sugerir");
-    expect(ctx.prioridade).toBe("Urgente");
+    expect(ctx.prioridade).toBe("Urgent");
     expect(ctx.prazo).toBe(PRAZO_ISO);
     expect(ctx.entidade).toBe("Prefeitura de Içara");
     expect(ctx.tipo).toBe("correcao");
   });
 
-  it("o tipo é a exceção: dito pela tela, é o dito que vale", async () => {
+  it("the type is the exception: said by the screen, that is the saying that counts", async () => {
     ia.limpar();
-    // A etiqueta trocada na modal ainda não foi gravada; nos outros três campos
-    // a tela é reserva, aqui ela é a informação mais nova que existe.
+    // The label changed in the modal has not been stored yet; in the other three fields
+    // the screen is a fallback, here it is the newest information that exists.
     const res = await cliente().post(caminhoSugestao(), pedidoDeSugestao({tipo: "melhoria"}));
     expect(res.status).toBe(200);
 
     const ctx = ia.contextoDe("/sugerir");
     expect(ctx.tipo).toBe("melhoria");
-    expect(ctx.prioridade).toBe("Urgente");
+    expect(ctx.prioridade).toBe("Urgent");
   });
 
-  it("análise: o chamado salvo vence o que a tela informou", async () => {
+  it("analysis: the saved request wins over what the screen informed", async () => {
     ia.limpar();
     const res = await cliente().post(
       caminhoAnalise(),
@@ -392,12 +392,12 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
     expect(res.status).toBe(200);
 
     const ctx = ia.contextoDe("/analisar");
-    expect(ctx.prioridade).toBe("Urgente");
+    expect(ctx.prioridade).toBe("Urgent");
     expect(ctx.prazo).toBe(PRAZO_ISO);
     expect(ctx.entidade).toBe("Prefeitura de Içara");
   });
 
-  it("melhoria: o chamado salvo vence o que a tela informou", async () => {
+  it("improvement: the saved request wins over what the screen informed", async () => {
     ia.limpar();
     const res = await cliente().post(
       caminhoMelhoria(),
@@ -406,11 +406,11 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
     expect(res.status).toBe(200);
 
     const ctx = ia.contextoDe("/melhorar");
-    expect(ctx.prioridade).toBe("Urgente");
+    expect(ctx.prioridade).toBe("Urgent");
     expect(ctx.prazo).toBe(PRAZO_ISO);
   });
 
-  it("chamado salvo sem prazo ainda aproveita o prazo escolhido na tela", async () => {
+  it("a saved request without a due date still uses the due date chosen on the screen", async () => {
     ia.limpar();
     const res = await cliente().post(
       caminhoSugestao(),
@@ -418,7 +418,7 @@ describe("Campos estruturados do chamado no contexto da IA", () => {
     );
     expect(res.status).toBe(200);
 
-    // Nada foi gravado ainda; o que a tela sabe é a única informação que existe.
+    // Nothing has been stored yet; what the screen knows is the only information that exists.
     expect(ia.contextoDe("/sugerir").prazo).toBe("2027-03-05T00:00:00.000Z");
   });
 });

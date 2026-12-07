@@ -1,8 +1,8 @@
 /**
- * Etapa "No atendimento" (testes da nova intranet 3, 19/11/2026): o pedido do
- * portal (e o criado a partir da ouvidoria) nasce com o Atendimento, não na
- * triagem da Qualidade. O Atendimento encaminha para a triagem, e aí segue o
- * fluxo normal, ou encerra ali mesmo com uma resposta que vai para o cliente.
+ * "No atendimento" stage (new intranet 3 tests, 19/11/2026): the portal request
+ * (and the one created from the ombudsman) is born with Service, not in
+ * Quality triage. Service forwards it to triage, and then the normal flow
+ * continues, or closes it right there with a reply that goes to the customer.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -91,15 +91,15 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("No atendimento", () => {
-  it("o pedido do portal nasce com o Atendimento: a Qualidade não é avisada", async () => {
+describe("In service", () => {
+  it("the portal request is born with Service: Quality is not notified", async () => {
     const id = await abrirPeloPortal("Guia não emite");
     expect(await readStatus(id)).toBe(NO_ATENDIMENTO);
-    expect((await avisosDe(atendente.user.id, id)).map((n) => n.title)).toEqual(["Nova solicitação no atendimento"]);
+    expect((await avisosDe(atendente.user.id, id)).map((n) => n.title)).toEqual(["New request in service"]);
     expect(await avisosDe(qualidade.user.id, id)).toHaveLength(0);
   });
 
-  it("fica fora dos Pendentes da triagem e aparece na aba No atendimento", async () => {
+  it("stays out of the triage Pendentes and appears in the In service tab", async () => {
     const id = await abrirPeloPortal("Fila do atendimento");
     const ids = async (status: string) => {
       const corpo = (await (
@@ -113,24 +113,24 @@ describe("No atendimento", () => {
     expect(await ids(String(NO_ATENDIMENTO))).toContain(id);
   });
 
-  it("o cliente vê Em atendimento e pode responder", async () => {
+  it("the customer sees In service and can reply", async () => {
     const id = await abrirPeloPortal("Cliente acompanha");
     const res = await portal(tokenDoCliente).get(`/solicitacoes/${id}`);
     const corpo = (await res.json()) as any;
-    expect(corpo.situacao).toBe("Em atendimento");
+    expect(corpo.situacao).toBe("In service");
     expect(corpo.acoes.responder).toBe(true);
   });
 
-  it("encaminhar leva para a triagem e avisa a Qualidade", async () => {
+  it("forwarding leads to triage and notifies Quality", async () => {
     const id = await abrirPeloPortal("Encaminhar");
     expect((await atendente.api.post(`${base}/inbox-issues/${id}/encaminhar/`, {})).status).toBe(200);
     expect(await readStatus(id)).toBe(PENDENTE);
-    expect((await avisosDe(qualidade.user.id, id)).map((n) => n.title)).toEqual(["Nova solicitação"]);
-    // Já encaminhada: não há o que encaminhar de novo.
+    expect((await avisosDe(qualidade.user.id, id)).map((n) => n.title)).toEqual(["New request"]);
+    // Already forwarded: there is nothing to forward again.
     expect((await atendente.api.post(`${base}/inbox-issues/${id}/encaminhar/`, {})).status).toBe(400);
   });
 
-  it("encerrar no atendimento exige a resposta, no campo", async () => {
+  it("closing in service requires the reply, in the field", async () => {
     const id = await abrirPeloPortal("Encerrar sem resposta");
     const res = await atendente.api.post(`${base}/inbox-issues/${id}/encerrar-no-atendimento/`, {
       resposta_html: "<p>curta</p>",
@@ -140,7 +140,7 @@ describe("No atendimento", () => {
     expect(await readStatus(id)).toBe(NO_ATENDIMENTO);
   });
 
-  it("encerrar no atendimento fecha a solicitação e a resposta chega ao cliente", async () => {
+  it("closing in service closes the request and the reply reaches the customer", async () => {
     const id = await abrirPeloPortal("Resolvido por telefone");
     const res = await atendente.api.post(`${base}/inbox-issues/${id}/encerrar-no-atendimento/`, {
       resposta_html: "<p>Orientamos a emitir a guia pelo menu <strong>Tributos</strong>.</p>",
@@ -148,14 +148,14 @@ describe("No atendimento", () => {
     expect(res.status).toBe(200);
     expect(await readStatus(id)).toBe(ATENDIDA);
     const corpo = (await (await portal(tokenDoCliente).get(`/solicitacoes/${id}`)).json()) as any;
-    expect(corpo.situacao).toBe("Resolvida no atendimento");
+    expect(corpo.situacao).toBe("Resolved in service");
     expect(corpo.resposta.texto).toBe("Orientamos a emitir a guia pelo menu Tributos .");
-    // Não vira chamado: continua fora do quadro, na etapa de triagem.
+    // Does not become a ticket: it remains off the board, in the triage stage.
     const chamado = await prisma.issue.findUniqueOrThrow({ where: { id }, include: { state: true } });
     expect(chamado.state?.group).toBe("triage");
   });
 
-  it("quem não abre nem tria solicitação não decide", async () => {
+  it("whoever cannot open or triage a request cannot decide", async () => {
     const id = await abrirPeloPortal("Sem permissão");
     await prisma.workspaceMember.updateMany({
       where: { workspaceId: wsId, memberId: atendente.user.id },

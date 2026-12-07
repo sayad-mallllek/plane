@@ -1,10 +1,10 @@
 /**
- * Contrato das rotas de LISTAGEM.
+ * Contract of the LISTING routes.
  *
- * A forma da resposta NÃO é uniforme: algumas rotas devolvem array puro e outras
- * um envelope paginado ({results, total_count, next_cursor, …}). O frontend
- * depende dessa diferença, então cada rota é fixada aqui — junto com paginação,
- * filtros, isolamento entre workspaces e autorização.
+ * The response shape is NOT uniform: some routes return a bare array and others
+ * a paginated envelope ({results, total_count, next_cursor, …}). The frontend
+ * depends on that difference, so each route is pinned here — along with
+ * pagination, filters, isolation between workspaces and authorization.
  */
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
 import prisma from "@db";
@@ -38,7 +38,7 @@ type Envelope = {
   prev_page_results: boolean;
 };
 
-describe("Rotas de listagem", () => {
+describe("Listing routes", () => {
   let client: ReturnType<typeof apiClient>;
   let adminId: string;
   let wsSlug: string;
@@ -52,7 +52,7 @@ describe("Rotas de listagem", () => {
   let technicianId: string;
   let visitAgendada: string;
   let visitConcluida: string;
-  // segundo workspace, para provar isolamento
+  // second workspace, to prove isolation
   let otherSlug: string;
   let otherClient: ReturnType<typeof apiClient>;
 
@@ -138,7 +138,7 @@ describe("Rotas de listagem", () => {
       ],
     });
 
-    // Segundo workspace com dados equivalentes.
+    // Second workspace with equivalent data.
     const outsider = await createUser();
     const ws2 = await createWorkspace(outsider.id);
     otherSlug = ws2.slug;
@@ -172,141 +172,141 @@ describe("Rotas de listagem", () => {
     return data as Envelope;
   }
 
-  // ── Forma da resposta ──────────────────────────────────────────────────────
+  // ── Response shape ─────────────────────────────────────────────────────────
 
-  describe("rotas que devolvem ARRAY puro", () => {
+  describe("routes that return a bare ARRAY", () => {
     const arrayRoutes: [string, () => string][] = [
-      // O store percorre a resposta com `for..of`; envelope aqui quebra a tela.
-      ["páginas do projeto", () => proj("/pages/")],
-      // `fetchArchived`/`fetchFavorites` tipam o retorno como `TPage[]`.
-      ["páginas arquivadas do projeto", () => proj("/archived-pages/")],
-      ["páginas favoritas do projeto", () => proj("/favorite-pages/")],
-      ["páginas arquivadas do workspace", () => ws("/archived-pages/")],
-      ["páginas favoritas do workspace", () => ws("/favorite-pages/")],
-      ["workspaces do usuário", () => "/workspaces/"],
-      ["projetos", () => ws("/projects/")],
-      ["membros do workspace", () => ws("/members/")],
-      ["convites do workspace", () => ws("/invitations/")],
-      ["labels do workspace", () => ws("/labels/")],
-      ["estados do workspace", () => ws("/states/")],
-      ["estimativas do workspace", () => ws("/estimates/")],
-      ["favoritos do usuário", () => ws("/user-favorites/")],
-      ["visitas recentes", () => ws("/recent-visits/")],
-      ["chamados urgentes", () => ws("/urgent-issues/")],
-      ["links rápidos", () => ws("/quick-links/")],
-      ["tipos de chamado", () => ws("/issue-types/")],
-      ["propriedades de chamado", () => ws("/issue-properties/")],
-      ["papéis do workspace", () => ws("/roles/")],
-      // `fetchWorkspaceCycles` também percorre o corpo direto — mesma
-      // serialização `ICycle` da listagem do projeto.
-      ["ciclos do workspace", () => ws("/cycles/")],
-      // `cycle.store.ts` faz `response.forEach(...)` direto no corpo em
-      // fetchAllCycles/fetchActiveCycle, e o CycleService tipa o retorno como
-      // `ICycle[]` — envelope aqui deixava o quadro de ciclos vazio.
-      ["ciclos do projeto", () => proj("/cycles/")],
-      // Mesmo motivo em fetchArchivedCycles.
-      ["ciclos arquivados do projeto", () => proj("/archived-cycles/")],
-      // `CycleService.addCycleToFavorites` e o painel de favoritos leem a lista
-      // direto; ainda não existia rota.
-      ["ciclos favoritos do projeto", () => proj("/user-favorite-cycles/")],
-      ["estados do projeto", () => proj("/states/")],
-      ["labels do projeto", () => proj("/labels/")],
-      ["módulos do projeto", () => proj("/modules/")],
-      ["estimativas do projeto", () => proj("/estimates/")],
-      ["membros do projeto", () => proj("/members/")],
-      ["intakes do projeto", () => proj("/intakes/")],
-      ["views favoritas do projeto", () => proj("/user-favorite-views/")],
-      ["deploy boards do projeto", () => proj("/deploy-boards/")],
-      ["meus workspaces", () => "/users/me/workspaces/"],
-      ["meus convites", () => "/users/me/workspaces/invitations/"],
+      // The store iterates the response with `for..of`; an envelope here breaks the screen.
+      ["project pages", () => proj("/pages/")],
+      // `fetchArchived`/`fetchFavorites` type the return as `TPage[]`.
+      ["project archived pages", () => proj("/archived-pages/")],
+      ["project favorite pages", () => proj("/favorite-pages/")],
+      ["workspace archived pages", () => ws("/archived-pages/")],
+      ["workspace favorite pages", () => ws("/favorite-pages/")],
+      ["the user's workspaces", () => "/workspaces/"],
+      ["projects", () => ws("/projects/")],
+      ["workspace members", () => ws("/members/")],
+      ["workspace invitations", () => ws("/invitations/")],
+      ["workspace labels", () => ws("/labels/")],
+      ["workspace states", () => ws("/states/")],
+      ["workspace estimates", () => ws("/estimates/")],
+      ["the user's favorites", () => ws("/user-favorites/")],
+      ["recent visits", () => ws("/recent-visits/")],
+      ["urgent tickets", () => ws("/urgent-issues/")],
+      ["quick links", () => ws("/quick-links/")],
+      ["ticket types", () => ws("/issue-types/")],
+      ["ticket properties", () => ws("/issue-properties/")],
+      ["workspace roles", () => ws("/roles/")],
+      // `fetchWorkspaceCycles` also iterates the body directly — same `ICycle`
+      // serialization as the project listing.
+      ["workspace cycles", () => ws("/cycles/")],
+      // `cycle.store.ts` calls `response.forEach(...)` directly on the body in
+      // fetchAllCycles/fetchActiveCycle, and CycleService types the return as
+      // `ICycle[]` — an envelope here left the cycle board empty.
+      ["project cycles", () => proj("/cycles/")],
+      // Same reason in fetchArchivedCycles.
+      ["project archived cycles", () => proj("/archived-cycles/")],
+      // `CycleService.addCycleToFavorites` and the favorites panel read the list
+      // directly; there was no route yet.
+      ["project favorite cycles", () => proj("/user-favorite-cycles/")],
+      ["project states", () => proj("/states/")],
+      ["project labels", () => proj("/labels/")],
+      ["project modules", () => proj("/modules/")],
+      ["project estimates", () => proj("/estimates/")],
+      ["project members", () => proj("/members/")],
+      ["project intakes", () => proj("/intakes/")],
+      ["project favorite views", () => proj("/user-favorite-views/")],
+      ["project deploy boards", () => proj("/deploy-boards/")],
+      ["my workspaces", () => "/users/me/workspaces/"],
+      ["my invitations", () => "/users/me/workspaces/invitations/"],
     ];
 
-    it.each(arrayRoutes)("%s devolve array", async (_label, url) => {
+    it.each(arrayRoutes)("%s returns an array", async (_label, url) => {
       const data = await getJson(url());
       expect(data).toBeInstanceOf(Array);
     });
 
-    it("labels do projeto trazem sla_hours e ordenação estável", async () => {
+    it("project labels bring sla_hours and a stable order", async () => {
       const labels = await getJson(proj("/labels/"));
       expect(labels.map((l: any) => l.name).sort()).toEqual(["Correção", "Melhoria"]);
       expect(labels.find((l: any) => l.name === "Correção").sla_hours).toBe(16);
     });
 
-    it("estados do projeto vêm ordenados por sequence e sem triagem", async () => {
+    it("project states come sorted by sequence and without triage", async () => {
       const states = await getJson(proj("/states/"));
       const sequences = states.map((s: any) => s.sequence);
       expect([...sequences].sort((a: number, b: number) => a - b)).toEqual(sequences);
       expect(states.every((s: any) => s.project_id === projectId)).toBe(true);
     });
 
-    it("membros do projeto trazem o papel", async () => {
+    it("project members bring the role", async () => {
       const members = await getJson(proj("/members/"));
       expect(members.length).toBeGreaterThan(0);
       expect(members.every((m: any) => typeof m.role === "number")).toBe(true);
     });
   });
 
-  describe("rotas que devolvem ENVELOPE paginado", () => {
+  describe("routes that return a paginated ENVELOPE", () => {
     const envelopeRoutes: [string, () => string][] = [
-      ["membros de projeto (workspace)", () => ws("/project-members/")],
-      ["módulos do workspace", () => ws("/modules/")],
+      ["project members (workspace)", () => ws("/project-members/")],
+      ["workspace modules", () => ws("/modules/")],
       ["stickies", () => ws("/stickies/")],
-      ["favoritos", () => ws("/favorites/")],
-      ["chamados do workspace", () => ws("/issues/")],
-      ["chamados detalhados", () => ws("/issues-detail/")],
-      ["intake global", () => ws("/global-intake-issues/")],
-      ["rascunhos", () => ws("/draft-issues/")],
-      ["entidades", () => ws("/entities/")],
-      ["visitas técnicas", () => ws("/technical-visits/")],
-      ["views do workspace", () => ws("/views/")],
-      ["páginas do workspace", () => ws("/pages/")],
+      ["favorites", () => ws("/favorites/")],
+      ["workspace tickets", () => ws("/issues/")],
+      ["detailed tickets", () => ws("/issues-detail/")],
+      ["global intake", () => ws("/global-intake-issues/")],
+      ["drafts", () => ws("/draft-issues/")],
+      ["entities", () => ws("/entities/")],
+      ["technical visits", () => ws("/technical-visits/")],
+      ["workspace views", () => ws("/views/")],
+      ["workspace pages", () => ws("/pages/")],
       ["webhooks", () => ws("/webhooks/")],
-      ["jobs de importação", () => ws("/import-jobs/")],
-      // A tela "Exportações anteriores" navega por next_cursor/prev_cursor.
-      ["histórico de exportações", () => ws("/export-issues/")],
+      ["import jobs", () => ws("/import-jobs/")],
+      // The "Exportações anteriores" screen navigates by next_cursor/prev_cursor.
+      ["export history", () => ws("/export-issues/")],
       ["analytic views", () => ws("/analytic-view/")],
-      ["notificações", () => ws("/users/notifications/")],
-      ["chamados do projeto", () => proj("/issues/")],
-      // Os chamados de um ciclo continuam em envelope: o store de chamados lê
-      // `results`/`total_count` para paginar o quadro.
-      ["chamados do ciclo", () => proj(`/cycles/${cycleId}/cycle-issues/`)],
-      ["convites do projeto", () => proj("/invitations/")],
-      ["views do projeto", () => proj("/views/")],
-      ["inbox do projeto", () => proj("/inbox-issues/")],
+      ["notifications", () => ws("/users/notifications/")],
+      ["project tickets", () => proj("/issues/")],
+      // The tickets of a cycle stay in an envelope: the ticket store reads
+      // `results`/`total_count` to paginate the board.
+      ["cycle tickets", () => proj(`/cycles/${cycleId}/cycle-issues/`)],
+      ["project invitations", () => proj("/invitations/")],
+      ["project views", () => proj("/views/")],
+      ["project inbox", () => proj("/inbox-issues/")],
       ["intake work items", () => proj("/intake-work-items/")],
-      // O seletor de versões da descrição lê `results`
-      // (TDescriptionVersionsListResponse); enquanto a rota devolvia array puro
-      // ele nunca enxergava versão nenhuma. As três rotas são a mesma leitura.
-      ["versões da descrição", () => proj(`/issues/${issueComVersoes}/description-versions/`)],
-      ["versões da descrição (work-items)", () => proj(`/work-items/${issueComVersoes}/description-versions/`)],
-      ["versões da descrição (intake)", () => proj(`/intake-work-items/${issueComVersoes}/description-versions/`)],
+      // The description version selector reads `results`
+      // (TDescriptionVersionsListResponse); while the route returned a bare
+      // array it never saw a single version. The three routes are the same read.
+      ["description versions", () => proj(`/issues/${issueComVersoes}/description-versions/`)],
+      ["description versions (work-items)", () => proj(`/work-items/${issueComVersoes}/description-versions/`)],
+      ["description versions (intake)", () => proj(`/intake-work-items/${issueComVersoes}/description-versions/`)],
       ["widgets", () => "/widgets/"],
       ["plugins", () => "/plugins/"],
-      ["tokens de API", () => "/users/api-tokens/"],
+      ["API tokens", () => "/users/api-tokens/"],
     ];
 
-    it.each(envelopeRoutes)("%s devolve envelope", async (_label, url) => {
+    it.each(envelopeRoutes)("%s returns an envelope", async (_label, url) => {
       expectEnvelope(await getJson(url()));
     });
 
-    it("as versões da descrição vêm dentro de `results`, com autor e HTML anterior", async () => {
+    it("description versions come inside `results`, with author and previous HTML", async () => {
       const page = expectEnvelope(await getJson(proj(`/issues/${issueComVersoes}/description-versions/`)));
       expect(page.results).toHaveLength(1);
       expect(page.results[0].description_html).toBe("<p>Como o corpo era antes.</p>");
       expect(page.results[0].owned_by).toBe(adminId);
     });
 
-    it("custom-webhooks devolve apenas `results`", async () => {
+    it("custom-webhooks returns only `results`", async () => {
       const data = await getJson(ws("/custom-webhooks/"));
       expect(data.results).toBeInstanceOf(Array);
     });
 
   });
 
-  // ── Paginação ──────────────────────────────────────────────────────────────
+  // ── Pagination ─────────────────────────────────────────────────────────────
 
-  describe("paginação por cursor", () => {
-    it("entidades: navega página a página mantendo total_count", async () => {
+  describe("cursor pagination", () => {
+    it("entities: navigates page by page keeping total_count", async () => {
       const first = expectEnvelope(await getJson(ws("/entities/?cursor=1:0:0")));
       expect(first.results).toHaveLength(1);
       expect(first.total_count).toBe(2);
@@ -321,46 +321,46 @@ describe("Rotas de listagem", () => {
       expect(second.results[0].id).not.toBe(first.results[0].id);
     });
 
-    it("entidades: página inexistente devolve vazio sem zerar o total", async () => {
+    it("entities: a nonexistent page returns empty without zeroing the total", async () => {
       const page = expectEnvelope(await getJson(ws("/entities/?cursor=1:50:0")));
       expect(page.results).toEqual([]);
       expect(page.total_count).toBe(2);
     });
 
-    it("visitas técnicas respeitam o cursor", async () => {
+    it("technical visits honour the cursor", async () => {
       const page = expectEnvelope(await getJson(ws("/technical-visits/?cursor=1:0:0")));
       expect(page.results).toHaveLength(1);
       expect(page.total_count).toBe(2);
     });
 
-    it("intake global respeita per_page", async () => {
+    it("global intake honours per_page", async () => {
       const page = expectEnvelope(await getJson(ws("/global-intake-issues/?per_page=1")));
       expect(page.results).toHaveLength(1);
       expect(page.next_cursor).toBe("1:1:0");
     });
   });
 
-  // ── Filtros por rota ───────────────────────────────────────────────────────
+  // ── Filters per route ──────────────────────────────────────────────────────
 
-  describe("filtros de entidades", () => {
-    it("is_active=true traz só as ativas", async () => {
+  describe("entity filters", () => {
+    it("is_active=true brings only the active ones", async () => {
       const page = expectEnvelope(await getJson(ws("/entities/?is_active=true")));
       expect(page.results.map((e: any) => e.id)).toEqual([entityAtiva]);
       expect(page.total_count).toBe(1);
     });
 
-    it("is_active=false traz só as inativas", async () => {
+    it("is_active=false brings only the inactive ones", async () => {
       const page = expectEnvelope(await getJson(ws("/entities/?is_active=false")));
       expect(page.results.map((e: any) => e.id)).toEqual([entityInativa]);
     });
 
-    it("sem filtro traz todas, ordenadas por nome", async () => {
+    it("with no filter it brings all, sorted by name", async () => {
       const page = expectEnvelope(await getJson(ws("/entities/")));
       expect(page.results.map((e: any) => e.name)).toEqual(["Cliente Ativo", "Cliente Inativo"]);
     });
   });
 
-  describe("filtros de visitas técnicas", () => {
+  describe("technical visit filters", () => {
     it("status", async () => {
       const page = expectEnvelope(await getJson(ws("/technical-visits/?status=2")));
       expect(page.results.map((v: any) => v.id)).toEqual([visitConcluida]);
@@ -376,26 +376,26 @@ describe("Rotas de listagem", () => {
       expect(page.results.map((v: any) => v.id)).toEqual([visitConcluida]);
     });
 
-    it("intervalo date_from/date_to", async () => {
+    it("date_from/date_to range", async () => {
       const page = expectEnvelope(
         await getJson(ws("/technical-visits/?date_from=2026-01-01&date_to=2026-06-01")),
       );
       expect(page.results.map((v: any) => v.id)).toEqual([visitAgendada]);
     });
 
-    it("status + técnico combinados sem correspondência devolvem vazio", async () => {
+    it("status + technician combined without a match return empty", async () => {
       const page = expectEnvelope(await getJson(ws(`/technical-visits/?status=2&technician_id=${technicianId}`)));
       expect(page.results).toEqual([]);
       expect(page.total_count).toBe(0);
     });
 
-    it("status inexistente devolve vazio", async () => {
+    it("a nonexistent status returns empty", async () => {
       const page = expectEnvelope(await getJson(ws("/technical-visits/?status=99")));
       expect(page.results).toEqual([]);
     });
   });
 
-  describe("filtros de notificações", () => {
+  describe("notification filters", () => {
     it("read=true / read=false", async () => {
       const lidas = expectEnvelope(await getJson(ws("/users/notifications/?read=true")));
       expect(lidas.results.map((n: any) => n.title)).toEqual(["Lida"]);
@@ -403,57 +403,57 @@ describe("Rotas de listagem", () => {
       expect(naoLidas.results.map((n: any) => n.title)).toEqual(["Não lida"]);
     });
 
-    it("sem filtro traz as duas", async () => {
+    it("with no filter it brings both", async () => {
       const page = expectEnvelope(await getJson(ws("/users/notifications/")));
       expect(page.total_count).toBe(2);
     });
 
-    it("valor inválido em `read` é ignorado", async () => {
+    it("an invalid value in `read` is ignored", async () => {
       const page = expectEnvelope(await getJson(ws("/users/notifications/?read=talvez")));
       expect(page.total_count).toBe(2);
     });
 
-    it("contador de não lidas", async () => {
+    it("unread counter", async () => {
       const data = await getJson(ws("/users/notifications/unread/"));
       expect(data.count).toBe(1);
     });
 
-    it("outro usuário não vê as notificações alheias", async () => {
+    it("another user does not see someone else's notifications", async () => {
       const stranger = await createMemberWithToken(workspaceId, 15);
       const page = expectEnvelope(await getJson(ws("/users/notifications/"), apiClient(stranger.token)));
       expect(page.results).toEqual([]);
     });
   });
 
-  describe("filtros de intake", () => {
-    it("intake global traz só os pendentes por padrão", async () => {
+  describe("intake filters", () => {
+    it("global intake brings only the pending ones by default", async () => {
       const page = expectEnvelope(await getJson(ws("/global-intake-issues/")));
       expect(page.results.every((r: any) => r.status === -2)).toBe(true);
       expect(page.total_count).toBe(1);
     });
 
-    it("status=1 traz os aceitos", async () => {
+    it("status=1 brings the accepted ones", async () => {
       const page = expectEnvelope(await getJson(ws("/global-intake-issues/?status=1")));
       expect(page.results.map((r: any) => r.status)).toEqual([1]);
     });
 
-    it("status com CSV aceita vários", async () => {
+    it("status as CSV accepts several", async () => {
       const page = expectEnvelope(await getJson(ws("/global-intake-issues/?status=-2,1")));
       expect(page.total_count).toBe(2);
     });
 
-    it("inbox do projeto sem filtro traz todos os registros de intake", async () => {
+    it("project inbox without a filter brings every intake record", async () => {
       const page = expectEnvelope(await getJson(proj("/inbox-issues/")));
       expect(page.total_count).toBe(2);
     });
 
-    it("inbox do projeto filtra por status", async () => {
+    it("project inbox filters by status", async () => {
       const page = expectEnvelope(await getJson(proj("/inbox-issues/?status=1")));
       expect(page.total_count).toBe(1);
       expect(page.results[0].status).toBe(1);
     });
 
-    it("inbox de projeto sem intake devolve lista vazia", async () => {
+    it("project inbox without intake returns an empty list", async () => {
       const page = expectEnvelope(
         await getJson(`/workspaces/${wsSlug}/projects/${otherProjectId}/inbox-issues/`),
       );
@@ -462,57 +462,57 @@ describe("Rotas de listagem", () => {
     });
   });
 
-  describe("stickies são por usuário", () => {
-    it("o dono vê a própria nota", async () => {
+  describe("stickies are per user", () => {
+    it("the owner sees their own note", async () => {
       const page = expectEnvelope(await getJson(ws("/stickies/")));
       expect(page.results.map((s: any) => s.name ?? s.title)).toContain("Lembrete");
     });
 
-    it("outro membro do mesmo workspace não vê as notas alheias", async () => {
+    it("another member of the same workspace does not see someone else's notes", async () => {
       const stranger = await createMemberWithToken(workspaceId, 15);
       const page = expectEnvelope(await getJson(ws("/stickies/"), apiClient(stranger.token)));
       expect(page.results).toEqual([]);
     });
   });
 
-  // ── Isolamento entre workspaces ────────────────────────────────────────────
+  // ── Isolation between workspaces ───────────────────────────────────────────
 
-  describe("isolamento entre workspaces", () => {
-    it("entidades de outro workspace não aparecem", async () => {
+  describe("isolation between workspaces", () => {
+    it("entities from another workspace do not appear", async () => {
       const page = expectEnvelope(await getJson(ws("/entities/")));
       expect(page.results.some((e: any) => e.name === "Entidade Alheia")).toBe(false);
     });
 
-    it("labels de outro workspace não aparecem", async () => {
+    it("labels from another workspace do not appear", async () => {
       const labels = await getJson(ws("/labels/"));
       expect(labels.some((l: any) => l.name === "Etiqueta Alheia")).toBe(false);
     });
 
-    it("visitas de outro workspace não aparecem", async () => {
+    it("visits from another workspace do not appear", async () => {
       const page = expectEnvelope(await getJson(ws("/technical-visits/")));
       expect(page.total_count).toBe(2);
     });
 
-    it("projetos de outro workspace não aparecem", async () => {
+    it("projects from another workspace do not appear", async () => {
       const projects = await getJson(ws("/projects/"));
       expect(projects.every((p: any) => p.workspace_id === workspaceId || p.workspace === workspaceId)).toBe(true);
       expect(projects.some((p: any) => p.identifier === "ALHE")).toBe(false);
     });
 
-    it("o outro workspace enxerga apenas os próprios dados", async () => {
+    it("the other workspace sees only its own data", async () => {
       const page = expectEnvelope(await getJson(`/workspaces/${otherSlug}/entities/`, otherClient));
       expect(page.results.map((e: any) => e.name)).toEqual(["Entidade Alheia"]);
     });
 
-    it("stickies não vazam entre workspaces", async () => {
+    it("stickies do not leak between workspaces", async () => {
       const page = expectEnvelope(await getJson(`/workspaces/${otherSlug}/stickies/`, otherClient));
       expect(page.results.map((s: any) => s.name ?? s.title)).toEqual(["Nota Alheia"]);
     });
   });
 
-  // ── Autorização ────────────────────────────────────────────────────────────
+  // ── Authorization ──────────────────────────────────────────────────────────
 
-  describe("autorização", () => {
+  describe("authorization", () => {
     const protectedRoutes = [
       () => ws("/entities/"),
       () => ws("/technical-visits/"),
@@ -524,39 +524,39 @@ describe("Rotas de listagem", () => {
       () => ws("/cycles/"),
     ];
 
-    it.each(protectedRoutes.map((r, i) => [i, r] as const))("rota %i devolve 401 sem token", async (_i, url) => {
+    it.each(protectedRoutes.map((r, i) => [i, r] as const))("route %i returns 401 without a token", async (_i, url) => {
       const anon = apiClient("nao-existe");
       expect((await anon.get(url())).status).toBe(401);
     });
 
     it.each(protectedRoutes.map((r, i) => [i, r] as const))(
-      "rota %i devolve 403 para quem não é membro",
+      "route %i returns 403 for whoever is not a member",
       async (_i, url) => {
         const res = await otherClient.get(url());
         expect(res.status).toBe(403);
       },
     );
 
-    it("workspace inexistente devolve 404", async () => {
+    it("a nonexistent workspace returns 404", async () => {
       expect((await client.get("/workspaces/slug-que-nao-existe/entities/")).status).toBe(404);
       expect((await client.get("/workspaces/slug-que-nao-existe/technical-visits/")).status).toBe(404);
     });
 
-    it("projeto inexistente devolve 404 nas listagens de projeto", async () => {
+    it("a nonexistent project returns 404 in the project listings", async () => {
       const missing = `/workspaces/${wsSlug}/projects/00000000-0000-0000-0000-000000000000`;
       expect((await client.get(`${missing}/labels/`)).status).toBe(404);
       expect((await client.get(`${missing}/states/`)).status).toBe(404);
       expect((await client.get(`${missing}/cycles/`)).status).toBe(404);
     });
 
-    it("membro do workspace sem acesso ao projeto recebe 403 nas listagens do projeto", async () => {
+    it("a workspace member without access to the project gets 403 in the project listings", async () => {
       const stranger = await createMemberWithToken(workspaceId, 15);
       const strangerClient = apiClient(stranger.token);
       expect((await strangerClient.get(proj("/labels/"))).status).toBe(403);
       expect((await strangerClient.get(proj("/states/"))).status).toBe(403);
     });
 
-    it("visualizador (papel 5) ainda lê as listagens do projeto", async () => {
+    it("a viewer (role 5) still reads the project listings", async () => {
       const guest = await createUser();
       const token = await createApiToken(guest.id);
       await addMember(workspaceId, guest.id, 5, projectId, 5);

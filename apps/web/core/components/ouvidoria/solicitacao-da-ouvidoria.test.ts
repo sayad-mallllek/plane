@@ -1,7 +1,7 @@
 /**
- * O bloco "Solicitação" de cada registro da ouvidoria: o processo quando já
- * existe a solicitação, o botão de criar para quem tem a ação, nada para os
- * demais. Rodar com `bun test core/components/ouvidoria`.
+ * The "Solicitação" block of each ombudsman record: the process when the
+ * request already exists, the create button for whoever has the action, nothing
+ * for the rest. Run with `bun test core/components/ouvidoria`.
  */
 import { describe, expect, it } from "bun:test";
 import { readBlocoDaSolicitacao } from "@/components/ouvidoria/solicitacao-da-ouvidoria";
@@ -18,15 +18,15 @@ const solicitacao = {
 };
 
 describe("readBlocoDaSolicitacao", () => {
-  it("com a solicitação, mostra o processo (para quem lê, mesmo sem poder criar)", () => {
+  it("with the request, shows the process (for whoever reads, even without create permission)", () => {
     expect(readBlocoDaSolicitacao({ solicitacao, canCriar: false })).toBe("processo");
   });
 
-  it("sem a solicitação, quem pode cria", () => {
+  it("without the request, whoever can, creates", () => {
     expect(readBlocoDaSolicitacao({ solicitacao: null, canCriar: true })).toBe("criar");
   });
 
-  it("sem a solicitação e sem a ação, nada", () => {
+  it("without the request and without the action, nothing", () => {
     expect(readBlocoDaSolicitacao({ solicitacao: null, canCriar: false })).toBe("nada");
   });
 });

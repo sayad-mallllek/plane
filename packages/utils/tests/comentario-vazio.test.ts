@@ -1,21 +1,21 @@
 /**
- * Comentário vazio: o banco anexado (`<banco-anexo>`, do "/banco") é conteúdo,
- * como imagem e menção. Sem isso o botão Comentário ficava desabilitado num
- * comentário que só tinha o banco.
+ * Empty comment: the attached database (`<banco-anexo>`, from "/banco") is content,
+ * like an image and a mention. Without this the Comment button stayed disabled on a
+ * comment that only had the database.
  */
 import { describe, expect, it } from "bun:test";
 import { isCommentEmpty } from "../src/string";
 
 describe("isCommentEmpty", () => {
-  it("parágrafo vazio é vazio", () => {
+  it("an empty paragraph is empty", () => {
     expect(isCommentEmpty("<p></p>")).toBe(true);
   });
 
-  it("só o banco anexado não é vazio", () => {
+  it("only the attached database is not empty", () => {
     expect(isCommentEmpty('<banco-anexo data-envio="1"></banco-anexo><p></p>')).toBe(false);
   });
 
-  it("texto continua não vazio", () => {
+  it("text remains non-empty", () => {
     expect(isCommentEmpty("<p>oi</p>")).toBe(false);
   });
 });

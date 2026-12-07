@@ -1,6 +1,6 @@
 /**
- * Visitas técnicas no portal do cliente: só as da entidade da conta, por
- * situação, e o relatório em modo leitura.
+ * Technical visits in the customer portal: only those of the account's entity,
+ * by situation, and the report in read-only mode.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -22,7 +22,7 @@ const DIA = 24 * 60 * 60 * 1000;
 const portalGet = (caminho: string, token: string) =>
   fetch(`${TEST_API_BASE_URL}/portal/api${caminho}`, { headers: { Authorization: `Bearer ${token}` } });
 
-describe("Visitas técnicas no portal", () => {
+describe("Technical visits in the portal", () => {
   let wsSlug: string;
   let tokenComEntidade: string;
   let tokenSemEntidade: string;
@@ -73,7 +73,7 @@ describe("Visitas técnicas no portal", () => {
         entity_id: entityId,
         project_ids: [projeto.id],
       });
-      // Endereço próprio: o limite de login do portal é por IP e a suíte inteira o dividiria.
+      // Own address: the portal login limit is per IP and the whole suite would share it.
       const res = await fetch(`${TEST_API_BASE_URL}/portal/api/entrar`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Forwarded-For": "10.10.0.3" },
@@ -93,23 +93,23 @@ describe("Visitas técnicas no portal", () => {
     return ((await res.json()) as any).results.map((v: any) => v.id);
   };
 
-  it("separa por situação e nunca mostra cancelada nem visita de outra entidade", async () => {
+  it("separates by situation and never shows cancelled visits or visits from another entity", async () => {
     expect(await ids("efetivadas")).toEqual([efetivadaId]);
     expect(await ids("abertas")).toEqual([abertaId]);
     expect(await ids("vencidas")).toEqual([vencidaId]);
   });
 
-  it("conta sem entidade não vê visita nenhuma", async () => {
+  it("an account without an entity sees no visits at all", async () => {
     expect(await ids("efetivadas", tokenSemEntidade)).toEqual([]);
   });
 
-  it("abre o relatório da visita efetivada", async () => {
+  it("opens the report of the completed visit", async () => {
     const res = await portalGet(`/visitas/${efetivadaId}`, tokenComEntidade);
     expect(res.status).toBe(200);
     const visita = (await res.json()) as any;
     expect(visita).toMatchObject({
       numero: "1-2026",
-      situacao: "Concluída",
+      situacao: "Completed",
       tecnicos: ["Ana Souza"],
       sistemas: ["SIART"],
       resumo_html: "<p>Treinamos a equipe.</p>",
@@ -117,13 +117,13 @@ describe("Visitas técnicas no portal", () => {
     });
   });
 
-  it("visita de outra entidade, id inventado ou malformado: 404", async () => {
+  it("a visit from another entity, an invented or malformed id: 404", async () => {
     expect((await portalGet(`/visitas/${deOutraEntidadeId}`, tokenComEntidade)).status).toBe(404);
     expect((await portalGet(`/visitas/0192f4b8-0000-7000-8000-000000000999`, tokenComEntidade)).status).toBe(404);
     expect((await portalGet(`/visitas/nao-e-uuid`, tokenComEntidade)).status).toBe(404);
   });
 
-  it("sem crachá do portal: 401", async () => {
+  it("without a portal badge: 401", async () => {
     expect((await portalGet(`/visitas?situacao=abertas`, "")).status).toBe(401);
   });
 });

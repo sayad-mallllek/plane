@@ -1,13 +1,13 @@
 /**
  * `POST /workspaces/:slug/projects/:project_id/issues/:issue_id/alterar-sistema/`
  *
- * O chamado não troca de sistema no lugar: o antigo vai para Cancelados e
- * aponta para um novo, aberto no destino com tudo o que o antigo tinha
- * (descrição, prioridade, entidade, datas, etiquetas por nome, responsáveis,
- * comentários com autor e data, anexos, versões, números e a solicitação de
- * origem). Os dois ficam relacionados e cada um registra no histórico de onde
- * veio ou para onde foi. Exige `issue.change_system` (matriz de ações, com
- * exceção por pessoa) no sistema atual e participação no destino.
+ * The issue does not switch projects in place: the old one goes to Cancelados and
+ * points to a new one, opened in the destination with everything the old one had
+ * (description, priority, entity, dates, labels by name, assignees,
+ * comments with author and date, attachments, versions, numbers and the intake
+ * it came from). The two stay related and each records in the history where it
+ * came from or where it went. Requires `issue.change_system` (action matrix, with
+ * per-person exception) in the current project and membership in the destination.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -45,7 +45,7 @@ const rota = (projeto: string, chamado: string) =>
 
 const assetsUrl = (assetId: string) => `${TEST_API_BASE_URL}/api/v1/assets/v2/workspaces/${wsSlug}/${assetId}/`;
 
-/** Multipart: o Content-Type sai do FormData. */
+/** Multipart: the Content-Type comes from FormData. */
 const uploadBytesDoAnexo = async (assetId: string, conteudo: string) => {
   const formulario = new FormData();
   formulario.append("file", new Blob([conteudo], { type: "image/png" }), "print.png");
@@ -78,9 +78,9 @@ const createChamadoSimples = async (projectId: string, name: string) =>
     stateId: await etapaDe(projectId, "Todo"),
   });
 
-/** A trilha LGPD é gravada sem `await` na rota: espera ela chegar. */
+/** The LGPD trail is written without `await` on the route: wait for it to arrive. */
 async function waitAuditoria(entityId: string, metadataKey: string) {
-  // Espera de propósito em série: cada volta só acontece se a anterior não achou.
+  // Wait in series on purpose: each round only happens if the previous one found nothing.
   for (let tentativa = 0; tentativa < 20; tentativa++) {
     // oxlint-disable-next-line no-await-in-loop
     const logs = await prisma.auditLog.findMany({ where: { entityId } });
@@ -114,7 +114,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("alterar sistema: o chamado completo", () => {
+describe("change project: the complete issue", () => {
   let antigo: Awaited<ReturnType<typeof createIssue>>;
   let novoId: string;
   let resposta: any;
@@ -205,8 +205,8 @@ describe("alterar sistema: o chamado completo", () => {
         },
       })
     ).id;
-    // Pelo servidor, não pelo disco deste processo: o storage do servidor de
-    // teste pode estar em outra pasta (MEDIA_ROOT), e é lá que a cópia acontece.
+    // Through the server, not this process's disk: the test server's storage
+    // may be in another folder (MEDIA_ROOT), and that is where the copy happens.
     await uploadBytesDoAnexo(anexoAntigoId, "abcd");
     await prisma.issueAttachment.create({
       data: {
@@ -247,7 +247,7 @@ describe("alterar sistema: o chamado completo", () => {
     novoId = resposta.id;
   });
 
-  it("devolve o chamado novo no destino, com o identificador para navegar", () => {
+  it("returns the new issue in the destination, with the identifier to navigate", () => {
     expect(resposta).toMatchObject({
       project_id: destinoId,
       sequence_id: 1,
@@ -256,7 +256,7 @@ describe("alterar sistema: o chamado completo", () => {
     });
   });
 
-  it("o novo leva texto, prioridade, entidade, datas, números, origem e autor", async () => {
+  it("the new one carries text, priority, entity, dates, numbers, origin and author", async () => {
     const novo = await prisma.issue.findUniqueOrThrow({ where: { id: novoId } });
     const velho = await prisma.issue.findUniqueOrThrow({ where: { id: antigo.id } });
     expect(novo).toMatchObject({
@@ -280,7 +280,7 @@ describe("alterar sistema: o chamado completo", () => {
     });
   });
 
-  it("o antigo vai para Cancelados, aponta para o novo e deixa a conversa do chat para ele", async () => {
+  it("the old one goes to Cancelados, points to the new one and leaves the chat conversation to it", async () => {
     const velho = await prisma.issue.findUniqueOrThrow({ where: { id: antigo.id } });
     expect(velho.stateId).toBe(await etapaDe(origemId, "Cancelled"));
     expect(velho.movedToIssueId).toBe(novoId);
@@ -288,7 +288,7 @@ describe("alterar sistema: o chamado completo", () => {
     expect(velho.externalId).toBeNull();
   });
 
-  it("etiquetas casam por nome: reaproveita a do destino e cria a que falta", async () => {
+  it("labels match by name: reuses the destination's and creates the missing one", async () => {
     const vinculos = await prisma.issueLabel.findMany({
       where: { issueId: novoId, deletedAt: null },
       include: { label: true },
@@ -299,12 +299,12 @@ describe("alterar sistema: o chamado completo", () => {
     expect(porNome.Exclusiva).toMatchObject({ projectId: destinoId, color: "#0f0" });
   });
 
-  it("os responsáveis vão junto", async () => {
+  it("the assignees go along", async () => {
     const responsaveis = await prisma.issueAssignee.findMany({ where: { issueId: novoId, deletedAt: null } });
     expect(responsaveis.map((r) => r.assigneeId).toSorted()).toEqual([donoId, membro.id].toSorted());
   });
 
-  it("os comentários vão com autor, data, visibilidade e a resposta presa ao pai", async () => {
+  it("comments go with author, date, visibility and the reply attached to its parent", async () => {
     const comentarios = await prisma.issueComment.findMany({
       where: { issueId: novoId },
       orderBy: { createdAt: "asc" },
@@ -318,7 +318,7 @@ describe("alterar sistema: o chamado completo", () => {
     expect(comentarios[1]!.parentId).toBe(comentarios[0]!.id);
   });
 
-  it("o anexo é copiado: registro novo e arquivo novo no storage", async () => {
+  it("the attachment is copied: new record and new file in storage", async () => {
     const anexos = await prisma.issueAttachment.findMany({ where: { issueId: novoId, deletedAt: null } });
     expect(anexos).toHaveLength(1);
     expect(anexos[0]!.asset).not.toBe(anexoAntigoId);
@@ -330,7 +330,7 @@ describe("alterar sistema: o chamado completo", () => {
     expect(await baixado.text()).toBe("abcd");
   });
 
-  it("as versões da descrição vão junto, e o painel da solicitação mostra o texto pedido", async () => {
+  it("description versions go along, and the request panel shows the requested text", async () => {
     expect(await prisma.issueVersion.count({ where: { issueId: novoId } })).toBe(1);
     const res = await admin.get(`/workspaces/${wsSlug}/projects/${destinoId}/issues/${novoId}/`);
     expect(res.status).toBe(200);
@@ -342,21 +342,21 @@ describe("alterar sistema: o chamado completo", () => {
     });
   });
 
-  it("a solicitação de origem passa a apontar para o novo, na triagem do destino", async () => {
+  it("the originating request now points to the new one, in the destination triage", async () => {
     const vinculo = await prisma.intakeIssue.findFirstOrThrow({ where: { createdById: membro.id, deletedAt: null } });
     expect(vinculo).toMatchObject({ issueId: novoId, projectId: destinoId });
     const caixa = await prisma.intake.findUniqueOrThrow({ where: { id: vinculo.intakeId } });
     expect(caixa.projectId).toBe(destinoId);
   });
 
-  it("os dois ficam relacionados", async () => {
+  it("the two stay related", async () => {
     const relacao = await prisma.issueRelation.findFirst({
       where: { issueId: antigo.id, relatedIssueId: novoId, deletedAt: null },
     });
     expect(relacao?.relationType).toBe("relates_to");
   });
 
-  it("o histórico de cada um diz para onde foi e de onde veio", async () => {
+  it("each one's history says where it went and where it came from", async () => {
     const doAntigo = await prisma.issueActivity.findMany({ where: { issueId: antigo.id } });
     expect(doAntigo.find((a) => a.field === "moved_to")?.newValue).toBe("SIART-1");
     expect(doAntigo.find((a) => a.field === "state")).toMatchObject({ oldValue: "In Progress", newValue: "Cancelled" });
@@ -364,7 +364,7 @@ describe("alterar sistema: o chamado completo", () => {
     expect(doNovo.find((a) => a.field === "moved_from")?.newValue).toBe("INTEG-24");
   });
 
-  it("o GET dos dois traz o outro lado para o selo", async () => {
+  it("the GET of both brings the other side for the badge", async () => {
     const velho = (await (
       await admin.get(`/workspaces/${wsSlug}/projects/${origemId}/issues/${antigo.id}/`)
     ).json()) as any;
@@ -385,61 +385,61 @@ describe("alterar sistema: o chamado completo", () => {
     expect(novo.moved_to_issue).toBeNull();
   });
 
-  it("a trilha LGPD registra a mudança nos dois chamados", async () => {
+  it("the LGPD trail records the change on both issues", async () => {
     expect(await waitAuditoria(antigo.id, "moved_to_issue_id")).not.toBeNull();
     expect(await waitAuditoria(novoId, "moved_from_issue_id")).not.toBeNull();
   });
 
-  it("chamado já movido não se move de novo", async () => {
+  it("an issue already moved does not move again", async () => {
     const res = await admin.post(rota(origemId, antigo.id), { project_id_destino: destinoId });
     expect(res.status).toBe(409);
-    expect(((await res.json()) as any).detail).toBe("Este chamado já foi movido para outro sistema.");
+    expect(((await res.json()) as any).detail).toBe("This ticket has already been moved to another system.");
   });
 });
 
-describe("alterar sistema: recusas", () => {
-  it("sem destino, o erro volta no campo", async () => {
+describe("change project: refusals", () => {
+  it("without a destination, the error comes back on the field", async () => {
     const chamado = await createChamadoSimples(origemId, "Sem destino");
     const res = await admin.post(rota(origemId, chamado.id), {});
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).errors).toEqual([
-      { path: "project_id_destino", message: "Escolha o sistema de destino." },
+      { path: "project_id_destino", message: "Choose the destination system." },
     ]);
   });
 
-  it("o destino não pode ser o próprio sistema", async () => {
+  it("the destination cannot be the project itself", async () => {
     const chamado = await createChamadoSimples(origemId, "Mesmo sistema");
     const res = await admin.post(rota(origemId, chamado.id), { project_id_destino: origemId });
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).errors[0].path).toBe("project_id_destino");
   });
 
-  it("chamado inexistente é 404", async () => {
+  it("a nonexistent issue is 404", async () => {
     const res = await admin.post(rota(origemId, crypto.randomUUID()), { project_id_destino: destinoId });
     expect(res.status).toBe(404);
   });
 
-  it("sistema sem etapa de cancelados recusa com 422 e não abre nada no destino", async () => {
+  it("a project without a cancelled stage refuses with 422 and opens nothing in the destination", async () => {
     const chamado = await createChamadoSimples(semCanceladosId, "Sem cancelados");
     const antes = await prisma.issue.count({ where: { projectId: destinoId } });
     const res = await admin.post(rota(semCanceladosId, chamado.id), { project_id_destino: destinoId });
     expect(res.status).toBe(422);
     expect(((await res.json()) as any).detail).toBe(
-      "O sistema atual não tem etapa de cancelados. Crie uma nas etapas do sistema."
+      "The current system has no canceled stage. Create one in the system stages."
     );
     expect(await prisma.issue.count({ where: { projectId: destinoId } })).toBe(antes);
   });
 });
 
-describe("alterar sistema: permissão pela matriz de ações", () => {
-  it("Membro não tem a ação por padrão", async () => {
+describe("change project: permission through the action matrix", () => {
+  it("Membro does not have the action by default", async () => {
     const chamado = await createChamadoSimples(origemId, "Do membro");
     const res = await membro.api.post(rota(origemId, chamado.id), { project_id_destino: destinoId });
     expect(res.status).toBe(403);
     expect((await prisma.issue.findUniqueOrThrow({ where: { id: chamado.id } })).movedToIssueId).toBeNull();
   });
 
-  it("com a ação concedida por pessoa, o Membro altera", async () => {
+  it("with the action granted per person, Membro can change it", async () => {
     const excecao = await admin.put(`/workspaces/${wsSlug}/roles/members/${membro.id}/`, {
       granted: ["issue.change_system"],
       revoked: [],
@@ -450,7 +450,7 @@ describe("alterar sistema: permissão pela matriz de ações", () => {
     expect(res.status).toBe(201);
   });
 
-  it("TI tem a ação, mas precisa participar do sistema de destino", async () => {
+  it("TI has the action, but must belong to the destination project", async () => {
     const chamado = await createChamadoSimples(origemId, "Do TI");
     const fora = await ti.api.post(rota(origemId, chamado.id), { project_id_destino: destinoId });
     expect(fora.status).toBe(403);

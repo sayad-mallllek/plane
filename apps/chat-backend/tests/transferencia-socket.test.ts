@@ -1,8 +1,8 @@
 /**
- * Quem deixou de enxergar uma conversa (transferiu sem `chat.ver_todas`) é
- * desligado dela no socket: sem isso, o atendente anterior seguia recebendo as
- * mensagens e os eventos ("Chamado aberto…") da conversa de outra pessoa.
- * Puro: o hub é o registro em memória.
+ * Whoever stopped seeing a conversation (transferred without `chat.ver_todas`) is
+ * disconnected from it on the socket: without that, the previous attendant kept receiving the
+ * messages and events ("Ticket opened…") of someone else's conversation.
+ * Pure: the hub is the in-memory registry.
  */
 import { afterEach, describe, expect, it } from "bun:test";
 import { detachUserFromSession, register, sendToSession, unregister } from "@/ws/hub";
@@ -18,7 +18,7 @@ function createSocket(userId: string, sessionId: string) {
     workspaceId: `ws-${crypto.randomUUID()}`,
     sessionId,
     userId,
-    // A presença vai para o espaço inteiro; aqui só interessa o que é da conversa.
+    // Presence goes to the whole workspace; here only what belongs to the conversation matters.
     send: (data) => (data as { type?: string }).type !== "presence" && recebidos.push(data),
     alive: true,
     lastPongAt: Date.now(),
@@ -30,7 +30,7 @@ function createSocket(userId: string, sessionId: string) {
 afterEach(() => registrados.splice(0).forEach(unregister));
 
 describe("detachUserFromSession", () => {
-  it("o atendente desligado não recebe mais os eventos da conversa; o novo dono recebe", () => {
+  it("the detached attendant no longer receives the conversation events; the new owner does", () => {
     const sessao = crypto.randomUUID();
     const doAnterior = createSocket("anterior", sessao);
     const doOutraAba = createSocket("anterior", sessao);
@@ -44,7 +44,7 @@ describe("detachUserFromSession", () => {
     expect(doNovo).toEqual([{ type: "message.new" }]);
   });
 
-  it("não mexe no socket da mesma pessoa aberto em outra conversa", () => {
+  it("does not touch the same person's socket open in another conversation", () => {
     const outra = crypto.randomUUID();
     const recebidos = createSocket("anterior", outra);
 

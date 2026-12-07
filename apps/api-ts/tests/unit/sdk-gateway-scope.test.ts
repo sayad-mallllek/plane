@@ -1,8 +1,8 @@
 /**
- * Recorte dos gateways de plugin e widget: toda consulta é presa ao workspace
- * informado e, para chamados, aos projetos de que o usuário participa (a mesma
- * regra da listagem de chamados do workspace). Também o segredo da ponte de
- * plugins. Regra pura, sem banco.
+ * Scoping of the plugin and widget gateways: every query is bound to the given
+ * workspace and, for issues, to the projects the user participates in (the same
+ * rule as the workspace issue listing). Also the plugin bridge secret. Pure rule,
+ * no database.
  */
 import { describe, expect, it } from "bun:test";
 import { readBridgeSecret } from "@modules/plugin-sdk-gateway/bridge-secret";
@@ -18,11 +18,11 @@ import {
 const SCOPE = { workspaceId: "ws-1", projectIds: ["p-1", "p-2"] };
 
 describe("readWorkspaceSlug", () => {
-  it("devolve o slug informado", () => {
+  it("returns the given slug", () => {
     expect(readWorkspaceSlug({ workspace_slug: "quality" })).toBe("quality");
   });
 
-  it("sem slug, recusa com 400", () => {
+  it("without a slug, rejects with 400", () => {
     expect(() => readWorkspaceSlug({})).toThrow(WorkspaceSlugRequiredError);
     expect(() => readWorkspaceSlug(undefined)).toThrow(WorkspaceSlugRequiredError);
     expect(() => readWorkspaceSlug({ workspace_slug: "  " })).toThrow(WorkspaceSlugRequiredError);
@@ -30,20 +30,20 @@ describe("readWorkspaceSlug", () => {
   });
 });
 
-describe("filtros de escopo", () => {
-  it("chamado: workspace + projetos do membro", () => {
+describe("scope filters", () => {
+  it("issue: workspace + member's projects", () => {
     expect(buildIssueScopeWhere(SCOPE)).toEqual({ workspaceId: "ws-1", projectId: { in: ["p-1", "p-2"] } });
   });
 
-  it("triagem: workspace + projetos do membro", () => {
+  it("intake: workspace + member's projects", () => {
     expect(buildIntakeScopeWhere(SCOPE)).toEqual({ workspaceId: "ws-1", projectId: { in: ["p-1", "p-2"] } });
   });
 
-  it("entidade: só o workspace", () => {
+  it("entity: only the workspace", () => {
     expect(buildEntityScopeWhere(SCOPE)).toEqual({ workspaceId: "ws-1" });
   });
 
-  it("usuário: só quem é membro ativo do workspace", () => {
+  it("user: only active workspace members", () => {
     expect(buildUserScopeWhere(SCOPE)).toEqual({
       workspaceMembers: { some: { workspaceId: "ws-1", isActive: true, deletedAt: null } },
     });
@@ -51,11 +51,11 @@ describe("filtros de escopo", () => {
 });
 
 describe("readBridgeSecret", () => {
-  it("lê PLUGIN_BRIDGE_SECRET", () => {
+  it("reads PLUGIN_BRIDGE_SECRET", () => {
     expect(readBridgeSecret({ PLUGIN_BRIDGE_SECRET: "segredo" })).toBe("segredo");
   });
 
-  it("sem a variável, não há segredo (nada de valor padrão)", () => {
+  it("without the variable, there is no secret (no default value)", () => {
     expect(readBridgeSecret({})).toBeNull();
     expect(readBridgeSecret({ PLUGIN_BRIDGE_SECRET: "   " })).toBeNull();
   });

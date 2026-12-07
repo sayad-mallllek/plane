@@ -1,16 +1,16 @@
 /**
- * Responsáveis no atendimento, ponta a ponta.
+ * Owners (Responsáveis) in the service, end to end.
  *
- * Duas promessas do produto, e nenhuma delas dá para verificar sem o banco:
+ * Two product promises, and neither can be verified without the database:
  *
- *   1. quem já tem cadastro é chamado pelo nome — o bot pergunta "Você é
- *      {nome do Responsável}?" em vez do apelido que o WhatsApp mandou;
- *   2. quem não tem cadastro passa a ter, gravado em `entity_contacts` no
- *      encerramento — e não num registro paralelo que ninguém mais lê.
+ *   1. whoever already has a registration is called by name — the bot asks "Você é
+ *      {nome do Responsável}?" instead of the nickname WhatsApp sent;
+ *   2. whoever has no registration gets one, recorded in `entity_contacts` at
+ *      closure — and not in a parallel record that nobody else reads.
  *
- * Pré-requisitos: os mesmos dos demais testes e2e (chat-backend em execução
- * apontando para o MESMO banco), com a migração de Responsáveis do api-ts já
- * aplicada — é dela a tabela `entity_contacts`.
+ * Prerequisites: the same as the other e2e tests (chat-backend running
+ * pointing to the SAME database), with the api-ts Owners migration already
+ * applied — `entity_contacts` belongs to it.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -35,12 +35,12 @@ import {
 } from "@tests/helpers/harness";
 
 const workspace = uniqueWorkspace("wsresp");
-/** Cadastrado exatamente como o WhatsApp entrega (55 + DDD + 9 dígitos). */
+/** Registered exactly as WhatsApp delivers (55 + area code + 9 digits). */
 const telefoneCadastrado = "5567988810001";
-/** Cadastrado SEM o nono dígito; o WhatsApp vai chegar com ele. */
+/** Registered WITHOUT the ninth digit; WhatsApp will arrive with it. */
 const telefoneSemNono = "556733320002";
 const telefoneComNono = "5567933320002";
-/** Ninguém conhece este número: é o que vira cadastro no encerramento. */
+/** Nobody knows this number: it is the one that becomes a registration at closure. */
 const telefoneDesconhecido = "5567988810003";
 const telefoneDesconhecido2 = "5567988810004";
 
@@ -50,7 +50,7 @@ let workspaceId: string;
 let entidadeId: string;
 let responsavelId: string;
 
-/** Deixa a conversa em atendimento (atendente atribuído), pronta para encerrar. */
+/** Leaves the conversation in service (attendant assigned), ready to close. */
 async function abrirAtendimento(telefone: string): Promise<string> {
   await sendWhatsAppText(workspace, telefone, "oi");
   const sessao = await waitUntil(() =>
@@ -94,11 +94,11 @@ afterAll(async () => {
   await limparWorkspacePlane(workspace);
 });
 
-describe("identificação pelo telefone", () => {
-  test("número cadastrado: o bot confirma pelo nome do Responsável e vincula a sessão", async () => {
+describe("identification by phone", () => {
+  test("registered number: the bot confirms by the Owner name and links the session", async () => {
     await sendWhatsAppText(workspace, telefoneCadastrado, "bom dia", "Zé do Celular");
 
-    // O nome do cadastro vence o nome de perfil que o WhatsApp mandou.
+    // The registration name beats the profile name WhatsApp sent.
     await zapi.waitFor((c) => c.action === "send-text" && String(c.body.message).includes("Você é Maria Responsável"));
 
     const sessao = await waitUntil(async () => {
@@ -110,12 +110,12 @@ describe("identificação pelo telefone", () => {
     expect(sessao!.botState).toBe("confirm_contact");
   }, 20000);
 
-  test("cadastro sem o nono dígito é encontrado por quem chega com ele", async () => {
+  test("a registration without the ninth digit is found by whoever arrives with it", async () => {
     await sendWhatsAppText(workspace, telefoneComNono, "oi", "Desconhecido");
     await zapi.waitFor((c) => c.action === "send-text" && String(c.body.message).includes("Você é João Sem Nono"));
   }, 20000);
 
-  test("número desconhecido continua caindo na pergunta do nome", async () => {
+  test("unknown number keeps falling into the name question", async () => {
     zapi.reset();
     await sendWhatsAppText(workspace, telefoneDesconhecido, "oi", "");
     await zapi.waitFor((c) => c.action === "send-text" && String(c.body.message).includes("qual é o seu nome"));
@@ -127,8 +127,8 @@ describe("identificação pelo telefone", () => {
   }, 20000);
 });
 
-describe("cadastro no encerramento", () => {
-  test("cliente sem cadastro vira Responsável em entity_contacts", async () => {
+describe("registration at closure", () => {
+  test("a client without registration becomes an Owner in entity_contacts", async () => {
     const sessionId = await abrirAtendimento(telefoneDesconhecido);
     atendente.send({
       type: "agent.close",
@@ -146,17 +146,17 @@ describe("cadastro no encerramento", () => {
     expect(responsavel.name).toBe("Carlos Novo");
     expect(responsavel.email).toBe("carlos@prefeitura.test");
     expect(responsavel.entityId).toBe(entidadeId);
-    // O telefone do atendimento entra sozinho: é a chave da próxima conversa.
+    // The service phone enters on its own: it is the key to the next conversation.
     expect(responsavel.phoneDigits).toBe(telefoneDesconhecido);
     expect(responsavel.externalSource).toBe("chat");
 
-    // O contato do chat (histórico) segue existindo e acompanha o cadastro.
+    // The chat contact (history) keeps existing and follows the registration.
     const contato = await prisma.contact.findFirst({ where: { workspaceId: workspace, phone: telefoneDesconhecido } });
     expect(contato!.name).toBe("Carlos Novo");
     expect(contato!.entityId).toBe(entidadeId);
   }, 30000);
 
-  test("cliente já cadastrado é atualizado, não duplicado", async () => {
+  test("an already registered client is updated, not duplicated", async () => {
     const antes = await prisma.$queryRaw<Array<{ total: bigint }>>`
       SELECT count(*) AS total FROM entity_contacts
        WHERE workspace_id = ${workspaceId}::uuid AND phone_digits = ${telefoneCadastrado}`;
@@ -183,7 +183,7 @@ describe("cadastro no encerramento", () => {
     expect(sessao!.entityContactId).toBe(responsavelId);
   }, 30000);
 
-  test("sem entidade o encerramento é recusado e o atendente é avisado", async () => {
+  test("without an entity the closure is rejected and the attendant is notified", async () => {
     const sessionId = await abrirAtendimento(telefoneDesconhecido2);
     atendente.send({ type: "agent.close", session_id: sessionId });
     const erro = await atendente.waitFor((e) => e.type === "error" && e.action === "session.close" && e.session_id === sessionId);
@@ -191,7 +191,7 @@ describe("cadastro no encerramento", () => {
     expect((await prisma.chatSession.findUnique({ where: { id: sessionId } }))!.status).not.toBe("closed");
   }, 30000);
 
-  test("encerramento sem cadastro informado, com a entidade, apenas fecha o atendimento", async () => {
+  test("closure without an informed registration, with the entity, only closes the service", async () => {
     const sessionId = await abrirAtendimento(telefoneComNono);
     atendente.send({ type: "agent.close", session_id: sessionId, entity_id: entidadeId });
 

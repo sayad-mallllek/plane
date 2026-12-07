@@ -1,7 +1,7 @@
 /**
- * Regras do painel de backups INTERATIVO: leitura dos filtros da URL, busca por
- * entidade, filtro por sistema e situação, e a ordenação das colunas. Puro.
- * Rodar com `bun test core/components/painel-tv`.
+ * INTERACTIVE backups panel rules: reading URL filters, entity search, filtering
+ * by system and status, and column sorting. Pure.
+ * Run with `bun test core/components/painel-tv`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -79,12 +79,12 @@ const painel: TPainelDeBackups = {
   },
 };
 
-describe("filtros na URL", () => {
-  it("sem nada na URL vale o padrão", () => {
+describe("URL filters", () => {
+  it("defaults apply when the URL is empty", () => {
     expect(readFiltrosDaUrl("")).toEqual(FILTROS_PADRAO);
   });
 
-  it("lê entidade, sistema, situação e ordenação", () => {
+  it("reads entity, system, status and sort order", () => {
     expect(readFiltrosDaUrl("?entidade=dourados&sistema=3&situacao=atrasado&ordem=entidade")).toEqual({
       entidade: "dourados",
       sistema: 3,
@@ -93,13 +93,13 @@ describe("filtros na URL", () => {
     });
   });
 
-  it("sistema fora dos quatro do painel e situação inventada são ignorados", () => {
+  it("a system outside the panel's four and an invented status are ignored", () => {
     expect(readFiltrosDaUrl("?sistema=99&situacao=talvez&ordem=cor")).toEqual(FILTROS_PADRAO);
     expect(isSituacaoDoBackup("em-dia")).toBe(true);
     expect(isSituacaoDoBackup("talvez")).toBe(false);
   });
 
-  it("a busca devolvida guarda os filtros e preserva a chave da TV", () => {
+  it("the returned search keeps the filters and preserves the TV key", () => {
     const busca = buildBuscaDosFiltros("?key=ptv_abc&uf=MS", { entidade: "bonito", sistema: 4 }, 7);
     const parametros = new URLSearchParams(busca);
     expect(parametros.get("key")).toBe("ptv_abc");
@@ -110,7 +110,7 @@ describe("filtros na URL", () => {
     expect(parametros.get("interativo")).toBe("1");
   });
 
-  it("filtro limpo sai da URL em vez de virar vazio", () => {
+  it("a cleared filter is removed from the URL instead of becoming empty", () => {
     const busca = buildBuscaDosFiltros("?entidade=bonito&sistema=4", { entidade: "", sistema: null }, null);
     expect(new URLSearchParams(busca).get("entidade")).toBeNull();
     expect(new URLSearchParams(busca).get("sistema")).toBeNull();
@@ -118,61 +118,61 @@ describe("filtros na URL", () => {
   });
 });
 
-describe("situação da entidade", () => {
-  it("quem enviou está em dia; quem tem último backup velho está atrasado", () => {
+describe("entity status", () => {
+  it("who sent is up to date; who has an old last backup is late", () => {
     expect(readSituacaoDaEntidade({ dias: null, enviou: true })).toBe("em-dia");
     expect(readSituacaoDaEntidade({ dias: 12, enviou: false })).toBe("atrasado");
     expect(readSituacaoDaEntidade({ dias: null, enviou: false })).toBe("nunca");
   });
 });
 
-describe("busca rápida por entidade", () => {
-  it("acha sem acento e sem diferenciar maiúsculas", () => {
+describe("quick entity search", () => {
+  it("matches without accents and case-insensitively", () => {
     const filtrado = filterPainelDeBackups(painel, { ...FILTROS_PADRAO, entidade: "NAVIRAI" });
     expect(filtrado.enviados.map((e) => e.nome)).toEqual(["Prefeitura de Naviraí"]);
     expect(filtrado.sem_backup).toEqual([]);
   });
 
-  it("acha também pelo código da entidade", () => {
+  it("also matches by entity code", () => {
     const filtrado = filterPainelDeBackups(painel, { ...FILTROS_PADRAO, entidade: "20" });
     expect(filtrado.sem_backup.map((e) => e.nome)).toEqual(["Câmara de Amambai"]);
   });
 });
 
-describe("filtro por situação", () => {
-  it("em dia deixa só quem enviou no período", () => {
+describe("status filter", () => {
+  it("up-to-date keeps only those who sent within the period", () => {
     const filtrado = filterPainelDeBackups(painel, { ...FILTROS_PADRAO, situacao: "em-dia" });
     expect(filtrado.sem_backup).toEqual([]);
     expect(filtrado.enviados).toHaveLength(2);
   });
 
-  it("nunca enviou deixa só quem não tem registro nenhum", () => {
+  it("never sent keeps only those with no record at all", () => {
     const filtrado = filterPainelDeBackups(painel, { ...FILTROS_PADRAO, situacao: "nunca" });
     expect(filtrado.sem_backup.map((e) => e.nome)).toEqual(["Câmara de Amambai"]);
     expect(filtrado.enviados).toEqual([]);
   });
 
-  it("atrasado deixa quem já enviou algum dia e ficou para trás", () => {
+  it("late keeps those who sent at some point and fell behind", () => {
     const filtrado = filterPainelDeBackups(painel, { ...FILTROS_PADRAO, situacao: "atrasado" });
     expect(filtrado.sem_backup.map((e) => e.nome)).toEqual(["Prefeitura de Dourados", "Prefeitura de Bonito"]);
   });
 });
 
-describe("filtro por sistema", () => {
-  it("deixa na entidade só os backups do sistema escolhido", () => {
+describe("system filter", () => {
+  it("keeps only the chosen system's backups on the entity", () => {
     const filtrado = filterPainelDeBackups(painel, { ...FILTROS_PADRAO, sistema: 3 });
     expect(filtrado.enviados.map((e) => e.nome)).toEqual(["Prefeitura de Naviraí"]);
     expect(filtrado.enviados[0]!.backups.map((b) => b.sistema)).toEqual([3]);
   });
 
-  it("quem está sem backup nenhum continua na lista: falta o do sistema escolhido também", () => {
+  it("entities with no backup at all stay in the list: the chosen system's is also missing", () => {
     const filtrado = filterPainelDeBackups(painel, { ...FILTROS_PADRAO, sistema: 3 });
     expect(filtrado.sem_backup).toHaveLength(3);
   });
 });
 
-describe("ordenação", () => {
-  it("o padrão é o mais atrasado primeiro, e quem nunca enviou vem na frente", () => {
+describe("sorting", () => {
+  it("by default the most delayed comes first, and those who never sent come first", () => {
     const filtrado = filterPainelDeBackups(painel, FILTROS_PADRAO);
     expect(filtrado.sem_backup.map((e) => e.nome)).toEqual([
       "Câmara de Amambai",
@@ -182,7 +182,7 @@ describe("ordenação", () => {
     expect(filtrado.enviados.map((e) => e.nome)).toEqual(["Prefeitura de Naviraí", "Camara de Coxim"]);
   });
 
-  it("por entidade é ordem alfabética em português, nas duas listas", () => {
+  it("by entity is Portuguese alphabetical order, in both lists", () => {
     const filtrado = filterPainelDeBackups(painel, { ...FILTROS_PADRAO, ordem: "entidade" });
     expect(filtrado.sem_backup.map((e) => e.nome)).toEqual([
       "Câmara de Amambai",
@@ -192,14 +192,14 @@ describe("ordenação", () => {
     expect(filtrado.enviados.map((e) => e.nome)).toEqual(["Camara de Coxim", "Prefeitura de Naviraí"]);
   });
 
-  it("por problema põe na frente quem tem backup com erro", () => {
+  it("by problem puts entities with a failed backup first", () => {
     const filtrado = filterPainelDeBackups(painel, { ...FILTROS_PADRAO, ordem: "problema" });
     expect(filtrado.enviados.map((e) => e.nome)).toEqual(["Prefeitura de Naviraí", "Camara de Coxim"]);
   });
 });
 
-describe("contadores", () => {
-  it("contam a lista filtrada, não a inteira; quem não faz backup passa direto", () => {
+describe("counters", () => {
+  it("count the filtered list, not the whole one; those who do not back up pass through", () => {
     const filtrado = filterPainelDeBackups(painel, { ...FILTROS_PADRAO, situacao: "em-dia" });
     expect(filtrado.contadores).toEqual({
       entidades_atrasadas: 0,

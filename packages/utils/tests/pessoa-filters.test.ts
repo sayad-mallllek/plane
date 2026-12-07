@@ -1,11 +1,11 @@
 /**
- * Atalhos de pessoa — "Meus chamados" (`assignee_id`) e "Abertos por mim"
- * (`created_by_id`). Os dois compartilham a mesma decisão: ligar/desligar o
- * usuário atual numa condição sem apagar o resto do filtro.
+ * Person shortcuts — "My issues" (`assignee_id`) and "Opened by me"
+ * (`created_by_id`). Both share the same decision: turn the current
+ * user on/off in a condition without erasing the rest of the filter.
  *
- * O caso que quebra em silêncio é desligar quando o usuário é o único da lista:
- * deixar a condição vazia faz a listagem devolver ZERO chamados, e a pessoa lê
- * isso como "não tenho nada", não como "o filtro ficou quebrado".
+ * The case that fails silently is turning it off when the user is the only one in the list:
+ * leaving the condition empty makes the listing return ZERO issues, and the person reads
+ * that as "I have nothing", not as "the filter broke".
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -19,14 +19,14 @@ const EU = "user-1";
 const OUTRO = "user-2";
 
 describe("PESSOA_FILTER_PROPERTY", () => {
-  it("aponta para as propriedades que o backend entende", () => {
+  it("points to the properties the backend understands", () => {
     expect(PESSOA_FILTER_PROPERTY.ASSIGNEE).toBe("assignee_id");
     expect(PESSOA_FILTER_PROPERTY.CREATED_BY).toBe("created_by_id");
   });
 });
 
 describe("toPessoaList", () => {
-  it("normaliza os formatos que a condição pode guardar", () => {
+  it("normalizes the formats the condition can store", () => {
     expect(toPessoaList([EU, OUTRO])).toEqual([EU, OUTRO]);
     expect(toPessoaList(EU)).toEqual([EU]);
     expect(toPessoaList(undefined)).toEqual([]);
@@ -34,13 +34,13 @@ describe("toPessoaList", () => {
     expect(toPessoaList("")).toEqual([]);
   });
 
-  it("descarta buracos deixados por uma condição recém-criada", () => {
+  it("drops holes left by a newly created condition", () => {
     expect(toPessoaList([EU, "", undefined])).toEqual([EU]);
   });
 });
 
 describe("isCurrentUserSelected", () => {
-  it("só é verdadeiro quando há usuário e ele está na lista", () => {
+  it("is true only when there is a user and they are in the list", () => {
     expect(isCurrentUserSelected([EU, OUTRO], EU)).toBe(true);
     expect(isCurrentUserSelected([OUTRO], EU)).toBe(false);
     expect(isCurrentUserSelected([EU], undefined)).toBe(false);
@@ -48,28 +48,28 @@ describe("isCurrentUserSelected", () => {
 });
 
 describe("resolvePessoaFilterAction", () => {
-  it("sem usuário carregado não faz nada", () => {
+  it("does nothing when no user is loaded", () => {
     expect(resolvePessoaFilterAction([], undefined, false)).toEqual({ type: "noop" });
   });
 
-  it("ligar sem a condição cria com o usuário atual", () => {
+  it("turning it on without the condition creates it with the current user", () => {
     expect(resolvePessoaFilterAction([], EU, false)).toEqual({ type: "add", values: [EU] });
   });
 
-  it("ligar sobre a escolha de outra pessoa acrescenta, não substitui", () => {
-    // Preservar a escolha é o ponto do atalho: ele compõe, o modelo substitui.
+  it("turning it on over someone else's choice adds, does not replace", () => {
+    // Preserving the choice is the point of the shortcut: it composes, the model replaces.
     expect(resolvePessoaFilterAction([OUTRO], EU, true)).toEqual({ type: "update", values: [OUTRO, EU] });
   });
 
-  it("desligar quando sou o único REMOVE a condição", () => {
+  it("turning it off when I am the only one REMOVES the condition", () => {
     expect(resolvePessoaFilterAction([EU], EU, true)).toEqual({ type: "remove" });
   });
 
-  it("desligar com outras pessoas na lista tira só a mim", () => {
+  it("turning it off with other people in the list removes only me", () => {
     expect(resolvePessoaFilterAction([EU, OUTRO], EU, true)).toEqual({ type: "update", values: [OUTRO] });
   });
 
-  it("ligar e desligar em seguida devolve o filtro ao estado original", () => {
+  it("turning it on and then off returns the filter to its original state", () => {
     const original = [OUTRO];
     const ligado = resolvePessoaFilterAction(original, EU, true);
     expect(ligado).toEqual({ type: "update", values: [OUTRO, EU] });
@@ -77,12 +77,12 @@ describe("resolvePessoaFilterAction", () => {
     expect(desligado).toEqual({ type: "update", values: original });
   });
 
-  it("condição existente mas ainda vazia trata como ligar do zero", () => {
+  it("an existing but still empty condition is treated as turning it on from scratch", () => {
     expect(resolvePessoaFilterAction([], EU, true)).toEqual({ type: "update", values: [EU] });
   });
 
-  it("os dois atalhos são independentes: a decisão só olha a própria lista", () => {
-    // "Meus chamados" ligado não pode influenciar "Abertos por mim".
+  it("the two shortcuts are independent: the decision only looks at its own list", () => {
+    // "My issues" turned on must not influence "Opened by me".
     const responsaveis = [EU];
     const criadores: string[] = [];
     expect(resolvePessoaFilterAction(responsaveis, EU, true)).toEqual({ type: "remove" });

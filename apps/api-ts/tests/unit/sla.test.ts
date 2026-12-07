@@ -1,7 +1,7 @@
 /**
- * SLA — a data de vencimento automática vem do maior slaHours entre as labels do
- * chamado, ajustado pela prioridade (Instance.configurations.priority_sla).
- * Sem label com SLA não há prazo automático (retorna null).
+ * SLA — the automatic due date comes from the highest slaHours among the ticket's
+ * labels, adjusted by priority (Instance.configurations.priority_sla).
+ * With no label with SLA there is no automatic deadline (returns null).
  */
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
 import prisma from "@db";
@@ -37,31 +37,31 @@ describe("SLA", () => {
   });
 
   describe("getPrioritySla", () => {
-    it("usa os ajustes padrão quando não há Instance configurada", async () => {
+    it("uses the default adjustments when there is no configured Instance", async () => {
       invalidatePrioritySlaCache();
       const sla = await getPrioritySla();
       expect(sla).toEqual({urgent: -8, high: -4, medium: 0, low: 8, none: 0});
     });
 
-    it("responde do cache na segunda chamada", async () => {
+    it("answers from the cache on the second call", async () => {
       const first = await getPrioritySla();
       const second = await getPrioritySla();
       expect(second).toBe(first);
     });
 
-    it("mescla o que a instância define por cima dos padrões", async () => {
+    it("merges what the instance defines on top of the defaults", async () => {
       await prisma.instance.create({
         data: {instanceName: "Teste SLA", instanceId: `sla-${Date.now()}`, configurations: {priority_sla: {urgent: -24}}},
       });
       invalidatePrioritySlaCache();
       const sla = await getPrioritySla();
       expect(sla.urgent).toBe(-24);
-      expect(sla.low).toBe(8); // preservado do padrão
+      expect(sla.low).toBe(8); // preserved from the default
       await prisma.instance.deleteMany();
       invalidatePrioritySlaCache();
     });
 
-    it("ignora priority_sla que não é objeto", async () => {
+    it("ignores a priority_sla that is not an object", async () => {
       await prisma.instance.create({
         data: {instanceName: "Teste SLA 2", instanceId: `sla2-${Date.now()}`, configurations: {priority_sla: "nada"}},
       });
@@ -73,45 +73,45 @@ describe("SLA", () => {
   });
 
   describe("computeTargetDate", () => {
-    it("devolve null sem labels", async () => {
+    it("returns null with no labels", async () => {
       expect(await computeTargetDate([], "high", BASE)).toBeNull();
     });
 
-    it("devolve null quando nenhuma label tem SLA", async () => {
+    it("returns null when no label has an SLA", async () => {
       expect(await computeTargetDate([semSla], "high", BASE)).toBeNull();
     });
 
-    it("usa o maior SLA entre as labels do chamado", async () => {
+    it("uses the highest SLA among the ticket's labels", async () => {
       const d = await computeTargetDate([correcao, melhoria, semSla], "medium", BASE);
       expect(d!.getTime()).toBe(BASE.getTime() + 96 * HOUR);
     });
 
-    it("encurta o prazo em prioridade alta/urgente", async () => {
+    it("shortens the deadline on high/urgent priority", async () => {
       const urgente = await computeTargetDate([correcao], "urgent", BASE);
       expect(urgente!.getTime()).toBe(BASE.getTime() + (16 - 8) * HOUR);
       const alta = await computeTargetDate([correcao], "high", BASE);
       expect(alta!.getTime()).toBe(BASE.getTime() + (16 - 4) * HOUR);
     });
 
-    it("estende o prazo em prioridade baixa", async () => {
+    it("extends the deadline on low priority", async () => {
       const baixa = await computeTargetDate([correcao], "low", BASE);
       expect(baixa!.getTime()).toBe(BASE.getTime() + (16 + 8) * HOUR);
     });
 
-    it("trata prioridade nula/desconhecida como sem ajuste", async () => {
+    it("treats null/unknown priority as no adjustment", async () => {
       const nula = await computeTargetDate([correcao], null, BASE);
       expect(nula!.getTime()).toBe(BASE.getTime() + 16 * HOUR);
       const estranha = await computeTargetDate([correcao], "inexistente", BASE);
       expect(estranha!.getTime()).toBe(BASE.getTime() + 16 * HOUR);
     });
 
-    it("nunca produz prazo anterior à base (ajuste negativo maior que o SLA)", async () => {
+    it("never produces a deadline before the base (negative adjustment greater than the SLA)", async () => {
       const curta = await createLabel(projectId, workspaceId, {name: "SLA curto", slaHours: 2});
       const d = await computeTargetDate([curta.id], "urgent", BASE);
       expect(d!.getTime()).toBe(BASE.getTime());
     });
 
-    it("ignora ids de label inexistentes", async () => {
+    it("ignores nonexistent label ids", async () => {
       const d = await computeTargetDate(["00000000-0000-0000-0000-000000000000"], "none", BASE);
       expect(d).toBeNull();
     });

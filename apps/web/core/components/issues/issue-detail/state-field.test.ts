@@ -1,6 +1,6 @@
 /**
- * Seletor de etapa na tela do chamado: a recusa da API (`errors: [{path, message}]`)
- * volta para junto do campo. Rodar com `bun test core/components/issues/issue-detail`.
+ * Stage selector on the ticket screen: the API refusal (`errors: [{path, message}]`)
+ * goes back next to the field. Run with `bun test core/components/issues/issue-detail`.
  */
 import { describe, expect, it } from "bun:test";
 import { applyApiFieldErrors } from "@/helpers/api-field-errors.helper";
@@ -12,7 +12,7 @@ const RECUSA = {
 };
 
 describe("buildStateFieldErrorHandler", () => {
-  it("leva a mensagem do campo state_id para junto do seletor", () => {
+  it("takes the state_id field message next to the selector", () => {
     let mensagem: string | undefined;
     const aviso = applyApiFieldErrors(
       RECUSA,
@@ -23,7 +23,7 @@ describe("buildStateFieldErrorHandler", () => {
     expect(aviso).toBe("Comente no chamado antes de mudar a etapa.");
   });
 
-  it("ignora erro de outro campo", () => {
+  it("ignores an error from another field", () => {
     let mensagem: string | undefined;
     applyApiFieldErrors(
       { detail: "x", errors: [{ path: "name", message: "Informe o título." }] },
@@ -33,7 +33,7 @@ describe("buildStateFieldErrorHandler", () => {
     expect(mensagem).toBeUndefined();
   });
 
-  it("recusa sem campo (transição proibida) fica só no aviso", () => {
+  it("refusal without a field (forbidden transition) stays only in the notice", () => {
     let mensagem: string | undefined;
     const aviso = applyApiFieldErrors(
       { detail: "Sua função não permite esta transição de estado." },

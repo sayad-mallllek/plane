@@ -1,10 +1,10 @@
 /**
- * "Não atendido" (testes da nova intranet 3, 19/11/2026): depois que a
- * Qualidade conclui o chamado, o atendimento diz se o cliente foi atendido. Não
- * atendido exige o que faltou (mínimo 10 caracteres, erro no campo), devolve o chamado para a
- * Triagem com a solicitação pendente, deixa o motivo como comentário e avisa a
- * Qualidade no sino. Pode quem abriu, o Atendimento todo (intake.create) e quem
- * tria.
+ * "Not attended" (tests for the new intranet 3, 19/11/2026): after
+ * Qualidade completes the request, the service desk says whether the customer was attended. Not
+ * attended requires what was missing (minimum 10 characters, error on the field), returns the request to
+ * Triagem with the request pending, leaves the reason as a comment and notifies
+ * Qualidade in the bell. Whoever opened it, the whole Atendimento (intake.create) and whoever
+ * triages can do it.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -39,7 +39,7 @@ const createPessoa = async (projectId: string, key: string) => {
   return { user, api: apiClient((await createApiToken(user.id)).token) };
 };
 
-/** Abre pelo atendente, a Qualidade aceita e conclui. */
+/** Opened by the service desk attendant, Qualidade accepts and completes it. */
 const openConcluida = async (name: string) => {
   const id = (
     (await (
@@ -83,8 +83,8 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("Não atendido", () => {
-  it("sem o motivo não devolve: o erro volta para o campo motivo", async () => {
+describe("Not attended", () => {
+  it("without the reason it does not return: the error comes back to the motivo field", async () => {
     const id = await openConcluida("Sem motivo");
     const res = await naoAtendido(atendente.api, id, "curto");
     expect(res.status).toBe(400);
@@ -93,14 +93,14 @@ describe("Não atendido", () => {
     expect(await readSituacao(id)).toEqual({ etapa: "completed", status: 1 });
   });
 
-  it("devolve o chamado para a Triagem com a solicitação pendente", async () => {
+  it("returns the request to Triagem with the request pending", async () => {
     const id = await openConcluida("Folha não fecha");
     const res = await naoAtendido(atendente.api, id, "O cliente ainda não consegue fechar a folha.");
     expect(res.status).toBe(200);
     expect(await readSituacao(id)).toEqual({ etapa: "triage", status: -2 });
   });
 
-  it("o motivo vira comentário e a Qualidade é avisada no sino", async () => {
+  it("the reason becomes a comment and Qualidade is notified in the bell", async () => {
     const id = await openConcluida("Guia não emite");
     await naoAtendido(atendente.api, id, "A guia continua saindo com valor zerado.");
     const comentarios = await prisma.issueComment.findMany({ where: { issueId: id, deletedAt: null } });
@@ -108,15 +108,15 @@ describe("Não atendido", () => {
     const aviso = await prisma.notification.findFirst({
       where: { issueId: id, receiverId: qualidade.user.id, data: { path: ["type"], equals: "intake_not_fulfilled" } },
     });
-    expect(aviso?.title).toBe("Não atendida: voltou para a triagem");
+    expect(aviso?.title).toBe("Not fulfilled: back to triage");
   });
 
-  it("outro atendente (intake.create), que não abriu, também pode", async () => {
+  it("another attendant (intake.create), who did not open it, can also do it", async () => {
     const id = await openConcluida("Colega decide");
     expect((await naoAtendido(colega.api, id, "Cliente ligou dizendo que não resolveu.")).status).toBe(200);
   });
 
-  it("antes de o chamado ser concluído não há o que confirmar", async () => {
+  it("before the request is completed there is nothing to confirm", async () => {
     const id = (
       (await (
         await atendente.api.post(`${base}/inbox-issues/`, await buildPedidoDeSolicitacao(wsId, { name: "Em curso" }))
@@ -126,7 +126,7 @@ describe("Não atendido", () => {
     expect((await naoAtendido(atendente.api, id, "Ainda não ficou pronto para o cliente.")).status).toBe(400);
   });
 
-  it("sem intake.create, sem intake.review e sem ter aberto: 403", async () => {
+  it("without intake.create, without intake.review and without having opened it: 403", async () => {
     const id = await openConcluida("Sem permissão");
     await prisma.workspaceMember.updateMany({
       where: { workspaceId: wsId, memberId: colega.user.id },

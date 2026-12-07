@@ -1,11 +1,11 @@
 /**
- * A função do setor precisa valer no quadro.
+ * The sector role must hold on the board.
  *
- * As transições são avaliadas pela função do PROJETO, mas quem administra mexe
- * na do espaço de trabalho (Configurações → Membros). Sem propagar de uma para
- * a outra, marcar alguém como TI mudava só o rótulo na tela: no vínculo de
- * projeto a função antiga continuava valendo. Foi assim que, numa apresentação,
- * um usuário de TI concluiu um chamado e ainda o devolveu para a Triagem.
+ * Transitions are evaluated by the PROJECT role, but admins change the
+ * workspace one (Settings → Members). Without propagating from one to the
+ * other, marking someone as TI changed only the label on screen: on the project
+ * membership the old role still applied. That is how, in a presentation, an IT
+ * user completed an issue and even sent it back to Triagem.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -15,7 +15,7 @@ import { apiClient, createApiToken, createProject, createUser, createWorkspace }
 const TI = 12;
 const GESTOR_DE_PROJETO = 18;
 
-describe("TestFuncaoDeSetorNoQuadro", () => {
+describe("TestSectorRoleOnBoard", () => {
   let admin: ReturnType<typeof apiClient>;
   let tecnico: ReturnType<typeof apiClient>;
   let wsSlug: string;
@@ -56,8 +56,8 @@ describe("TestFuncaoDeSetorNoQuadro", () => {
     await criarEstado("Em Teste", "started", 5);
     await criarEstado("Concluído", "completed", 6);
 
-    // O cenário da apresentação: pessoa do TI cujo vínculo de projeto ficou com
-    // uma função mais alta, herdada da importação.
+    // The presentation scenario: an IT person whose project membership kept
+    // a higher role, inherited from the import.
     const dev = await createUser({ email: "leandro-teste@plane.test" });
     tecnicoId = dev.id;
     await prisma.workspaceMember.create({ data: { workspaceId: wsId, memberId: dev.id, role: TI, isActive: true } });
@@ -69,7 +69,7 @@ describe("TestFuncaoDeSetorNoQuadro", () => {
 
   afterAll(() => cleanDb());
 
-  it("mudar a função no espaço de trabalho reescreve a função nos projetos", async () => {
+  it("changing the role in the workspace rewrites the role in the projects", async () => {
     const antes = await prisma.projectMember.findFirst({ where: { projectId, memberId: tecnicoId } });
     expect(antes?.role).toBe(GESTOR_DE_PROJETO);
 
@@ -80,13 +80,13 @@ describe("TestFuncaoDeSetorNoQuadro", () => {
     expect(depois?.role).toBe(TI);
   });
 
-  it("TI leva de A Fazer até Em Teste", async () => {
+  it("TI moves from A Fazer to Em Teste", async () => {
     const chamado = await criarChamado(201, "A Fazer");
     expect((await moverPara(chamado.id, "Em Desenvolvimento")).status).toBe(200);
     expect((await moverPara(chamado.id, "Em Teste")).status).toBe(200);
   });
 
-  it("TI não conclui: fechar é da Qualidade", async () => {
+  it("TI cannot complete: closing belongs to Qualidade", async () => {
     const chamado = await criarChamado(202, "Em Teste");
     expect((await moverPara(chamado.id, "Concluído")).status).toBe(403);
 
@@ -94,7 +94,7 @@ describe("TestFuncaoDeSetorNoQuadro", () => {
     expect(atual?.stateId).toBe(estados["Em Teste"]);
   });
 
-  it("TI não devolve para a Triagem nem para Em Análise", async () => {
+  it("TI cannot send back to Triagem or Em Análise", async () => {
     const chamado = await criarChamado(203, "Em Desenvolvimento");
     expect((await moverPara(chamado.id, "Triagem")).status).toBe(403);
     expect((await moverPara(chamado.id, "Em Análise")).status).toBe(403);
@@ -105,12 +105,13 @@ describe("TestFuncaoDeSetorNoQuadro", () => {
 });
 
 /**
- * Quem foi desligado sai das listas de escolher responsável.
+ * People who were let go drop out of the assignee pickers.
  *
- * A associação continua no banco de propósito — sem ela o histórico perde o
- * autor —, mas a pessoa não pode mais aparecer como opção de responsável.
+ * The association stays in the database on purpose — without it the history
+ * loses the author —, but the person can no longer show up as an assignee
+ * option.
  */
-describe("TestMembrosInativosNasListagens", () => {
+describe("TestInactiveMembersInListings", () => {
   let client: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let projectId: string;
@@ -142,15 +143,15 @@ describe("TestMembrosInativosNasListagens", () => {
     return (Array.isArray(dados) ? dados : (dados.results ?? [])).map((m: any) => m.member ?? m.member_id ?? m.id);
   };
 
-  it("membros do espaço de trabalho não trazem quem foi desligado", async () => {
+  it("workspace members do not include people who were let go", async () => {
     expect(await ids(`/workspaces/${wsSlug}/members/`)).not.toContain(desligadoId);
   });
 
-  it("membros do sistema não trazem quem foi desligado", async () => {
+  it("project members do not include people who were let go", async () => {
     expect(await ids(`/workspaces/${wsSlug}/projects/${projectId}/members/`)).not.toContain(desligadoId);
   });
 
-  it("a associação continua no banco, para o histórico não perder o autor", async () => {
+  it("the association stays in the database so the history does not lose its author", async () => {
     const vinculo = await prisma.projectMember.findFirst({ where: { projectId, memberId: desligadoId } });
     expect(vinculo).not.toBeNull();
     expect(vinculo?.isActive).toBe(true);

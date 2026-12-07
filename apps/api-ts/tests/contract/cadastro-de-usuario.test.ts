@@ -1,7 +1,7 @@
 /**
- * Admin cria usuário com senha, já com papel e sistemas (sem convite); login
- * por nome de usuário; e a trilha de auditoria dos cadastros de pessoas e de
- * entidades.
+ * Admin creates a user with a password, already with role and systems (no
+ * invite); sign-in by username; and the audit trail of person and entity
+ * registrations.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -21,7 +21,7 @@ const prisma = () => prismaReal();
 
 async function waitForAudit(where: Record<string, unknown>, timeoutMs = 5000) {
   const limite = Date.now() + timeoutMs;
-  // Espera a gravação assíncrona da trilha: consulta em série de propósito.
+  // Waits for the asynchronous trail write: queries in series on purpose.
   while (Date.now() < limite) {
     // oxlint-disable-next-line no-await-in-loop
     const log = await prisma().auditLog.findFirst({ where, orderBy: { createdAt: "desc" } });
@@ -32,7 +32,7 @@ async function waitForAudit(where: Record<string, unknown>, timeoutMs = 5000) {
   return null;
 }
 
-describe("admin cria usuário com senha", () => {
+describe("admin creates a user with a password", () => {
   let admin: ReturnType<typeof apiClient>;
   let adminId: string;
   let slug: string;
@@ -54,7 +54,7 @@ describe("admin cria usuário com senha", () => {
 
   const url = () => `/workspaces/${slug}/members/create/`;
 
-  it("cria a conta, o vínculo com o papel e os sistemas, e a pessoa já entra", async () => {
+  it("creates the account, the link with the role and the systems, and the person can already sign in", async () => {
     const res = await admin.post(url(), {
       email: "Nova.Pessoa@Quality.Test",
       username: "nova.pessoa",
@@ -80,7 +80,7 @@ describe("admin cria usuário com senha", () => {
     expect(log?.actorId).toBe(adminId);
   });
 
-  it("e-mail já cadastrado volta para o campo", async () => {
+  it("an e-mail already registered comes back to the field", async () => {
     const existente = await createUser();
     const res = await admin.post(url(), {
       email: existente.email,
@@ -92,7 +92,7 @@ describe("admin cria usuário com senha", () => {
     expect(((await res.json()) as any).errors[0].path).toBe("email");
   });
 
-  it("senha curta, papel inexistente e sistema de outro espaço voltam para o campo", async () => {
+  it("a short password, a nonexistent role and a system from another workspace come back to the field", async () => {
     const base = { email: "campos@quality.test", first_name: "Campos", password: "Senha-2026-ok", role: 15 };
     const curta = await admin.post(url(), { ...base, password: "123" });
     expect(((await curta.json()) as any).errors[0].path).toBe("password");
@@ -107,7 +107,7 @@ describe("admin cria usuário com senha", () => {
     expect(((await sistema.json()) as any).errors[0].path).toBe("project_ids");
   });
 
-  it("sem a ação de gerenciar membros não cria", async () => {
+  it("without the manage-members action it does not create", async () => {
     const comum = await createUser();
     await addMember(workspaceId, comum.id, 15);
     const cliente = apiClient((await createApiToken(comum.id)).token);
@@ -121,7 +121,7 @@ describe("admin cria usuário com senha", () => {
   });
 });
 
-describe("login por nome de usuário", () => {
+describe("sign-in by username", () => {
   let username: string;
   let createdInstanceId: string | null = null;
 
@@ -131,8 +131,8 @@ describe("login por nome de usuário", () => {
     await createWorkspace(user.id);
     await setPassword(user.id);
     username = user.username;
-    // A verificação de e-mail exige instância configurada. Outros testes contam
-    // com a ausência dela, então só cria quando falta e apaga no fim.
+    // The e-mail check requires a configured instance. Other tests count on its
+    // absence, so it is created only when missing and deleted at the end.
     const existing = await prisma().instance.findFirst();
     createdInstanceId = existing
       ? null
@@ -144,16 +144,16 @@ describe("login por nome de usuário", () => {
     if (createdInstanceId) await prisma().instance.delete({ where: { id: createdInstanceId } });
   });
 
-  it("entra com o nome de usuário no lugar do e-mail", async () => {
+  it("signs in with the username instead of the e-mail", async () => {
     const token = await signIn(username);
     expect((await withBearer(token, "/api/v1/users/me/")).status).toBe(200);
   });
 
-  it("nome de usuário com a senha errada não entra", async () => {
+  it("a username with the wrong password does not sign in", async () => {
     expect((await requestSignIn(username, "errada")).status).toBe(403);
   });
 
-  it("a verificação de e-mail aceita o nome de usuário", async () => {
+  it("the e-mail check accepts the username", async () => {
     const res = await fetch(`${TEST_API_BASE_URL}/auth/email-check/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -164,7 +164,7 @@ describe("login por nome de usuário", () => {
   });
 });
 
-describe("trilha de auditoria dos cadastros", () => {
+describe("audit trail of registrations", () => {
   let admin: ReturnType<typeof apiClient>;
   let slug: string;
   let workspaceId: string;
@@ -182,20 +182,20 @@ describe("trilha de auditoria dos cadastros", () => {
     await setPassword(alvo.id);
   });
 
-  it("mudança de papel entra na trilha com o papel antigo e o novo", async () => {
+  it("a role change enters the trail with the old and the new role", async () => {
     expect((await admin.patch(`/workspaces/${slug}/members/${alvo.id}/`, { role: 6 })).status).toBe(200);
     const log = await waitForAudit({ workspaceId, entity: "member", entityId: alvo.id, action: "permission_change" });
     expect(log?.changes).toEqual({ role: { de: 15, para: 6 } });
   });
 
-  it("redefinição de senha pelo admin entra na trilha sem a senha", async () => {
+  it("a password reset by the admin enters the trail without the password", async () => {
     await admin.post(`/workspaces/${slug}/members/${alvo.id}/reset-password/`, { password: "Outra-Senha-2026" });
     const log = await waitForAudit({ workspaceId, entity: "user", entityId: alvo.id, action: "password_change" });
     expect(JSON.stringify(log)).not.toContain("Outra-Senha-2026");
     expect((log?.metadata as any)?.por_admin).toBe(true);
   });
 
-  it("troca de senha pela própria pessoa entra na trilha", async () => {
+  it("a password change by the person themselves enters the trail", async () => {
     await setPassword(alvo.id);
     const token = await signIn(alvo.email);
     await withBearer(token, "/auth/change-password/", {
@@ -206,12 +206,12 @@ describe("trilha de auditoria dos cadastros", () => {
     expect(log).not.toBeNull();
   });
 
-  it("remoção do membro entra na trilha", async () => {
+  it("removal of the member enters the trail", async () => {
     expect((await admin.delete(`/workspaces/${slug}/members/${alvo.id}/`)).status).toBe(204);
     expect(await waitForAudit({ workspaceId, entity: "member", entityId: alvo.id, action: "delete" })).not.toBeNull();
   });
 
-  it("criação, alteração e exclusão de entidade entram na trilha", async () => {
+  it("creation, change and deletion of an entity enter the trail", async () => {
     const criada = (await (
       await admin.post(`/workspaces/${slug}/entities/`, { name: "Câmara Auditada" })
     ).json()) as any;

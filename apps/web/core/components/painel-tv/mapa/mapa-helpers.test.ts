@@ -1,9 +1,9 @@
 /**
- * Regras puras do mapa de chamados: tamanho do marcador, afastamento de cidades
- * vizinhas, escolha entre o mapa de tiles e o desenho de reserva, e a máscara
- * que escurece o que está fora do estado.
+ * Pure ticket map rules: marker size, spacing of neighboring cities, choice
+ * between the tile map and the fallback drawing, and the mask that darkens
+ * what lies outside the state.
  *
- * Rodar com `bun test core/components/painel-tv`.
+ * Run with `bun test core/components/painel-tv`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -21,8 +21,8 @@ import {
 const distancia = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
   Math.hypot(a.lat - b.lat, a.lon - b.lon);
 
-describe("tamanho do marcador", () => {
-  it("é discreto e cresce só o bastante para o número caber dentro", () => {
+describe("marker size", () => {
+  it("is discreet and grows just enough for the number to fit inside", () => {
     expect(readRaioDoMarcador(0)).toBe(10);
     expect(readRaioDoMarcador(9)).toBe(10);
     expect(readRaioDoMarcador(10)).toBe(11);
@@ -30,10 +30,10 @@ describe("tamanho do marcador", () => {
   });
 });
 
-describe("enquadramento do mapa", () => {
+describe("map framing", () => {
   const estado = { sul: -24.07, oeste: -58.17, norte: -17.17, leste: -50.92 };
 
-  it("com cidades, enquadra as cidades: o estado inteiro deixaria tudo distante", () => {
+  it("with cities, frames the cities: the whole state would leave everything distant", () => {
     const pontos = [
       { chave: "a", lat: -18.1, lon: -54.5 },
       { chave: "b", lat: -23.1, lon: -55.2 },
@@ -47,12 +47,12 @@ describe("enquadramento do mapa", () => {
     });
   });
 
-  it("com menos de duas cidades, volta ao estado inteiro", () => {
+  it("with fewer than two cities, falls back to the whole state", () => {
     expect(readLimitesDoEnquadramento([], estado)).toEqual(estado);
     expect(readLimitesDoEnquadramento([{ chave: "a", lat: -20, lon: -54 }], estado)).toEqual(estado);
   });
 
-  it("cidade fora do estado não puxa o enquadramento", () => {
+  it("a city outside the state does not pull the framing", () => {
     const pontos = [
       { chave: "a", lat: -18.1, lon: -54.5 },
       { chave: "b", lat: -23.1, lon: -55.2 },
@@ -67,15 +67,15 @@ describe("enquadramento do mapa", () => {
   });
 });
 
-describe("afastamento de cidades vizinhas", () => {
+describe("spacing of neighboring cities", () => {
   const MINIMA = 0.2;
 
-  it("cidade sozinha não sai do lugar", () => {
+  it("a lone city does not move", () => {
     const posicoes = spreadPontosProximos([{ chave: "campo-grande", lat: -20.44, lon: -54.64 }], MINIMA);
     expect(posicoes.get("campo-grande")).toEqual({ lat: -20.44, lon: -54.64 });
   });
 
-  it("cidades coladas são separadas o bastante para os dois números aparecerem", () => {
+  it("overlapping cities are separated enough for both numbers to show", () => {
     const posicoes = spreadPontosProximos(
       [
         { chave: "a", lat: -20.4, lon: -54.6 },
@@ -86,7 +86,7 @@ describe("afastamento de cidades vizinhas", () => {
     expect(distancia(posicoes.get("a")!, posicoes.get("b")!)).toBeGreaterThanOrEqual(MINIMA);
   });
 
-  it("cidades distantes continuam onde estão", () => {
+  it("distant cities stay where they are", () => {
     const pontos = [
       { chave: "corumba", lat: -19.0, lon: -57.65 },
       { chave: "dourados", lat: -22.22, lon: -54.81 },
@@ -96,7 +96,7 @@ describe("afastamento de cidades vizinhas", () => {
     expect(posicoes.get("dourados")).toEqual({ lat: -22.22, lon: -54.81 });
   });
 
-  it("o resultado não depende da ordem em que os pontos chegam", () => {
+  it("the result does not depend on the order the points arrive in", () => {
     const pontos = [
       { chave: "a", lat: -20.4, lon: -54.6 },
       { chave: "b", lat: -20.41, lon: -54.61 },
@@ -110,25 +110,25 @@ describe("afastamento de cidades vizinhas", () => {
   });
 });
 
-describe("mapa de tiles ou desenho de reserva", () => {
-  it("sem rede, vai direto para o desenho de reserva", () => {
+describe("tile map or fallback drawing", () => {
+  it("without network, goes straight to the fallback drawing", () => {
     expect(readFonteDoMapa({ isOnline: false, tilesCarregados: 0, errosDeTile: 0 })).toBe("reserva");
   });
 
-  it("com rede e sem erro, usa os tiles", () => {
+  it("with network and no errors, uses the tiles", () => {
     expect(readFonteDoMapa({ isOnline: true, tilesCarregados: 0, errosDeTile: 0 })).toBe("tiles");
   });
 
-  it("erros seguidos no começo derrubam para a reserva", () => {
+  it("consecutive errors at the start drop it to the fallback", () => {
     expect(readFonteDoMapa({ isOnline: true, tilesCarregados: 0, errosDeTile: ERROS_ATE_A_RESERVA })).toBe("reserva");
   });
 
-  it("tile que já pintou segura o mapa: erro depois não apaga a tela", () => {
+  it("a tile that already painted holds the map: a later error does not blank the screen", () => {
     expect(readFonteDoMapa({ isOnline: true, tilesCarregados: 12, errosDeTile: 40 })).toBe("tiles");
   });
 });
 
-describe("máscara do que está fora do estado", () => {
+describe("mask for what is outside the state", () => {
   const malha = {
     type: "FeatureCollection",
     features: [
@@ -167,11 +167,11 @@ describe("máscara do que está fora do estado", () => {
     ],
   };
 
-  it("lê os anéis de Polygon e de MultiPolygon", () => {
+  it("reads the rings of Polygon and MultiPolygon", () => {
     expect(readAneisDaMalha(malha)).toHaveLength(2);
   });
 
-  it("o primeiro anel é o mundo e os demais viram buracos em lat/lon", () => {
+  it("the first ring is the world and the others become holes in lat/lon", () => {
     const mascara = buildMascaraDeFora(readAneisDaMalha(malha));
     expect(mascara[0]).toEqual(ANEL_DO_MUNDO);
     expect(mascara).toHaveLength(3);
@@ -179,9 +179,9 @@ describe("máscara do que está fora do estado", () => {
   });
 });
 
-describe("contorno do estado", () => {
-  // Dois municípios quadrados lado a lado: a divisa entre eles é a única aresta
-  // que os dois têm, e é justamente a que não pode virar contorno do estado.
+describe("state outline", () => {
+  // Two square municipalities side by side: the border between them is the only
+  // edge both share, and it is precisely the one that must not become the state outline.
   const esquerda = [
     [0, 0],
     [1, 0],
@@ -197,7 +197,7 @@ describe("contorno do estado", () => {
     [1, 0],
   ];
 
-  it("a divisa entre dois municípios vizinhos não entra no contorno", () => {
+  it("the border between two neighboring municipalities is not part of the outline", () => {
     const contorno = readContornoDoEstado([esquerda, direita]);
     const divisa = contorno.filter(
       (segmento) => segmento[0]![1] === 1 && segmento[1]![1] === 1 && segmento[0]![0] !== segmento[1]![0]
@@ -206,7 +206,7 @@ describe("contorno do estado", () => {
     expect(contorno).toHaveLength(6);
   });
 
-  it("município sozinho tem todas as arestas no contorno", () => {
+  it("a lone municipality has all edges in the outline", () => {
     expect(readContornoDoEstado([esquerda])).toHaveLength(4);
   });
 });

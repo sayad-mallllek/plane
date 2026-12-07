@@ -1,19 +1,19 @@
 /**
- * Chamado urgente (cliente parado): a regra única que o quadro, a lista, a
- * faixa de urgentes e o painel de TV usam para destacar o card.
- * Rodar com `bun test helpers/prioridade.helper.test.ts`.
+ * Urgent ticket (stalled customer): the single rule that the board, the list,
+ * the urgent strip and the TV panel use to highlight the card.
+ * Run with `bun test helpers/prioridade.helper.test.ts`.
  */
 import { describe, expect, it } from "bun:test";
 import { isPrioridadeUrgente } from "@/helpers/prioridade.helper";
 
 describe("isPrioridadeUrgente", () => {
-  it("só a prioridade urgente conta", () => {
+  it("only urgent priority counts", () => {
     expect(isPrioridadeUrgente("urgent")).toBe(true);
     expect(isPrioridadeUrgente("high")).toBe(false);
     expect(isPrioridadeUrgente("none")).toBe(false);
   });
 
-  it("sem prioridade não é urgente", () => {
+  it("without priority it is not urgent", () => {
     expect(isPrioridadeUrgente(null)).toBe(false);
     expect(isPrioridadeUrgente(undefined)).toBe(false);
   });

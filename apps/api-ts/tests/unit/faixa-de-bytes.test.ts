@@ -1,6 +1,6 @@
 /**
- * Entrega do arquivo em pedaços (`Range: bytes=...`): é o que deixa o player
- * avançar o vídeo e o Safari tocar. Sem banco: a fonte é um Blob.
+ * File delivery in chunks (`Range: bytes=...`): it is what lets the player seek
+ * through the video and Safari play it. No database: the source is a Blob.
  */
 import { describe, expect, it } from "bun:test";
 import { buildRespostaDoArquivo, isInicioDoArquivo, parseFaixa } from "@utils/faixa-de-bytes";
@@ -8,23 +8,23 @@ import { buildRespostaDoArquivo, isInicioDoArquivo, parseFaixa } from "@utils/fa
 const TAMANHO = 1000;
 
 describe("parseFaixa", () => {
-  it("sem cabeçalho, ou num formato que não é de bytes, entrega o arquivo inteiro", () => {
+  it("without a header, or in a format that is not bytes, delivers the whole file", () => {
     expect(parseFaixa(null, TAMANHO)).toBeNull();
     expect(parseFaixa("items=0-1", TAMANHO)).toBeNull();
     expect(parseFaixa("bytes=0-1,5-6", TAMANHO)).toBeNull();
   });
 
-  it("lê início e fim, início aberto e sufixo", () => {
+  it("reads start and end, open start, and suffix", () => {
     expect(parseFaixa("bytes=0-99", TAMANHO)).toEqual({ inicio: 0, fim: 99 });
     expect(parseFaixa("bytes=500-", TAMANHO)).toEqual({ inicio: 500, fim: 999 });
     expect(parseFaixa("bytes=-200", TAMANHO)).toEqual({ inicio: 800, fim: 999 });
   });
 
-  it("fim além do arquivo é cortado no último byte", () => {
+  it("an end beyond the file is cut at the last byte", () => {
     expect(parseFaixa("bytes=900-5000", TAMANHO)).toEqual({ inicio: 900, fim: 999 });
   });
 
-  it("faixa fora do arquivo ou invertida não pode ser atendida", () => {
+  it("a range outside the file or inverted cannot be served", () => {
     expect(parseFaixa("bytes=1000-", TAMANHO)).toBe("fora");
     expect(parseFaixa("bytes=5-2", TAMANHO)).toBe("fora");
     expect(parseFaixa("bytes=-0", TAMANHO)).toBe("fora");
@@ -34,7 +34,7 @@ describe("parseFaixa", () => {
 describe("buildRespostaDoArquivo", () => {
   const fonte = new Blob([new Uint8Array(TAMANHO).map((_, i) => i % 256)]);
 
-  it("sem faixa: 200 com o arquivo todo e o aviso de que aceita pedaços", async () => {
+  it("no range: 200 with the whole file and the notice that it accepts chunks", async () => {
     const r = await buildRespostaDoArquivo(fonte, { mimeType: "video/mp4", range: null });
     expect(r.status).toBe(200);
     expect(r.headers.get("accept-ranges")).toBe("bytes");
@@ -43,7 +43,7 @@ describe("buildRespostaDoArquivo", () => {
     expect((await r.arrayBuffer()).byteLength).toBe(TAMANHO);
   });
 
-  it("com faixa: 206 só com o pedaço pedido", async () => {
+  it("with a range: 206 with only the requested chunk", async () => {
     const r = await buildRespostaDoArquivo(fonte, { mimeType: "video/mp4", range: "bytes=10-19" });
     expect(r.status).toBe(206);
     expect(r.headers.get("content-range")).toBe(`bytes 10-19/${TAMANHO}`);
@@ -51,21 +51,21 @@ describe("buildRespostaDoArquivo", () => {
     expect([...new Uint8Array(await r.arrayBuffer())]).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
   });
 
-  it("faixa fora do arquivo: 416 dizendo o tamanho", async () => {
+  it("range outside the file: 416 stating the size", async () => {
     const r = await buildRespostaDoArquivo(fonte, { mimeType: "video/mp4", range: "bytes=5000-" });
     expect(r.status).toBe(416);
     expect(r.headers.get("content-range")).toBe(`bytes */${TAMANHO}`);
   });
 
-  it("faixa aberta num arquivo grande sai em pedaço limitado, e o player pede o resto", async () => {
+  it("an open range on a large file comes out as a limited chunk, and the player requests the rest", async () => {
     const r = await buildRespostaDoArquivo(fonte, { mimeType: "video/mp4", range: "bytes=100-", faixaMaxima: 50 });
     expect(r.status).toBe(206);
     expect(r.headers.get("content-range")).toBe(`bytes 100-149/${TAMANHO}`);
     expect((await r.arrayBuffer()).byteLength).toBe(50);
   });
 
-  it("entrega só o pedaço mesmo quando o stream da fonte ignora o fim (S3 no Bun)", async () => {
-    // Servido como corpo, o `S3File.slice(a, b)` vai até o fim do arquivo; o arrayBuffer corta certo.
+  it("delivers only the chunk even when the source stream ignores the end (S3 on Bun)", async () => {
+    // Served as a body, `S3File.slice(a, b)` goes to the end of the file; arrayBuffer cuts it right.
     const fonteDoS3 = {
       size: TAMANHO,
       slice: (inicio?: number, fim?: number) =>
@@ -78,7 +78,7 @@ describe("buildRespostaDoArquivo", () => {
 });
 
 describe("isInicioDoArquivo", () => {
-  it("o acesso conta uma vez: sem faixa ou com a faixa que começa no zero", () => {
+  it("the access counts once: no range or a range starting at zero", () => {
     expect(isInicioDoArquivo(null)).toBe(true);
     expect(isInicioDoArquivo("bytes=0-")).toBe(true);
     expect(isInicioDoArquivo("bytes=0-1")).toBe(true);

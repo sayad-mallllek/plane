@@ -1,6 +1,6 @@
 /**
- * O evento SSE de chamado leva a prioridade: a faixa de urgentes do web decide
- * por ela se busca a lista de novo na hora (sem esperar o polling).
+ * The issue SSE event carries the priority: the web urgent lane decides from it
+ * whether to refetch the list right away (without waiting for polling).
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -17,7 +17,7 @@ type EventoSse = { entity: string; action: string; id?: string; priority?: strin
 
 const decoder = new TextDecoder();
 
-/** Abre o stream SSE do espaço de trabalho e junta os eventos que chegarem. */
+/** Opens the workspace SSE stream and collects the events that arrive. */
 async function openStream(slug: string, token: string) {
   const ctrl = new AbortController();
   const res = await fetch(`${TEST_API_BASE_URL}/api/v1/workspaces/${slug}/realtime/stream/`, {
@@ -41,7 +41,7 @@ async function openStream(slug: string, token: string) {
     return readChunk();
   };
   void readChunk();
-  // O primeiro comentário confirma que o servidor já inscreveu o ouvinte.
+  // The first comment confirms that the server has already subscribed the listener.
   await Bun.sleep(150);
   return { eventos, close: () => ctrl.abort() };
 }
@@ -53,7 +53,7 @@ async function waitEvento(eventos: EventoSse[], match: (e: EventoSse) => boolean
   return waitEvento(eventos, match, ms - 50);
 }
 
-describe("evento SSE de chamado leva a prioridade", () => {
+describe("issue SSE event carries the priority", () => {
   let client: ReturnType<typeof apiClient>;
   let token: string;
   let wsSlug: string;
@@ -79,7 +79,7 @@ describe("evento SSE de chamado leva a prioridade", () => {
 
   const issuesUrl = () => `/workspaces/${wsSlug}/projects/${projectId}/issues/`;
 
-  it("criar chamado urgente publica priority urgent", async () => {
+  it("creating an urgent issue publishes priority urgent", async () => {
     stream = await openStream(wsSlug, token);
     const res = await client.post(issuesUrl(), { name: "Servidor fora do ar", priority: "urgent" });
     const { id } = (await res.json()) as { id: string };
@@ -90,7 +90,7 @@ describe("evento SSE de chamado leva a prioridade", () => {
     expect(evento?.priority).toBe("urgent");
   });
 
-  it("baixar a prioridade publica a prioridade nova", async () => {
+  it("lowering the priority publishes the new priority", async () => {
     const criado = (await (await client.post(issuesUrl(), { name: "Erro na guia", priority: "urgent" })).json()) as {
       id: string;
     };
@@ -103,7 +103,7 @@ describe("evento SSE de chamado leva a prioridade", () => {
     expect(evento?.priority).toBe("low");
   });
 
-  it("editar outro campo publica a prioridade que o chamado já tinha", async () => {
+  it("editing another field publishes the priority the issue already had", async () => {
     const criado = (await (await client.post(issuesUrl(), { name: "Lentidão", priority: "urgent" })).json()) as {
       id: string;
     };
@@ -116,7 +116,7 @@ describe("evento SSE de chamado leva a prioridade", () => {
     expect(evento?.priority).toBe("urgent");
   });
 
-  it("apagar chamado publica a prioridade que ele tinha", async () => {
+  it("deleting an issue publishes the priority it had", async () => {
     const criado = (await (await client.post(issuesUrl(), { name: "Duplicado", priority: "urgent" })).json()) as {
       id: string;
     };

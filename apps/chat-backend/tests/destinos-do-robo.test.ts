@@ -1,7 +1,7 @@
 /**
- * Destinos do passo "ação": ouvidoria, currículo e troca do e-mail do
- * responsável. O cliente da API interna do api-ts e a leitura do arquivo são
- * dublês; sem banco e sem servidor.
+ * Destinations of the "action" step: ombudsman, résumé and change of the
+ * owner's email. The internal api-ts API client and the file reading are
+ * doubles; no database and no server.
  */
 import { describe, expect, it, mock } from "bun:test";
 import { createApiTsClient } from "@/bot/acao/api-ts";
@@ -35,17 +35,17 @@ const makeDestinos = (resposta: { status: number; body: unknown } = { status: 20
   return { destinos: createDestinos(deps), api, readArquivo };
 };
 
-describe("ouvidoria", () => {
-  it("valida o CNPJ ao responder e registra com o tipo do passo", async () => {
+describe("ombudsman", () => {
+  it("validates the CNPJ when answering and registers with the step type", async () => {
     const { destinos, api } = makeDestinos();
     const cnpj = destinos.ouvidoria.campos.find((c) => c.key === "cnpj")!;
-    expect(cnpj.validate!({ texto: "123", arquivo: null })).toBe("Informe o CNPJ com 14 números.");
+    expect(cnpj.validate!({ texto: "123", arquivo: null })).toBe("Enter the CNPJ with 14 digits.");
     expect(cnpj.validate!({ texto: "12.345.678/0001-90", arquivo: null })).toBeNull();
 
     const r = await destinos.ouvidoria.run(
       ctx({ params: { tipo: "reclamacao" }, respostas: { cnpj: "12345678000190", nome: "Maria", mensagem: "Caiu." } })
     );
-    expect(r).toEqual({ kind: "ok", message: "Sua reclamação foi registrada. Obrigado pelo contato." });
+    expect(r).toEqual({ kind: "ok", message: "Your complaint has been registered. Thank you for contacting us." });
     expect((api.postJson as any).mock.calls[0]).toEqual([
       "quality",
       "/ouvidoria/",
@@ -61,13 +61,13 @@ describe("ouvidoria", () => {
     ]);
   });
 
-  it("sem tipo no passo, registra como sugestão", async () => {
+  it("without a type in the step, registers as a suggestion", async () => {
     const { destinos, api } = makeDestinos();
     await destinos.ouvidoria.run(ctx({ respostas: { cnpj: "1", nome: "a", mensagem: "b" } }));
     expect((api.postJson as any).mock.calls[0][2].kind).toBe("sugestao");
   });
 
-  it("CNPJ recusado pela API volta para o campo cnpj", async () => {
+  it("CNPJ rejected by the API returns to the cnpj field", async () => {
     const { destinos } = makeDestinos({
       status: 400,
       body: { errors: [{ path: "cnpj", message: "CNPJ não encontrado. Confira os números e envie de novo." }] },
@@ -79,21 +79,21 @@ describe("ouvidoria", () => {
     });
   });
 
-  it("API fora do ar: falha com mensagem curta", async () => {
+  it("API down: fails with a short message", async () => {
     const { destinos } = makeDestinos({ status: 0, body: null });
     expect(await destinos.ouvidoria.run(ctx({ respostas: { cnpj: "1", nome: "a", mensagem: "b" } }))).toEqual({
       kind: "falha",
-      message: "Não conseguimos registrar agora. Tente de novo mais tarde.",
+      message: "We could not register it right now. Please try again later.",
     });
   });
 });
 
-describe("currículo", () => {
-  it("só aceita PDF e envia o arquivo com nome e vaga", async () => {
+describe("résumé", () => {
+  it("accepts only PDF and sends the file with name and position", async () => {
     const { destinos, api, readArquivo } = makeDestinos();
     const arquivo = destinos.curriculo.campos.find((c) => c.kind === "file")!;
     expect(arquivo.validate!({ texto: "", arquivo: null })).toBe(
-      "O arquivo enviado não é um PDF. Envie o currículo em PDF."
+      "The file sent is not a PDF. Please send the résumé as a PDF."
     );
     expect(
       arquivo.validate!({ texto: "", arquivo: { messageId: "m", mime: "image/png", name: "a.png" } })
@@ -115,7 +115,7 @@ describe("currículo", () => {
     expect((form.get("file") as File).name).toBe("cv.pdf");
   });
 
-  it("arquivo que não se consegue baixar: pede de novo", async () => {
+  it("file that cannot be downloaded: asks again", async () => {
     const { destinos, readArquivo } = makeDestinos();
     readArquivo.mockImplementation(async () => null as any);
     const r = await destinos.curriculo.run(
@@ -127,28 +127,28 @@ describe("currículo", () => {
     expect(r).toEqual({
       kind: "campo",
       campo: "arquivo",
-      message: "Não conseguimos abrir o arquivo. Envie o PDF de novo.",
+      message: "We could not open the file. Please send the PDF again.",
     });
   });
 });
 
-describe("e-mail do responsável", () => {
-  it("sem responsável identificado: avisa e não pergunta", () => {
+describe("owner email", () => {
+  it("without an identified owner: warns and does not ask", () => {
     const { destinos } = makeDestinos();
     expect(destinos.responsavel_email.readImpedimento!(sessao)).toBe(
-      "Você ainda não tem cadastro conosco. Peça ao atendente para cadastrar seu nome, e-mail e entidade."
+      "You do not have a registration with us yet. Ask the agent to register your name, email and entity."
     );
     expect(destinos.responsavel_email.readImpedimento!({ ...sessao, entityContactId: "c1" })).toBeNull();
   });
 
-  it("valida o e-mail e grava pelo api-ts", async () => {
+  it("validates the email and saves via api-ts", async () => {
     const { destinos, api } = makeDestinos({ status: 200, body: { email: "novo@pref.gov.br" } });
     const email = destinos.responsavel_email.campos[0]!;
-    expect(email.validate!({ texto: "fulano@", arquivo: null })).toBe("E-mail inválido. Confira e envie de novo.");
+    expect(email.validate!({ texto: "fulano@", arquivo: null })).toBe("Invalid email. Please check and send again.");
     const r = await destinos.responsavel_email.run(
       ctx({ sessao: { ...sessao, entityContactId: "c1" }, respostas: { email: "Novo@Pref.gov.br" } })
     );
-    expect(r).toEqual({ kind: "ok", message: "E-mail atualizado para novo@pref.gov.br." });
+    expect(r).toEqual({ kind: "ok", message: "Email updated to novo@pref.gov.br." });
     expect((api.postJson as any).mock.calls[0]).toEqual([
       "quality",
       "/responsavel-email/",
@@ -158,7 +158,7 @@ describe("e-mail do responsável", () => {
 });
 
 describe("createApiTsClient", () => {
-  it("manda o token de serviço e devolve status e corpo; rede fora vira status 0", async () => {
+  it("sends the service token and returns status and body; network down becomes status 0", async () => {
     const chamadas: Request[] = [];
     const cliente = createApiTsClient({
       baseUrl: "http://api-ts:8001",

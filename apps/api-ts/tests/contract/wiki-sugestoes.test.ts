@@ -1,21 +1,21 @@
 /**
- * Sugestões da wiki da Quality ao abrir solicitação pelo atendimento.
+ * Quality wiki suggestions when opening a request through the service desk.
  *
- * `GET  /workspaces/:slug/wiki/sugestoes/?q=&project_id=`  páginas da wiki da Quality parecidas com o problema
- * `POST /workspaces/:slug/wiki/sugestoes/resolver/`        o que fazer, respondido pela IA da Quality
+ * `GET  /workspaces/:slug/wiki/sugestoes/?q=&project_id=`  Quality wiki pages similar to the problem
+ * `POST /workspaces/:slug/wiki/sugestoes/resolver/`        what to do, answered by the Quality AI
  *
- * A fonte é o serviço "IA da Quality" (`IA_DA_QUALITY_URL`), não as páginas do
- * Plane. Aqui ele é um servidor FALSO (`Bun.serve` em porta livre) que imita
- * `/api/wiki/search`, `/api/wiki/document/:id`, `/api/ai/query` e
- * `/api/health`, e cada configuração sobe a sua instância da API.
+ * The source is the "IA da Quality" service (`IA_DA_QUALITY_URL`), not the Plane
+ * pages. Here it is a FAKE server (`Bun.serve` on a free port) that imitates
+ * `/api/wiki/search`, `/api/wiki/document/:id`, `/api/ai/query` and
+ * `/api/health`, and each configuration starts its own API instance.
  *
- * O que este arquivo fixa:
- *  - a busca sai com os termos ligados por OU e volta mapeada (endereço na
- *    wiki da Quality, sistema, trecho), no máximo 5, as do sistema escolhido primeiro;
- *  - serviço fora do ar, com erro ou lento devolve `[]` e `sugestao: null`, nunca 500;
- *  - a pergunta à IA leva o relato e os títulos das páginas;
- *  - quem não abre solicitação (`intake.create`) recebe 403;
- *  - a saída do texto do problema para a IA fica na trilha LGPD; a busca, não.
+ * What this file locks:
+ *  - the search goes out with the terms joined by OR and comes back mapped (address in the
+ *    Quality wiki, system, excerpt), at most 5, the chosen system's first;
+ *  - service down, erroring or slow returns `[]` and `sugestao: null`, never 500;
+ *  - the question to the AI carries the report and the page titles;
+ *  - whoever does not open a request (`intake.create`) receives 403;
+ *  - the sending of the problem text to the AI goes into the LGPD trail; the search does not.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -30,7 +30,7 @@ const WIKI = "http://wiki.quality.teste";
 const INFORME = "http://informe.quality.teste";
 const RESPOSTA_DA_IA = "Reemita a nota pelo menu Tributos, opção Notas emitidas, e confira o certificado digital.";
 
-// ── IA da Quality falsa ───────────────────────────────────────────────────────
+// ── Fake Quality AI ──────────────────────────────────────────────────────────
 
 const RESULTADOS = [
   { id: 101, title: "Informativo NFS-e", path: "web/Nota_Fiscal/informativo", tags: ["nota", "fiscal"], summary: "" },
@@ -135,9 +135,9 @@ function startIaDaQualityFalsa() {
 
 const pedido = () => ({ texto: "O cliente não consegue emitir a nota fiscal eletrônica", paginas: ["101", "104"] });
 
-// ── Cenário ───────────────────────────────────────────────────────────────────
+// ── Scenario ──────────────────────────────────────────────────────────────────
 
-describe("sugestões da wiki da Quality ao abrir solicitação", () => {
+describe("Quality wiki suggestions when opening a request", () => {
   const ia = startIaDaQualityFalsa();
   const apis: Record<"ok" | "foraDoAr", ApiDeTeste | undefined> = { ok: undefined, foraDoAr: undefined };
   let slug: string;
@@ -165,7 +165,7 @@ describe("sugestões da wiki da Quality ao abrir solicitação", () => {
     siartId = (await createProject(ws.id, dono.id, { identifier: "SIART", name: "Arrecadação" })).id;
     outroSistemaId = (await createProject(ws.id, dono.id, { identifier: "PLAN", name: "Planejar" })).id;
     await seedWorkflowRoles(prisma, ws.id);
-    // Como a maioria do Atendimento: função no espaço, nenhum sistema.
+    // Like most of the Atendimento: role in the workspace, no system.
     atendimentoToken = (await createMemberWithToken(ws.id, 6)).token;
     visualizadorToken = (await createMemberWithToken(ws.id, 5, siartId, 5)).token;
 
@@ -192,14 +192,14 @@ describe("sugestões da wiki da Quality ao abrir solicitação", () => {
     await cleanDb();
   });
 
-  // ── busca ─────────────────────────────────────────────────────────────────
+  // ── search ────────────────────────────────────────────────────────────────
 
-  it("busca na wiki da Quality com os termos do relato ligados por OU", async () => {
+  it("searches the Quality wiki with the report terms joined by OR", async () => {
     await readSugestoes("ok", "O cliente não consegue emitir a nota fiscal eletrônica");
     expect(ia.buscas).toEqual(["emitir or nota or fiscal or eletrônica"]);
   });
 
-  it("devolve até 5 páginas com id, título, trecho, endereço no informe da Quality e sistema", async () => {
+  it("returns up to 5 pages with id, title, excerpt, address in the Quality informe and system", async () => {
     const lista = await readSugestoes("ok", "emitir nota fiscal eletrônica");
     expect(lista).toHaveLength(5);
     expect(lista[0]).toEqual({
@@ -211,29 +211,29 @@ describe("sugestões da wiki da Quality ao abrir solicitação", () => {
     });
   });
 
-  it("o trecho é o resumo quando há, e as tags quando a página não tem texto", async () => {
+  it("the excerpt is the summary when there is one, and the tags when the page has no text", async () => {
     const lista = await readSugestoes("ok", "emitir nota fiscal eletrônica");
     expect(lista.find((p) => p.id === "102")?.trecho).toBe("Resumo pronto.");
     expect(lista.find((p) => p.id === "105")?.trecho).toBe("remessa, banco");
   });
 
-  it("com o sistema escolhido, as páginas dele vêm primeiro, pelo caminho ou pela tag", async () => {
+  it("with the chosen system, its pages come first, by the path or by the tag", async () => {
     const lista = await readSugestoes("ok", "emitir nota fiscal eletrônica", siartId);
     expect(lista.slice(0, 2).map((p) => p.id)).toEqual(["104", "106"]);
     expect(lista.slice(2).map((p) => p.id)).toEqual(["101", "102", "103"]);
   });
 
-  it("o sistema casa também pelo nome", async () => {
+  it("the system also matches by name", async () => {
     const lista = await readSugestoes("ok", "emitir nota fiscal eletrônica", outroSistemaId);
     expect(lista[0].id).toBe("103");
   });
 
-  it("project_id que não é de sistema do espaço não muda a ordem nem dá erro", async () => {
+  it("a project_id that is not a system of the workspace changes neither the order nor errors", async () => {
     const lista = await readSugestoes("ok", "emitir nota fiscal eletrônica", "nao-e-um-id");
     expect(lista.map((p) => p.id)).toEqual(["101", "102", "103", "104", "105"]);
   });
 
-  it("q vazio, ausente ou só com palavras vazias devolve lista vazia, sem consultar o serviço", async () => {
+  it("q empty, absent or only with empty words returns an empty list, without querying the service", async () => {
     expect(await readSugestoes("ok", "")).toEqual([]);
     expect(await readSugestoes("ok", "o de a que para")).toEqual([]);
     const semQ = await naApi("ok").get(`/workspaces/${slug}/wiki/sugestoes/`);
@@ -242,34 +242,34 @@ describe("sugestões da wiki da Quality ao abrir solicitação", () => {
     expect(ia.buscas).toEqual([]);
   });
 
-  it("serviço com erro devolve lista vazia, nunca 500", async () => {
+  it("a service with an error returns an empty list, never 500", async () => {
     ia.setModo("erro");
     expect(await readSugestoes("ok", "emitir nota fiscal eletrônica")).toEqual([]);
   });
 
-  it("serviço lento devolve lista vazia no tempo limite", async () => {
+  it("a slow service returns an empty list at the time limit", async () => {
     ia.setModo("lenta");
     expect(await readSugestoes("ok", "emitir nota fiscal eletrônica")).toEqual([]);
   });
 
-  it("serviço fora do ar devolve lista vazia", async () => {
+  it("a service that is down returns an empty list", async () => {
     expect(await readSugestoes("foraDoAr", "emitir nota fiscal eletrônica")).toEqual([]);
   });
 
-  it("quem não abre solicitação não consulta", async () => {
+  it("whoever does not open a request does not query", async () => {
     const res = await naApi("ok", visualizadorToken).get(sugestoes("nota fiscal eletrônica"));
     expect(res.status).toBe(403);
     expect(ia.buscas).toEqual([]);
   });
 
-  // ── sugestão de solução ───────────────────────────────────────────────────
+  // ── solution suggestion ───────────────────────────────────────────────────
 
-  it("pergunta à IA da Quality com o relato e os títulos das páginas e devolve a resposta", async () => {
+  it("asks the Quality AI with the report and the page titles and returns the answer", async () => {
     const res = await naApi("ok").post(resolver(), pedido());
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       sugestao: RESPOSTA_DA_IA,
-      // A IA cita pelo caminho: o informe abre pelo id; o que não está na lista abre na wiki.
+      // The AI cites by path: the informe opens by id; what is not in the list opens in the wiki.
       paginas_consultadas: [
         { name: "Informativo NFS-e", url: `${INFORME}/document/101` },
         { name: "Página fora da lista", url: `${WIKI}/web/sem-id` },
@@ -280,13 +280,13 @@ describe("sugestões da wiki da Quality ao abrir solicitação", () => {
     expect(ia.perguntas[0]).toContain("Informativo NFS-e; Parâmetros do Simples");
   });
 
-  it("sem páginas, pergunta só com o relato", async () => {
+  it("without pages, asks only with the report", async () => {
     const res = await naApi("ok").post(resolver(), { texto: "A guia não emite", paginas: [] });
     expect(((await res.json()) as any).sugestao).toBe(RESPOSTA_DA_IA);
     expect(ia.perguntas[0]).toContain("A guia não emite");
   });
 
-  it("sem texto não pergunta", async () => {
+  it("without text it does not ask", async () => {
     const res = await naApi("ok").post(resolver(), { texto: "   ", paginas: ["101"] });
     const corpo = (await res.json()) as any;
     expect(corpo.sugestao).toBeNull();
@@ -295,28 +295,28 @@ describe("sugestões da wiki da Quality ao abrir solicitação", () => {
   });
 
   it.each(["erro", "erro-com-200", "lenta"] as const)(
-    "IA no modo %s: sugestão nula com o motivo, nunca 500",
+    "AI in %s mode: null suggestion with the reason, never 500",
     async (modo) => {
       ia.setModo(modo);
       const res = await naApi("ok").post(resolver(), pedido());
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ sugestao: null, motivo: "A IA da Quality não respondeu agora." });
+      expect(await res.json()).toEqual({ sugestao: null, motivo: "The Quality AI did not respond right now." });
     }
   );
 
-  it("IA fora do ar: sugestão nula com o motivo", async () => {
+  it("AI down: null suggestion with the reason", async () => {
     const res = await naApi("foraDoAr").post(resolver(), pedido());
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ sugestao: null, motivo: "A IA da Quality não respondeu agora." });
+    expect(await res.json()).toEqual({ sugestao: null, motivo: "The Quality AI did not respond right now." });
   });
 
-  it("quem não abre solicitação não pede sugestão", async () => {
+  it("whoever does not open a request does not ask for a suggestion", async () => {
     const res = await naApi("ok", visualizadorToken).post(resolver(), pedido());
     expect(res.status).toBe(403);
     expect(ia.perguntas).toEqual([]);
   });
 
-  it("a saída do texto para a IA da Quality fica na trilha de auditoria, sem o conteúdo", async () => {
+  it("the sending of the text to the Quality AI goes into the audit trail, without the content", async () => {
     await naApi("ok").post(resolver(), pedido());
     const registro = await prisma.auditLog.findFirst({
       where: {
@@ -337,7 +337,7 @@ describe("sugestões da wiki da Quality ao abrir solicitação", () => {
     });
   });
 
-  it("a busca não grava auditoria: são só os termos, e cada pausa na digitação é uma busca", async () => {
+  it("the search does not record audit: it is only the terms, and each pause in typing is a search", async () => {
     const antes = await prisma.auditLog.count({ where: { metadata: { path: ["servico"], equals: "wiki-sugestoes" } } });
     await readSugestoes("ok", "emitir nota fiscal eletrônica");
     expect(ia.buscas).toHaveLength(1);

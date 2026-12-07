@@ -1,7 +1,7 @@
 /**
- * Regras de tela da visita técnica: erro da API por campo, folhas da lista de
- * presença, parâmetros da lista e o que a pessoa pode editar. Puro.
- * Rodar com `bun test core/components/technical-visits`.
+ * Screen rules for the technical visit: API errors per field, attendance list
+ * sheets, list parameters and what the person may edit. Pure.
+ * Run with `bun test core/components/technical-visits`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -14,7 +14,7 @@ import {
 } from "./visit-rules";
 
 describe("mapVisitErrors", () => {
-  it("indexa as mensagens da API pelo campo, a primeira vence", () => {
+  it("indexes the API messages by field, the first one wins", () => {
     const erros = mapVisitErrors({
       detail: "A visita ainda não pode ser encerrada.",
       errors: [
@@ -26,7 +26,7 @@ describe("mapVisitErrors", () => {
     expect(erros).toEqual({ summary: "Informe o resumo da visita.", finished_at: "Informe a data e a hora de fim." });
   });
 
-  it("resposta sem erros por campo vira objeto vazio", () => {
+  it("a response without field errors becomes an empty object", () => {
     expect(mapVisitErrors({ detail: "Sua função não permite esta ação." })).toEqual({});
     expect(mapVisitErrors(undefined)).toEqual({});
   });
@@ -49,7 +49,7 @@ describe("buildTrainingSheets", () => {
     ],
   };
 
-  it("uma folha por sistema, com as funcionalidades dele e quem recebeu o técnico", () => {
+  it("one sheet per system, with its features and who received the technician", () => {
     const folhas = buildTrainingSheets(visita, 5);
     expect(folhas.map((f) => f.sistema)).toEqual(["Folha", "Contábil"]);
     expect(folhas[0].funcionalidades).toEqual(["Cálculo", "eSocial"]);
@@ -57,11 +57,11 @@ describe("buildTrainingSheets", () => {
     expect(folhas[0].participantes).toEqual(["Maria", "João", "", "", ""]);
   });
 
-  it("mais participantes que linhas não corta ninguém", () => {
+  it("more participants than rows does not cut anyone off", () => {
     expect(buildTrainingSheets(visita, 1)[0].participantes).toEqual(["Maria", "João"]);
   });
 
-  it("visita sem sistema ainda imprime uma folha", () => {
+  it("a visit with no system still prints a sheet", () => {
     const folhas = buildTrainingSheets({ projects: [], modules: [], contact_records: [] }, 2);
     expect(folhas).toHaveLength(1);
     expect(folhas[0].sistema).toBeNull();
@@ -70,7 +70,7 @@ describe("buildTrainingSheets", () => {
 });
 
 describe("buildVisitListParams", () => {
-  it("manda só os filtros preenchidos e a página no cursor", () => {
+  it("sends only the filled filters and the page in the cursor", () => {
     expect(
       buildVisitListParams(
         { status: null, technicianId: "u1", entityId: null, dateFrom: "2026-01-01", dateTo: "", overdue: true },
@@ -80,7 +80,7 @@ describe("buildVisitListParams", () => {
     ).toEqual({ technician_id: "u1", date_from: "2026-01-01", overdue: "true", cursor: "25:2:0" });
   });
 
-  it("situação zero (agendada) é filtro, não ausência de filtro", () => {
+  it("status zero (scheduled) is a filter, not the absence of a filter", () => {
     expect(buildVisitListParams({ status: 0 }, 0, 25)).toEqual({ status: "0", cursor: "25:0:0" });
   });
 });
@@ -88,16 +88,16 @@ describe("buildVisitListParams", () => {
 describe("getVisitEditMode", () => {
   const visita = { technician_id: "dono", status: 1 };
 
-  it("quem gerencia edita tudo, até visita encerrada", () => {
+  it("who manages edits everything, even a closed visit", () => {
     expect(getVisitEditMode(visita, "outro", { canRegister: true, canManageAll: true })).toBe("tudo");
     expect(getVisitEditMode({ ...visita, status: 4 }, "outro", { canRegister: true, canManageAll: true })).toBe("tudo");
   });
 
-  it("o técnico dono edita o relatório, não a agenda", () => {
+  it("the owning technician edits the report, not the schedule", () => {
     expect(getVisitEditMode(visita, "dono", { canRegister: true, canManageAll: false })).toBe("relatorio");
   });
 
-  it("colega, visitante e visita encerrada ficam só leitura", () => {
+  it("a colleague, a visitor and a closed visit are read-only", () => {
     expect(getVisitEditMode(visita, "outro", { canRegister: true, canManageAll: false })).toBe("leitura");
     expect(getVisitEditMode(visita, "dono", { canRegister: false, canManageAll: false })).toBe("leitura");
     expect(getVisitEditMode({ ...visita, status: 5 }, "dono", { canRegister: true, canManageAll: false })).toBe(
@@ -107,9 +107,9 @@ describe("getVisitEditMode", () => {
 });
 
 describe("buildTechnicianNames", () => {
-  it("junta técnico e 2º técnico", () => {
+  it("joins technician and 2nd technician", () => {
     expect(buildTechnicianNames({ technician: { display_name: "Ana" }, technician2: { display_name: "Rui" } })).toBe(
-      "Ana e Rui"
+      "Ana and Rui"
     );
     expect(buildTechnicianNames({ technician: { display_name: "Ana" }, technician2: null })).toBe("Ana");
     expect(buildTechnicianNames({ technician: null, technician2: null })).toBe("");
@@ -126,17 +126,17 @@ const anexo = (id: string, mime_type: string | null, name = `${id}.bin`) => ({
 });
 
 describe("findFotosDaVisita", () => {
-  it("devolve só os anexos que são imagem, na ordem em que foram anexados", () => {
+  it("returns only the attachments that are images, in the order they were attached", () => {
     const fotos = findFotosDaVisita([anexo("a", "image/jpeg"), anexo("b", "application/pdf"), anexo("c", "image/png")]);
     expect(fotos.map((f) => f.id)).toEqual(["a", "c"]);
   });
 
-  it("reconhece a imagem pela extensão quando o tipo não veio", () => {
+  it("recognizes the image by extension when the type is missing", () => {
     const fotos = findFotosDaVisita([anexo("a", null, "Foto.JPG"), anexo("b", null, "relatorio.pdf")]);
     expect(fotos.map((f) => f.id)).toEqual(["a"]);
   });
 
-  it("aceita a visita sem anexos", () => {
+  it("accepts a visit with no attachments", () => {
     expect(findFotosDaVisita(undefined)).toEqual([]);
   });
 });

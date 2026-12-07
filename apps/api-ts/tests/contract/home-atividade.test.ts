@@ -1,8 +1,8 @@
 /**
- * Atividade da pessoa na página inicial: o que ela abriu, mudou de etapa,
- * concluiu, comentou e as solicitações que ela atendeu, do mais novo para o
- * mais antigo. Reaproveita a trilha do chamado (issue_activities) e os
- * comentários. API de verdade + banco de teste.
+ * The person's activity on the home page: what they opened, moved between
+ * stages, completed, commented on and the requests they handled, newest first.
+ * Reuses the ticket trail (issue_activities) and the comments. Real API + test
+ * database.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import {
@@ -17,7 +17,7 @@ import {
 } from "@tests/helpers/factory";
 import { cleanDb } from "@tests/helpers/setup";
 
-describe("atividade da pessoa na home", () => {
+describe("the person's activity on the home page", () => {
   let ana: ReturnType<typeof apiClient>;
   let bia: ReturnType<typeof apiClient>;
   let slug: string;
@@ -49,7 +49,7 @@ describe("atividade da pessoa na home", () => {
     bia = apiClient((await createApiToken(outra.id)).token);
     await addMember(ws.id, outra.id, 20, projeto.id, 20);
 
-    // Em série de propósito: a ordem dos eventos é o que o teste confere.
+    // In series on purpose: the order of the events is what the test checks.
     const primeiro = await openChamado(ana, "Guia do ISS");
     expect((await ana.patch(issues(`${primeiro}/`), { state_id: emAndamento })).status).toBe(200);
     expect((await ana.patch(issues(`${primeiro}/`), { state_id: concluido })).status).toBe(200);
@@ -61,7 +61,7 @@ describe("atividade da pessoa na home", () => {
     const { issue: daSolicitacao } = await createIntakeIssue(projeto.id, ws.id, { name: "Solicitação do portal" });
     expect((await ana.patch(issues(`${daSolicitacao.id}/`), { state_id: concluido })).status).toBe(200);
 
-    // O que a Bia faz não aparece na atividade da Ana.
+    // What Bia does does not show up in Ana's activity.
     const daBia = await openChamado(bia, "Chamado da Bia");
     await bia.post(issues(`${daBia}/comments/`), { comment_html: "<p>Comentário da Bia.</p>" });
   });
@@ -74,15 +74,15 @@ describe("atividade da pessoa na home", () => {
     return (await res.json()) as any[];
   };
 
-  it("traz os eventos da pessoa, do mais novo para o mais antigo, com o tipo de cada um", async () => {
+  it("brings the person's events, newest first, with the type of each", async () => {
     const eventos = await readAtividade();
-    // Concluir não marca mais a solicitação como atendida: quem confirma é o atendimento.
+    // Completing no longer marks the request as handled: support confirms that.
     expect(eventos.map((e) => e.tipo)).toEqual(["conclusao", "comentario", "conclusao", "etapa", "abertura"]);
     const datas = eventos.map((e) => e.criado_em);
     expect(datas).toEqual(datas.toSorted().toReversed());
   });
 
-  it("cada evento diz o chamado (número e sistema); a etapa vem no evento de etapa", async () => {
+  it("each event names the ticket (number and system); the stage comes in the stage event", async () => {
     const eventos = await readAtividade();
     const etapa = eventos.find((e) => e.tipo === "etapa");
     expect(etapa.etapa).toBe("In Progress");
@@ -91,12 +91,12 @@ describe("atividade da pessoa na home", () => {
     expect(eventos.every((e) => typeof e.id === "string" && e.chamado?.id)).toBe(true);
   });
 
-  it("o comentário vem com o texto citado, sem as marcas do HTML", async () => {
+  it("the comment comes with the quoted text, without the HTML markup", async () => {
     const comentario = (await readAtividade()).find((e) => e.tipo === "comentario");
     expect(comentario.comentario).toBe("Guia emitida e enviada ao contribuinte.");
   });
 
-  it("nada do que outra pessoa fez entra, e o limite corta a lista", async () => {
+  it("nothing another person did gets in, and the limit cuts the list", async () => {
     const eventos = await readAtividade();
     expect(eventos.some((e) => e.chamado.name === "Chamado da Bia")).toBe(false);
     expect(await readAtividade("?limit=2")).toHaveLength(2);

@@ -1,6 +1,6 @@
 /**
- * Faixa de chamados urgentes: qual evento do barramento SSE obriga a faixa a
- * buscar a lista de novo. Rodar com `bun test core/components/critical-banner`.
+ * Urgent tickets banner: which event of the SSE bus makes the banner
+ * fetch the list again. Run with `bun test core/components/critical-banner`.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -12,32 +12,32 @@ import {
 const naFaixa = ["urgente-1"];
 
 describe("isEventoDaFaixaDeUrgentes", () => {
-  it("chamado da faixa que deixou de ser urgente some na hora", () => {
+  it("banner ticket that stopped being urgent disappears at once", () => {
     expect(
       isEventoDaFaixaDeUrgentes({ entity: "issue", action: "update", id: "urgente-1", priority: "low" }, naFaixa)
     ).toBe(true);
   });
 
-  it("chamado que virou urgente aparece na hora", () => {
+  it("ticket that became urgent appears at once", () => {
     expect(
       isEventoDaFaixaDeUrgentes({ entity: "issue", action: "update", id: "outro", priority: "urgent" }, naFaixa)
     ).toBe(true);
   });
 
-  it("chamado criado urgente aparece na hora", () => {
+  it("ticket created urgent appears at once", () => {
     expect(
       isEventoDaFaixaDeUrgentes({ entity: "issue", action: "create", id: "novo", priority: "urgent" }, naFaixa)
     ).toBe(true);
   });
 
-  it("chamado da faixa concluído ou apagado sai da faixa", () => {
+  it("banner ticket completed or deleted leaves the banner", () => {
     expect(
       isEventoDaFaixaDeUrgentes({ entity: "issue", action: "update", id: "urgente-1", priority: "urgent" }, naFaixa)
     ).toBe(true);
     expect(isEventoDaFaixaDeUrgentes({ entity: "issue", action: "delete", id: "urgente-1" }, naFaixa)).toBe(true);
   });
 
-  it("chamado fora da faixa e sem urgência não muda nada", () => {
+  it("ticket outside the banner and without urgency changes nothing", () => {
     expect(
       isEventoDaFaixaDeUrgentes({ entity: "issue", action: "update", id: "outro", priority: "high" }, naFaixa)
     ).toBe(false);
@@ -49,14 +49,14 @@ describe("isEventoDaFaixaDeUrgentes", () => {
     ).toBe(false);
   });
 
-  it("evento de chamado sem prioridade revalida, porque não dá para saber", () => {
+  it("ticket event without priority revalidates, because there is no way to know", () => {
     expect(isEventoDaFaixaDeUrgentes({ entity: "issue", action: "update", id: "outro" }, naFaixa)).toBe(true);
     expect(isEventoDaFaixaDeUrgentes({ entity: "issue", action: "update", id: "outro", priority: null }, naFaixa)).toBe(
       true
     );
   });
 
-  it("evento que não é de chamado não mexe na faixa", () => {
+  it("event that is not about a ticket does not touch the banner", () => {
     expect(
       isEventoDaFaixaDeUrgentes({ entity: "comment", action: "create", id: "c1", issue_id: "urgente-1" }, naFaixa)
     ).toBe(false);
@@ -65,11 +65,11 @@ describe("isEventoDaFaixaDeUrgentes", () => {
 });
 
 describe("buildOndeEstaNaFaixa", () => {
-  it("mostra a etapa e o setor em que o chamado está", () => {
+  it("shows the stage and the department the ticket is in", () => {
     expect(buildOndeEstaNaFaixa({ state: { name: "Em Análise" }, setor: "Qualidade" })).toBe("Em Análise · Qualidade");
   });
 
-  it("sem setor, só a etapa; sem etapa, só o setor", () => {
+  it("without a department, only the stage; without a stage, only the department", () => {
     expect(buildOndeEstaNaFaixa({ state: { name: "Triagem" }, setor: null })).toBe("Triagem");
     expect(buildOndeEstaNaFaixa({ state: null, setor: "TI" })).toBe("TI");
   });
@@ -84,7 +84,7 @@ const urgente = (solicitacao_status: number | null) => ({
 describe("buildDestinoNaFaixa", () => {
   const linkDoChamado = "/quality/projects/sistema-1/issues/chamado-1/";
 
-  it("solicitação ainda não aceita abre a solicitação, para aceitar ou recusar", () => {
+  it("request not yet accepted opens the request, to accept or refuse", () => {
     for (const status of [-3, -2, 0]) {
       expect(buildDestinoNaFaixa(urgente(status), "quality")).toBe(
         "/quality/global-intake/?projectId=sistema-1&inboxIssueId=chamado-1"
@@ -92,12 +92,12 @@ describe("buildDestinoNaFaixa", () => {
     }
   });
 
-  it("solicitação já aceita ou atendida abre o chamado", () => {
+  it("request already accepted or handled opens the ticket", () => {
     expect(buildDestinoNaFaixa(urgente(1), "quality")).toBe(linkDoChamado);
     expect(buildDestinoNaFaixa(urgente(3), "quality")).toBe(linkDoChamado);
   });
 
-  it("chamado aberto sem solicitação abre o chamado", () => {
+  it("open ticket without a request opens the ticket", () => {
     expect(buildDestinoNaFaixa(urgente(null), "quality")).toBe(linkDoChamado);
   });
 });

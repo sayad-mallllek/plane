@@ -1,6 +1,6 @@
 /**
- * Regras puras das ligações: token de serviço do PBX, situação em que a ligação
- * entra na caixa, filtro por canal e relatório. Sem banco.
+ * Pure call rules: PBX service token, situation in which the call
+ * enters the inbox, filter by channel and report. No database.
  */
 import { describe, expect, test } from "bun:test";
 import { PHONE_CHANNEL, WITHOUT_PHONE, isPhoneSession, parseChannelFilter } from "@/canais";
@@ -14,8 +14,8 @@ import {
   readServiceToken,
 } from "@/ligacoes/token-de-servico";
 
-describe("token de serviço do PBX", () => {
-  test("nasce com prefixo, é aleatório e só o hash é comparado", () => {
+describe("PBX service token", () => {
+  test("is born with a prefix, is random and only the hash is compared", () => {
     const token = generateServiceToken();
     expect(token.startsWith("pbx_")).toBe(true);
     expect(token.length).toBeGreaterThan(40);
@@ -29,7 +29,7 @@ describe("token de serviço do PBX", () => {
     expect(lastFour(token)).toBe(token.slice(-4));
   });
 
-  test("vem no Bearer ou no X-Api-Token", () => {
+  test("comes in Bearer or X-Api-Token", () => {
     expect(readServiceToken({ authorization: "Bearer pbx_abc" })).toBe("pbx_abc");
     expect(readServiceToken({ "x-api-token": "pbx_def" })).toBe("pbx_def");
     expect(readServiceToken(new Headers({ "X-Api-Token": "pbx_ghi" }))).toBe("pbx_ghi");
@@ -37,11 +37,11 @@ describe("token de serviço do PBX", () => {
   });
 });
 
-describe("situação inicial da ligação", () => {
+describe("initial call situation", () => {
   const fim = new Date("2026-09-22T13:05:00Z");
   const ana = "ana";
 
-  test("atendida no ramal de alguém já entra em atendimento com essa pessoa", () => {
+  test("answered at someone's extension enters service with that person", () => {
     expect(resolveSituacaoInicial("answered", ana, fim)).toEqual({
       status: "active",
       assignedAttendantId: ana,
@@ -49,7 +49,7 @@ describe("situação inicial da ligação", () => {
     });
   });
 
-  test("atendida sem ramal conhecido espera alguém assumir", () => {
+  test("answered without a known extension waits for someone to claim it", () => {
     expect(resolveSituacaoInicial("answered", null, fim)).toEqual({
       status: "queued",
       assignedAttendantId: null,
@@ -57,7 +57,7 @@ describe("situação inicial da ligação", () => {
     });
   });
 
-  test("não atendida já entra encerrada", () => {
+  test("unanswered enters already closed", () => {
     expect(resolveSituacaoInicial("missed", ana, fim)).toEqual({
       status: "closed",
       assignedAttendantId: ana,
@@ -66,14 +66,14 @@ describe("situação inicial da ligação", () => {
   });
 });
 
-describe("canais", () => {
-  test("ligação é o canal phone", () => {
+describe("channels", () => {
+  test("a call is the phone channel", () => {
     expect(isPhoneSession({ channel: PHONE_CHANNEL })).toBe(true);
     expect(isPhoneSession({ channel: "whatsapp" })).toBe(false);
     expect(WITHOUT_PHONE).toEqual({ channel: { not: "phone" } });
   });
 
-  test("filtro da lista aceita um ou vários canais conhecidos", () => {
+  test("list filter accepts one or several known channels", () => {
     expect(parseChannelFilter("phone")).toEqual({ channel: { in: ["phone"] } });
     expect(parseChannelFilter("whatsapp,native")).toEqual({ channel: { in: ["whatsapp", "native"] } });
     expect(parseChannelFilter("fax,phone")).toEqual({ channel: { in: ["phone"] } });
@@ -93,8 +93,8 @@ const linha = (over: Partial<Parameters<typeof buildRelatorioDeLigacoes>[0][numb
   ...over,
 });
 
-describe("relatório de ligações", () => {
-  test("conta por atendente, entidade e sistema, do maior para o menor", () => {
+describe("call report", () => {
+  test("counts by attendant, entity and system, from largest to smallest", () => {
     const r = buildRelatorioDeLigacoes([
       linha({}),
       linha({ attendantId: "bia", projectId: "p2", projectName: "ALMOXA" }),
@@ -112,16 +112,16 @@ describe("relatório de ligações", () => {
     ]);
     expect(r.by_entity).toEqual([
       { id: "e1", name: "Prefeitura A", count: 3 },
-      { id: null, name: "Sem entidade", count: 1 },
+      { id: null, name: "No entity", count: 1 },
     ]);
     expect(r.by_system).toEqual([
       { id: "p1", name: "SIART", count: 2 },
       { id: "p2", name: "ALMOXA", count: 1 },
-      { id: null, name: "Sem sistema", count: 1 },
+      { id: null, name: "No system", count: 1 },
     ]);
   });
 
-  test("sem ligação, tudo zerado", () => {
+  test("with no calls, everything zeroed", () => {
     expect(buildRelatorioDeLigacoes([])).toEqual({
       total: 0,
       answered: 0,

@@ -1,8 +1,8 @@
 /**
- * Fechar o chamado encerra o atendimento que o originou: a conversa do chat
- * (`issues.external_source = 'chat'` ou o atalho `chat_sessions.issue_id`) e a
- * ligação (`chat_ligacoes.ticket_id`). Quem avisa é o api-ts, pela rota
- * interna com o segredo de serviço.
+ * Closing the ticket closes the service that originated it: the chat conversation
+ * (`issues.external_source = 'chat'` or the shortcut `chat_sessions.issue_id`) and the
+ * call (`chat_ligacoes.ticket_id`). Whoever notifies is api-ts, through the internal
+ * route with the service secret.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -80,7 +80,7 @@ afterAll(async () => {
 });
 
 describe("closeConversasDoChamado", () => {
-  it("encerra a conversa que abriu o chamado, avisando o número do chamado", async () => {
+  it("closes the conversation that opened the ticket, notifying the ticket number", async () => {
     const s = await createSessao();
     const chamado = await createChamado(42, s.id);
     const atendente = crypto.randomUUID();
@@ -96,7 +96,7 @@ describe("closeConversasDoChamado", () => {
     expect(textos.at(-1)).toContain(s.protocol);
   });
 
-  it("encerra pelo atalho gravado na conversa e diz quando o chamado foi cancelado", async () => {
+  it("closes through the shortcut recorded in the conversation and says when the ticket was cancelled", async () => {
     const chamado = await createChamado(43);
     const s = await createSessao({ issueId: chamado, issueLabel: "SIA-43" });
 
@@ -105,7 +105,7 @@ describe("closeConversasDoChamado", () => {
     expect(await readTextos(s.id)).toContain("Chamado SIA-43 cancelado.");
   });
 
-  it("encerra a ligação vinculada ao chamado", async () => {
+  it("closes the call linked to the ticket", async () => {
     const chamado = await createChamado(44);
     const s = await createSessao({ channel: "phone" });
     await prisma.chatLigacao.create({
@@ -116,7 +116,7 @@ describe("closeConversasDoChamado", () => {
     expect((await readSessao(s.id)).status).toBe("closed");
   });
 
-  it("não mexe em conversa já encerrada nem em conversa de outro chamado", async () => {
+  it("does not touch an already closed conversation nor a conversation from another ticket", async () => {
     const fechada = await createSessao({ status: "closed", closedAt: new Date(), endKind: CAUSA_DO_FIM.ATENDENTE });
     const chamado = await createChamado(45, fechada.id);
     const alheia = await createSessao();
@@ -127,7 +127,7 @@ describe("closeConversasDoChamado", () => {
     expect((await readSessao(alheia.id)).status).toBe("active");
   });
 
-  it("chamado que voltou a andar não encerra nada", async () => {
+  it("a ticket that moved again closes nothing", async () => {
     const s = await createSessao();
     const chamado = await createChamado(47, s.id);
 
@@ -146,7 +146,7 @@ describe("POST /internal/chamados/:issueId/fechado/", () => {
       })
     );
 
-  it("só atende com o segredo de serviço", async () => {
+  it("only serves with the service secret", async () => {
     const anterior = process.env.CHAT_SERVICE_TOKEN;
     process.env.CHAT_SERVICE_TOKEN = "segredo-do-teste";
     const s = await createSessao();

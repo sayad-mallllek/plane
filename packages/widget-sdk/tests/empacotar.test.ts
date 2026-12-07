@@ -1,7 +1,7 @@
 /**
- * A instância serve o SDK e o projeto de exemplo (não existe pacote no npm).
- * O empacotador monta o tarball que o `npm install <url>` entende e o zip do
- * exemplo, já com o tarball dentro.
+ * The instance serves the SDK and the example project (there is no package on npm).
+ * The packager builds the tarball that `npm install <url>` understands and the
+ * example zip, already with the tarball inside.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -18,7 +18,7 @@ import {
 
 const decoder = new TextDecoder();
 
-/** Lê nomes e conteúdos de um tar (ustar), independente do empacotador. */
+/** Reads names and contents of a tar (ustar), independent of the packager. */
 function readTar(tar: Uint8Array) {
   const arquivos = new Map<string, Uint8Array>();
   for (let offset = 0; offset + 512 <= tar.length; ) {
@@ -34,7 +34,7 @@ function readTar(tar: Uint8Array) {
   return arquivos;
 }
 
-/** Lê o diretório central de um zip e descompacta cada entrada. */
+/** Reads the central directory of a zip and decompresses each entry. */
 function readZip(zip: Uint8Array) {
   const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
   const fim = zip.length - 22;
@@ -97,13 +97,13 @@ beforeAll(() => {
 
 afterAll(() => rmSync(raiz, { recursive: true, force: true }));
 
-describe("buildTar e buildZip", () => {
-  it("o tar guarda nome e conteúdo de cada arquivo", () => {
+describe("buildTar and buildZip", () => {
+  it("the tar stores the name and content of each file", () => {
     const arquivos = readTar(buildTar([{ caminho: "package/a.txt", conteudo: new TextEncoder().encode("olá") }]));
     expect(decoder.decode(arquivos.get("package/a.txt"))).toBe("olá");
   });
 
-  it("o zip guarda nome e conteúdo de cada arquivo", () => {
+  it("the zip stores the name and content of each file", () => {
     const arquivos = readZip(
       buildZip([{ caminho: "pasta/b.txt", conteudo: new TextEncoder().encode("conteúdo ".repeat(50)) }])
     );
@@ -112,7 +112,7 @@ describe("buildTar e buildZip", () => {
 });
 
 describe("buildPackageJsonPublicado", () => {
-  it("aplica o publishConfig e tira scripts e dependências de desenvolvimento", () => {
+  it("applies publishConfig and strips scripts and dev dependencies", () => {
     const publicado = buildPackageJsonPublicado({
       name: "x",
       types: "src/index.ts",
@@ -130,7 +130,7 @@ describe("buildPackageJsonPublicado", () => {
 });
 
 describe("buildPacoteDoSdk", () => {
-  it("monta o tarball no formato do npm (pasta package/), com dist, tipos e referência", () => {
+  it("builds the tarball in npm format (package/ folder), with dist, types, and reference", () => {
     const { versao, tarball } = buildPacoteDoSdk(raiz);
     expect(versao).toBe("2.3.4");
     const arquivos = readTar(gunzipSync(tarball));
@@ -148,7 +148,7 @@ describe("buildPacoteDoSdk", () => {
 });
 
 describe("buildZipDoExemplo", () => {
-  it("leva o projeto de exemplo com o SDK dentro, sem node_modules nem build", () => {
+  it("carries the example project with the SDK inside, without node_modules or build", () => {
     const { tarball } = buildPacoteDoSdk(raiz);
     const arquivos = readZip(buildZipDoExemplo(raiz, tarball));
     expect([...arquivos.keys()].toSorted()).toEqual([

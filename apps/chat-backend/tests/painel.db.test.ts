@@ -1,7 +1,7 @@
 /**
- * Painel de TV do atendimento contra o banco, no próprio processo: as conversas
- * caem nas abas certas, a lateral traz os atendentes do espaço e a rota interna
- * só responde com o segredo de serviço.
+ * Service TV panel against the database, in the process itself: the conversations
+ * fall into the right tabs, the side brings the workspace attendants and the internal route
+ * only responds with the service secret.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -38,7 +38,7 @@ async function criarSessao(dados: Record<string, unknown>) {
   return id;
 }
 
-describe("painel de TV do atendimento", () => {
+describe("service TV panel", () => {
   beforeAll(async () => {
     atendente = await resolveTestAttendant();
     await ensureAtendenteNoEspaco(slug, atendente.id);
@@ -50,7 +50,7 @@ describe("painel de TV do atendimento", () => {
     await limparWorkspacePlane(slug);
   });
 
-  it("cada conversa cai na aba do estado dela e traz o tempo daquela aba", async () => {
+  it("each conversation falls into the tab of its state and brings that tab time", async () => {
     await criarSessao({ status: "queued" });
     await criarSessao({ status: "active", assignedAttendantId: atendente.id });
     await criarSessao({
@@ -79,13 +79,13 @@ describe("painel de TV do atendimento", () => {
     expect(painel.totais).toMatchObject({ abertas: 4, encerradas_hoje: 2 });
   });
 
-  it("quem atende mas não está em fila nenhuma fica fora da lateral", async () => {
+  it("whoever serves but is in no queue stays out of the side", async () => {
     const painel = await readPainelDeAtendimento(slug, AGORA);
     expect(painel.atendentes).toEqual([]);
     expect(painel.totais.atendentes_online).toBe(0);
   });
 
-  it("a lateral traz quem está em fila, com a situação e a carga", async () => {
+  it("the side brings whoever is in a queue, with the situation and the load", async () => {
     const fila = await prisma.queue.create({ data: { workspaceId: slug, name: "Suporte" } });
     await prisma.queueMember.create({ data: { queueId: fila.id, userId: atendente.id } });
 
@@ -95,7 +95,7 @@ describe("painel de TV do atendimento", () => {
     expect(pessoa.aguardando).toBe(1);
   });
 
-  it("a rota interna exige o segredo de serviço", async () => {
+  it("the internal route requires the service secret", async () => {
     const original = process.env.CHAT_SERVICE_TOKEN;
     process.env.CHAT_SERVICE_TOKEN = "segredo-do-teste";
     const chamar = (headers: Record<string, string>) =>

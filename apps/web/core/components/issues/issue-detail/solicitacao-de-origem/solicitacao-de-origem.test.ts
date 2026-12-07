@@ -6,25 +6,25 @@ import {
   hasSolicitacaoDeOrigem,
 } from "@/components/issues/issue-detail/solicitacao-de-origem/solicitacao-de-origem.rules";
 
-describe("solicitação de origem", () => {
-  it("só há linha de solicitação quando o chamado nasceu de uma", () => {
+describe("origin request", () => {
+  it("there is a request line only when the ticket was born from one", () => {
     expect(hasSolicitacaoDeOrigem({ solicitacao: null })).toBe(false);
     expect(hasSolicitacaoDeOrigem({})).toBe(false);
     expect(hasSolicitacaoDeOrigem({ solicitacao: { is_texto_atual: true } as never })).toBe(true);
   });
 
-  it("avisa quando o texto mostrado é o atual, sem versão anterior", () => {
-    expect(getAvisoDoTextoOriginal({ is_texto_atual: true })).toBe("Sem edições anteriores. Este é o texto atual.");
+  it("warns when the shown text is the current one, with no earlier version", () => {
+    expect(getAvisoDoTextoOriginal({ is_texto_atual: true })).toBe("No earlier edits. This is the current text.");
     expect(getAvisoDoTextoOriginal({ is_texto_atual: false })).toBeNull();
   });
 
-  it("cada origem tem rótulo, sem travessão", () => {
-    expect(ROTULO_DA_ORIGEM).toEqual({ chat: "Chat", portal: "Portal do cliente", app: "Aplicativo" });
+  it("each origin has a label, no dash", () => {
+    expect(ROTULO_DA_ORIGEM).toEqual({ chat: "Chat", portal: "Customer portal", app: "App" });
     for (const rotulo of Object.values(ROTULO_DA_ORIGEM)) expect(rotulo).not.toContain("—");
   });
 
-  it("traduz a prioridade pedida", () => {
-    expect(getRotuloDaPrioridade("urgent")).toBe("Urgente");
-    expect(getRotuloDaPrioridade("none")).toBe("Sem prioridade");
+  it("translates the requested priority", () => {
+    expect(getRotuloDaPrioridade("urgent")).toBe("Urgent");
+    expect(getRotuloDaPrioridade("none")).toBe("No priority");
   });
 });

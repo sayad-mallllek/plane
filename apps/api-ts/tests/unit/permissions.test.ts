@@ -1,7 +1,7 @@
 /**
- * Catálogo de papéis configuráveis (H1–H3). Os níveis são estruturais:
- * resolveRole() casa a coluna `role` (Int) da associação com o `level` do
- * WorkflowRole, então um nível divergente desliga silenciosamente o workflow.
+ * Catalog of configurable roles (H1–H3). Levels are structural:
+ * resolveRole() matches the association's `role` column (Int) with the WorkflowRole's
+ * `level`, so a divergent level silently disables the workflow.
  */
 import {afterAll, beforeAll, describe, expect, it} from "bun:test";
 import prisma from "@db";
@@ -24,7 +24,7 @@ import {
 const role = (key: string) => DEFAULT_ROLES.find((r) => r.key === key)!;
 
 describe("DEFAULT_ROLES", () => {
-  it("define os 7 papéis do sistema com os níveis do enum legado", () => {
+  it("defines the 7 system roles with the levels of the legacy enum", () => {
     expect(DEFAULT_ROLES.map((r) => [r.key, r.level])).toEqual([
       ["guest", 5],
       ["atendimento", 6],
@@ -36,15 +36,15 @@ describe("DEFAULT_ROLES", () => {
     ]);
   });
 
-  it("admin concentra todas as ações do catálogo", () => {
+  it("admin holds every action in the catalog", () => {
     expect(role("admin").permissions).toEqual(ALL_ACTIONS);
   });
 
-  it("Visualizador só lê", () => {
-    // `issue.require_comment_to_move` é obrigação, não poder: vem marcada para
-    // todas as funções e só pesa se o Visualizador ganhar como mover.
-    // `intake.review_urgent` vem para todas por pedido do dono (23/11/2026), até
-    // ele ajustar na tela de Funções.
+  it("Viewer only reads", () => {
+    // `issue.require_comment_to_move` is an obligation, not a power: it is checked for
+    // every role and only matters if the Viewer gains a way to move.
+    // `intake.review_urgent` comes to everyone at the owner's request (23/11/2026), until
+    // he adjusts it on the Roles screen.
     expect(role("guest").permissions).toEqual([
       EProjectAction.ISSUE_VIEW,
       EProjectAction.ISSUE_REQUIRE_COMMENT_TO_MOVE,
@@ -55,7 +55,7 @@ describe("DEFAULT_ROLES", () => {
     ]);
   });
 
-  it("Atendimento abre intake mas nunca cria/edita work item", () => {
+  it("Support opens intake but never creates/edits a work item", () => {
     const atendimento = role("atendimento").permissions;
     expect(atendimento).toContain(EProjectAction.INTAKE_CREATE);
     expect(atendimento).toContain(EProjectAction.COMMENT_CREATE);
@@ -63,57 +63,57 @@ describe("DEFAULT_ROLES", () => {
     expect(atendimento).not.toContain(EProjectAction.ISSUE_EDIT_OWN);
   });
 
-  it("apenas admin e Gestor movem estados livremente", () => {
+  it("only admin and Manager move states freely", () => {
     const livres = DEFAULT_ROLES.filter((r) => r.permissions.includes(EProjectAction.STATE_MOVE_UNRESTRICTED));
     expect(livres.map((r) => r.key).sort()).toEqual(["admin", "gestor_projeto"]);
   });
 
-  it("member permanece no nível 15 (espelha EUserPermissions.MEMBER)", () => {
+  it("member stays at level 15 (mirrors EUserPermissions.MEMBER)", () => {
     expect(role("member").level).toBe(15);
   });
 });
 
 describe("defaultRoleForLevel", () => {
-  it("escolhe pelo nível, não pela ordem de declaração da lista", () => {
-    // member(15) é declarado ANTES de ti(12); varrer a lista invertida devolvia
-    // "ti" para o nível 15 e transformava todo membro em TI.
+  it("chooses by level, not by the list's declaration order", () => {
+    // member(15) is declared BEFORE ti(12); scanning the reversed list returned
+    // "ti" for level 15 and turned every member into IT.
     expect(defaultRoleForLevel(15).key).toBe("member");
     expect(defaultRoleForLevel(12).key).toBe("ti");
   });
 
-  it("casa o nível exato de cada papel do sistema", () => {
+  it("matches the exact level of each system role", () => {
     for (const def of DEFAULT_ROLES) {
       expect(defaultRoleForLevel(def.level).key).toBe(def.key);
     }
   });
 
-  it("arredonda para baixo em níveis intermediários", () => {
+  it("rounds down on intermediate levels", () => {
     expect(defaultRoleForLevel(19).key).toBe("gestor_projeto");
     expect(defaultRoleForLevel(14).key).toBe("ti");
     expect(defaultRoleForLevel(7).key).toBe("atendimento");
     expect(defaultRoleForLevel(100).key).toBe("admin");
   });
 
-  it("níveis abaixo do mínimo caem no papel mais básico", () => {
+  it("levels below the minimum fall back to the most basic role", () => {
     expect(defaultRoleForLevel(0).key).toBe("guest");
     expect(defaultRoleForLevel(-5).key).toBe("guest");
   });
 });
 
 describe("DEFAULT_TRANSITIONS", () => {
-  // Visibilidade por papel foi removida do produto: quem participa do projeto vê
-  // todos os chamados, em qualquer etapa. O recorte por setor virou filtro
-  // (templates prontos na UI). O que o papel controla é para onde pode MOVER.
-  it("não existe mais matriz de visibilidade exportada", async () => {
+  // Per-role visibility was removed from the product: anyone in the project sees
+  // every ticket, at any stage. The sector cut became a filter
+  // (ready-made templates in the UI). What the role controls is where it can MOVE to.
+  it("there is no longer an exported visibility matrix", async () => {
     const mod = (await import("@utils/permissions")) as Record<string, unknown>;
     expect(mod.DEFAULT_VISIBILITY).toBeUndefined();
   });
 
-  it("Atendimento só transita dentro da triagem", () => {
+  it("Support only moves within triage", () => {
     expect(DEFAULT_TRANSITIONS.atendimento).toEqual([{fromGroup: "triage", toGroup: "triage"}]);
   });
 
-  it("guest não tem nenhuma transição", () => {
+  it("guest has no transitions", () => {
     expect(DEFAULT_TRANSITIONS.guest).toBeUndefined();
   });
 });
@@ -121,13 +121,13 @@ describe("DEFAULT_TRANSITIONS", () => {
 describe("roleCan", () => {
   const build = (permissions: string[]): EffectiveRole => ({id: "r", key: "x", level: 10, permissions});
 
-  it("responde conforme a lista de permissões efetiva", () => {
+  it("answers according to the effective permission list", () => {
     const r = build([EProjectAction.ISSUE_VIEW]);
     expect(roleCan(r, EProjectAction.ISSUE_VIEW)).toBe(true);
     expect(roleCan(r, EProjectAction.ISSUE_CREATE)).toBe(false);
   });
 
-  it("papel sem permissões nega tudo", () => {
+  it("a role with no permissions denies everything", () => {
     expect(roleCan(build([]), EProjectAction.COMMENT_READ)).toBe(false);
   });
 });
@@ -147,7 +147,7 @@ describe("seedWorkflowRoles", () => {
 
   afterAll(() => cleanDb());
 
-  it("cria os 7 papéis com as regras padrão", async () => {
+  it("creates the 7 roles with the default rules", async () => {
     const keyToId = await seedWorkflowRoles(prisma, workspaceId);
     expect(Object.keys(keyToId).sort()).toEqual(DEFAULT_ROLES.map((r) => r.key).sort());
 
@@ -161,7 +161,7 @@ describe("seedWorkflowRoles", () => {
     );
   });
 
-  it("vincula uma associação nível 15 ao papel Membro (não ao de TI)", async () => {
+  it("links a level 15 membership to the Member role (not the IT one)", async () => {
     const membro = await createUser();
     await prisma.workspaceMember.create({
       data: {workspaceId, memberId: membro.id, role: 15, isActive: true},
@@ -172,7 +172,7 @@ describe("seedWorkflowRoles", () => {
     expect(link.workflowRoleId).toBe(memberRole.id);
   });
 
-  it("vincula as associações existentes ao papel correspondente ao nível", async () => {
+  it("links existing memberships to the role matching the level", async () => {
     const admin = await prisma.workflowRole.findFirstOrThrow({where: {workspaceId, key: "admin"}});
     const membership = await prisma.workspaceMember.findFirstOrThrow({where: {workspaceId, memberId: userId}});
     expect(membership.workflowRoleId).toBe(admin.id);
@@ -181,7 +181,7 @@ describe("seedWorkflowRoles", () => {
     expect(projectMembership.workflowRoleId).toBe(admin.id);
   });
 
-  it("é idempotente e não duplica papéis nem regras", async () => {
+  it("is idempotent and duplicates neither roles nor rules", async () => {
     await seedWorkflowRoles(prisma, workspaceId);
     expect(await prisma.workflowRole.count({where: {workspaceId}})).toBe(7);
     const qualidade = await prisma.workflowRole.findFirstOrThrow({where: {workspaceId, key: "qualidade"}});
@@ -190,7 +190,7 @@ describe("seedWorkflowRoles", () => {
     );
   });
 
-  it("realinha o `level` de um papel de sistema que tenha derivado", async () => {
+  it("realigns the `level` of a system role that has drifted", async () => {
     const ti = await prisma.workflowRole.findFirstOrThrow({where: {workspaceId, key: "ti"}});
     await prisma.workflowRole.update({where: {id: ti.id}, data: {level: 99}});
     await seedWorkflowRoles(prisma, workspaceId);
@@ -198,7 +198,7 @@ describe("seedWorkflowRoles", () => {
     expect(after.level).toBe(12);
   });
 
-  it("preserva permissões editadas pelo admin (sem RESEED_WORKFLOW)", async () => {
+  it("preserves permissions edited by the admin (without RESEED_WORKFLOW)", async () => {
     const guest = await prisma.workflowRole.findFirstOrThrow({where: {workspaceId, key: "guest"}});
     await prisma.workflowRole.update({where: {id: guest.id}, data: {permissions: ["issue.view"]}});
     await seedWorkflowRoles(prisma, workspaceId);
@@ -206,7 +206,7 @@ describe("seedWorkflowRoles", () => {
     expect(after.permissions).toEqual(["issue.view"]);
   });
 
-  it("função gravada antes do catálogo recebe as ações novas uma vez, sem perder edições", async () => {
+  it("a role stored before the catalog receives the new actions once, without losing edits", async () => {
     const atend = await prisma.workflowRole.findFirstOrThrow({where: {workspaceId, key: "atendimento"}});
     await prisma.workflowRole.update({
       where: {id: atend.id},
@@ -224,7 +224,7 @@ describe("seedWorkflowRoles", () => {
     expect(deNovo.permissions).toEqual(["issue.view"]);
   });
 
-  it("RESEED_WORKFLOW=true devolve os defaults do código", async () => {
+  it("RESEED_WORKFLOW=true restores the defaults from the code", async () => {
     process.env.RESEED_WORKFLOW = "true";
     try {
       await seedWorkflowRoles(prisma, workspaceId);
@@ -236,22 +236,22 @@ describe("seedWorkflowRoles", () => {
   });
 });
 
-describe("isTransitionAllowed (a regra pura do quadro)", () => {
+describe("isTransitionAllowed (the board's pure rule)", () => {
   const funcao = (key: string): EffectiveRole => ({id: null, key, level: role(key).level, permissions: role(key).permissions});
   const emTeste = {group: "started", name: STATE.EM_TESTE};
   const aFazer = {group: "unstarted", name: STATE.A_FAZER};
   const concluido = {group: "completed", name: STATE.CONCLUIDO};
 
-  it("quem move livremente passa sem regra nenhuma", () => {
+  it("whoever moves freely passes without any rule", () => {
     expect(isTransitionAllowed(funcao("gestor_projeto"), [], aFazer, concluido)).toBe(true);
     expect(isTransitionAllowed(funcao("admin"), [], aFazer, concluido)).toBe(true);
   });
 
-  it("ficar na mesma etapa não é transição", () => {
+  it("staying in the same stage is not a transition", () => {
     expect(isTransitionAllowed(funcao("guest"), [], aFazer, aFazer)).toBe(true);
   });
 
-  it("casa o grupo e o nome da etapa de cada regra", () => {
+  it("matches the group and stage name of each rule", () => {
     const regras = DEFAULT_TRANSITIONS.qualidade;
     expect(isTransitionAllowed(funcao("qualidade"), regras, emTeste, concluido)).toBe(true);
     expect(isTransitionAllowed(funcao("qualidade"), regras, aFazer, concluido)).toBe(false);
@@ -264,16 +264,16 @@ const buildFuncao = (permissions: string[]): EffectiveRole => ({id: "r", key: "x
 describe("canOwnOrAll", () => {
   const {ISSUE_EDIT_OWN: OWN, ISSUE_EDIT_ALL: ALL} = EProjectAction;
 
-  it("a ação sobre todos vale para qualquer registro", () => {
+  it("the action over all applies to any record", () => {
     expect(canOwnOrAll(buildFuncao([ALL]), false, OWN, ALL)).toBe(true);
   });
 
-  it("a ação sobre os próprios só vale para quem é o autor", () => {
+  it("the action over one's own applies only to the author", () => {
     expect(canOwnOrAll(buildFuncao([OWN]), true, OWN, ALL)).toBe(true);
     expect(canOwnOrAll(buildFuncao([OWN]), false, OWN, ALL)).toBe(false);
   });
 
-  it("sem nenhuma das duas, nega", () => {
+  it("with neither, it denies", () => {
     expect(canOwnOrAll(buildFuncao([]), true, OWN, ALL)).toBe(false);
   });
 });

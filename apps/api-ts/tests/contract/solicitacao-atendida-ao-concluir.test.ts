@@ -1,20 +1,20 @@
 /**
- * A solicitação acompanha o chamado, mas quem FECHA é o atendimento.
+ * The request follows the ticket, but whoever CLOSES it is support.
  *
- * Testes da nova intranet 3 (19/11/2026): concluir o chamado deixa a
- * solicitação aceita, na aba Concluído, esperando o atendimento dizer se o
- * cliente foi atendido (Atendido) ou não (Não atendido, volta para a triagem).
- * Antes concluir já marcava como atendida.
+ * New intranet tests 3 (19/11/2026): completing the ticket leaves the request
+ * accepted, in the Concluído tab, waiting for support to say whether the client
+ * was served (Atendido) or not (Não atendido, goes back to triage). Before,
+ * completing already marked it as served.
  *
- * A triagem e o estado do chamado eram duas trilhas separadas: arrastar o cartão
- * até "Concluído" no quadro nunca tocava no status da solicitação, que ficava
- * "Pendente" para sempre à espera de alguém clicar em "Aceitar" e depois em
- * "Marcar como atendido". Na prática ninguém volta lá — o time trabalha no
- * quadro —, então a fila de solicitações abertas só crescia, com itens cujo
- * trabalho terminou há semanas.
+ * Triage and the ticket state were two separate trails: dragging the card to
+ * "Concluído" on the board never touched the request status, which stayed
+ * "Pendente" forever waiting for someone to click "Aceitar" and then
+ * "Marcar como atendido". In practice nobody goes back there — the team works on
+ * the board — so the queue of open requests only grew, with items whose work had
+ * finished weeks earlier.
  *
- * Aqui a solicitação acompanha o chamado: concluiu, atendeu. E o caminho de
- * volta importa tanto quanto a ida, porque devolver para "Em Teste" é rotina.
+ * Here the request follows the ticket: completed, served. And the way back
+ * matters as much as the way in, because returning to "Em Teste" is routine.
  */
 import { describe, it, expect, beforeAll } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -35,7 +35,7 @@ const ACEITA = 1;
 const DUPLICADA = 2;
 const ATENDIDA = 3;
 
-describe("Solicitação atendida ao concluir o chamado", () => {
+describe("Request served on completing the ticket", () => {
   let admin: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let wsId: string;
@@ -69,7 +69,7 @@ describe("Solicitação atendida ao concluir o chamado", () => {
     emTeste = estados.find((e) => e.group === "started")!.id;
   });
 
-  it("concluir o chamado deixa a solicitação aceita, esperando o atendimento confirmar", async () => {
+  it("completing the ticket leaves the request accepted, waiting for support to confirm", async () => {
     const { issue, link } = await createIntakeIssue(projetoId, wsId, { status: PENDENTE, createdById: usuarioId });
     expect(await statusDa(link.id)).toBe(PENDENTE);
 
@@ -78,50 +78,50 @@ describe("Solicitação atendida ao concluir o chamado", () => {
     expect(await statusDa(link.id)).toBe(ACEITA);
   });
 
-  it("solicitação já aceita continua aceita ao concluir", async () => {
+  it("a request already accepted stays accepted on completion", async () => {
     const { issue, link } = await createIntakeIssue(projetoId, wsId, { status: ACEITA, createdById: usuarioId });
     await mover(issue.id, concluido);
     expect(await statusDa(link.id)).toBe(ACEITA);
   });
 
-  it("solicitação adiada vira aceita ao concluir: o trabalho terminou", async () => {
+  it("a postponed request becomes accepted on completion: the work is over", async () => {
     const { issue, link } = await createIntakeIssue(projetoId, wsId, { status: ADIADA, createdById: usuarioId });
     await mover(issue.id, concluido);
     expect(await statusDa(link.id)).toBe(ACEITA);
   });
 
-  it("devolver para Em Teste reabre a solicitação como aceita, não como pendente", async () => {
+  it("sending it back to Em Teste reopens the request as accepted, not as pending", async () => {
     const { issue, link } = await createIntakeIssue(projetoId, wsId, { status: PENDENTE, createdById: usuarioId });
     await mover(issue.id, concluido);
     expect(await statusDa(link.id)).toBe(ACEITA);
 
     await mover(issue.id, emTeste);
-    // Aceita, e não pendente: a triagem já aconteceu, o trabalho está em curso.
+    // Accepted, not pending: triage already happened, the work is underway.
     expect(await statusDa(link.id)).toBe(ACEITA);
 
     await mover(issue.id, concluido);
     expect(await statusDa(link.id)).toBe(ACEITA);
   });
 
-  it("cancelar o chamado NÃO marca como atendida — atendido é entrega, cancelado não é", async () => {
+  it("cancelling the ticket does NOT mark it as served — served is delivery, cancelled is not", async () => {
     const { issue, link } = await createIntakeIssue(projetoId, wsId, { status: ACEITA, createdById: usuarioId });
     await mover(issue.id, cancelado);
     expect(await statusDa(link.id)).toBe(ACEITA);
   });
 
-  it("solicitação recusada continua recusada mesmo que o chamado conclua", async () => {
+  it("a refused request stays refused even if the ticket completes", async () => {
     const { issue, link } = await createIntakeIssue(projetoId, wsId, { status: RECUSADA, createdById: usuarioId });
     await mover(issue.id, concluido);
     expect(await statusDa(link.id)).toBe(RECUSADA);
   });
 
-  it("solicitação marcada como duplicada continua duplicada", async () => {
+  it("a request marked as duplicate stays a duplicate", async () => {
     const { issue, link } = await createIntakeIssue(projetoId, wsId, { status: DUPLICADA, createdById: usuarioId });
     await mover(issue.id, concluido);
     expect(await statusDa(link.id)).toBe(DUPLICADA);
   });
 
-  it("marcar Atendido fecha a solicitação e registra quem confirmou e o último comentário", async () => {
+  it("marking Atendido closes the request and records who confirmed and the last comment", async () => {
     const { issue, link } = await createIntakeIssue(projetoId, wsId, { status: ACEITA, createdById: usuarioId });
     await admin.post(`/workspaces/${wsSlug}/projects/${projetoId}/issues/${issue.id}/comments/`, {
       comment_html: "<p>Primeiro apontamento.</p>",
@@ -143,12 +143,12 @@ describe("Solicitação atendida ao concluir o chamado", () => {
     });
     expect(marca).not.toBeNull();
     expect(marca!.actorId).toBe(usuarioId);
-    // O último comentário, não o primeiro: é ele que conta como foi resolvido.
+    // The last comment, not the first: it is the one that counts as how it was resolved.
     expect(marca!.newValue).toContain("Feito o ajuste");
     expect(marca!.newValue).not.toContain("Primeiro apontamento");
   });
 
-  it("chamado sem solicitação nenhuma conclui normalmente", async () => {
+  it("a ticket with no request at all completes normally", async () => {
     const criado = await admin.post(`/workspaces/${wsSlug}/projects/${projetoId}/issues/`, {
       name: "Chamado nascido no quadro",
     });
@@ -159,7 +159,7 @@ describe("Solicitação atendida ao concluir o chamado", () => {
     expect(await prisma.intakeIssue.count({ where: { issueId: id } })).toBe(0);
   });
 
-  it("concluir pela triagem faz o mesmo que concluir pelo quadro", async () => {
+  it("completing through triage does the same as completing through the board", async () => {
     const { issue, link } = await createIntakeIssue(projetoId, wsId, { status: ACEITA, createdById: usuarioId });
     const res = await admin.patch(`/workspaces/${wsSlug}/projects/${projetoId}/intake-work-items/${issue.id}/`, {
       state: concluido,
@@ -168,7 +168,7 @@ describe("Solicitação atendida ao concluir o chamado", () => {
     expect(await statusDa(link.id)).toBe(ACEITA);
   });
 
-  it("concluir em massa deixa as solicitações do lote esperando o atendimento", async () => {
+  it("bulk completion leaves the requests of the batch waiting for support", async () => {
     const a = await createIntakeIssue(projetoId, wsId, { status: PENDENTE, createdById: usuarioId });
     const b = await createIntakeIssue(projetoId, wsId, { status: ACEITA, createdById: usuarioId });
     const res = await admin.post(`/workspaces/${wsSlug}/projects/${projetoId}/issues/bulk-update/`, {
@@ -181,18 +181,18 @@ describe("Solicitação atendida ao concluir o chamado", () => {
   });
 
   /**
-   * Apagar o chamado apagava só o chamado: a solicitação continuava viva e
-   * seguia aparecendo como "Pendente" numa fila que ninguém mais consegue
-   * atender, porque o chamado por trás dela não existe mais.
+   * Deleting the ticket deleted only the ticket: the request stayed alive and
+   * kept showing up as "Pendente" in a queue nobody can serve anymore, because
+   * the ticket behind it no longer exists.
    */
-  describe("chamado apagado não deixa solicitação órfã", () => {
+  describe("a deleted ticket leaves no orphan request", () => {
     const listarTriagem = async () => {
       const res = await admin.get(`/workspaces/${wsSlug}/projects/${projetoId}/inbox-issues/`);
       const corpo = (await res.json()) as any;
       return (corpo.results ?? corpo) as any[];
     };
 
-    it("apagar o chamado tira a solicitação da fila", async () => {
+    it("deleting the ticket takes the request out of the queue", async () => {
       const { issue } = await createIntakeIssue(projetoId, wsId, { status: PENDENTE, createdById: usuarioId });
       const antes = await listarTriagem();
       expect(antes.some((i) => i.issue?.id === issue.id)).toBe(true);
@@ -204,10 +204,10 @@ describe("Solicitação atendida ao concluir o chamado", () => {
       expect(depois.some((i) => i.issue?.id === issue.id)).toBe(false);
     });
 
-    it("solicitação de chamado apagado por fora também some da fila", async () => {
+    it("a request whose ticket was deleted from outside also leaves the queue", async () => {
       const { issue } = await createIntakeIssue(projetoId, wsId, { status: ACEITA, createdById: usuarioId });
-      // Apaga só o chamado, deixando o vínculo vivo — é o estado em que os
-      // registros antigos ficaram antes desta correção.
+      // Deletes only the ticket, leaving the link alive — the state old records
+      // were left in before this fix.
       await prisma.issue.update({ where: { id: issue.id }, data: { deletedAt: new Date() } });
 
       const lista = await listarTriagem();

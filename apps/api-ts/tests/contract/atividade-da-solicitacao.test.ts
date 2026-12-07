@@ -1,9 +1,10 @@
 /**
- * A atividade da solicitação é a do chamado: a solicitação É o chamado (mesmo
- * issue_id). A abertura pela triagem e a decisão da triagem (aceitar, recusar)
- * tinham de deixar rastro igual ao que o chamado deixa no quadro: quem abriu e
- * cada mudança de etapa. Antes, aceitar movia o chamado de Triagem para Em
- * Análise sem registrar nada, e a solicitação aberta nascia sem "criou".
+ * The request's activity is the ticket's activity: the request IS the ticket
+ * (same issue_id). Opening it through triage and the triage decision (accept,
+ * decline) had to leave a trace just like the ticket leaves on the board: who
+ * opened it and each stage change. Before, accepting moved the ticket from
+ * Triagem to Em Análise without recording anything, and an opened request was
+ * born without "created".
  */
 import { beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -44,7 +45,7 @@ beforeAll(async () => {
   wsId = ws.id;
   const projeto = await createProject(ws.id, dono.id);
   base = `/workspaces/${ws.slug}/projects/${projeto.id}`;
-  // Recusar leva à etapa "Cancelado" (a dos sistemas de verdade).
+  // Declining leads to the "Cancelado" stage (the one real systems use).
   await createState(projeto.id, ws.id, { name: "Cancelado", group: "cancelled" });
   const res = await admin.post(
     `${base}/inbox-issues/`,
@@ -53,14 +54,14 @@ beforeAll(async () => {
   issueId = ((await res.json()) as any).id;
 });
 
-describe("atividade da solicitação", () => {
-  it("abrir a solicitação registra a criação, como no chamado", async () => {
+describe("request activity", () => {
+  it("opening the request records the creation, as in the ticket", async () => {
     expect(await readAtividades("issues")).toEqual([
       { field: "issue", verb: "created", old_value: null, new_value: null },
     ]);
   });
 
-  it("aceitar na triagem registra a mudança de etapa", async () => {
+  it("accepting in triage records the stage change", async () => {
     expect((await admin.patch(`${base}/inbox-issues/${issueId}/`, { status: 1 })).status).toBe(200);
     const aceita = await readEtapa(issueId);
     expect(aceita).not.toBe("Triagem");
@@ -68,7 +69,7 @@ describe("atividade da solicitação", () => {
     expect(atividades).toContainEqual({ field: "state", verb: "updated", old_value: "Triagem", new_value: aceita });
   });
 
-  it("a trilha lida pela triagem é a mesma do chamado, com etapas e comentários", async () => {
+  it("the trail read by triage is the same as the ticket's, with stages and comments", async () => {
     const aceita = await readEtapa(issueId);
     const concluido = await prisma.state.findFirstOrThrow({
       where: { projectId: base.split("/").at(-1), group: "completed" },
@@ -93,7 +94,7 @@ describe("atividade da solicitação", () => {
     expect(await comentarios("issues")).toEqual(["<p>Corrigido.</p>"]);
   });
 
-  it("recusar na triagem também registra a mudança de etapa", async () => {
+  it("declining in triage also records the stage change", async () => {
     const res = await admin.post(
       `${base}/inbox-issues/`,
       await buildPedidoDeSolicitacao(wsId, { name: "Pedido recusado" })

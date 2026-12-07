@@ -30,7 +30,7 @@ const CHANNEL_LABELS: Record<string, string> = {
   web: "Chat",
 };
 
-const formatDateTime = (value?: string | null) => (value ? new Date(value).toLocaleString("pt-BR") : "—");
+const formatDateTime = (value?: string | null) => (value ? new Date(value).toLocaleString("en-US") : "—");
 
 const messageBody = (message: ChatMessage) => {
   if (message.deleted_at) return "(message deleted)";

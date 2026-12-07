@@ -1,7 +1,7 @@
 /**
- * A solicitação de que o chamado nasceu, como o detalhe do chamado a mostra:
- * quando existe, de onde veio, qual era o texto e a prioridade pedidos. Regras
- * puras, sem banco.
+ * The request the issue was born from, as the issue detail shows it: when it
+ * exists, where it came from, what text and priority were requested. Pure rules,
+ * no database.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -13,11 +13,11 @@ import {
 } from "@utils/solicitacao-de-origem";
 
 describe("hasSolicitacaoDeOrigem", () => {
-  it("é verdade quando há vínculo vivo com a triagem", () => {
+  it("is true when there is a live link to the intake", () => {
     expect(hasSolicitacaoDeOrigem([{ deletedAt: null }])).toBe(true);
   });
 
-  it("vínculo apagado ou ausente não conta", () => {
+  it("a deleted or missing link does not count", () => {
     expect(hasSolicitacaoDeOrigem([{ deletedAt: new Date() }])).toBe(false);
     expect(hasSolicitacaoDeOrigem([])).toBe(false);
     expect(hasSolicitacaoDeOrigem(undefined)).toBe(false);
@@ -25,29 +25,29 @@ describe("hasSolicitacaoDeOrigem", () => {
 });
 
 describe("resolveOrigemDaSolicitacao", () => {
-  it("chamado aberto pela conversa é do chat", () => {
+  it("an issue opened by the conversation is from chat", () => {
     expect(resolveOrigemDaSolicitacao({ source: "in-app", externalSource: "chat" })).toBe("chat");
   });
 
-  it("solicitação do portal do cliente é do portal", () => {
+  it("a request from the customer portal is from the portal", () => {
     expect(resolveOrigemDaSolicitacao({ source: "portal", externalSource: null })).toBe("portal");
   });
 
-  it("o resto foi aberto no aplicativo", () => {
+  it("the rest was opened in the app", () => {
     expect(resolveOrigemDaSolicitacao({ source: "in-app", externalSource: null })).toBe("app");
     expect(resolveOrigemDaSolicitacao({ source: "email", externalSource: "sac" })).toBe("app");
   });
 });
 
 describe("pickTextoOriginal", () => {
-  it("usa a versão mais antiga da descrição: ela guarda o texto de antes da primeira edição", () => {
+  it("uses the oldest version of the description: it holds the text from before the first edit", () => {
     expect(pickTextoOriginal({ descriptionHtml: "<p>pedido</p>" }, "<p>editado</p>")).toEqual({
       html: "<p>pedido</p>",
       isTextoAtual: false,
     });
   });
 
-  it("sem versão, o texto atual é o original e o painel avisa", () => {
+  it("without a version, the current text is the original and the panel warns", () => {
     expect(pickTextoOriginal(null, "<p>atual</p>")).toEqual({ html: "<p>atual</p>", isTextoAtual: true });
     expect(pickTextoOriginal({ descriptionHtml: null }, "<p>atual</p>")).toEqual({
       html: "<p>atual</p>",
@@ -57,11 +57,11 @@ describe("pickTextoOriginal", () => {
 });
 
 describe("pickPrioridadePedida", () => {
-  it("a primeira troca de prioridade guarda a pedida no valor anterior", () => {
+  it("the first priority change stores the requested one in the previous value", () => {
     expect(pickPrioridadePedida({ oldValue: "urgent" }, "low")).toBe("urgent");
   });
 
-  it("sem troca, a atual é a pedida", () => {
+  it("without a change, the current one is the requested", () => {
     expect(pickPrioridadePedida(null, "high")).toBe("high");
     expect(pickPrioridadePedida({ oldValue: null }, "high")).toBe("high");
   });
@@ -94,7 +94,7 @@ describe("buildSolicitacaoDoChamado", () => {
     ],
   };
 
-  it("monta o painel com os dados de quando a solicitação foi aberta", () => {
+  it("builds the panel with the data from when the request was opened", () => {
     expect(buildSolicitacaoDoChamado(chamado)).toEqual({
       id: "solic-1",
       aberta_em: abertaEm.toISOString(),
@@ -111,7 +111,7 @@ describe("buildSolicitacaoDoChamado", () => {
     });
   });
 
-  it("diz se quem abriu ainda não viu a solicitação resolvida", () => {
+  it("tells whether whoever opened it has not yet seen the resolved request", () => {
     const concluido = { ...chamado, state: { group: "completed" } };
     expect(buildSolicitacaoDoChamado(concluido)).toMatchObject({ is_resolvida_nao_vista: true });
     const vista = {
@@ -121,7 +121,7 @@ describe("buildSolicitacaoDoChamado", () => {
     expect(buildSolicitacaoDoChamado(vista)).toMatchObject({ is_resolvida_nao_vista: false });
   });
 
-  it("no portal, quem abriu é a conta do cliente", () => {
+  it("on the portal, the opener is the customer's account", () => {
     const doPortal = {
       ...chamado,
       createdBy: null,
@@ -131,7 +131,7 @@ describe("buildSolicitacaoDoChamado", () => {
     expect(buildSolicitacaoDoChamado(doPortal)).toMatchObject({ aberta_por: "Cliente Itu", origem: "portal" });
   });
 
-  it("chamado que não nasceu de solicitação devolve null", () => {
+  it("an issue not born from a request returns null", () => {
     expect(buildSolicitacaoDoChamado({ ...chamado, intakeIssues: [] })).toBeNull();
   });
 });

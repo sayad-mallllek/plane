@@ -70,20 +70,20 @@ export function formatDuracao(segundos: number | null | undefined): string {
 }
 
 export const formatHora = (data: Date): string =>
-  data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  data.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
 
 export const formatDataHora = (iso: string | null | undefined): string => {
   if (!iso) return "—";
   const data = new Date(iso);
   return Number.isNaN(data.getTime())
     ? "—"
-    : data.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    : data.toLocaleString("en-US", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 };
 
 export const formatData = (iso: string | null | undefined): string => {
   if (!iso) return "—";
   const data = new Date(iso);
-  return Number.isNaN(data.getTime()) ? "—" : data.toLocaleDateString("pt-BR");
+  return Number.isNaN(data.getTime()) ? "—" : data.toLocaleDateString("en-US");
 };
 
 /** "System · Entity", with only what exists. */

@@ -1,10 +1,10 @@
 /**
- * Gestão de plugins em Configurações do espaço de trabalho.
+ * Plugin management in the workspace Settings.
  *
- * Listar, enviar bundle, ligar/desligar, remover e a grade de permissões por
- * função. Tudo protegido por `plugin.manage` (ver .claude/plugins.md).
+ * Listing, uploading a bundle, enabling/disabling, removing and the permission
+ * grid per role. Everything protected by `plugin.manage` (see .claude/plugins.md).
  *
- * Precisa de uma API rodando contra o banco de teste (API_BASE_URL).
+ * Needs an API running against the test database (API_BASE_URL).
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { strToU8, zipSync } from "fflate";
@@ -49,7 +49,7 @@ const makePluginZip = (version: string): Blob => {
   return new Blob([zipped], { type: "application/zip" });
 };
 
-describe("gestão de plugins (Configurações do espaço)", () => {
+describe("plugin management (workspace Settings)", () => {
   let slug: string;
   let wsId: string;
   let admin: Client;
@@ -80,7 +80,7 @@ describe("gestão de plugins (Configurações do espaço)", () => {
     adminToken = (await createApiToken(dono.id)).token;
     admin = apiClient(adminToken);
 
-    // Membro comum (15): opera no espaço, mas não gerencia plugins.
+    // Regular member (15): works in the workspace, but does not manage plugins.
     membroToken = (await createMemberWithToken(ws.id, 15)).token;
 
     const ti = await prismaReal().workflowRole.findFirst({ where: { workspaceId: ws.id, key: "ti" } });
@@ -89,8 +89,8 @@ describe("gestão de plugins (Configurações do espaço)", () => {
 
   afterAll(() => cleanDb());
 
-  describe("quem não tem plugin.manage", () => {
-    it("não lista, não envia, não liga, não remove e não vê as permissões", async () => {
+  describe("whoever lacks plugin.manage", () => {
+    it("does not list, upload, toggle, remove or see the permissions", async () => {
       const membro = apiClient(membroToken);
       expect((await membro.get(gestao("/"))).status).toBe(403);
       expect((await enviar(membroToken, "1.0.0")).status).toBe(403);
@@ -100,14 +100,14 @@ describe("gestão de plugins (Configurações do espaço)", () => {
     });
   });
 
-  describe("envio do bundle", () => {
-    it("a lista começa vazia", async () => {
+  describe("bundle upload", () => {
+    it("the list starts empty", async () => {
       const res = await admin.get(gestao("/"));
       expect(res.status).toBe(200);
       expect(((await res.json()) as any).results).toEqual([]);
     });
 
-    it("envia o .zip e o plugin aparece na lista, ligado", async () => {
+    it("uploads the .zip and the plugin shows up in the list, enabled", async () => {
       const res = await enviar(adminToken, "1.0.0");
       expect(res.status).toBe(201);
       const criado = (await res.json()) as any;
@@ -132,13 +132,13 @@ describe("gestão de plugins (Configurações do espaço)", () => {
       expect(lista.results[0].has_config).toBe(true);
     });
 
-    it("versão maior atualiza o mesmo cadastro", async () => {
+    it("a higher version updates the same registration", async () => {
       const res = await enviar(adminToken, "1.1.0");
       expect(res.status).toBe(200);
       expect(((await res.json()) as any).version).toBe("1.1.0");
     });
 
-    it("versão igual ou menor volta com o erro no campo do arquivo", async () => {
+    it("an equal or lower version comes back with the error on the file field", async () => {
       const res = await enviar(adminToken, "1.1.0");
       expect(res.status).toBe(409);
       const corpo = (await res.json()) as any;
@@ -147,7 +147,7 @@ describe("gestão de plugins (Configurações do espaço)", () => {
       expect(corpo.errors[0].message).toContain("1.1.0");
     });
 
-    it("envio sem arquivo volta com o erro no campo", async () => {
+    it("an upload without a file comes back with the error on the field", async () => {
       const res = await fetch(`${TEST_API_BASE_URL}/api/v1${gestao("/")}`, {
         method: "POST",
         headers: { "X-Api-Key": adminToken },
@@ -155,12 +155,12 @@ describe("gestão de plugins (Configurações do espaço)", () => {
       });
       expect(res.status).toBe(400);
       expect(((await res.json()) as any).errors).toEqual([
-        { path: "file", message: "Escolha o arquivo .zip do plugin." },
+        { path: "file", message: "Choose the plugin .zip file." },
       ]);
     });
 
-    it("a rota global de envio aceita a sessão de quem tem plugin.manage", async () => {
-      // O dono não é admin de instância nem do grupo TI: o que o autoriza é a ação.
+    it("the global upload route accepts the session of whoever has plugin.manage", async () => {
+      // The owner is neither an instance admin nor in the TI group: what authorises them is the action.
       const dono = await prismaReal().user.findFirst({ where: { isInstanceAdmin: true } });
       expect(dono).toBeNull();
       const res = await enviar(adminToken, "1.2.0", "/plugins/");
@@ -169,8 +169,8 @@ describe("gestão de plugins (Configurações do espaço)", () => {
     });
   });
 
-  describe("ligar e desligar", () => {
-    it("desliga e liga de novo", async () => {
+  describe("enabling and disabling", () => {
+    it("disables and enables again", async () => {
       const desligado = await admin.post(gestao(`/${pluginId}/toggle/`), { is_active: false });
       expect(desligado.status).toBe(200);
       expect((await desligado.json()) as any).toMatchObject({ is_active: false, status: "INACTIVE" });
@@ -182,14 +182,14 @@ describe("gestão de plugins (Configurações do espaço)", () => {
       expect((await ligado.json()) as any).toMatchObject({ is_active: true, status: "ACTIVE" });
     });
 
-    it("plugin inexistente é 404", async () => {
+    it("a nonexistent plugin is 404", async () => {
       const res = await admin.post(gestao("/00000000-0000-0000-0000-000000000000/toggle/"), { is_active: true });
       expect(res.status).toBe(404);
     });
   });
 
-  describe("permissões por função", () => {
-    it("traz as funções do espaço e as permissões do manifesto, sem nada concedido", async () => {
+  describe("permissions per role", () => {
+    it("brings the workspace roles and the manifest permissions, with nothing granted", async () => {
       const res = await admin.get(gestao(`/${pluginId}/grants/`));
       expect(res.status).toBe(200);
       const corpo = (await res.json()) as any;
@@ -198,7 +198,7 @@ describe("gestão de plugins (Configurações do espaço)", () => {
       expect(corpo.grants).toEqual({});
     });
 
-    it("grava a grade e repetir a mesma gravação não duplica nada", async () => {
+    it("saves the grid and repeating the same save duplicates nothing", async () => {
       const corpo = { grants: { [roleDoTi.id]: [`${SLUG_DO_PLUGIN}.view`] } };
       const primeira = await admin.put(gestao(`/${pluginId}/grants/`), corpo);
       expect(primeira.status).toBe(200);
@@ -216,36 +216,36 @@ describe("gestão de plugins (Configurações do espaço)", () => {
       });
     });
 
-    it("tirar a marcação apaga a concessão", async () => {
+    it("unchecking removes the grant", async () => {
       const res = await admin.put(gestao(`/${pluginId}/grants/`), { grants: { [roleDoTi.id]: [] } });
       expect(((await res.json()) as any).grants).toEqual({});
       expect(await prismaReal().pluginPermissionGrant.count({ where: { pluginId } })).toBe(0);
     });
 
-    it("permissão fora do manifesto volta com o erro na linha da função", async () => {
+    it("a permission outside the manifest comes back with the error on the role's row", async () => {
       const res = await admin.put(gestao(`/${pluginId}/grants/`), {
         grants: { [roleDoTi.id]: ["outro-plugin.admin"] },
       });
       expect(res.status).toBe(400);
       const corpo = (await res.json()) as any;
       expect(corpo.errors).toEqual([
-        { path: `grants.${roleDoTi.id}`, message: "Permissão desconhecida: outro-plugin.admin." },
+        { path: `grants.${roleDoTi.id}`, message: "Unknown permission: outro-plugin.admin." },
       ]);
     });
 
-    it("função de outro espaço volta com o erro na linha dela", async () => {
+    it("a role from another workspace comes back with the error on its row", async () => {
       const res = await admin.put(gestao(`/${pluginId}/grants/`), {
         grants: { "00000000-0000-0000-0000-000000000000": [] },
       });
       expect(res.status).toBe(400);
       expect(((await res.json()) as any).errors).toEqual([
-        { path: "grants.00000000-0000-0000-0000-000000000000", message: "Função não encontrada neste espaço." },
+        { path: "grants.00000000-0000-0000-0000-000000000000", message: "Role not found in this workspace." },
       ]);
     });
   });
 
-  describe("configuração do plugin", () => {
-    it("quem tem plugin.manage lê e grava pela rota do gateway", async () => {
+  describe("plugin configuration", () => {
+    it("whoever has plugin.manage reads and writes through the gateway route", async () => {
       const gw = (caminho: string, init?: RequestInit) =>
         fetch(`${TEST_API_BASE_URL}/api/v1/plugin-sdk${caminho}`, {
           ...init,
@@ -267,13 +267,13 @@ describe("gestão de plugins (Configurações do espaço)", () => {
       expect(gravado.status).toBe(200);
 
       const lido = (await (await gw(`/config?scope=workspace&workspace_slug=${slug}`)).json()) as any;
-      // Campo secreto nunca volta em claro.
+      // A secret field never comes back in the clear.
       expect(lido).toEqual({ enabled: true, token: "***" });
     });
   });
 
-  describe("remoção", () => {
-    it("remove e some da lista", async () => {
+  describe("removal", () => {
+    it("removes and it leaves the list", async () => {
       expect((await admin.delete(gestao(`/${pluginId}/`))).status).toBe(204);
       const lista = (await (await admin.get(gestao("/"))).json()) as any;
       expect(lista.results).toEqual([]);

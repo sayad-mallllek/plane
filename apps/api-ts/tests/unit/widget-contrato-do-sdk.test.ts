@@ -1,7 +1,7 @@
 /**
- * A página de desenvolvedores mostra permissões e limites a partir do
- * `referencia.json` do SDK (gerado de packages/widget-sdk/src/contrato.ts).
- * Este teste reprova quando a validação do servidor muda e a documentação não.
+ * The developers page shows permissions and limits from the SDK's
+ * `referencia.json` (generated from packages/widget-sdk/src/contrato.ts).
+ * This test fails when server validation changes and the documentation does not.
  */
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -18,17 +18,17 @@ const referencia = JSON.parse(readFileSync(REFERENCIA, "utf8")) as {
 };
 const limite = (nome: string) => referencia.limites.find((l) => l.nome === nome)?.valor;
 
-describe("contrato do SDK de widgets x validação do servidor", () => {
-  it("as permissões documentadas são as aceitas no manifesto", () => {
+describe("widget SDK contract x server validation", () => {
+  it("the documented permissions are the ones accepted in the manifest", () => {
     expect(referencia.permissoes.map((p) => p.chave).toSorted()).toEqual([...VALID_PERMISSIONS].toSorted());
   });
 
-  it("os tamanhos máximos do zip e do bundle são os do servidor", () => {
+  it("the maximum zip and bundle sizes are the server's", () => {
     expect(limite("zipMaxBytes")).toBe(LIMITES_DO_PACOTE.zipMaxBytes);
     expect(limite("bundleMaxBytes")).toBe(LIMITES_DO_PACOTE.bundleMaxBytes);
   });
 
-  it("o título é cortado no tamanho documentado", () => {
+  it("the title is cut at the documented size", () => {
     const manifesto = validateManifest({
       name: "x",
       version: "1.0.0",
@@ -39,13 +39,13 @@ describe("contrato do SDK de widgets x validação do servidor", () => {
     expect(manifesto.title?.length).toBe(Number(limite("titleMaxLength")));
   });
 
-  it("o formato de versão documentado é o validado", () => {
+  it("the documented version format is the one validated", () => {
     expect(() => validateManifest({ name: "x", version: "1.0", author: "y", entry: "w.js" })).toThrow();
     expect(new RegExp(String(limite("versionPattern"))).test("1.0")).toBe(false);
     expect(new RegExp(String(limite("versionPattern"))).test("10.2.33")).toBe(true);
   });
 
-  it("envios por minuto e paginação do gateway batem com a referência", () => {
+  it("uploads per minute and gateway pagination match the reference", () => {
     expect(limite("uploadsPerMinute")).toBe(ENVIOS_POR_MINUTO);
     expect(limite("pageSizeDefault")).toBe(PAGINA_DO_GATEWAY.padrao);
     expect(limite("pageSizeMax")).toBe(PAGINA_DO_GATEWAY.maximo);

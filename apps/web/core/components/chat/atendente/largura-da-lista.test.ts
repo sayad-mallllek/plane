@@ -1,7 +1,7 @@
 /**
- * Largura da lista de atendimentos, que o atendente arrasta: fica entre o mínimo
- * e o máximo e volta ao padrão quando o valor guardado não presta. Puro.
- * Rodar com `bun test core/components/chat/atendente`.
+ * Width of the conversation list, which the agent drags: stays between the minimum
+ * and the maximum and goes back to the default when the stored value is unusable. Pure.
+ * Run with `bun test core/components/chat/atendente`.
  */
 import { describe, expect, it } from "bun:test";
 import { LARGURA_DA_LISTA, clampLargura, readLarguraSalva } from "@/components/chat/atendente/largura-da-lista";
@@ -14,7 +14,7 @@ describe("clampLargura", () => {
     expect(clampLargura(300, -20)).toBe(280);
   });
 
-  it("não passa do mínimo nem do máximo", () => {
+  it("does not go past the minimum or the maximum", () => {
     expect(clampLargura(300, -1000)).toBe(min);
     expect(clampLargura(300, 1000)).toBe(max);
   });
@@ -25,7 +25,7 @@ describe("readLarguraSalva", () => {
     expect(readLarguraSalva("360")).toBe(360);
   });
 
-  it("valor ausente ou estragado volta ao padrão; fora da faixa é ajustado", () => {
+  it("missing or corrupted value goes back to the default; out of range is adjusted", () => {
     expect(readLarguraSalva(null)).toBe(padrao);
     expect(readLarguraSalva("abc")).toBe(padrao);
     expect(readLarguraSalva("10")).toBe(min);

@@ -1,7 +1,7 @@
 /**
- * Valores com que o cadastro de Responsável abre. Num cadastro novo, o que já se
- * sabe da conversa (nome, e-mail e telefone que o cliente informou) entra no
- * formulário; ao editar, manda o cadastro. Rodar com
+ * Values the Contact registration opens with. In a new registration, what is already
+ * known from the conversation (name, email and phone the customer gave) goes into the
+ * form; when editing, the registration wins. Run with
  * `bun test core/components/entity-contacts`.
  */
 import { describe, expect, it } from "bun:test";
@@ -11,7 +11,7 @@ import { buildFormularioInicial } from "@/components/entity-contacts/formulario-
 const SUGESTAO = { name: "Maria", email: "maria@prefeitura.ms.gov.br", phone: "5567999990000" };
 
 describe("buildFormularioInicial", () => {
-  it("cadastro novo nasce com nome, e-mail e telefone da conversa", () => {
+  it("new registration starts with the conversation's name, email and phone", () => {
     const form = buildFormularioInicial({ contact: null, entityId: "ent-1", sugestao: SUGESTAO });
     expect(form).toMatchObject({
       name: "Maria",
@@ -21,12 +21,12 @@ describe("buildFormularioInicial", () => {
     });
   });
 
-  it("sem sugestão o cadastro novo nasce vazio", () => {
+  it("without a suggestion the new registration starts empty", () => {
     const form = buildFormularioInicial({ contact: null, entityId: "", sugestao: {} });
     expect(form).toMatchObject({ name: "", email: "", phone: "", entity_id: "" });
   });
 
-  it("ao editar, o cadastro manda e a sugestão não sobrescreve nada", () => {
+  it("when editing, the registration wins and the suggestion overwrites nothing", () => {
     const contato = { id: "c-1", name: "Maria Silva", email: "", phone: "6733334444" } as TEntityContact;
     const form = buildFormularioInicial({ contact: contato, entityId: "", sugestao: SUGESTAO });
     expect(form).toMatchObject({ name: "Maria Silva", email: "", phone: "6733334444" });

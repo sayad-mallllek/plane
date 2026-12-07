@@ -1,13 +1,13 @@
 /**
- * Todo membro ativo do espaço participa de todos os sistemas, como no legado:
- * lá ninguém do time ficava preso a um sistema, e as restrições eram só de
- * ação (pela matriz de Funções). A importação gravou vínculo apenas para quem
- * já tinha mensagem ou responsabilidade no sistema e deixou gente de fora (o
- * desenvolvedor principal do ARH via "Parece que você não tem acesso a este
- * sistema" no próprio sistema).
+ * Every active workspace member takes part in every system, as in the legacy
+ * product: there nobody on the team was stuck to one system, and the
+ * restrictions were only on actions (through the Roles matrix). The import
+ * stored a link only for those who already had a message or responsibility in
+ * the system and left people out (the ARH lead developer saw "Parece que você
+ * não tem acesso a este sistema" on the system itself).
  *
- * O vínculo é GRAVADO, não virtual: os avisos do sino (Qualidade do sistema,
- * setor da etapa) leem `project_members`.
+ * The link is STORED, not virtual: the bell notifications (system quality,
+ * stage sector) read `project_members`.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -58,8 +58,8 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("todo membro ativo participa de todo sistema", () => {
-  it("a sincronização grava o vínculo que falta, com o nível e a função do espaço", async () => {
+describe("every active member takes part in every system", () => {
+  it("the sync stores the missing link, with the workspace level and role", async () => {
     const dono = (await prisma.workspaceMember.findFirst({ where: { workspaceId: wsId, role: 20 } }))!;
     const [arh, compras] = await Promise.all([
       createProject(wsId, dono.memberId, { identifier: "RECURS" }),
@@ -81,13 +81,13 @@ describe("todo membro ativo participa de todo sistema", () => {
     });
   });
 
-  it("rodar de novo não duplica vínculo", async () => {
+  it("running it again does not duplicate links", async () => {
     const antes = await prisma.projectMember.count({ where: { workspaceId: wsId, deletedAt: null } });
     await syncParticipacaoEmTodoSistema(wsId);
     expect(await prisma.projectMember.count({ where: { workspaceId: wsId, deletedAt: null } })).toBe(antes);
   });
 
-  it("pessoa desativada no espaço ou na conta não ganha vínculo", async () => {
+  it("a person deactivated in the workspace or in the account gets no link", async () => {
     const membroInativo = await createPessoa(12, { isActive: false });
     const contaInativa = await createPessoa(12);
     await prisma.user.update({ where: { id: contaInativa.id }, data: { isActive: false } });
@@ -98,7 +98,7 @@ describe("todo membro ativo participa de todo sistema", () => {
     expect(await findVinculos(contaInativa.id)).toEqual([]);
   });
 
-  it("vínculo desativado continua desativado: quem foi tirado do sistema não volta sozinho", async () => {
+  it("a deactivated link stays deactivated: whoever was removed from the system does not come back on their own", async () => {
     const pessoa = await createPessoa(12);
     const sistema = await prisma.project.findFirstOrThrow({ where: { workspaceId: wsId, identifier: "RECURS" } });
     await prisma.projectMember.create({
@@ -111,7 +111,7 @@ describe("todo membro ativo participa de todo sistema", () => {
     expect(noArh).toEqual([expect.objectContaining({ isActive: false })]);
   });
 
-  it("sistema criado pela tela já nasce com todo membro ativo", async () => {
+  it("a system created from the screen is born with every active member", async () => {
     const atendente = await createPessoa(6, { workflowRoleId: funcaoDoAtendimentoId });
     const res = await admin.post(`/workspaces/${wsSlug}/projects/`, { name: "Saúde", identifier: "SAUDE" });
     expect(res.status).toBe(201);
@@ -119,7 +119,7 @@ describe("todo membro ativo participa de todo sistema", () => {
     expect((await findVinculos(atendente.id)).map((v) => v.projectId)).toContain(id);
   });
 
-  it("pessoa cadastrada pelo admin já participa de todo sistema, além dos marcados", async () => {
+  it("a person registered by the admin already takes part in every system, besides the marked ones", async () => {
     const res = await admin.post(`/workspaces/${wsSlug}/members/create/`, {
       email: `mario.${Date.now()}@quality.teste`,
       first_name: "Mário",
@@ -133,7 +133,7 @@ describe("todo membro ativo participa de todo sistema", () => {
     expect(await findVinculos(id)).toHaveLength(sistemas);
   });
 
-  it("a rota de sincronizar inclui Atendimento e Qualidade (antes só nível 10 para cima)", async () => {
+  it("the sync route includes Atendimento and Qualidade (it used to be only level 10 and up)", async () => {
     const qualidade = await createPessoa(8);
     const res = await admin.post(`/workspaces/${wsSlug}/projects/sync-members/`, {});
     expect(res.status).toBe(200);
@@ -141,7 +141,7 @@ describe("todo membro ativo participa de todo sistema", () => {
     expect(await findVinculos(qualidade.id)).toHaveLength(sistemas);
   });
 
-  it("com o vínculo gravado, a pessoa abre o sistema que antes dizia sem acesso", async () => {
+  it("with the link stored, the person opens the system that used to say no access", async () => {
     const dev = await createPessoa(12);
     const token = apiClient((await createApiToken(dev.id)).token);
     const arh = await prisma.project.findFirstOrThrow({ where: { workspaceId: wsId, identifier: "RECURS" } });

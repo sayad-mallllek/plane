@@ -1,9 +1,9 @@
 /**
- * O módulo do chat registra as próprias ações na matriz de permissões
- * (`@utils/acoes-do-chat`): uma ação por botão que importa, para o admin dizer
- * na tela de Funções quais grupos transferem, encerram, veem a fila etc. O
- * catálogo incorpora a lista; `chat.gerenciar` e `chat.administrar` eram as
- * ações grossas de antes e saíram (a migração converte o que estava gravado).
+ * The chat module registers its own actions in the permission matrix
+ * (`@utils/acoes-do-chat`): one action per button that matters, so the admin can
+ * say on the Roles screen which groups transfer, close, see the queue, etc. The
+ * catalog incorporates the list; `chat.gerenciar` and `chat.administrar` were the
+ * coarse actions from before and are gone (the migration converts what was stored).
  */
 import { describe, expect, it } from "bun:test";
 import { ACOES_DO_CHAT, GRUPO_DO_CHAT } from "@utils/acoes-do-chat";
@@ -16,8 +16,8 @@ const donosDe = (acao: string): string[] =>
 
 const CHAVES: string[] = Object.values(ACOES_DO_CHAT).map((a) => a.key);
 
-describe("ações do chat", () => {
-  it("o módulo registra as ações finas do atendimento", () => {
+describe("chat actions", () => {
+  it("the module registers the fine-grained service actions", () => {
     expect([...CHAVES].sort()).toEqual(
       [
         "chat.atender",
@@ -36,13 +36,13 @@ describe("ações do chat", () => {
     );
   });
 
-  it("o catálogo incorpora a lista do módulo, uma linha por ação", () => {
+  it("the catalog incorporates the module list, one row per action", () => {
     for (const [nome, def] of Object.entries(ACOES_DO_CHAT))
       expect((ACTION_CATALOG as Record<string, unknown>)[nome]).toBe(def);
     for (const chave of CHAVES) expect(ALL_ACTIONS.filter((a) => a === chave)).toHaveLength(1);
   });
 
-  it("todas no grupo do chat, no escopo do espaço, com explicação curta e sem travessão", () => {
+  it("all in the chat group, on the workspace scope, with a short description and no em dash", () => {
     for (const acao of Object.values(ACOES_DO_CHAT)) {
       expect(acao.group).toBe(GRUPO_DO_CHAT);
       expect(acao.scope).toBe("workspace");
@@ -51,35 +51,35 @@ describe("ações do chat", () => {
     }
   });
 
-  it("as ações grossas de antes saíram do catálogo", () => {
+  it("the coarse actions from before are gone from the catalog", () => {
     expect(isKnownAction("chat.gerenciar")).toBe(false);
     expect(isKnownAction("chat.administrar")).toBe(false);
   });
 });
 
-describe("padrões por função (reproduzem o corte de antes)", () => {
+describe("defaults per role (reproduce the previous cut)", () => {
   const OPERAM = ["admin", "atendimento", "gestor_projeto", "member", "qualidade", "ti"];
 
-  it("quem atende também pausa, encerra e abre chamado", () => {
+  it("whoever serves also pauses, closes, and opens an issue", () => {
     for (const acao of ["chat.atender", "chat.pausar", "chat.encerrar", "chat.abrir_chamado"])
       expect(donosDe(acao)).toEqual(OPERAM);
   });
 
-  it("transferir, ver as conversas dos outros e os relatórios: de Membro para cima (era chat.gerenciar)", () => {
+  it("transfer, see others' conversations, and reports: Member and up (was chat.gerenciar)", () => {
     for (const acao of ["chat.transferir", "chat.ver_todas", "chat.relatorios"])
       expect(donosDe(acao)).toEqual(["admin", "gestor_projeto", "member"]);
   });
 
-  it("fila e robô, configuração e frases do espaço: só o admin (era chat.administrar)", () => {
+  it("queue and bot, configuration, and workspace phrases: admin only (was chat.administrar)", () => {
     for (const acao of ["chat.ver_fila", "chat.configurar", "chat.frases_do_espaco"])
       expect(donosDe(acao)).toEqual(["admin"]);
   });
 
-  it("ver a avaliação do cliente: só o admin (o atendente avaliado não vê a nota)", () => {
+  it("see the customer rating: admin only (the rated agent does not see the score)", () => {
     expect(donosDe("chat.ver_avaliacao")).toEqual(["admin"]);
   });
 
-  it("disparo em massa: Gestor e admin", () => {
+  it("mass send: Manager and admin", () => {
     expect(donosDe("chat.disparo")).toEqual(["admin", "gestor_projeto"]);
   });
 });

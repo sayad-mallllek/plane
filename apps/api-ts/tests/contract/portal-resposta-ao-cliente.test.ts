@@ -1,16 +1,16 @@
 /**
- * Resposta ao cliente quando o chamado que ele abriu no portal é concluído.
+ * Reply to the customer when the ticket they opened in the portal is completed.
  *
- * O que este arquivo cobra:
+ * What this file enforces:
  *
- *  1. Só chamado de ORIGEM PORTAL entra na fila de resposta — o resto do quadro
- *     conclui como sempre concluiu, sem nada novo.
- *  2. A pendência é DERIVADA do estado (origem portal + grupo `completed` + sem
- *     resposta + sem dispensa), então qualquer caminho de conclusão a produz.
- *  3. A resposta é OPCIONAL: dá para concluir sem responder, mas isso é um ato
- *     explícito e fica registrado — não é o silêncio de antes.
- *  4. O cliente lê a resposta na consulta dele, com autor e data.
- *  5. Tudo isso deixa trilha LGPD: é conteúdo saindo para fora da aplicação.
+ *  1. Only a ticket of PORTAL ORIGIN enters the reply queue — the rest of the
+ *     board completes as it always did, with nothing new.
+ *  2. The pending item is DERIVED from the state (portal origin + `completed`
+ *     group + no reply + no waiver), so any completion path produces it.
+ *  3. The reply is OPTIONAL: you can complete without replying, but that is an
+ *     explicit act and is recorded — it is not the silence from before.
+ *  4. The customer reads the reply in their query, with author and date.
+ *  5. All of this leaves an LGPD trail: it is content leaving the application.
  */
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
@@ -39,7 +39,7 @@ function portalClient(token = "") {
   };
 }
 
-/** A trilha é gravada sem `await` no caminho da requisição — vale insistir um pouco. */
+/** The trail is written without `await` on the request path — worth insisting a little. */
 async function esperarTrilha(buscar: () => Promise<any[]>, tentativas = 20): Promise<any[]> {
   for (let i = 0; i < tentativas; i++) {
     const linhas = await buscar();
@@ -49,7 +49,7 @@ async function esperarTrilha(buscar: () => Promise<any[]>, tentativas = 20): Pro
   return [];
 }
 
-describe("Resposta ao cliente do portal", () => {
+describe("Portal reply to the customer", () => {
   let admin: ReturnType<typeof apiClient>;
   let colega: ReturnType<typeof apiClient>;
   let wsSlug: string;
@@ -58,14 +58,14 @@ describe("Resposta ao cliente do portal", () => {
   let concluidoId: string;
   let cliente: string;
 
-  /** Abre uma solicitação pelo portal e devolve o id do chamado gerado. */
+  /** Opens a request through the portal and returns the id of the generated ticket. */
   async function abrirPeloPortal(titulo: string): Promise<string> {
     const res = await portalClient(cliente).post("/solicitacoes", { sistema_id: projetoId, titulo });
     expect(res.status).toBe(201);
     return ((await res.json()) as any).id;
   }
 
-  /** Conclui o chamado pelo caminho normal do produto: PATCH do estado. */
+  /** Completes the ticket through the product's normal path: PATCH of the state. */
   async function concluir(issueId: string, client = admin) {
     const res = await client.patch(`/workspaces/${wsSlug}/projects/${projetoId}/issues/${issueId}`, {
       state_id: concluidoId,
@@ -101,7 +101,7 @@ describe("Resposta ao cliente do portal", () => {
     concluidoId = (await prismaReal().state.findFirstOrThrow({ where: { projectId: projetoId, group: "completed" } }))
       .id;
 
-    // Um segundo membro do projeto, que NÃO trabalha nos chamados do teste.
+    // A second project member, who does NOT work on the test tickets.
     const outro = await createUser();
     await prismaReal().projectMember.create({
       data: { projectId: projetoId, workspaceId: ws.id, memberId: outro.id, role: 20, isActive: true },
@@ -124,19 +124,19 @@ describe("Resposta ao cliente do portal", () => {
 
   afterAll(() => cleanDb());
 
-  it("solicitação recém-aberta não pede resposta: ninguém concluiu nada", async () => {
+  it("a freshly opened request does not ask for a reply: nobody completed anything", async () => {
     const chamado = await abrirPeloPortal("Não consigo emitir a segunda via");
     expect((await pendentes()).map((p) => p.issue_id)).not.toContain(chamado);
   });
 
-  it("recusa responder enquanto o chamado não está concluído", async () => {
+  it("rejects replying while the ticket is not completed", async () => {
     const chamado = await abrirPeloPortal("Ainda em andamento");
     const res = await responder(chamado, { resposta: "Já resolvemos." });
     expect(res.status).toBe(400);
-    expect(((await res.json()) as any).detail).toContain("concluído");
+    expect(((await res.json()) as any).detail).toContain("completed");
   });
 
-  it("concluir um chamado do portal põe a resposta na fila de quem concluiu", async () => {
+  it("completing a portal ticket puts the reply in the queue of whoever completed it", async () => {
     const chamado = await abrirPeloPortal("Boleto com valor errado");
     await concluir(chamado);
 
@@ -149,20 +149,20 @@ describe("Resposta ao cliente do portal", () => {
     expect(pendencia.cliente).toBe("Prefeitura de Teste");
     expect(pendencia.project_id).toBe(projetoId);
 
-    // Quem não trabalha no chamado não é cobrado por ele.
+    // Whoever does not work on the ticket is not charged for it.
     expect((await pendentes(colega)).map((p: any) => p.issue_id)).not.toContain(chamado);
   });
 
-  it("quem escolhe responder precisa escrever alguma coisa", async () => {
+  it("whoever chooses to reply must write something", async () => {
     const chamado = await abrirPeloPortal("Sem texto");
     await concluir(chamado);
     const res = await responder(chamado, { resposta: "   " });
     expect(res.status).toBe(400);
-    // E continua pendente: recusar o vazio não é o mesmo que dispensar.
+    // And it remains pending: rejecting the empty is not the same as waiving.
     expect((await pendentes()).map((p) => p.issue_id)).toContain(chamado);
   });
 
-  it("a resposta gravada aparece para o cliente, com quem respondeu e quando", async () => {
+  it("the saved reply appears to the customer, with who replied and when", async () => {
     const chamado = await abrirPeloPortal("Certidão não sai");
     await concluir(chamado);
 
@@ -176,12 +176,12 @@ describe("Resposta ao cliente do portal", () => {
     expect(solicitacao.resposta.respondida_por).toBeTruthy();
     expect(solicitacao.resposta.respondida_em).toBeTruthy();
 
-    // Sai da fila e não aceita uma segunda resposta pelo mesmo caminho.
+    // Leaves the queue and does not accept a second reply through the same path.
     expect((await pendentes()).map((p) => p.issue_id)).not.toContain(chamado);
     expect((await responder(chamado, { resposta: "de novo" })).status).toBe(409);
   });
 
-  it("a resposta fica no histórico do chamado, como comentário externo", async () => {
+  it("the reply stays in the ticket history, as an external comment", async () => {
     const chamado = await abrirPeloPortal("Fica no histórico");
     await concluir(chamado);
     expect((await responder(chamado, { resposta: "Resolvido no servidor." })).status).toBe(201);
@@ -193,7 +193,7 @@ describe("Resposta ao cliente do portal", () => {
     expect(comentarios[0].comment_html).toContain("Resolvido no servidor.");
   });
 
-  it("resposta em texto rico: a formatação fica e o que não é texto sai", async () => {
+  it("rich text reply: formatting stays and what is not text is removed", async () => {
     const chamado = await abrirPeloPortal("Resposta rica");
     await concluir(chamado);
     const html =
@@ -209,13 +209,13 @@ describe("Resposta ao cliente do portal", () => {
     expect((await solicitacaoDoCliente(chamado)).resposta.texto).toBe("Corrigimos o cadastro. Emita de novo");
   });
 
-  it("resposta rica sem texto (só parágrafo vazio) é recusada", async () => {
+  it("a rich reply without text (only an empty paragraph) is rejected", async () => {
     const chamado = await abrirPeloPortal("Rica vazia");
     await concluir(chamado);
     expect((await responder(chamado, { resposta_html: "<p></p><p> </p>" })).status).toBe(400);
   });
 
-  it("a resposta é opcional: dá para concluir sem responder, e isso fica registrado", async () => {
+  it("the reply is optional: you can complete without replying, and that is recorded", async () => {
     const chamado = await abrirPeloPortal("Duplicado do outro");
     await concluir(chamado);
 
@@ -223,7 +223,7 @@ describe("Resposta ao cliente do portal", () => {
     expect(res.status).toBe(201);
     expect(((await res.json()) as any).dispensada).toBe(true);
 
-    // Sai da fila (não vira alarme permanente) e o cliente segue sem resposta.
+    // Leaves the queue (it does not become a permanent alarm) and the customer remains without a reply.
     expect((await pendentes()).map((p) => p.issue_id)).not.toContain(chamado);
     expect((await solicitacaoDoCliente(chamado)).resposta).toBeNull();
 
@@ -235,7 +235,7 @@ describe("Resposta ao cliente do portal", () => {
     expect(marca?.actorId).toBeTruthy();
   });
 
-  it("chamado que NÃO veio do portal não muda em nada ao ser concluído", async () => {
+  it("a ticket that did NOT come from the portal changes nothing when completed", async () => {
     const criado = await admin.post(`/workspaces/${wsSlug}/projects/${projetoId}/issues/`, {
       name: "Tarefa interna da equipe",
     });
@@ -249,7 +249,7 @@ describe("Resposta ao cliente do portal", () => {
     expect(await prismaReal().issueComment.count({ where: { issueId: chamado } })).toBe(0);
   });
 
-  it("a resposta e a dispensa entram na trilha de auditoria (LGPD)", async () => {
+  it("the reply and the waiver enter the audit trail (LGPD)", async () => {
     const respondido = await abrirPeloPortal("Auditar a resposta");
     await concluir(respondido);
     expect((await responder(respondido, { resposta: "Ajustamos a alíquota." })).status).toBe(201);
@@ -268,7 +268,7 @@ describe("Resposta ao cliente do portal", () => {
     expect(meta.origem).toBe("portal");
     expect(meta.resposta_ao_cliente).toBe("enviada");
     expect(meta.conta_id).toBeTruthy();
-    // A trilha guarda o tamanho, nunca o texto que foi para o cliente.
+    // The trail stores the length, never the text that went to the customer.
     expect(meta.caracteres).toBe("Ajustamos a alíquota.".length);
     expect(JSON.stringify(meta)).not.toContain("alíquota");
     expect(trilhaDaResposta[0].actorId).toBeTruthy();
@@ -281,7 +281,7 @@ describe("Resposta ao cliente do portal", () => {
     expect(trilhaDaDispensa.some((l: any) => l.metadata?.resposta_ao_cliente === "dispensada")).toBe(true);
   });
 
-  it("quem não pode comentar no projeto não responde ao cliente", async () => {
+  it("whoever cannot comment on the project cannot reply to the customer", async () => {
     const chamado = await abrirPeloPortal("De fora do projeto");
     await concluir(chamado);
     const estranho = apiClient((await createApiToken((await createUser()).id)).token);

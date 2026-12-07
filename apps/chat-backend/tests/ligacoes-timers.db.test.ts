@@ -1,7 +1,7 @@
 /**
- * Ligação não é conversa: os timers de inatividade e de SLA e o roteamento da
- * fila não podem pegar a sessão `channel = "phone"`. Roda os timers em processo,
- * contra o banco (DATABASE_URL), num espaço de slug aleatório.
+ * A call is not a conversation: the inactivity and SLA timers and the queue
+ * routing cannot pick up the `channel = "phone"` session. Runs the timers in process,
+ * against the database (DATABASE_URL), in a random-slug workspace.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import prisma from "@db";
@@ -30,8 +30,8 @@ afterAll(async () => {
   await cleanWorkspace(workspace);
 });
 
-describe("ligações fora dos timers do chat", () => {
-  test("inatividade não pergunta nem encerra ligação esperando atendente", async () => {
+describe("calls outside the chat timers", () => {
+  test("inactivity does not ask or close a call waiting for an attendant", async () => {
     const s = await createLigacao({ status: "queued" });
     await runInatividade(Date.now(), workspace);
     const depois = await prisma.chatSession.findUniqueOrThrow({ where: { id: s.id } });
@@ -40,7 +40,7 @@ describe("ligações fora dos timers do chat", () => {
     expect(await prisma.chatMessage.count({ where: { sessionId: s.id } })).toBe(0);
   });
 
-  test("SLA alerta a conversa parada, mas não a ligação", async () => {
+  test("SLA alerts the stopped conversation, but not the call", async () => {
     const atendenteId = crypto.randomUUID();
     const recebidos: any[] = [];
     register({
@@ -64,7 +64,7 @@ describe("ligações fora dos timers do chat", () => {
     expect(alertadas).not.toContain(ligacao.id);
   });
 
-  test("roteamento da fila ignora ligação", async () => {
+  test("queue routing ignores a call", async () => {
     const s = await createLigacao({ status: "queued" });
     expect(await routeQueuedSession(s.id)).toBeNull();
   });

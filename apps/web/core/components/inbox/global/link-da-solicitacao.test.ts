@@ -1,7 +1,7 @@
 /**
- * O endereço de uma solicitação: a Triagem global com a gaveta aberta. A lista
- * da triagem do sistema não traz todas as situações (a do portal e da ouvidoria
- * nasce "No atendimento"), e por ela abria a primeira da lista no lugar da certa.
+ * The address of a request: the global Triage with the drawer open. The system
+ * triage list does not carry every situation (the portal and ombudsman one
+ * starts "In service"), and through it the first of the list opened instead of the right one.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -13,13 +13,13 @@ import {
 const solicitacao = { projectId: "p1", issueId: "i1" };
 
 describe("buildLinkDaSolicitacao", () => {
-  it("abre a solicitação na triagem global", () => {
+  it("opens the request in the global triage", () => {
     expect(buildLinkDaSolicitacao("quality", solicitacao)).toBe("/quality/global-intake/?projectId=p1&inboxIssueId=i1");
   });
 });
 
 describe("buildLinkDaTriagemGlobal", () => {
-  it("a lista, sem solicitação aberta", () => {
+  it("the list, with no request open", () => {
     expect(buildLinkDaTriagemGlobal("quality")).toBe("/quality/global-intake/");
   });
 });
@@ -27,15 +27,15 @@ describe("buildLinkDaTriagemGlobal", () => {
 describe("readSolicitacaoDoLink", () => {
   const read = (link: string) => readSolicitacaoDoLink(new URL(link, "http://plane.local").searchParams);
 
-  it("lê de volta a solicitação do link", () => {
+  it("reads the request back from the link", () => {
     expect(read(buildLinkDaSolicitacao("quality", solicitacao))).toEqual(solicitacao);
   });
 
-  it("link antigo, com a aba, abre a mesma solicitação", () => {
+  it("old link, with the tab, opens the same request", () => {
     expect(read("/quality/global-intake/?projectId=p1&inboxIssueId=i1&currentTab=open")).toEqual(solicitacao);
   });
 
-  it("só o sistema, ou só o chamado, não abre solicitação", () => {
+  it("only the system, or only the ticket, does not open a request", () => {
     expect(read("/quality/global-intake/?projectId=p1")).toBeNull();
     expect(read("/quality/global-intake/?inboxIssueId=i1")).toBeNull();
     expect(read("/quality/global-intake/")).toBeNull();

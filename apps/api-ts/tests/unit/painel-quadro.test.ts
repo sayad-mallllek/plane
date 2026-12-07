@@ -1,7 +1,7 @@
 /**
- * Colunas do painel de TV do TI e da Qualidade: mapeamento padrão, contagem com
- * percentual, chamados urgentes, o filtro que o DAO usa e a validação da
- * configuração gravada pelo espaço. Puro — sem banco.
+ * Columns of the IT and Quality TV panel: default mapping, count with
+ * percentage, urgent tickets, the filter the DAO uses and the validation of the
+ * configuration saved by the workspace. Pure, no database.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -25,8 +25,8 @@ const chamado = (over: Partial<ChamadoDoQuadro> = {}): ChamadoDoQuadro => ({
   ...over,
 });
 
-describe("colunas do painel", () => {
-  it("o padrão do TI reproduz o painel legado: Pendente, Atribuído, Em desenvolvimento, Concluído e Enviado", () => {
+describe("panel columns", () => {
+  it("the IT default reproduces the legacy panel: Pending, Assigned, In development, Completed and Sent", () => {
     expect(COLUNAS_PADRAO.ti.map((c) => c.chave)).toEqual([
       "pendente",
       "atribuido",
@@ -34,11 +34,11 @@ describe("colunas do painel", () => {
       "concluido",
       "enviado",
     ]);
-    expect(COLUNAS_PADRAO.ti[0]).toMatchObject({ rotulo: "Pendente", responsavel: "sem" });
-    expect(COLUNAS_PADRAO.ti[1]).toMatchObject({ rotulo: "Atribuído", responsavel: "com" });
+    expect(COLUNAS_PADRAO.ti[0]).toMatchObject({ rotulo: "Pending", responsavel: "sem" });
+    expect(COLUNAS_PADRAO.ti[1]).toMatchObject({ rotulo: "Assigned", responsavel: "com" });
   });
 
-  it("o padrão da Qualidade reproduz Verificar, Analisar, Homologar e Homologado", () => {
+  it("the Quality default reproduces Verify, Analyze, Validate and Validated", () => {
     expect(COLUNAS_PADRAO.qualidade.map((c) => c.chave)).toEqual(["verificar", "analisar", "homologar", "homologado"]);
     expect(COLUNAS_PADRAO.qualidade.map((c) => c.etapas[0])).toEqual([
       "Triagem",
@@ -48,18 +48,18 @@ describe("colunas do painel", () => {
     ]);
   });
 
-  it("separa pendente de atribuído pelo responsável", () => {
+  it("separates pending from assigned by the assignee", () => {
     const quadro = buildQuadro(COLUNAS_PADRAO.ti, [chamado(), chamado({ temResponsavel: true })], AGORA);
     expect(quadro.colunas[0]!.total).toBe(1);
     expect(quadro.colunas[1]!.total).toBe(1);
   });
 
-  it("cada chamado entra em uma coluna só, a primeira que combina", () => {
+  it("each ticket goes into a single column, the first that matches", () => {
     const quadro = buildQuadro(COLUNAS_PADRAO.qualidade, [chamado({ etapa: "Em Teste", grupo: "started" })], AGORA);
     expect(quadro.colunas.map((c) => c.total)).toEqual([0, 0, 1, 0]);
   });
 
-  it("percentual só sobre as colunas que contam no total (o legado não soma Homologado)", () => {
+  it("percentage only over the columns that count toward the total (the legacy does not add up Validated)", () => {
     const emTeste = Array.from({ length: 3 }, () => chamado({ etapa: "Em Teste", grupo: "started" }));
     const naTriagem = chamado({ etapa: "Triagem", grupo: "triage" });
     const concluido = chamado({ etapa: "Concluído", grupo: "completed", concluidoEm: AGORA });
@@ -70,7 +70,7 @@ describe("colunas do painel", () => {
     expect(quadro.colunas[3]).toMatchObject({ chave: "homologado", total: 1, percentual: null });
   });
 
-  it("coluna de concluídos só mostra o que terminou dentro da janela configurada", () => {
+  it("completed column only shows what finished within the configured window", () => {
     const recente = chamado({ etapa: "Concluído", grupo: "completed", concluidoEm: new Date("2026-09-20T12:00:00Z") });
     const antigo = chamado({ etapa: "Concluído", grupo: "completed", concluidoEm: new Date("2026-08-01T12:00:00Z") });
     const semData = chamado({ etapa: "Concluído", grupo: "completed", concluidoEm: null });
@@ -78,12 +78,12 @@ describe("colunas do painel", () => {
     expect(quadro.colunas[3]!.chamados.map((c) => c.id)).toEqual([recente.id]);
   });
 
-  it("chamado em etapa que nenhuma coluna quer fica de fora", () => {
+  it("a ticket in a stage no column wants is left out", () => {
     const quadro = buildQuadro(COLUNAS_PADRAO.qualidade, [chamado({ etapa: "Cancelado", grupo: "cancelled" })], AGORA);
     expect(quadro.total).toBe(0);
   });
 
-  it("urgentes saem das colunas em aberto, e o alerta ignora os já concluídos", () => {
+  it("urgent tickets leave the open columns, and the alert ignores the completed ones", () => {
     const parado = chamado({ etapa: "Triagem", grupo: "triage", prioridade: "urgent" });
     const entregue = chamado({
       etapa: "Concluído",
@@ -95,7 +95,7 @@ describe("colunas do painel", () => {
     expect(quadro.urgentes.map((c) => c.id)).toEqual([parado.id]);
   });
 
-  it("no TI, urgente que já está em Concluído (homologação) não dispara o alerta; na Qualidade dispara", () => {
+  it("in IT, an urgent ticket already in Concluído (validation) does not trigger the alert; in Quality it does", () => {
     const emDesenvolvimento = chamado({ etapa: "Em Desenvolvimento", grupo: "started", prioridade: "urgent" });
     const emHomologacao = chamado({ etapa: "Em Teste", grupo: "started", prioridade: "urgent" });
     const ti = buildQuadro(COLUNAS_PADRAO.ti, [emDesenvolvimento, emHomologacao], AGORA);
@@ -106,62 +106,62 @@ describe("colunas do painel", () => {
     expect(qualidade.urgentes.map((c) => c.id)).toEqual([emHomologacao.id]);
   });
 
-  it("na Qualidade, urgente em desenvolvimento não aparece em coluna nenhuma nem no alerta: é só do TI", () => {
+  it("in Quality, an urgent ticket in development appears in no column or in the alert: it is IT only", () => {
     const emDesenvolvimento = chamado({ etapa: "Em Desenvolvimento", grupo: "started", prioridade: "urgent" });
     const qualidade = buildQuadro(COLUNAS_PADRAO.qualidade, [emDesenvolvimento], AGORA);
     expect(qualidade.colunas.flatMap((c) => c.chamados)).toEqual([]);
     expect(qualidade.urgentes).toEqual([]);
   });
 
-  it("o filtro do DAO pede as etapas de todas as colunas e a data-limite dos concluídos", () => {
+  it("the DAO filter asks for the stages of all columns and the cutoff date of the completed ones", () => {
     const filtro = buildFiltroDoQuadro(COLUNAS_PADRAO.qualidade, AGORA);
     expect(filtro.etapas).toEqual(["Triagem", "Em Análise", "Em Teste", "Concluído"]);
     expect(filtro.concluidosDesde?.toISOString()).toBe("2026-09-15T12:00:00.000Z");
   });
 
-  it("sem coluna de concluídos, o filtro não limita por data", () => {
+  it("without a completed column, the filter does not limit by date", () => {
     const filtro = buildFiltroDoQuadro([{ chave: "x", rotulo: "X", cor: "azul", etapas: ["A Fazer"] }], AGORA);
     expect(filtro.concluidosDesde).toBeNull();
   });
 });
 
-describe("configuração das colunas gravada pelo espaço", () => {
+describe("column configuration saved by the workspace", () => {
   const valida = [
-    { chave: "espera", rotulo: "Esperando", cor: "laranja", etapas: ["Triagem", "Pendências"] },
-    { chave: "feito", rotulo: "Feito", cor: "verde", etapas: ["Concluído"], concluido_em_dias: 3, no_total: false },
+    { chave: "espera", rotulo: "Waiting", cor: "laranja", etapas: ["Triagem", "Pendências"] },
+    { chave: "feito", rotulo: "Done", cor: "verde", etapas: ["Concluído"], concluido_em_dias: 3, no_total: false },
     { chave: "teste", rotulo: "Em teste", cor: "ouro", etapas: ["Em Teste"], alerta: false },
   ];
 
-  it("aceita a configuração completa e devolve as colunas internas", () => {
+  it("accepts the complete configuration and returns the internal columns", () => {
     const { colunas, erros } = parseColunasDoPainel(valida);
     expect(erros).toEqual([]);
     expect(colunas).toEqual([
-      { chave: "espera", rotulo: "Esperando", cor: "laranja", etapas: ["Triagem", "Pendências"] },
-      { chave: "feito", rotulo: "Feito", cor: "verde", etapas: ["Concluído"], concluidoEmDias: 3, noTotal: false },
+      { chave: "espera", rotulo: "Waiting", cor: "laranja", etapas: ["Triagem", "Pendências"] },
+      { chave: "feito", rotulo: "Done", cor: "verde", etapas: ["Concluído"], concluidoEmDias: 3, noTotal: false },
       { chave: "teste", rotulo: "Em teste", cor: "ouro", etapas: ["Em Teste"], alerta: false },
     ]);
   });
 
-  it("recusa coluna sem rótulo, sem etapa, com cor desconhecida e lista vazia", () => {
+  it("rejects a column with no label, no stage, an unknown color and an empty list", () => {
     expect(parseColunasDoPainel([{ chave: "a", rotulo: " ", cor: "azul", etapas: ["A Fazer"] }]).erros).toEqual([
-      { path: "columns[0].rotulo", message: "Informe o nome da coluna." },
+      { path: "columns[0].rotulo", message: "Enter the column name." },
     ]);
     expect(parseColunasDoPainel([{ chave: "a", rotulo: "A", cor: "azul", etapas: [] }]).erros).toEqual([
-      { path: "columns[0].etapas", message: "Escolha ao menos uma etapa." },
+      { path: "columns[0].etapas", message: "Choose at least one stage." },
     ]);
     expect(parseColunasDoPainel([{ chave: "a", rotulo: "A", cor: "turquesa", etapas: ["A Fazer"] }]).erros).toEqual([
-      { path: "columns[0].cor", message: "Cor desconhecida: turquesa." },
+      { path: "columns[0].cor", message: "Unknown color: turquesa." },
     ]);
-    expect(parseColunasDoPainel([]).erros).toEqual([{ path: "columns", message: "Escolha ao menos uma coluna." }]);
+    expect(parseColunasDoPainel([]).erros).toEqual([{ path: "columns", message: "Choose at least one column." }]);
   });
 
-  it("recusa filtro de responsável fora de com/sem", () => {
+  it("rejects an assignee filter other than com/sem", () => {
     expect(
       parseColunasDoPainel([{ chave: "a", rotulo: "A", cor: "azul", etapas: ["A Fazer"], responsavel: "talvez" }]).erros
-    ).toEqual([{ path: "columns[0].responsavel", message: "Use com, sem ou deixe em branco." }]);
+    ).toEqual([{ path: "columns[0].responsavel", message: "Use com, sem or leave blank." }]);
   });
 
-  it("sem configuração gravada vale o padrão do código", () => {
+  it("without saved configuration the code default applies", () => {
     expect(readColunasDoPainel("ti", null)).toEqual(COLUNAS_PADRAO.ti);
     expect(readColunasDoPainel("ti", [])).toEqual(COLUNAS_PADRAO.ti);
     expect(readColunasDoPainel("qualidade", [{ chave: "a", rotulo: "A", cor: "azul", etapas: ["A Fazer"] }])).toEqual([
@@ -169,7 +169,7 @@ describe("configuração das colunas gravada pelo espaço", () => {
     ]);
   });
 
-  it("configuração gravada inválida não derruba o painel: vale o padrão", () => {
+  it("invalid saved configuration does not take the panel down: the default applies", () => {
     expect(readColunasDoPainel("ti", [{ chave: "a" }])).toEqual(COLUNAS_PADRAO.ti);
   });
 });

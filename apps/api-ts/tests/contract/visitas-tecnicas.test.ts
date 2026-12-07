@@ -1,9 +1,9 @@
 /**
- * Visitas técnicas (W08) pela API de verdade: técnicos, número N-AAAA, cidade da
- * entidade, visita criada a partir de um chamado, chamados vinculados, trava ao
- * encerrar, funcionalidades (módulos), anexo do relatório, lista com vencidas e
- * quem pode mexer em quê pela matriz. Precisa da API rodando contra o banco de
- * teste (API_BASE_URL).
+ * Technical visits (W08) through the real API: technicians, N-YYYY number,
+ * entity city, visit created from a ticket, linked tickets, lock on closing,
+ * features (modules), report attachment, list with overdue ones and who can
+ * touch what through the matrix. Requires the API running against the test
+ * database (API_BASE_URL).
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -37,7 +37,7 @@ const RELATORIO = {
 
 const json = async (res: Response) => (await res.json()) as any;
 
-describe("visitas técnicas", () => {
+describe("technical visits", () => {
   let slug: string;
   let wsId: string;
   let projectId: string;
@@ -54,7 +54,7 @@ describe("visitas técnicas", () => {
 
   const visitas = (sufixo = "") => `/workspaces/${slug}/technical-visits/${sufixo}`;
 
-  /** Visita do técnico, criada por quem gerencia. */
+  /** Technician's visit, created by whoever manages. */
   const createVisitaDoTecnico = async (extra: Record<string, unknown> = {}) =>
     json(await gestor.post(visitas(), { technician_id: tecnicoId, scheduled_date: "2026-05-04T12:00:00Z", ...extra }));
 
@@ -99,8 +99,8 @@ describe("visitas técnicas", () => {
 
   afterAll(() => cleanDb());
 
-  describe("criação", () => {
-    it("grava técnico e 2º técnico escolhidos, não quem criou", async () => {
+  describe("creation", () => {
+    it("saves the chosen technician and 2nd technician, not whoever created it", async () => {
       const res = await gestor.post(visitas(), { technician_id: tecnicoId, technician2_id: colegaId });
       expect(res.status).toBe(201);
       const visita = await json(res);
@@ -110,37 +110,37 @@ describe("visitas técnicas", () => {
       expect(typeof visita.technician.display_name).toBe("string");
     });
 
-    it("sem técnico informado, o técnico é quem criou", async () => {
+    it("with no technician informed, the technician is whoever created it", async () => {
       const visita = await json(await tecnico.post(visitas(), {}));
       expect(visita.technician_id).toBe(tecnicoId);
     });
 
-    it("técnico de fora do espaço volta para o campo", async () => {
+    it("a technician outside the workspace comes back in the field", async () => {
       const estranho = await createUser();
       const res = await gestor.post(visitas(), { technician_id: estranho.id });
       expect(res.status).toBe(400);
       expect((await json(res)).errors).toEqual([{ path: "technician_id", message: expect.any(String) }]);
     });
 
-    it("2º técnico igual ao primeiro é recusado", async () => {
+    it("a 2nd technician equal to the first is rejected", async () => {
       const res = await gestor.post(visitas(), { technician_id: tecnicoId, technician2_id: tecnicoId });
       expect(res.status).toBe(400);
       expect((await json(res)).errors[0].path).toBe("technician2_id");
     });
 
-    it("cidade vem da entidade e o que foi digitado vence", async () => {
+    it("the city comes from the entity and what was typed wins", async () => {
       expect((await json(await gestor.post(visitas(), { entity_id: entityId }))).city).toBe("Bonito");
       expect((await json(await gestor.post(visitas(), { entity_id: entityId, city: "Jardim" }))).city).toBe("Jardim");
     });
 
-    it("visitante não registra visita", async () => {
+    it("a visitor does not record a visit", async () => {
       const v = await createMemberWithToken(wsId, 5, projectId, 5);
       expect((await apiClient(v.token).post(visitas(), {})).status).toBe(403);
     });
   });
 
-  describe("número N-AAAA", () => {
-    it("é gerado no servidor, em sequência no ano, ignorando o que o cliente manda", async () => {
+  describe("N-YYYY number", () => {
+    it("is generated on the server, in sequence within the year, ignoring what the client sends", async () => {
       const outro = await createWorkspace(adminId);
       const cliente = admin;
       const url = `/workspaces/${outro.slug}/technical-visits/`;
@@ -150,7 +150,7 @@ describe("visitas técnicas", () => {
       expect(b.visit_number).toBe(`2-${ANO}`);
     });
 
-    it("continua depois do maior número do ano que veio do SAC", async () => {
+    it("continues after the highest number of the year that came from the SAC", async () => {
       const outro = await createWorkspace(adminId);
       await prisma.technicalVisit.create({ data: { workspaceId: outro.id, visitNumber: `41-${ANO}` } });
       await prisma.technicalVisit.create({ data: { workspaceId: outro.id, visitNumber: `99-${ANO - 1}` } });
@@ -158,7 +158,7 @@ describe("visitas técnicas", () => {
       expect(nova.visit_number).toBe(`42-${ANO}`);
     });
 
-    it("criações simultâneas não repetem número", async () => {
+    it("simultaneous creations do not repeat a number", async () => {
       const outro = await createWorkspace(adminId);
       const url = `/workspaces/${outro.slug}/technical-visits/`;
       const criadas = await Promise.all(Array.from({ length: 8 }, () => admin.post(url, {}).then(json)));
@@ -168,8 +168,8 @@ describe("visitas técnicas", () => {
     });
   });
 
-  describe("a partir de um chamado", () => {
-    it("nasce vinculada ao chamado, com a entidade e o sistema dele", async () => {
+  describe("from a ticket", () => {
+    it("is born linked to the ticket, with its entity and system", async () => {
       const chamado = await createIssue(projectId, wsId, { name: "Folha não fecha", entityId, sequenceId: 7 });
       const res = await tecnico.post(visitas(), { issue_ids: [chamado.id] });
       expect(res.status).toBe(201);
@@ -182,7 +182,7 @@ describe("visitas técnicas", () => {
       ]);
     });
 
-    it("chamado de outro espaço é recusado", async () => {
+    it("a ticket from another workspace is rejected", async () => {
       const outro = await createWorkspace(adminId);
       const p = await createProject(outro.id, adminId);
       const alheio = await createIssue(p.id, outro.id);
@@ -192,8 +192,8 @@ describe("visitas técnicas", () => {
     });
   });
 
-  describe("chamados vinculados", () => {
-    it("vincular e desvincular aparece na resposta da visita", async () => {
+  describe("linked tickets", () => {
+    it("linking and unlinking appears in the visit response", async () => {
       const visita = await createVisitaDoTecnico();
       const chamado = await createIssue(projectId, wsId, { name: "Vincular", sequenceId: 20 });
       const vinculo = await tecnico.post(visitas(`${visita.id}/issues/`), { issue_id: chamado.id });
@@ -206,7 +206,7 @@ describe("visitas técnicas", () => {
       expect((await json(await tecnico.get(visitas(`${visita.id}/`)))).issues).toEqual([]);
     });
 
-    it("chamado de outro espaço não é vinculado", async () => {
+    it("a ticket from another workspace is not linked", async () => {
       const visita = await createVisitaDoTecnico();
       const outro = await createWorkspace(adminId);
       const p = await createProject(outro.id, adminId);
@@ -214,15 +214,15 @@ describe("visitas técnicas", () => {
       expect((await tecnico.post(visitas(`${visita.id}/issues/`), { issue_id: alheio.id })).status).toBe(404);
     });
 
-    it("quem não é o técnico da visita não vincula", async () => {
+    it("whoever is not the visit's technician cannot link", async () => {
       const visita = await createVisitaDoTecnico();
       const chamado = await createIssue(projectId, wsId);
       expect((await colega.post(visitas(`${visita.id}/issues/`), { issue_id: chamado.id })).status).toBe(403);
     });
   });
 
-  describe("encerrar", () => {
-    it("sem o relatório preenchido devolve cada campo que falta", async () => {
+  describe("closing", () => {
+    it("without the filled report it returns each missing field", async () => {
       const visita = await createVisitaDoTecnico();
       const res = await tecnico.patch(visitas(`${visita.id}/`), { status: VISIT_STATUS.CONCLUIDA });
       expect(res.status).toBe(422);
@@ -237,7 +237,7 @@ describe("visitas técnicas", () => {
       expect((await json(await tecnico.get(visitas(`${visita.id}/`)))).status).toBe(VISIT_STATUS.AGENDADA);
     });
 
-    it("chamado vinculado aberto trava; concluído o chamado, encerra", async () => {
+    it("an open linked ticket blocks; once the ticket is completed, it closes", async () => {
       const chamado = await createIssue(projectId, wsId, { sequenceId: 30 });
       const visita = await createVisitaDoTecnico({ issue_ids: [chamado.id] });
       const res = await tecnico.patch(visitas(`${visita.id}/`), { ...RELATORIO, status: VISIT_STATUS.CONCLUIDA });
@@ -246,7 +246,7 @@ describe("visitas técnicas", () => {
       expect(erro.path).toBe("issues");
       expect(erro.message).toContain(`${identifier}-30`);
 
-      // A recusa não grava nada do PATCH: o relatório vai de novo.
+      // The rejection saves nothing from the PATCH: the report goes again.
       expect((await json(await tecnico.get(visitas(`${visita.id}/`)))).summary).toBeNull();
       await closeIssue(chamado.id);
       const ok = await tecnico.patch(visitas(`${visita.id}/`), { ...RELATORIO, status: VISIT_STATUS.CONCLUIDA });
@@ -254,7 +254,7 @@ describe("visitas técnicas", () => {
       expect((await json(ok)).status).toBe(VISIT_STATUS.CONCLUIDA);
     });
 
-    it("o fim não é inventado ao concluir", async () => {
+    it("the end is not invented on completion", async () => {
       const visita = await createVisitaDoTecnico();
       const { finished_at: _fim, ...semFim } = RELATORIO;
       const res = await tecnico.patch(visitas(`${visita.id}/`), { ...semFim, status: VISIT_STATUS.CONCLUIDA });
@@ -263,14 +263,14 @@ describe("visitas técnicas", () => {
     });
   });
 
-  describe("quem mexe em quê", () => {
-    it("o técnico dono preenche o relatório; o colega não", async () => {
+  describe("who touches what", () => {
+    it("the owning technician fills the report; the colleague does not", async () => {
       const visita = await createVisitaDoTecnico();
       expect((await tecnico.patch(visitas(`${visita.id}/`), { summary: "<p>ok</p>" })).status).toBe(200);
       expect((await colega.patch(visitas(`${visita.id}/`), { summary: "<p>meu</p>" })).status).toBe(403);
     });
 
-    it("o dono não troca data nem técnico nem cancela; quem gerencia faz", async () => {
+    it("the owner cannot change date or technician or cancel; whoever manages does", async () => {
       const visita = await createVisitaDoTecnico();
       const url = visitas(`${visita.id}/`);
       expect((await tecnico.patch(url, { scheduled_date: "2026-06-01T12:00:00Z" })).status).toBe(403);
@@ -285,13 +285,13 @@ describe("visitas técnicas", () => {
       expect((await colega.patch(url, { summary: "<p>depois</p>" })).status).toBe(409);
     });
 
-    it("excluir é de quem gerencia", async () => {
+    it("deleting is for whoever manages", async () => {
       const visita = await createVisitaDoTecnico();
       expect((await tecnico.delete(visitas(`${visita.id}/`))).status).toBe(403);
       expect((await gestor.delete(visitas(`${visita.id}/`))).status).toBe(204);
     });
 
-    it("concessão por pessoa libera o que a função não dá", async () => {
+    it("a per-person grant unlocks what the role does not give", async () => {
       const visita = await createVisitaDoTecnico();
       await prisma.workspaceMember.updateMany({
         where: { workspaceId: wsId, memberId: tecnicoId },
@@ -306,8 +306,8 @@ describe("visitas técnicas", () => {
     });
   });
 
-  describe("funcionalidades (módulos)", () => {
-    it("aceita módulo dos sistemas da visita e recusa de outro sistema", async () => {
+  describe("features (modules)", () => {
+    it("accepts a module from the visit's systems and rejects one from another system", async () => {
       const modulo = await createModule(projectId, wsId, { name: "Folha" });
       const outroSistema = await createProject(wsId, adminId);
       const alheio = await createModule(outroSistema.id, wsId);
@@ -325,8 +325,8 @@ describe("visitas técnicas", () => {
     });
   });
 
-  describe("anexo do relatório", () => {
-    it("envia, lista e baixa", async () => {
+  describe("report attachment", () => {
+    it("uploads, lists and downloads", async () => {
       const visita = await createVisitaDoTecnico();
       const res = await upload(tecnicoToken, visita.id);
       expect(res.status).toBe(201);
@@ -340,7 +340,7 @@ describe("visitas técnicas", () => {
       expect(baixado.headers.get("content-disposition")).toContain("relatorio-assinado.pdf");
     });
 
-    it("em Aguardando Assinatura, anexar o relatório assinado conclui a visita", async () => {
+    it("in Aguardando Assinatura, attaching the signed report completes the visit", async () => {
       const visita = await createVisitaDoTecnico(RELATORIO);
       const aguardando = await tecnico.patch(visitas(`${visita.id}/`), { status: VISIT_STATUS.AGUARDANDO_ASSINATURA });
       expect(aguardando.status).toBe(200);
@@ -348,7 +348,7 @@ describe("visitas técnicas", () => {
       expect(corpo.status).toBe(VISIT_STATUS.CONCLUIDA);
     });
 
-    it("se a visita não pode encerrar, o anexo não é gravado", async () => {
+    it("if the visit cannot close, the attachment is not saved", async () => {
       const visita = await createVisitaDoTecnico(RELATORIO);
       await tecnico.patch(visitas(`${visita.id}/`), { status: VISIT_STATUS.AGUARDANDO_ASSINATURA });
       const chamado = await createIssue(projectId, wsId, { sequenceId: 40 });
@@ -360,14 +360,14 @@ describe("visitas técnicas", () => {
       expect(detalhe.status).toBe(VISIT_STATUS.AGUARDANDO_ASSINATURA);
     });
 
-    it("o colega não anexa na visita de outro", async () => {
+    it("the colleague cannot attach to another's visit", async () => {
       const visita = await createVisitaDoTecnico();
       const c = await prisma.apiToken.findFirstOrThrow({ where: { userId: colegaId } });
       expect((await upload(c.token, visita.id)).status).toBe(403);
     });
   });
 
-  describe("lista", () => {
+  describe("list", () => {
     let slugLista: string;
     let tecnicoLista: string;
     let entidadeLista: string;
@@ -389,21 +389,21 @@ describe("visitas técnicas", () => {
 
     const listar = async (q = "") => json(await admin.get(`/workspaces/${slugLista}/technical-visits/${q}`));
 
-    it("marca a vencida", async () => {
+    it("marks the overdue one", async () => {
       const pagina = await listar();
       const porId = new Map(pagina.results.map((v: any) => [v.id, v.is_overdue]));
       expect(porId.get(vencida)).toBe(true);
       expect([...porId.values()].filter(Boolean)).toHaveLength(1);
     });
 
-    it("filtra vencidas, técnico, entidade e período", async () => {
+    it("filters overdue, technician, entity and period", async () => {
       expect((await listar("?overdue=true")).results.map((v: any) => v.id)).toEqual([vencida]);
       expect((await listar(`?technician_id=${tecnicoLista}`)).results.map((v: any) => v.id)).toEqual([vencida]);
       expect((await listar(`?entity_id=${entidadeLista}`)).total_count).toBe(1);
       expect((await listar("?date_from=2026-01-01&date_to=2026-02-28")).total_count).toBe(2);
     });
 
-    it("pagina", async () => {
+    it("paginates", async () => {
       const primeira = await listar("?cursor=2:0:0");
       expect(primeira.results).toHaveLength(2);
       expect(primeira.total_count).toBe(3);

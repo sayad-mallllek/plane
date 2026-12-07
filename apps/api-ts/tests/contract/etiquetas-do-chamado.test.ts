@@ -1,18 +1,19 @@
 /**
- * Testes de contrato das etiquetas de um chamado (PATCH .../issues/:id/ com label_ids).
+ * Contract tests for the labels of a ticket (PATCH .../issues/:id/ with label_ids).
  *
- * Defeito de origem: a rota apagava logicamente TODAS as linhas de issue_labels
- * do chamado com o mesmo carimbo de hora e recriava as escolhidas. Como a chave
- * única é (issue_id, label_id, deleted_at), a segunda troca colapsava duas
- * linhas da mesma etiqueta no mesmo carimbo e o Postgres devolvia
- * {"detail":"Registro já existe."} — travando o chamado para adicionar E remover.
+ * Original defect: the route soft-deleted ALL issue_labels rows of the ticket
+ * with the same timestamp and recreated the chosen ones. Since the unique key
+ * is (issue_id, label_id, deleted_at), the second change collapsed two rows of
+ * the same label into the same timestamp and Postgres returned
+ * {"detail":"Registro já existe."} — locking the ticket for both adding and
+ * removing.
  */
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import { cleanDb } from "@tests/helpers/setup";
 import { createUser, createApiToken, createWorkspace, createProject, apiClient } from "@tests/helpers/factory";
 import { prismaReal } from "@tests/helpers/prisma-real";
 
-describe("Etiquetas do chamado", () => {
+describe("Ticket labels", () => {
   let client: ReturnType<typeof apiClient>;
   let wsSlug: string;
   let projectId: string;
@@ -30,7 +31,7 @@ describe("Etiquetas do chamado", () => {
     projectId = project.id;
     client = apiClient(token.token);
 
-    // As mesmas três etiquetas do espaço relatado.
+    // The same three labels as the reported workspace.
     for (const nome of ["Correção", "Melhoria", "Projeto"]) {
       const res = await client.post(`/workspaces/${wsSlug}/projects/${projectId}/labels/`, {name: nome});
       etiquetas[nome] = ((await res.json()) as any).id;
@@ -53,14 +54,14 @@ describe("Etiquetas do chamado", () => {
     return {status: res.status, corpo};
   }
 
-  /** Linhas em issue_labels, inclusive as apagadas logicamente. */
+  /** Rows in issue_labels, including the soft-deleted ones. */
   async function linhas(issueId: string) {
     return prismaReal().issueLabel.findMany({where: {issueId}, select: {labelId: true, deletedAt: true}});
   }
 
   const ordenado = (ids: string[]) => [...ids].sort();
 
-  it("adiciona a terceira etiqueta uma a uma sem 'Registro já existe.'", async () => {
+  it("adds the third label one at a time without 'Registro já existe.'", async () => {
     const chamado = await criarChamado("Terceira etiqueta");
     const [correcao, melhoria, projeto] = [etiquetas["Correção"], etiquetas["Melhoria"], etiquetas["Projeto"]];
 
@@ -77,10 +78,10 @@ describe("Etiquetas do chamado", () => {
     expect(ordenado(terceira.corpo.label_ids)).toEqual(ordenado([correcao, melhoria, projeto]));
   });
 
-  it("caso do relato: chamado com duas etiquetas recebe a terceira e depois consegue remover", async () => {
-    // Estado da captura de tela: "Projeto" e "Correção" já aplicadas.
+  it("reported case: a ticket with two labels receives the third and can then remove", async () => {
+    // State of the screenshot: "Projeto" and "Correção" already applied.
     const chamado = await criarChamado("Relato do dono do produto", [etiquetas["Projeto"], etiquetas["Correção"]]);
-    // Uma troca qualquer antes, que é o que deixava o resíduo na tabela.
+    // Any change before it, which is what left the residue in the table.
     expect((await aplicar(chamado.id, [etiquetas["Projeto"]])).status).toBe(200);
     expect((await aplicar(chamado.id, [etiquetas["Projeto"], etiquetas["Correção"]])).status).toBe(200);
 
@@ -90,13 +91,13 @@ describe("Etiquetas do chamado", () => {
       ordenado([etiquetas["Projeto"], etiquetas["Correção"], etiquetas["Melhoria"]]),
     );
 
-    // E remover continua funcionando depois disso.
+    // And removing keeps working after that.
     const removida = await aplicar(chamado.id, [etiquetas["Projeto"], etiquetas["Correção"]]);
     expect(removida.status).toBe(200);
     expect(ordenado(removida.corpo.label_ids)).toEqual(ordenado([etiquetas["Projeto"], etiquetas["Correção"]]));
   });
 
-  it("remove e re-adiciona a mesma etiqueta quantas vezes for preciso", async () => {
+  it("removes and re-adds the same label as many times as needed", async () => {
     const chamado = await criarChamado("Vai e volta", [etiquetas["Correção"]]);
 
     for (let volta = 0; volta < 3; volta++) {
@@ -109,11 +110,11 @@ describe("Etiquetas do chamado", () => {
       expect(comEtiqueta.corpo.label_ids).toEqual([etiquetas["Correção"]]);
     }
 
-    // A linha é restaurada, não duplicada: uma única linha por etiqueta.
+    // The row is restored, not duplicated: a single row per label.
     expect(await linhas(chamado.id)).toHaveLength(1);
   });
 
-  it("aplicar o mesmo conjunto duas vezes dá o mesmo resultado", async () => {
+  it("applying the same set twice gives the same result", async () => {
     const conjunto = [etiquetas["Correção"], etiquetas["Melhoria"]];
     const chamado = await criarChamado("Idempotente");
 
@@ -124,14 +125,14 @@ describe("Etiquetas do chamado", () => {
     expect(ordenado(segunda.corpo.label_ids)).toEqual(ordenado(conjunto));
     expect(await linhas(chamado.id)).toHaveLength(2);
 
-    // Repetido no corpo da requisição também não duplica.
+    // Repeated in the request body also does not duplicate.
     const repetida = await aplicar(chamado.id, [...conjunto, etiquetas["Correção"]]);
     expect(repetida.status).toBe(200);
     expect(ordenado(repetida.corpo.label_ids)).toEqual(ordenado(conjunto));
     expect(await linhas(chamado.id)).toHaveLength(2);
   });
 
-  it("remove todas as etiquetas", async () => {
+  it("removes all labels", async () => {
     const todas = [etiquetas["Correção"], etiquetas["Melhoria"], etiquetas["Projeto"]];
     const chamado = await criarChamado("Zerar", todas);
 
@@ -139,7 +140,7 @@ describe("Etiquetas do chamado", () => {
     expect(zerado.status).toBe(200);
     expect(zerado.corpo.label_ids).toEqual([]);
 
-    // Zerar de novo é inofensivo.
+    // Clearing again is harmless.
     const denovo = await aplicar(chamado.id, []);
     expect(denovo.status).toBe(200);
     expect(denovo.corpo.label_ids).toEqual([]);
@@ -148,9 +149,9 @@ describe("Etiquetas do chamado", () => {
     expect(vivas).toHaveLength(0);
   });
 
-  it("chamado já travado com linha viva e linha apagada volta a aceitar etiquetas", async () => {
-    // Reproduz na marra o resíduo que existe hoje em produção: mesma etiqueta
-    // com uma linha viva e uma apagada logicamente.
+  it("a ticket already stuck with a live row and a deleted row accepts labels again", async () => {
+    // Reproduces by hand the residue that exists in production today: the same label
+    // with one live row and one soft-deleted row.
     const chamado = await criarChamado("Travado", [etiquetas["Melhoria"], etiquetas["Projeto"]]);
     const ws = await prismaReal().workspace.findFirstOrThrow({where: {slug: wsSlug}, select: {id: true}});
     await prismaReal().issueLabel.create({
@@ -174,7 +175,7 @@ describe("Etiquetas do chamado", () => {
     expect(removida.corpo.label_ids).toEqual([etiquetas["Projeto"]]);
   });
 
-  it("responsáveis seguem a mesma regra e não travam na terceira troca", async () => {
+  it("assignees follow the same rule and do not get stuck on the third change", async () => {
     const outro = await createUser();
     const maisUm = await createUser();
     const ws = await prismaReal().workspace.findFirstOrThrow({where: {slug: wsSlug}, select: {id: true}});

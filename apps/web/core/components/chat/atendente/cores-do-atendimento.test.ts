@@ -1,9 +1,9 @@
 /**
- * Cor da bolha da mensagem. O design system desliga a paleta padrão do
- * Tailwind (`--color-*: initial` em `@plane/tailwind-config/variables.css`):
- * `bg-indigo-600` não gera CSS e a bolha do atendente ficava transparente com
- * texto branco, ilegível no tema claro. Toda classe de cor da bolha precisa
- * existir no tema. Rodar com `bun test core/components/chat/atendente/cores-do-atendimento`.
+ * Message bubble color. The design system turns off the default
+ * Tailwind palette (`--color-*: initial` in `@plane/tailwind-config/variables.css`):
+ * `bg-indigo-600` generates no CSS and the agent bubble was transparent with
+ * white text, unreadable in the light theme. Every bubble color class must
+ * exist in the theme. Run with `bun test core/components/chat/atendente/cores-do-atendimento`.
  */
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -25,7 +25,7 @@ import {
   findRotuloDoStatus,
 } from "@/components/chat/atendente/cores-do-atendimento";
 
-// O pacote só exporta o index.css; o tema mora ao lado dele.
+// The package only exports index.css; the theme lives next to it.
 const TEMA = readFileSync(join(dirname(require.resolve("@plane/tailwind-config/index.css")), "variables.css"), "utf8");
 
 const PREFIXO_DE_COR: Record<string, string[]> = {
@@ -50,30 +50,30 @@ const findCoresInexistentes = (classes: string) =>
     .filter((classe) => /^(bg|text|border)-/.test(classe))
     .filter((classe) => !isCorDoTema(classe));
 
-describe("bolha da mensagem", () => {
-  it("o tema desliga a paleta padrão: indigo não existe", () => {
+describe("message bubble", () => {
+  it("the theme turns off the default palette: indigo does not exist", () => {
     expect(findCoresInexistentes("bg-indigo-600 text-white")).toEqual(["bg-indigo-600"]);
   });
 
-  it("toda classe de cor das bolhas, do visto de lida e do avatar existe no tema", () => {
+  it("every color class of the bubbles, the read check and the avatar exists in the theme", () => {
     expect(Object.values(BOLHA_DA_MENSAGEM).flatMap(findCoresInexistentes)).toEqual([]);
     expect(findCoresInexistentes(COR_DE_LIDA)).toEqual([]);
     expect(CORES_DO_AVATAR.flatMap(findCoresInexistentes)).toEqual([]);
   });
 
-  it("a bolha do atendente tem fundo de destaque e texto sobre cor", () => {
+  it("the agent bubble has an accent background and text on color", () => {
     expect(findClasseDaBolha("attendant")).toContain("bg-accent-primary");
     expect(findClasseDaBolha("attendant")).toContain("text-on-color");
   });
 
-  it("a bolha do cliente segue a superfície com texto primário", () => {
+  it("the customer bubble follows the surface with primary text", () => {
     expect(findClasseDaBolha("client")).toContain("bg-surface-1");
     expect(findClasseDaBolha("client")).toContain("text-primary");
   });
 });
 
-describe("cabeçalho e lista de atendimentos", () => {
-  it("toda classe de cor de status, etiqueta, botão, faixa da fila, estrela e contador existe no tema", () => {
+describe("header and conversation list", () => {
+  it("every color class of status, tag, button, queue strip, star and counter exists in the theme", () => {
     expect(Object.values(COR_DO_STATUS).flatMap(findCoresInexistentes)).toEqual([]);
     expect(Object.values(ETIQUETA_DO_CABECALHO).flatMap(findCoresInexistentes)).toEqual([]);
     expect(Object.values(TOM_DO_BOTAO).flatMap(findCoresInexistentes)).toEqual([]);
@@ -81,7 +81,7 @@ describe("cabeçalho e lista de atendimentos", () => {
     expect([COR_DA_ESTRELA, COR_DE_LIGACAO_ATENDIDA, COR_DO_CONTADOR].flatMap(findCoresInexistentes)).toEqual([]);
   });
 
-  it("status conhecido tem rótulo em português; desconhecido volta como veio", () => {
+  it("known status has a Portuguese label; unknown comes back as it came", () => {
     expect(findRotuloDoStatus("paused")).toBe("Em pausa");
     expect(findRotuloDoStatus("queued")).toBe("Na fila");
     expect(findRotuloDoStatus("novo")).toBe("novo");
@@ -91,7 +91,7 @@ describe("cabeçalho e lista de atendimentos", () => {
     expect(findCorDoStatus("novo")).toBe("bg-layer-2 text-secondary");
   });
 
-  it("o avatar escolhe sempre a mesma cor para o mesmo nome", () => {
+  it("the avatar always picks the same color for the same name", () => {
     expect(findCorDoAvatar("Maria")).toBe(findCorDoAvatar("Maria"));
     expect(CORES_DO_AVATAR).toContain(findCorDoAvatar("Maria") as (typeof CORES_DO_AVATAR)[number]);
   });

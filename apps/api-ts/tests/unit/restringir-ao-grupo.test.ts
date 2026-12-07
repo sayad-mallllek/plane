@@ -1,40 +1,40 @@
 /**
- * Interseção entre a restrição do filtro e a de cada grupo.
+ * Intersection between the filter restriction and each group's restriction.
  *
- * As respostas agrupadas montavam a coluna com `{...where, stateId: <estados do
- * grupo>}` e, com isso, APAGAVAM o `stateId` que o filtro tinha imposto.
- * Filtrar por "Triagem" devolvia `total_count: 23` e, ao lado, "Em andamento
- * 1573" e "Concluído 49370": a tela parecia ignorar o filtro por completo.
+ * The grouped responses built the column with `{...where, stateId: <group
+ * states>}` and, with that, ERASED the `stateId` the filter had imposed.
+ * Filtering by "Triagem" returned `total_count: 23` and, next to it, "Em andamento
+ * 1573" and "Concluído 49370": the screen seemed to ignore the filter entirely.
  */
 import { describe, expect, it } from "bun:test";
 import { restringirAoGrupo } from "@utils/filters";
 
 describe("restringirAoGrupo", () => {
-  it("sem filtro no campo, vale a restrição do grupo", () => {
+  it("without a filter on the field, the group restriction counts", () => {
     expect(restringirAoGrupo(undefined, "st-1")).toEqual({ in: ["st-1"] });
     expect(restringirAoGrupo(undefined, ["st-1", "st-2"])).toEqual({ in: ["st-1", "st-2"] });
   });
 
-  it("mantém o filtro: a coluna fora dele fica vazia", () => {
+  it("keeps the filter: the column outside it stays empty", () => {
     const filtroTriagem = { in: ["triagem"] };
     expect(restringirAoGrupo(filtroTriagem, ["concluido-a", "concluido-b"])).toEqual({ in: [] });
   });
 
-  it("a coluna dentro do filtro conserva só o que os dois permitem", () => {
+  it("the column inside the filter keeps only what both allow", () => {
     const filtro = { in: ["st-1", "st-2", "st-3"] };
     expect(restringirAoGrupo(filtro, ["st-2", "st-9"])).toEqual({ in: ["st-2"] });
   });
 
-  it("filtro escalar (?project_id=) também restringe", () => {
+  it("a scalar filter (?project_id=) also restricts", () => {
     expect(restringirAoGrupo("proj-1", "proj-1")).toEqual({ in: ["proj-1"] });
     expect(restringirAoGrupo("proj-1", "proj-2")).toEqual({ in: [] });
   });
 
-  it("filtro que já não casa com nada continua sem casar", () => {
+  it("a filter that already matches nothing keeps matching nothing", () => {
     expect(restringirAoGrupo({ in: [] }, ["st-1"])).toEqual({ in: [] });
   });
 
-  it("grupo sem valor de lista é devolvido como veio", () => {
+  it("a group without a list value is returned as it came", () => {
     expect(restringirAoGrupo({ in: ["st-1"] }, undefined)).toBeUndefined();
     expect(restringirAoGrupo({ in: ["st-1"] }, null)).toBeNull();
   });
